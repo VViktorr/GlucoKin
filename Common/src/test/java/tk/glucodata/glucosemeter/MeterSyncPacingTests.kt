@@ -91,7 +91,7 @@ class MeterSyncPacingTests {
 
     @Test
     fun productionPacingMethodsSurviveStaleTasksAndNewerLinks() {
-        val root = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+        val root = generateSequence(File(checkNotNull(System.getProperty("user.dir")))) { it.parentFile }
             .first { File(it, "tools/test-meter-pacing.py").isFile }
         val output = File.createTempFile("meter-pacing-", ".log")
         try {

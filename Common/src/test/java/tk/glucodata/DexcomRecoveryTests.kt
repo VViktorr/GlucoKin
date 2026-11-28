@@ -8,7 +8,7 @@ import org.junit.Test
 
 class DexcomRecoveryTests {
     @Test fun recoveryRetainsIdentityAndWakesForTheNextAdvert() {
-        val root = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+        val root = generateSequence(File(checkNotNull(System.getProperty("user.dir")))) { it.parentFile }
             .first { File(it, "tools/test-dexcom-connect.py").isFile }
         val output = File.createTempFile("dexcom-recovery-", ".log")
         try {
@@ -24,7 +24,7 @@ class DexcomRecoveryTests {
     }
 
     @Test fun finishedOrInterruptedBackfillCopiesTheGapIntoRoom() {
-        val root = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+        val root = generateSequence(File(checkNotNull(System.getProperty("user.dir")))) { it.parentFile }
             .first { File(it, "tools/test-dexcom-backfill-room-sync.py").isFile }
         val output = File.createTempFile("dexcom-backfill-", ".log")
         try {
@@ -40,7 +40,7 @@ class DexcomRecoveryTests {
     }
 
     @Test fun nativeLifetimeAndScanPathsPreserveSensorRecords() {
-        val root = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+        val root = generateSequence(File(checkNotNull(System.getProperty("user.dir")))) { it.parentFile }
             .first { File(it, "tools/test-dexcom-native.py").isFile }
         val output = File.createTempFile("dexcom-native-", ".log")
         try {
@@ -56,7 +56,7 @@ class DexcomRecoveryTests {
     }
 
     @Test fun minuteIndexedWatchCopiesAreRepairedIntoDexcomSlots() {
-        val root = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+        val root = generateSequence(File(checkNotNull(System.getProperty("user.dir")))) { it.parentFile }
             .first { File(it, "tools/test-dexcom-slot-repair.py").isFile }
         val output = File.createTempFile("dexcom-slot-repair-", ".log")
         try {
