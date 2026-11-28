@@ -56,6 +56,8 @@ struct scandata: public nfcdata {
 		settime(tim);
 		setdata(data->data());
 		}
+  // Optional Kotlin-decoded NFC bytes, valid for this scan only.
+  const data_t *decodedFram = nullptr;
   scandata( JNIEnv *env,jbyteArray info,jbyteArray dat,time_t tim=time(nullptr));
   ~scandata(); 
 	};

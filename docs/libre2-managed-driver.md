@@ -9,7 +9,8 @@ build inputs.
 |---|---|
 | Gen2 NFC activation, enable streaming, FRAM read | Kotlin (`drivers/libre2`) |
 | Gen2 BLE login and frame decryption | Kotlin |
-| First-generation NFC payloads, BLE unlock payload, FRAM and BLE decryption | open native backend |
+| Gen1 NFC activation, enable streaming, FRAM read and decryption | Kotlin (`Libre2Gen1Nfc`) |
+| Gen1 BLE unlock payload and frame decryption | Kotlin (`Libre2Gen1Crypto`) |
 | Sensor family, warm-up and wear times, activation state | open native backend |
 | Glucose, trend and history from scans and BLE frames | open native backend |
 
@@ -18,9 +19,10 @@ The open native backend is `Common/src/main/cpp/libre2_imp`, taken from Juggluco
 Gen2 JNI session layer, which the Kotlin code replaces, and the scan-trend field this fork's
 result type does not have. `libre2.cpp` calls it directly.
 
-Connection lifecycle, reconnects and the stream watchdog stay in `Libre2GattCallback`.
-`Libre2Gen1Crypto` (Kotlin) reproduces the first-generation payloads and is covered by tests,
-but the app uses the native backend for them.
+The Gen1 connection lifecycle, reconnects and stream watchdog run in
+`Libre2Gen1KotlinGattCallback`. The native backend keeps the NFC streaming-enable timestamp
+in the same sensor record used for BLE unlock. It validates decoded scans and saves glucose
+and history, using the existing sensor state and storage.
 
 Libre 3 is separate. Its legacy path keeps `liblibre3extension.so`, `libcrl_dp.so` and
 `libinit.so`; the Kotlin Libre 3 driver in PR #839 replaces them when it is on. Nothing here

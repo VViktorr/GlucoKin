@@ -108,7 +108,7 @@ bool usable_state(scanstate *state,const data_t *info){
     return state&&bluetooth_supported(info)&&
         compatible_state(bytes(state->get(MESS)),ar::patch_metadata(patch.first<6>()).wear_minutes);
 }
-AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanstate *previous,scanstate *next,unsigned now,outobj *start,outobj *end,int warmup,unsigned known_start){
+AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanstate *previous,scanstate *next,unsigned now,outobj *start,outobj *end,int warmup,unsigned known_start,const data_t *decoded_fram){
     if(!identity(uid,info)||bytes(data).size()!=344||!next)return nullptr;
     const auto u=std::span<const std::uint8_t,8>(bytes(uid).data(),8);
     const auto p=std::span<const std::uint8_t,6>(bytes(info).data(),6);
@@ -119,7 +119,10 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
     auto plain=bytes(data).first<344>();
     ar::Fram decrypted;
     // An authenticated patch can still carry an inner legacy ciphertext.
-    if(ar::classic_payload_cipher(p[2])){
+    if(decoded_fram){
+        if(generation!=1||bytes(decoded_fram).size()!=344)return nullptr;
+        plain=bytes(decoded_fram).first<344>();
+    }else if(ar::classic_payload_cipher(p[2])){
         decrypted=ar::crypt_nfc(u,p,plain);
         plain=decrypted;
     }else if(ar::encrypted_scan_only(p[2])){
@@ -128,7 +131,7 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
     }
     const auto decoded=ar::decode_nfc_payload(plain,format);
     if(!decoded.checksums_valid||!decoded.pointers_valid)return nullptr;
-    if(plain.data()==decrypted.data())std::memcpy(data->data(),plain.data(),plain.size());
+    if(plain.data()!=bytes(data).data())std::memcpy(data->data(),plain.data(),plain.size());
     if(!decoded.readable())return nullptr;
     const auto old=bytes(previous?previous->get(MESS):nullptr);
     ar::ActivationOptions options{};

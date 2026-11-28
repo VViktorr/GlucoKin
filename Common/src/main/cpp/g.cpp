@@ -220,10 +220,24 @@ extern void wakeaftermin(const int waitmin);
 // Added to a status without glucose (warm-up, reading error): the scan saved a rebuilt state,
 // and no BLE stream exists for the sensor yet, so restart Bluetooth. ScanNfcV strips it.
 constexpr const int restartBleFlag = 0x40 << 16;
+static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
+                           jbyteArray data, jbyteArray decodedFram);
+
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
                                                     jbyteArray uid,
                                                     jbyteArray info,
                                                     jbyteArray data) {
+  return processNfcData(env, uid, info, data, nullptr);
+}
+
+extern "C" JNIEXPORT jint JNICALL fromjava(nfcdataGen1)(
+    JNIEnv *env, jclass, jbyteArray uid, jbyteArray info, jbyteArray rawFram,
+    jbyteArray decodedFram) {
+  return processNfcData(env, uid, info, rawFram, decodedFram);
+}
+
+static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
+                           jbyteArray data, jbyteArray decodedFram) {
   nfcdatatid = syscall(SYS_gettid);
   LOGGER("nfcdata %d\n", nfcdatatid);
   setthreadname("NFC");
@@ -265,6 +279,9 @@ extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
     logs.firstdata(ab.getsensordir(), datptr);
   }
 #endif
+  const data_t *plain = decodedFram ? fromjbyteArray(env, decodedFram) : nullptr;
+  destruct freePlain([plain] { if (plain) data_t::deleteex(plain); });
+  datptr->decodedFram = plain;
   auto [alg, scanda] = ab.ProcessOne(datptr);
   // Abbott::scanresult_t
   //     const AlgorithmResults *alg; const ScanData *scanda;

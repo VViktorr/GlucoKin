@@ -53,6 +53,8 @@ public class Natives {
 
         public static native int nfcdata(byte[] uid, byte[] info, byte[] dat);
 
+        public static native int nfcdataGen1(byte[] uid, byte[] info, byte[] rawFram, byte[] decodedFram);
+
         // public stratic native boolean shouldenableStreaming(byte[] uid);
         // public static native void enabledStreaming(byte[] uid,byte[] info,boolean
         // val);
@@ -184,6 +186,9 @@ public class Natives {
         public static native String[] activeSensors();
 
         public static native byte[] bluetoothOnKey(byte[] sensorident, byte[] patchinfo);
+
+        /** Reserves the timestamp used by both the NFC command and subsequent Gen1 BLE logins. */
+        public static native long reserveLibre2Gen1NfcEnableTime(byte[] uid, byte[] patchInfo);
 
         public static native void bluetoothback(byte[] sensorident, byte[] info);
 

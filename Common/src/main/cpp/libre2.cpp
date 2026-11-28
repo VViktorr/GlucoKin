@@ -59,6 +59,7 @@ jint parsertype=1095774808;
 // Libre 1/2 glucose, payloads and patch metadata come from the open libre2_imp backend.
 #include "libre2_imp/backend.hpp"
 #include "libre2_imp/processing/input_window.hpp"
+#include "libre2_imp/processing/patch_profile.hpp"
 
 extern string  encodeStatusCode(jlong j);
 int gettimezoneoffset(const time_t *timp) {
@@ -101,7 +102,7 @@ Abbott::Abbott(JNIEnv *env,string_view basedir,jbyteArray juid, const data_t *in
 extern jclasser AlarmC, NonActiona, GluRange, attconf;
 AlgorithmResults *callAbbottAlg(data_t *uid,int startsincebase,scanstate *oldstate,scandata *data,scanstate *newstate,outobj *starttime,outobj *endtime,jobject person,int warmup,int wear) {
     const unsigned known_start=startsincebase>0?unsigned(startsincebase):0;
-    return libre2_imp::scan(uid,data->info,data->data,oldstate,newstate,unsigned(data->gettime()-basesecs),starttime,endtime,warmup,known_start);
+    return libre2_imp::scan(uid,data->info,data->data,oldstate,newstate,unsigned(data->gettime()-basesecs),starttime,endtime,warmup,known_start,data->decodedFram);
     }
 
 //AlgorithmResults *callAbbottAlg(data_t *uid,int startsincebase,scanstate *oldstate,scandata *data,scanstate *newstate,outobj *starttime,outobj *endtime,jobject person) {
@@ -500,6 +501,43 @@ JNIEnv *hiersubenv=(JNIEnv *) &hierjnidata;
     LOGSTRING(" end getStreamingPayload\n");
     return pay;
     }
+static bool reserveBluetoothEnable(const string &serial, const data_t *uid,
+                                   const data_t *info, time_t starttime) {
+    if (auto *hist = sensors->getSensorData(serial.data()))
+        return hist->setbluetooth(starttime, info->data());
+
+    auto times = patchtimevalues(info);
+    SensorGlucoseData::mkdatabase(pathconcat(sensorbasedir, serial), starttime,
+            reinterpret_cast<const char *>(uid->data()),
+            reinterpret_cast<const char *>(info->data()), &times, 3, starttime,
+            reinterpret_cast<const char *>(info->data()));
+    const int index = sensors->addsensor(serial.data());
+    sensors->getsensor(index)->halfdays = times.wear / (30 * 24) + 1;
+    return true;
+}
+
+extern "C" JNIEXPORT jlong JNICALL fromjava(reserveLibre2Gen1NfcEnableTime)(
+        JNIEnv *env, jclass cls, jbyteArray sensorident, jbyteArray patchinfo) {
+    if (!sensorident || !patchinfo || env->GetArrayLength(sensorident) != 8 ||
+            env->GetArrayLength(patchinfo) != 6)
+        return -1;
+
+    const data_t *uid = fromjbyteArray(env, sensorident);
+    destruct freeUid([uid] { data_t::deleteex(uid); });
+    const data_t *info = fromjbyteArray(env, patchinfo);
+    destruct freeInfo([info] { data_t::deleteex(info); });
+    const auto *patch = reinterpret_cast<const unsigned char *>(info->data());
+    if (libre2_processing::libre_security_generation(patch[2]) != 1)
+        return -1;
+
+    const int family = libre2_imp::family(env, cls, parsertype, patchinfo, nullptr);
+    const string serial = getserial(family, reinterpret_cast<const unsigned char *>(uid->data()));
+    const auto starttime = time(nullptr);
+    if (!reserveBluetoothEnable(serial, uid, info, starttime))
+        return -1;
+    return static_cast<uint32_t>(starttime - basesecs);
+}
+
 extern "C" JNIEXPORT jbyteArray  JNICALL fromjava(bluetoothOnKey)(JNIEnv *envin, jclass cl,jbyteArray sensorident, jbyteArray patchinfo) {
 
       setthreadname( "bluetoothOnKey");
@@ -514,18 +552,8 @@ extern "C" JNIEXPORT jbyteArray  JNICALL fromjava(bluetoothOnKey)(JNIEnv *envin,
     destruct _destinfo([info]{data_t::deleteex(info);});
 
     LOGGER("bluetoothOnKey %s\n",serial.data());
-    if(SensorGlucoseData *hist=sensors->getSensorData(serial.data())) {
-        LOGSTRING("Old history\n");    
-        if(!hist->setbluetooth(starttime,info->data()))
-            return nullptr;
-        }
-    else {
-       timevalues times= patchtimevalues(info) ;
-        SensorGlucoseData::mkdatabase(pathconcat(sensorbasedir,serial),starttime,(const char *)uid->data(),(const char *)info->data(),&times,3,starttime,(const char *)info->data());
-        int ind=sensors->addsensor(serial.data());
-        sensor *sen=sensors->getsensor(ind);
-        sen->halfdays=times.wear/(30*24)+1;
-        }
+    if (!reserveBluetoothEnable(serial, uid, info, starttime))
+        return nullptr;
     scanstate astate;
     const data_t* pay=getStreamingPayload(&astate,uid, info, starttime); 
     if(pay) {

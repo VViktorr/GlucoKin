@@ -39,7 +39,6 @@ import static tk.glucodata.Natives.bluetoothOnKey;
 public class AlgNfcV {
     //    private static final String LOG_ID = packa.ge.name + AlgNfcV.class.getSimpleName();
     private static final String LOG_ID = "AlgNfcV";
-    private static final long nfcReadTimeout = 5000; // [ms]
 
 
     private static void log(final String str) {
@@ -78,6 +77,8 @@ public class AlgNfcV {
     }
 
     static boolean EUenableStreaming(final Tag tag, byte[] info, boolean unknownGeneration) {
+        if (!unknownGeneration && getversion(info) == 1)
+            return Libre2Gen1Nfc.enableStreaming(tag, info);
         byte[] uid = tag.getId();
         byte[] payload = bluetoothOnKey(uid, info);
         if (payload != null) {
@@ -145,9 +146,14 @@ public class AlgNfcV {
         log("start activate");
         if (!nfctry(tag)) //Overbodig?
             return false;
-    if(getversion(info)==2) {
+    final int version = getversion(info);
+    if(version==2) {
         {if(doLog) {Log.i(LOG_ID,"US libre 2");};};
         if(!Gen2.activate(tag))
+            return false;
+        }
+    else if (version == 1) {
+        if (!Libre2Gen1Nfc.activate(tag, uid))
             return false;
         }
     else {
@@ -178,57 +184,9 @@ public class AlgNfcV {
 static public byte[] wholenfccmd(final Tag tag, final byte[] cmd) {
         return wholenfccmdtimes( tag, cmd,10);
         }
-static private byte[] wholenfccmdtimes(final Tag tag, final byte[] cmd,int times) {
-    if(doLog) {
-        Log.i(LOG_ID,"wholenfccmdtimes "+times);
-       }
-    for(int outi=0;outi<times;outi++) {
-        final NfcV nfcvTag = NfcV.get(tag);
-        if(nfcvTag == null) {
-            Log.e(LOG_ID,"NfcV.get(tag)==null");
-            return null;
-            }
-        try {
-            nfcvTag.connect();
-            final long endReadingTime = System.currentTimeMillis() + nfcReadTimeout;
-            byte[] infodata = null;
-            int it = times;
-            do {
-            try {
-                infodata = nfcvTag.transceive(cmd);
-                } 
-            catch(Throwable  error) {
-                String mess=error!=null?error.toString():null;
-                if(mess==null) {
-                    mess="error";
-                    }
-                {if(doLog) {Log.i(LOG_ID,"transceive "+ mess);};};
-                 if ((System.currentTimeMillis() > endReadingTime)) {
-                    {if(doLog) {Log.i(LOG_ID, "tag read timeout " + System.currentTimeMillis());};};
-                    return null;
-                    }
-                }
-            if(goodnfc(infodata))  {
-                return infodata;
-                }
-            } while (--it != 0);
-            {if(doLog) {Log.i(LOG_ID, "tried "+times+" times");};};
-            return null;
-        } 
-        catch (Exception e) {
-            {if(doLog) {Log.i(LOG_ID,"connect: "+ e.toString());};};
-            } 
-        finally {
-            try {
-                if(doLog) {Log.i(LOG_ID,"nfcvTag.close()");};
-                nfcvTag.close();
-            } catch (Exception e) {
-               Log.stack(LOG_ID, "Error closing tag ", e);
-            }
-        }
-        }
-        return null;
-    }
+static private byte[] wholenfccmdtimes(final Tag tag, final byte[] cmd, int times) {
+    return LibreNfcVTransport.command(tag, cmd, times);
+}
 
 static private byte[] nfccmd(final Tag tag, final byte[] cmd) {
     byte[] res=wholenfccmd(tag, cmd);
@@ -253,26 +211,12 @@ static private byte[] nfccmdtimes(final Tag tag, final byte[] cmd,int times) {
 
 
     static public byte[] issuenfc(NfcV nfc, byte[] cmd) {
-        final int retries = 5;
-        long startReadingTime = System.currentTimeMillis();
-        for(int i=0;i<retries;i++) {
-            log("t ");
-            try {
-                byte[] data = nfc.transceive(cmd);
-                if (goodnfc(data)) {
-                    return data;
-                }
-            } catch (Throwable e) {
-                if ((System.currentTimeMillis() > startReadingTime + nfcReadTimeout)) {
-                    {if(doLog) {Log.i(LOG_ID, "tag read timeout");};};
-                    return null;
-                }
-            }
-        }
-        return null;
+        return LibreNfcVTransport.transceive(nfc, cmd);
     }
 
     static byte[] readNfcTag(Tag tag, byte[] uid, byte[] info) {
+        if (getversion(info) == 1)
+            return Libre2Gen1Nfc.readFram(tag);
         log("readNfcTag");
         try {
             NfcV nfcvTag = NfcV.get(tag);
@@ -288,8 +232,10 @@ static private byte[] nfccmdtimes(final Tag tag, final byte[] cmd,int times) {
 
 static public byte[] readpatchdata(NfcV nfc, byte[] uid, byte[] info) {
     final  int start=0,len=344;
-    final boolean us=getversion(info)==2;
-    return  us?getuspatch(nfc, uid,start, len):readoncedata(nfc, uid,start, len);
+    final int version = getversion(info);
+    if (version == 1)
+        return Libre2Gen1Nfc.readFram(nfc);
+    return version == 2 ? getuspatch(nfc, uid, start, len) : readoncedata(nfc, uid, start, len);
     }
 
 

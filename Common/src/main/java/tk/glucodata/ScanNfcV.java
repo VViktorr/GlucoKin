@@ -358,7 +358,9 @@ public class ScanNfcV {
                              * {if(doLog){showbytes("info",info);};}
                              * {if(doLog){showbytes("data",data);
                              */
-                            int uit = Natives.nfcdata(uid, info, data);
+                            int uit = Gen2.getversion(info) == 1
+                                    ? Libre2Gen1Nfc.processScan(uid, info, data)
+                                    : Natives.nfcdata(uid, info, data);
                             value = uit & 0xFFFF;
                             Log.format("glucose=%.1f\n", (float) value / mgdLmult);
                             ret = uit >> 16;
