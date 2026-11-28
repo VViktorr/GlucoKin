@@ -301,7 +301,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
             }
         }.getOrNull()
 
-    private fun processFrame(gatt: BluetoothGatt, frame: ByteArray) {
+    private fun processFrame(gatt: BluetoothGatt, frame: ByteArray, decodedFrame: ByteArray) {
         lastFrameAt = SystemClock.elapsedRealtime()
         packetGapAt = lastFrameAt
         packets++
@@ -316,7 +316,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         val now = System.currentTimeMillis()
         val lock = if (Natives.hasRootcheck()) acquireWakeLock("Libre2Frame", Applic.GLUCOSE_WAKELOCK_TIMEOUT_MS) else null
         try {
-            val result = Natives.processTooth(dataptr, frame, if (firstReadingPending) frameStats else null)
+            val result = Natives.processTooth(dataptr, frame, decodedFrame, if (firstReadingPending) frameStats else null)
             if (firstReadingPending) historyRows += frameStats[1]
             val outcome = when (result) {
                 0L -> "no-result"
@@ -436,16 +436,18 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         subscriptionQueued = false
         libre2Diag("stream-fragment", "bytes=${value.size}")
         val frame = frames.append(value) ?: return
+        val uid = frameUid ?: return
+        val plaintext = Libre2Gen1Crypto.decryptBle(uid, frame)
+        if (plaintext == null) {
+            libre2Diag("ble-frame", "bytes=${frame.size} outcome=kotlin-checksum-failed")
+            return
+        }
+        // Native processing expects the original prefix before the payload.
+        val decodedFrame = frame.copyOf()
+        plaintext.copyInto(decodedFrame, destinationOffset = 2)
         // Some Android stacks deliver the first notification before the descriptor callback.
         streamingGatt = gatt
-        frameUid?.let { uid ->
-            if (Log.doLog) {
-                val valid = Libre2Gen1Crypto.decryptBle(uid, frame) != null
-                libre2Diag("gen1-kotlin-checksum", "valid=$valid")
-            }
-            frameUid = null
-        }
-        processFrame(gatt, frame)
+        processFrame(gatt, frame, decodedFrame)
     }
 
     override fun isRssiLinkConnected(gatt: BluetoothGatt): Boolean =

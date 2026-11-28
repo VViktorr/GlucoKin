@@ -105,14 +105,16 @@ struct libre2stream {
     const data_t *getident() const { return nullptr; }
     const data_t *getinfo() const { return nullptr; }
     void setstate(scanstate *next) { delete state; state = next; }
-    const AlgorithmResults *processTooth(data_t *, scanstate *, uint32_t, bool &);
+    const AlgorithmResults *processTooth(data_t *, scanstate *, uint32_t, bool &, bool);
 };
 enum Verdict { Refused, PastWear, NoValue, Reading };
 static Verdict verdict;
 static int backend_calls;
+static bool backend_plaintext;
 static AlgorithmResults *processBlue(data_t *, jbyte, const data_t *, const data_t *, scanstate *, scanstate *,
-        uint32_t, uint32_t, int, int, bool &pastWear) {
+        uint32_t, uint32_t, int, int, bool &pastWear, bool plaintext) {
     ++backend_calls;
+    backend_plaintext = plaintext;
     pastWear = verdict == PastWear;
     if(verdict == Refused || pastWear) return nullptr;
     return new AlgorithmResults{verdict == Reading ? GlucoseNow{100, 0} : GlucoseNow{0, 0x8000}, {}};
@@ -127,11 +129,11 @@ static jlong glucoseback(uint32_t, uint32_t value, float, SensorGlucoseData *) {
 
 /* FRAME_METHODS */
 
-static jlong frame(libre2stream &s, Verdict v, jlongArray stats = nullptr) {
+static jlong frame(libre2stream &s, Verdict v, jlongArray stats = nullptr, jbyteArray decoded = nullptr) {
     clock_now += 60;
     verdict = v;
     JNIEnv env;
-    return processTooth(&env, nullptr, reinterpret_cast<jlong>(&s), nullptr, stats);
+    return processTooth(&env, nullptr, reinterpret_cast<jlong>(&s), nullptr, decoded, stats);
 }
 static int refused_frames() {
     // A frame the backend refuses says nothing about the sensor, in the warm-up or after it.
@@ -220,7 +222,9 @@ static int frame_statistics() {
     CHECK(frame(s, Reading, stats) > 1 && stats[0] == 0 && stats[1] == 1,
           "first live frame did not report its saved history");
     const auto previous = clock_now;
-    CHECK(frame(s, NoValue, stats) == 0 && stats[0] == previous && stats[1] == 1,
+    CHECK(!backend_plaintext, "legacy frame must use the native decrypt path");
+    CHECK(frame(s, NoValue, stats, &s) == 0 && backend_plaintext &&
+          stats[0] == previous && stats[1] == 1,
           "history-only frame did not report the saved row and previous live timestamp");
     CHECK(frame(s, Refused, stats) == 0 && stats[0] == previous && stats[1] == 0,
           "refused frame reported history or changed the previous live timestamp");
