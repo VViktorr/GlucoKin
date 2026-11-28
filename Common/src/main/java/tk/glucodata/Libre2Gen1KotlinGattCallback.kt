@@ -592,7 +592,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     private companion object {
         const val TAG = "Libre2GattCallback"
         const val HANDSHAKE_TIMEOUT_MS = 12_000L
-        const val RELINK_DELAY_MS = 5_000L
+        const val RELINK_DELAY_MS = 6_000L
         const val STREAM_SILENCE_MS = 150_000L
         const val RECOVERY_COOLDOWN_MS = 120_000L
         const val MAX_RECOVERY_ATTEMPTS = 3
