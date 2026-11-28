@@ -118,6 +118,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
             }, this::connectionAttemptExpired);
 
     @SuppressLint("MissingPermission")
+    @SuppressWarnings("deprecation") // Keep the existing GATT connection API for all supported Android versions.
     protected BluetoothGatt openGatt(BluetoothDevice device) {
         if (isWearable || Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             return device.connectGatt(Applic.app, useAutoConnect(), this, BluetoothDevice.TRANSPORT_LE);

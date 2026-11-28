@@ -423,11 +423,12 @@ private fun MQScanStep(
                 else -> stringResource(R.string.mq_selectable_unrecognized, device.address)
             }
             ListItem(
-                headlineContent = { Text(title) },
                 supportingContent = { Text(supporting) },
                 leadingContent = { Icon(Symbols.BluetoothFilled, null) },
                 modifier = Modifier.clickable { onDeviceSelected(device) }
-            )
+            ) {
+                Text(title)
+            }
             HorizontalDivider()
         }
         item {

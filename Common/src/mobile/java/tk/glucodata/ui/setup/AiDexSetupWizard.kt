@@ -462,11 +462,6 @@ internal fun AiDexScanStep(
                 val canSelect = device.isLikelyAiDex || showAllDevices
 
                 ListItem(
-                    headlineContent = {
-                        Text(
-                            if (serial != null) "$name ($serial)" else name
-                        )
-                    },
                     supportingContent = {
                         Text(
                             when {
@@ -485,7 +480,11 @@ internal fun AiDexScanStep(
                             device.rawName,
                         )
                     }
-                )
+                ) {
+                    Text(
+                        if (serial != null) "$name ($serial)" else name
+                    )
+                }
                 HorizontalDivider()
             }
         }

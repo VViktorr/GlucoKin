@@ -1,7 +1,6 @@
 package tk.glucodata
 
 import android.annotation.SuppressLint
-import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
@@ -362,9 +361,6 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     }
 
     private val linkId = nextLinkId.incrementAndGet()
-
-    override fun openGatt(device: BluetoothDevice): BluetoothGatt? =
-        device.connectGatt(Applic.app, false, this, BluetoothDevice.TRANSPORT_LE)
 
     private fun discoverLibreServices(gatt: BluetoothGatt): Boolean {
         clearSession()

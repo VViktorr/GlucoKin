@@ -1837,11 +1837,12 @@ private fun OttaiSearchStep(
                 stringResource(R.string.ottai_ble_scan_weak).takeIf { !stats.isStableOfficialCandidate },
             ).joinToString(" · ")
             ListItem(
-                headlineContent = { Text(device.displayName.ifBlank { stringResource(R.string.unknown) }) },
                 supportingContent = { Text(supporting) },
                 leadingContent = { Icon(Symbols.BluetoothFilled, null) },
                 modifier = Modifier.clickable(enabled = enabled) { onAddressSelected(device.address) },
-            )
+            ) {
+                Text(device.displayName.ifBlank { stringResource(R.string.unknown) })
+            }
             HorizontalDivider()
         }
     }

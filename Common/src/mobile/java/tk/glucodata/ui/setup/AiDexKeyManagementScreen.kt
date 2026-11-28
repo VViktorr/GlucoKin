@@ -234,7 +234,6 @@ internal fun AiDexKeyManagementScreen(
                         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 216.dp)) {
                             items(sensorChoices, key = { it.serial }) { sensor ->
                                 ListItem(
-                                    headlineContent = { Text(sensor.serial) },
                                     supportingContent = { Text(sensor.name.ifBlank { sensor.address }) },
                                     leadingContent = { Icon(Symbols.BluetoothFilled, contentDescription = null) },
                                     trailingContent = {
@@ -251,7 +250,9 @@ internal fun AiDexKeyManagementScreen(
                                             status = ""
                                         },
                                     ),
-                                )
+                                ) {
+                                    Text(sensor.serial)
+                                }
                             }
                         }
                     }
