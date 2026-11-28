@@ -227,7 +227,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     private fun streamSilent(gatt: BluetoothGatt) {
         if (!acceptGattCallback(gatt)) return
         libre2Diag("stream-silence", "timeoutMs=$STREAM_SILENCE_MS")
-        if (!Applic.isWearable && recoveryAttempts < MAX_RECOVERY_ATTEMPTS && !escalationArmed) {
+        if (!Applic.isWearable && recoveryAttempts < RECOVERY_DELAYS_MS.size && !escalationArmed) {
             escalationArmed = true
             escalationDeadline.arm(Any(), STREAM_SILENCE_MS)
         }
@@ -242,7 +242,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         val now = SystemClock.elapsedRealtime()
         val remainingMs = (nextRecoveryAt - now).coerceAtLeast(0L)
         val skip = when {
-            recoveryAttempts >= MAX_RECOVERY_ATTEMPTS -> "outage-limit"
+            recoveryAttempts >= RECOVERY_DELAYS_MS.size -> "outage-limit"
             remainingMs > 0L -> "cooldown"
             else -> null
         }
@@ -259,7 +259,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         failures = 0
         recovering = true
         escalationDeadline.cancel()
-        val waitMs = 6_000L shl (recoveryAttempts - 1)
+        val waitMs = RECOVERY_DELAYS_MS[recoveryAttempts - 1]
         libre2Diag("hard-recovery", "reason=$reason recoveryAttempt=$recoveryAttempts delayMs=$waitMs")
         recoveryWakeLock = acquireWakeLock("Libre2Recovery", 15_000L)
         try {
@@ -595,7 +595,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         const val RELINK_DELAY_MS = 6_000L
         const val STREAM_SILENCE_MS = 150_000L
         const val RECOVERY_COOLDOWN_MS = 120_000L
-        const val MAX_RECOVERY_ATTEMPTS = 3
+        val RECOVERY_DELAYS_MS = longArrayOf(8_000L, 12_000L, 24_000L)
         const val MAX_LOGIN_BUSY_RETRIES = 2
         const val LOGIN_BUSY_RETRY_MS = 150L
         val SERVICE: UUID = UUID.fromString("0000fde3-0000-1000-8000-00805f9b34fb")
