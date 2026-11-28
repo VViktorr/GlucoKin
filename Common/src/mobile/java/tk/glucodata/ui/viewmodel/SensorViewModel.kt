@@ -12,6 +12,7 @@ import tk.glucodata.Applic
 import tk.glucodata.BleErrorEvent
 import tk.glucodata.BleErrorHistory
 import tk.glucodata.Libre2GattCallback
+import tk.glucodata.Libre2Gen1KotlinGattCallback
 import tk.glucodata.MultiSensorSelection
 import tk.glucodata.NativeSensorTermination
 import tk.glucodata.persistedBleErrorStillRelevant
@@ -107,6 +108,7 @@ data class SensorInfo(
     val sensorType: SensorTypeName = SensorTypeName.UNKNOWN,
     /** Libre 1/2: the two lanes are the Stream and the sensor's own History. */
     val hasLibreHistoryLane: Boolean = false,
+    val isLibre2Gen1: Boolean = false,
     // Edit 59: Reset compensation state
     val resetCompensationActive: Boolean = false,  // AiDex: whether initialization bias compensation is active
     val resetCompensationStatus: String = "",  // AiDex: human-readable compensation status (e.g. "Phase 1: ×1.176 (23h left)")
@@ -756,6 +758,7 @@ class SensorViewModel : ViewModel() {
                                 Natives.hasSensorHistoryLane(gatt.dataptr)
                             }.getOrDefault(false),
                             startMs = startMs,
+                            isLibre2Gen1 = gatt is Libre2Gen1KotlinGattCallback,
                             officialEndMs = officialEndMs,
                             expectedEndMs = expectedEndMs,
                             customCalEnabled = customEnabled,

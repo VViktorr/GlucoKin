@@ -3479,4 +3479,8 @@
     <string name="wear_app_update_available">Dostępna aktualizacja: %1$s</string>
     <string name="wear_app_update_confirm">Potwierdź instalację na zegarku.</string>
     <string name="wear_app_update_installer_unavailable">Jeśli zegarek nie otwiera instalatora, zaktualizuj go przez ADB po Wi-Fi.</string>
+    <string name="libre2_confirmed_start">Faktyczny początek pracy</string>
+    <string name="libre2_select_start">Ustaw datę i godzinę</string>
+    <string name="libre2_start_in_future">Data rozpoczęcia pracy nie może być w przyszłości.</string>
+    <string name="libre2_wear_scan_hint">Ustaw godzinę aktywacji i zeskanuj sensor po co najmniej dobie pracy, aby oszacować koniec. Późniejszy skan daje dokładniejsze oszacowanie.</string>
 </resources>

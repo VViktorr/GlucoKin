@@ -3743,4 +3743,8 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="wear_app_update_available">Update available: %1$s</string>
     <string name="wear_app_update_confirm">Confirm the installation on your watch.</string>
     <string name="wear_app_update_installer_unavailable">If this watch cannot open the installer, update it over Wi-Fi using ADB.</string>
+    <string name="libre2_confirmed_start">Actual sensor start</string>
+    <string name="libre2_select_start">Set date and time</string>
+    <string name="libre2_start_in_future">The sensor start cannot be in the future.</string>
+    <string name="libre2_wear_scan_hint">Set the activation time and scan the sensor after at least one day of wear to estimate its end. A later scan gives a better estimate.</string>
 </resources>

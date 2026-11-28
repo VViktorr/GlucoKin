@@ -96,6 +96,7 @@ import tk.glucodata.sensorBadge
 import tk.glucodata.UiRefreshBus
 import tk.glucodata.data.HistoryRepository
 import tk.glucodata.drivers.ManagedSensorCalibrationSource
+import tk.glucodata.drivers.libre2.Libre2WearEstimates
 import tk.glucodata.drivers.anytime.AnytimeCalibrationPolicy
 import tk.glucodata.drivers.sibionics.SibionicsSensitivity
 import androidx.compose.ui.res.stringResource
@@ -721,6 +722,29 @@ fun SensorCard(
     allowDisconnect: Boolean = false,
 ) {
     val context = LocalContext.current
+    var showWearDialog by remember(sensor.serial, restricted) { mutableStateOf(false) }
+    val displayedSensor = if (sensor.isLibre2Gen1) {
+        val revision by Libre2WearEstimates.revision.collectAsStateWithLifecycle()
+        val confirmedStart = remember(context, sensor.serial, revision) {
+            Libre2WearEstimates.confirmedStart(context, sensor.serial)
+        }
+        if (showWearDialog && !restricted) {
+            Libre2WearDialog(sensor.startMs, confirmedStart, { time ->
+                Libre2WearEstimates.setConfirmedStart(context, sensor.serial, time)
+            }, { showWearDialog = false })
+        }
+        val predictedEnd = remember(context, sensor.serial, confirmedStart, revision) {
+            Libre2WearEstimates.predictedEnd(context, sensor.serial, confirmedStart)
+        }
+        if (confirmedStart > 0L && sensor.startMs > 0L) {
+            val shift = confirmedStart - sensor.startMs
+            sensor.copy(
+                startMs = confirmedStart,
+                officialEndMs = if (sensor.officialEndMs > 0L) sensor.officialEndMs + shift else 0L,
+                expectedEndMs = predictedEnd ?: if (sensor.expectedEndMs > 0L) sensor.expectedEndMs + shift else 0L,
+            )
+        } else sensor
+    } else sensor
     var showTerminateDialog by remember { mutableStateOf(false) }
     var unbindAiDexChecked by remember(sensor.serial, sensor.isVendorPaired) {
         mutableStateOf(sensor.isVendorPaired)
@@ -2229,7 +2253,7 @@ fun SensorCard(
                     }
                     val canToggleEnabled = sensorCount > 1
                     // Null when the start is unset: nothing about the wear is shown then.
-                    val life = tk.glucodata.ui.restricted.sensorLife(sensor)
+                    val life = tk.glucodata.ui.restricted.sensorLife(displayedSensor)
 
                     // Identity and the controls that belong to it stay together on the left; the
                     // pause button is the one thing pinned to the far edge.
@@ -2736,12 +2760,12 @@ fun SensorCard(
                         // tiles do not show; with no usable start there are no tiles, and the sensor's
                         // own figures stay as rows.
                         val officialEndText = when {
-                            sensor.officialEndMs > 0 -> formatSensorTime(sensor.officialEndMs.toString())
+                            displayedSensor.officialEndMs > 0 -> formatSensorTime(displayedSensor.officialEndMs.toString())
                             sensor.officialEnd.isNotEmpty() -> formatSensorTime(sensor.officialEnd)
                             else -> null
                         }
                         val expectedEndText = when {
-                            sensor.expectedEndMs > 0 -> formatSensorTime(sensor.expectedEndMs.toString())
+                            displayedSensor.expectedEndMs > 0 -> formatSensorTime(displayedSensor.expectedEndMs.toString())
                             sensor.expectedEnd.isNotEmpty() -> formatSensorTime(sensor.expectedEnd)
                             else -> null
                         }
@@ -2751,6 +2775,11 @@ fun SensorCard(
                         }
                         if (expectedEndText != null && expectedEndText != officialEndText && expectedEndText != tileEndText) {
                             DataRow(stringResource(R.string.sensor_expected_end), expectedEndText)
+                        }
+                        if (sensor.isLibre2Gen1 && !restricted) {
+                            TextButton(onClick = { showWearDialog = true }) {
+                                Text(stringResource(R.string.libre2_confirmed_start))
+                            }
                         }
                         if (life == null) {
                             if (sensor.sensorRemainingHours >= 0) {
