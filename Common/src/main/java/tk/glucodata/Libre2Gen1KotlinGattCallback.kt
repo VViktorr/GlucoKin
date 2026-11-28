@@ -50,9 +50,10 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     private var failures = 0
     private var packets = 0
     private var attempt = 0
-    private var recovered = false
+    private var recoveryAttempts = 0
+    private var nextRecoveryAt = 0L
     private var recovering = false
-    private var recoverySkipLogged = false
+    private var lastRecoverySkip: String? = null
     private var recoveryWakeLock: PowerManager.WakeLock? = null
     private var lastCompleted = "connect-queued"
     private var lastResult = "none"
@@ -61,6 +62,12 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     private val frameStats = LongArray(2)
     private val disconnectDeadline = deadline<BluetoothGatt> { retryAfterDisconnect(it, "disconnect-timeout-$disconnectReason") }
     private val streamDeadline = deadline<BluetoothGatt>(::streamSilent)
+    private var retryLoginWrite: (() -> Unit)? = null
+    private val loginRetryDeadline = deadline<BluetoothGatt> { gatt ->
+        val retry = retryLoginWrite
+        retryLoginWrite = null
+        if (acceptGattCallback(gatt) && phase == Phase.LOGIN) retry?.invoke()
+    }
     private val escalationDeadline = deadline<Any> { hardRecover("stream-silence") }
     private val recoveryDeadline = deadline<Any> {
         recovering = false
@@ -105,12 +112,9 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
             ) requestDisconnect(gatt, delayMillis)
             return true
         }
-        if (!Applic.isWearable && !recovered && failures >= 3 &&
-            packetGapAt >= 0L && now - packetGapAt >= STREAM_SILENCE_MS
-        ) {
+        if (failures >= 3 && packetGapAt >= 0L && now - packetGapAt >= STREAM_SILENCE_MS &&
             hardRecover("repeated-attempts-without-packet")
-            return true
-        }
+        ) return true
         val wait = (relinkAt - now).coerceAtLeast(0L)
         if (!super.connectDevice(maxOf(delayMillis, wait))) return false
         if (packetGapAt < 0L) packetGapAt = now
@@ -193,6 +197,8 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         if (disconnectingGatt === gatt) return
         disconnectingGatt = gatt
         disconnectReason = reason
+        loginRetryDeadline.cancel()
+        retryLoginWrite = null
         handshakeDeadline.cancel()
         streamDeadline.cancel()
         disconnectDeadline.arm(gatt, 2_000L)
@@ -215,19 +221,13 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     }
 
     private fun noteFailedAttempt() {
-        if (packets != 0 || !ownsConnection() || Applic.isWearable) return
-        if (!recovered) {
-            if (packetGapAt >= 0L) failures++
-        } else if (!recoverySkipLogged) {
-            recoverySkipLogged = true
-            libre2Diag("recovery-skipped", "reason=already-used-in-this-packet-gap")
-        }
+        if (packets == 0 && ownsConnection() && !Applic.isWearable && packetGapAt >= 0L) failures++
     }
 
     private fun streamSilent(gatt: BluetoothGatt) {
         if (!acceptGattCallback(gatt)) return
         libre2Diag("stream-silence", "timeoutMs=$STREAM_SILENCE_MS")
-        if (!Applic.isWearable && !recovered && !escalationArmed) {
+        if (!Applic.isWearable && recoveryAttempts < MAX_RECOVERY_ATTEMPTS && !escalationArmed) {
             escalationArmed = true
             escalationDeadline.arm(Any(), STREAM_SILENCE_MS)
         }
@@ -237,12 +237,30 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
 
     private var escalationArmed = false
 
-    private fun hardRecover(reason: String) {
-        if (Applic.isWearable || !ownsConnection() || recovered || recovering) return
-        recovered = true
+    private fun hardRecover(reason: String): Boolean {
+        if (Applic.isWearable || !ownsConnection() || recovering) return false
+        val now = SystemClock.elapsedRealtime()
+        val remainingMs = (nextRecoveryAt - now).coerceAtLeast(0L)
+        val skip = when {
+            recoveryAttempts >= MAX_RECOVERY_ATTEMPTS -> "outage-limit"
+            remainingMs > 0L -> "cooldown"
+            else -> null
+        }
+        if (skip != null) {
+            if (lastRecoverySkip != skip) {
+                lastRecoverySkip = skip
+                libre2Diag("recovery-skipped", "reason=$skip recoveryAttempt=$recoveryAttempts remainingMs=$remainingMs")
+            }
+            return false
+        }
+        recoveryAttempts++
+        nextRecoveryAt = now + RECOVERY_COOLDOWN_MS
+        lastRecoverySkip = null
+        failures = 0
         recovering = true
         escalationDeadline.cancel()
-        libre2Diag("hard-recovery", "reason=$reason")
+        val waitMs = 6_000L shl (recoveryAttempts - 1)
+        libre2Diag("hard-recovery", "reason=$reason recoveryAttempt=$recoveryAttempts delayMs=$waitMs")
         recoveryWakeLock = acquireWakeLock("Libre2Recovery", 15_000L)
         try {
             endAttempt("hard-recovery")
@@ -251,8 +269,9 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         } catch (error: RuntimeException) {
             Log.stack(TAG, "recovery failed", error)
         } finally {
-            recoveryDeadline.arm(Any(), 6_000L)
+            recoveryDeadline.arm(Any(), waitMs)
         }
+        return true
     }
 
     private fun releaseRecoveryWakeLock() {
@@ -283,7 +302,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         Log.i(TAG, "${LogPrivacy.sensorAlias(SerialNumber)} LIBRE2_DIAG link=$linkId attempt=$attempt " +
             "gen=1 driver=kotlin-gen1 stage=$stage packets=$packets linkAgeMs=${age(linkStartedAt)} " +
             "packetAgeMs=${age(lastFrameAt)} attemptAgeMs=${age(attemptStartedAt)} " +
-            "gapMs=${age(packetGapAt)} failedAttempts=$failures hardUsed=$recovered $detail")
+            "gapMs=${age(packetGapAt)} failedAttempts=$failures recoveryAttempts=$recoveryAttempts $detail")
     }
 
     private fun reportGen1Step(step: String?, result: String) {
@@ -305,8 +324,9 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         lastFrameAt = SystemClock.elapsedRealtime()
         packetGapAt = lastFrameAt
         packets++
-        recovered = false
-        recoverySkipLogged = false
+        recoveryAttempts = 0
+        nextRecoveryAt = 0L
+        lastRecoverySkip = null
         escalationArmed = false
         failures = 0
         escalationDeadline.cancel()
@@ -383,9 +403,23 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         }
         frameUid = uid
         phase = Phase.LOGIN
+        writeLogin(gatt, login, unlock, retryCount = 0)
+    }
+
+    private fun writeLogin(gatt: BluetoothGatt, login: BluetoothGattCharacteristic, unlock: ByteArray, retryCount: Int) {
         val result = gatt.writeCharacteristic(login, unlock, login.writeType)
         reportGen1Step(null, "login-write-$result")
-        if (result != BluetoothStatusCodes.SUCCESS) fail(gatt, "login-write-$result")
+        when {
+            result == BluetoothStatusCodes.SUCCESS -> Unit
+            result == BluetoothStatusCodes.ERROR_GATT_WRITE_REQUEST_BUSY && retryCount < MAX_LOGIN_BUSY_RETRIES -> {
+                val retry = retryCount + 1
+                libre2Diag("login-write-retry", "reason=gatt-busy retry=$retry")
+                // The busy submission was rejected. Reuse this attempt's reserved unlock bytes.
+                retryLoginWrite = { writeLogin(gatt, login, unlock, retry) }
+                loginRetryDeadline.arm(gatt, LOGIN_BUSY_RETRY_MS)
+            }
+            else -> fail(gatt, "login-write-$result")
+        }
     }
 
     @Synchronized
@@ -535,6 +569,8 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         deviceName?.startsWith("ABBOTT") == true && deviceName.substring(6) == SerialNumber
 
     private fun clearSession() {
+        loginRetryDeadline.cancel()
+        retryLoginWrite = null
         handshakeDeadline.cancel()
         phase = Phase.IDLE
         subscriptionQueued = false
@@ -558,6 +594,10 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         const val HANDSHAKE_TIMEOUT_MS = 12_000L
         const val RELINK_DELAY_MS = 5_000L
         const val STREAM_SILENCE_MS = 150_000L
+        const val RECOVERY_COOLDOWN_MS = 120_000L
+        const val MAX_RECOVERY_ATTEMPTS = 3
+        const val MAX_LOGIN_BUSY_RETRIES = 2
+        const val LOGIN_BUSY_RETRY_MS = 150L
         val SERVICE: UUID = UUID.fromString("0000fde3-0000-1000-8000-00805f9b34fb")
         val nextLinkId = AtomicInteger()
     }
