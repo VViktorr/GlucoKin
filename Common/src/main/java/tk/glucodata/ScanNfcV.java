@@ -99,9 +99,16 @@ public class ScanNfcV {
             ;
         }
         ;
-        if (SensorBluetooth.resetDevice(sensorident))
-            askpermission = true;
+        requestBleResetAfterNfc(sensorident, info, "streaming-enabled");
         return true;
+    }
+
+    private static void requestBleResetAfterNfc(String sensorident, byte[] info, String reason) {
+        boolean permissionNeeded = SensorBluetooth.resetDevice(sensorident);
+        if (permissionNeeded)
+            askpermission = true;
+        if (doLog && Gen2.getversion(info) == 1)
+            Libre2Gen1Nfc.logBleResetRequested(sensorident, reason, permissionNeeded);
     }
 
     static final AudioAttributes audioattributes =
@@ -294,6 +301,7 @@ public class ScanNfcV {
             int value = 0;
             int ret = 0x100000;
             try {
+                long scanStartedAt = android.os.SystemClock.elapsedRealtime();
                 byte[] uid = tag.getId();
                 if (doLog) {
                     String sensid = "";
@@ -359,7 +367,7 @@ public class ScanNfcV {
                              * {if(doLog){showbytes("data",data);
                              */
                             int uit = Gen2.getversion(info) == 1
-                                    ? Libre2Gen1Nfc.processScan(uid, info, data)
+                                    ? Libre2Gen1Nfc.processScan(uid, info, data, scanStartedAt)
                                     : Natives.nfcdata(uid, info, data);
                             value = uit & 0xFFFF;
                             Log.format("glucose=%.1f\n", (float) value / mgdLmult);
@@ -372,16 +380,14 @@ public class ScanNfcV {
                                 if (doLog) {
                                     Log.d(LOG_ID, "State rebuilt, resetDevice " + scannedSensorIdent);
                                 }
-                                if (SensorBluetooth.resetDevice(scannedSensorIdent))
-                                    askpermission = true;
+                                requestBleResetAfterNfc(scannedSensorIdent, info, "state-rebuilt");
                             }
                             if (shouldSyncDecodedHistory(ret, value)) {
                                 HistorySyncAccess.mergeFullSyncForSensor(scannedSensorIdent);
                             }
                             if (newdevice != null && Arrays.equals(newdevice, uid) && Applic.app.canusebluetooth()) {
                                 if (value != 0 || (ret & 0xFF) == 5 || (ret & 0xFF) == 7) {
-                                    if (SensorBluetooth.resetDevice(scannedSensorIdent))
-                                        askpermission = true;
+                                    requestBleResetAfterNfc(scannedSensorIdent, info, "activation-rescan");
                                     newdevice = null;
                                 }
                             }
@@ -408,8 +414,7 @@ public class ScanNfcV {
                                         ;
                                     }
                                     ;
-                                    if (SensorBluetooth.resetDevice(sensorident))
-                                        askpermission = true;
+                                    requestBleResetAfterNfc(sensorident, info, "streaming-already-enabled");
                                 }
                                     ret = 0;
                                     break;

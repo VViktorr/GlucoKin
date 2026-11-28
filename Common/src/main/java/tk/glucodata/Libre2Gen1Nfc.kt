@@ -24,11 +24,14 @@ package tk.glucodata
 import android.nfc.Tag
 import android.nfc.tech.NfcV
 import android.os.Build
+import android.os.SystemClock
 import java.io.IOException
 import tk.glucodata.drivers.libre2.Libre2Gen1Crypto
 
 internal object Libre2Gen1Nfc {
     private const val TAG = "Libre2Gen1Nfc"
+    private const val SCAN = "NFC_GEN1_SCAN"
+    private const val ENABLE = "NFC_GEN1_ENABLE"
     private const val COMMAND_ATTEMPTS = 10
     private const val BLOCK_SIZE = 8
     private const val MAX_BLOCKS_PER_READ = 3
@@ -36,18 +39,25 @@ internal object Libre2Gen1Nfc {
 
     @JvmStatic
     fun activate(tag: Tag, uid: ByteArray): Boolean {
-        if (uid.size != 8) return false
-        val payload = Libre2Gen1Crypto.activationPayload(uid) ?: return false
-        return signedCommand(tag, payload) != null
+        val startedAt = SystemClock.elapsedRealtime()
+        val payload = if (uid.size == 8) Libre2Gen1Crypto.activationPayload(uid) else null
+        val activated = payload != null && signedCommand(tag, payload) != null
+        logStage(ENABLE, "activate", if (activated) "accepted" else "failed", startedAt)
+        return activated
     }
 
     @JvmStatic
     fun enableStreaming(tag: Tag, info: ByteArray): Boolean {
+        val startedAt = SystemClock.elapsedRealtime()
         val uid = tag.id
-        if (uid.size != 8 || info.size != 6) return false
+        if (uid.size != 8 || info.size != 6) {
+            logStage(ENABLE, "reserve", "invalid-tag", startedAt)
+            return false
+        }
         val enableTime = Natives.reserveLibre2Gen1NfcEnableTime(uid, info)
         if (enableTime < 0) {
             Natives.enabledStreaming(uid, info, 2, null)
+            logStage(ENABLE, "reserve", "unavailable", startedAt) { sensorDetails(uid, info) }
             return false
         }
 
@@ -55,22 +65,32 @@ internal object Libre2Gen1Nfc {
         val address = payload?.let { signedCommand(tag, it) }
         if (address == null) {
             Natives.bluetoothback(uid, info)
+            logStage(ENABLE, "command", "failed", startedAt) {
+                "${sensorDetails(uid, info)} rollbackRequested=true"
+            }
             return false
         }
 
         val savedAddress = if (Build.VERSION.SDK_INT < 26 && Applic.mayscan()) null else address
         Natives.enabledStreaming(uid, info, 1, savedAddress)
+        logStage(ENABLE, "command", "accepted", startedAt) { sensorDetails(uid, info) }
         return true
     }
 
     @JvmStatic
     fun readFram(tag: Tag): ByteArray? {
-        val nfc = NfcV.get(tag) ?: return null
+        val startedAt = SystemClock.elapsedRealtime()
+        val nfc = NfcV.get(tag)
+        if (nfc == null) {
+            logStage(SCAN, "connect", "no-nfcv", startedAt)
+            return null
+        }
         return try {
             nfc.connect()
             readFram(nfc)
         } catch (error: IOException) {
             Log.stack(TAG, error)
+            logStage(SCAN, "connect", "io-error", startedAt)
             null
         } finally {
             LibreNfcVTransport.close(nfc)
@@ -79,25 +99,61 @@ internal object Libre2Gen1Nfc {
 
     @JvmStatic
     fun readFram(nfc: NfcV): ByteArray? {
+        val startedAt = SystemClock.elapsedRealtime()
         val fram = ByteArray(FRAM_SIZE)
         val blockCount = FRAM_SIZE / BLOCK_SIZE
         var block = 0
         while (block < blockCount) {
             val count = minOf(MAX_BLOCKS_PER_READ, blockCount - block)
             val command = byteArrayOf(2, 0x23, block.toByte(), (count - 1).toByte())
-            val response = LibreNfcVTransport.transceive(nfc, command) ?: return null
+            val response = LibreNfcVTransport.transceive(nfc, command)
             val size = count * BLOCK_SIZE
-            if (response.size < size + 1) return null
+            if (response == null || response.size < size + 1) {
+                val result = if (response == null) "no-valid-response" else "short-response"
+                logStage(SCAN, "read-fram", result, startedAt) { " block=$block count=$count" }
+                return null
+            }
             response.copyInto(fram, block * BLOCK_SIZE, startIndex = 1, endIndex = size + 1)
             block += count
         }
+        logStage(SCAN, "read-fram", "complete", startedAt)
         return fram
     }
 
     @JvmStatic
-    fun processScan(uid: ByteArray, info: ByteArray, fram: ByteArray): Int {
+    fun processScan(uid: ByteArray, info: ByteArray, fram: ByteArray, scanStartedAt: Long): Int {
         val decoded = Libre2Gen1Crypto.decryptFram(uid, info, fram)
-        return Natives.nfcdataGen1(uid, info, fram, decoded)
+        val nativeStartedAt = SystemClock.elapsedRealtime()
+        val result = Natives.nfcdataGen1(uid, info, fram, decoded)
+        logStage(SCAN, "native-scan", if ((result and 0xffff) != 0) "reading" else "no-reading", scanStartedAt) {
+            val status = result ushr 16
+            val nativeMs = SystemClock.elapsedRealtime() - nativeStartedAt
+            "${sensorDetails(uid, info)} decoded=${decoded != null} nativeStatus=${status and 0xff}" +
+                " nativeMs=$nativeMs restartBle=${(status and ScanNfcV.RESTART_BLE_FLAG) != 0}"
+        }
+        return result
+    }
+
+    @JvmStatic
+    fun logBleResetRequested(sensor: String?, reason: String, permissionNeeded: Boolean) {
+        if (!Log.doLog) return
+        val alias = LogPrivacy.sensorAlias(sensor)
+        Log.i(TAG, "$ENABLE stage=ble-reset-requested sensor=$alias reason=$reason permissionNeeded=$permissionNeeded")
+    }
+
+    private fun sensorDetails(uid: ByteArray, info: ByteArray): String {
+        if (uid.size != 8 || info.size != 6) return ""
+        val alias = LogPrivacy.sensorAlias(Natives.getserial(uid, info))
+        return " sensor=$alias"
+    }
+
+    private inline fun logStage(
+        event: String, stage: String, outcome: String, startedAt: Long,
+        details: () -> String = { "" },
+    ) {
+        if (!Log.doLog) return
+        val elapsed = SystemClock.elapsedRealtime() - startedAt
+        Log.i(TAG, "$event stage=$stage outcome=$outcome elapsedMs=$elapsed${details()}")
     }
 
     private fun signedCommand(tag: Tag, payload: ByteArray): ByteArray? {
