@@ -10,7 +10,7 @@ import org.junit.Test
 /** Executes the production C++ exporter with an in-memory sensor (requires a host C++ compiler). */
 class NativeMeasuredHistoryTests {
     private fun repositoryFile(path: String): File {
-        var directory: File? = File(System.getProperty("user.dir")).absoluteFile
+        var directory: File? = File(checkNotNull(System.getProperty("user.dir"))).absoluteFile
         while (directory != null) {
             val file = File(directory, path)
             if (file.isFile) return file

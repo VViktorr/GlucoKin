@@ -12,7 +12,7 @@ class Libre2RecoveryTests {
     @Test fun historyMinutesAndSensorErrorFrames() = run("test-libre2-processing.py")
 
     private fun run(script: String) {
-        val root = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+        val root = generateSequence(File(checkNotNull(System.getProperty("user.dir")))) { it.parentFile }
             .first { File(it, "tools/$script").isFile }
         val output = File.createTempFile("libre2-recovery-", ".log")
         try {

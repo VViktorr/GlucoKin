@@ -724,7 +724,6 @@ fun ScanSensorStep(
                 matchingBleDevices.forEach { item ->
                     val selected = item.address == selectedBleAddress
                     ListItem(
-                        headlineContent = { Text(text = item.name, maxLines = 1) },
                         supportingContent = {
                             Text(text = "${item.address} • RSSI ${item.rssi}", maxLines = 1)
                         },
@@ -751,7 +750,9 @@ fun ScanSensorStep(
                             .clickable {
                                 selectedBleAddress = if (selected) null else item.address
                             },
-                    )
+                    ) {
+                        Text(text = item.name, maxLines = 1)
+                    }
                 }
 
                 if (selectedBleDevice != null) {
@@ -1059,12 +1060,13 @@ fun ScanTransmitterStep(
             }
             items(foundDevices.toList()) { device ->
                 ListItem(
-                    headlineContent = { Text(device) },
                     leadingContent = { Icon(Symbols.BluetoothFilled, null) },
                     modifier = Modifier
                         .clickable { onDeviceFound(device) }
                         .clip(RoundedCornerShape(8.dp))
-                )
+                ) {
+                    Text(device)
+                }
             }
             item {
                 Spacer(Modifier.height(if (compact) 12.dp else 16.dp))

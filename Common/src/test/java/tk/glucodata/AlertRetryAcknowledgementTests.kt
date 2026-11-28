@@ -296,7 +296,7 @@ class AlertRetryAcknowledgementTests {
         @JvmStatic @AfterClass fun cleanup() { loader?.close(); scratch?.deleteRecursively() }
 
         private val compiled: Class<*> by lazy {
-            val root = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+            val root = generateSequence(File(checkNotNull(System.getProperty("user.dir")))) { it.parentFile }
                 .first { File(it, "Common/src/main/java/tk/glucodata/Notify.java").exists() }
             val source = File(root, "Common/src/main/java/tk/glucodata/Notify.java").readText()
             fun blockFrom(source: String, signature: String): String {

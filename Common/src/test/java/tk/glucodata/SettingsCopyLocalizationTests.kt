@@ -47,13 +47,13 @@ class SettingsCopyLocalizationTests {
         for (file in files.filter { it != defaultFile }) {
             for (key in keys) {
                 val translated = value(file, key)
-                assertNotNull("${file.parentFile.name}: missing $key", translated)
+                assertNotNull("${checkNotNull(file.parentFile).name}: missing $key", translated)
                 if (key !in sharedText) {
-                    assertTrue("${file.parentFile.name}: $key is still English", translated != value(defaultFile, key))
+                    assertTrue("${checkNotNull(file.parentFile).name}: $key is still English", translated != value(defaultFile, key))
                 }
                 val placeholders = Regex("%[0-9]+\\\$[ds]")
                 assertEquals(
-                    "${file.parentFile.name}: $key changed format arguments",
+                    "${checkNotNull(file.parentFile).name}: $key changed format arguments",
                     placeholders.findAll(value(defaultFile, key)!!).map { it.value }.toList(),
                     placeholders.findAll(translated!!).map { it.value }.toList()
                 )
@@ -74,9 +74,9 @@ class SettingsCopyLocalizationTests {
         for ((key, expected) in expectedRoles) {
             for (file in files) {
                 val translated = value(file, key)
-                assertNotNull("${file.parentFile.name}: missing $key", translated)
+                assertNotNull("${checkNotNull(file.parentFile).name}: missing $key", translated)
                 assertEquals(
-                    "${file.parentFile.name}: $key changed token roles",
+                    "${checkNotNull(file.parentFile).name}: $key changed token roles",
                     expected, role.findAll(translated!!).map { it.value }.toSet()
                 )
             }
@@ -94,8 +94,8 @@ class SettingsCopyLocalizationTests {
         for (file in files) {
             for (key in subtitles) {
                 val text = value(file, key)
-                assertNotNull("${file.parentFile.name}: missing $key", text)
-                assertTrue("${file.parentFile.name}: $key ends in a full stop", text!!.trim().last() !in ".。．")
+                assertNotNull("${checkNotNull(file.parentFile).name}: missing $key", text)
+                assertTrue("${checkNotNull(file.parentFile).name}: $key ends in a full stop", text!!.trim().last() !in ".。．")
             }
         }
     }
@@ -105,7 +105,7 @@ class SettingsCopyLocalizationTests {
         for (file in files) {
             val iobHelp = value(file, "nightscout_iob_help")!!
             for (field in listOf("eIOB", "COB", "jugglucong", "devicestatus")) {
-                assertTrue("${file.parentFile.name}: IOB help lost $field", iobHelp.contains(field))
+                assertTrue("${checkNotNull(file.parentFile).name}: IOB help lost $field", iobHelp.contains(field))
             }
         }
     }

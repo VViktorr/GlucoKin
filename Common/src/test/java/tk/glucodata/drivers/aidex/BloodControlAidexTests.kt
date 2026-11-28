@@ -203,7 +203,7 @@ class BloodControlAidexTests {
     @Test fun transportFallsBackOnlyForConnectAndTlsAndRemembersTheRoute() {
         var clock = time
         val routes = mutableListOf<String>()
-        val ca = generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }
+        val ca = generateSequence(File(checkNotNull(System.getProperty("user.dir"))).absoluteFile) { it.parentFile }
             .map { File(it, "Common/src/main/res/raw/bloodcontrol_ca.pem") }.first(File::isFile).readBytes()
         val transport = BloodControlHttpsTransport(ca, "synthetic", { clock }) { route, _, _, _, _ ->
             routes += route

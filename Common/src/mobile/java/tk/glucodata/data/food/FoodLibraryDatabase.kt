@@ -16,6 +16,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.RoomWarnings
 import kotlinx.coroutines.flow.Flow
 import org.json.JSONArray
 import org.json.JSONObject
@@ -55,6 +56,11 @@ data class FoodDetailsEntity(
 )
 
 /** Durable intent: replaying either half after interruption is idempotent. */
+// The journal entity is an embedded payload. This table is keyed only by operationId.
+@SuppressWarnings(
+    RoomWarnings.INDEX_FROM_EMBEDDED_ENTITY_IS_DROPPED,
+    RoomWarnings.PRIMARY_KEY_FROM_EMBEDDED_IS_DROPPED,
+)
 @Entity(tableName = "pending_food_write")
 data class PendingFoodWrite(
     @PrimaryKey val operationId: Int = 1,
