@@ -280,7 +280,7 @@ fun DashboardEmptyState(
     ) {
         // Welcome header
         Text(
-            text = stringResource(R.string.app_name),
+            text = stringResource(R.string.app_display_name),
             style = brandStyle,
             textAlign = TextAlign.Start,
             modifier = Modifier

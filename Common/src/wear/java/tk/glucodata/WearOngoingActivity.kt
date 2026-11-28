@@ -105,7 +105,7 @@ object WearOngoingActivity : OngoingNotification {
                 .setTouchIntent(mainPendingIntent(context))
                 .setOngoingActivityId(notificationId)
                 .setCategory(Notification.CATEGORY_SERVICE)
-                .setTitle(context.getString(R.string.app_name))
+                .setTitle(context.getString(R.string.app_display_name))
                 .build()
                 .apply(context)
             scheduleExpiry(context.applicationContext, notificationId, reading)

@@ -210,7 +210,7 @@ android {
         releasedub {
             versionNameSuffix = 'DUB'
             applicationIdSuffix = ".dub"
-            resValue "string", "app_name", "JugglucoNG Dub"
+            resValue "string", "app_display_name", "GlucoKin Dub"
             signingConfig = signingConfigs.alg
             minifyEnabled = true
             shrinkResources = true
@@ -229,7 +229,7 @@ android {
         releasedub2 {
             versionNameSuffix = 'DUB2'
             applicationIdSuffix = ".dub2"
-            resValue "string", "app_name", "JugglucoNG Dub 2"
+            resValue "string", "app_display_name", "GlucoKin Dub 2"
             signingConfig = signingConfigs.alg
             minifyEnabled = true
             shrinkResources = true
@@ -250,6 +250,7 @@ android {
             manifestPlaceholders["debuggable"] = "true"
             applicationIdSuffix = ".debug"
             versionNameSuffix = 'DEBUG'
+            resValue "string", "app_display_name", "GlucoKin Debug"
 
             buildConfigField 'int', 'isReleaseID', '0'
             buildConfigField 'int', 'doLog', '1'

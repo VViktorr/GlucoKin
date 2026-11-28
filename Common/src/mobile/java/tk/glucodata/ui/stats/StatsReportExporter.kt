@@ -753,7 +753,7 @@ object StatsReportExporter {
                 }
                 canvas.drawLine(margin, footerY - 20f, pageWidth - margin, footerY - 20f, footerLine)
                 canvas.drawText(
-                    context.getString(R.string.app_name) + " · " + context.getString(R.string.export_readable_report),
+                    context.getString(R.string.app_display_name) + " · " + context.getString(R.string.export_readable_report),
                     margin,
                     footerY,
                     footerPaint
