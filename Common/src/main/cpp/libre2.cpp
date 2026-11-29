@@ -816,32 +816,38 @@ bool  setDeviceAddressB(JNIEnv *env,SensorGlucoseData *hist,jbyteArray jaddress 
 extern void sendstreaming(SensorGlucoseData *hist);
 
 extern "C" JNIEXPORT jboolean JNICALL fromjava(finishLibre2Gen1StreamingRecord)(
-        JNIEnv *env,jclass,jstring recordName,jlong enabledAt,jboolean enabled,jstring address) {
-    if (!recordName || env->GetStringUTFLength(recordName)!=16 ||
+        JNIEnv *env,jclass,jstring recordName,jlong enabledAt,jboolean enabled,jstring address,jclass codec) {
+    if (!codec || !recordName || env->GetStringUTFLength(recordName)!=16 ||
         enabledAt<0 || std::uint64_t(enabledAt)>UINT32_MAX) return false;
+    const auto finish=env->GetStaticMethodID(codec,"finishBluetoothRecord",
+        "(JJZLjava/lang/String;Ljava/nio/ByteBuffer;Ljava/nio/ByteBuffer;)Z");
+    if (!finish) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return false;
+    }
     const char *name=env->GetStringUTFChars(recordName,nullptr);
     if (!name) return false;
     const string serial(name);
     env->ReleaseStringUTFChars(recordName,name);
 
-    std::array<char,18> formatted{};
-    if (enabled && address && env->GetStringUTFLength(address)==17) {
-        const char *value=env->GetStringUTFChars(address,nullptr);
-        if (!value) return false;
-        std::memcpy(formatted.data(),value,17);
-        env->ReleaseStringUTFChars(address,value);
-    }
-
     SensorGlucoseData *history;
     {
         std::lock_guard lock(libre2StreamingRecordMutex);
         history=sensors->getSensorData(serial.c_str());
-        if (!history || (enabled && history->getinfo()->bluestart!=std::uint32_t(enabledAt))) return false;
-        history->setbluetoothOn(enabled ? 1 : 2);
-        if (formatted[0]) {
-            std::memcpy(history->deviceaddress(),formatted.data(),formatted.size());
-            LOGSTRING("LIBRE2_DIAG stage=ble-address result=stored\n");
+        if (!history) return false;
+        auto *info=history->getinfo();
+        const auto status=env->NewDirectByteBuffer(&info->streamingIsEnabled,sizeof(info->streamingIsEnabled));
+        const auto device=env->ExceptionCheck() ? nullptr :
+            env->NewDirectByteBuffer(history->deviceaddress(),SensorGlucoseData::deviceaddresslen);
+        const bool saved=status && device && !env->ExceptionCheck() &&
+            env->CallStaticBooleanMethod(codec,finish,jlong(info->bluestart),enabledAt,enabled,address,status,device);
+        env->DeleteLocalRef(status);
+        env->DeleteLocalRef(device);
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+            return false;
         }
+        if (!saved) return false;
         setbluetoothon=false;
     }
     sendstreaming(history);

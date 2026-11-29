@@ -2116,19 +2116,26 @@ uint32_t getlastpolltime() const {
   }
 
   template <typename Writer>
-  void appendGen1Scan(const nfcdata *nfc,time_t tim,int id,int glu,int trend,float change,Writer write,
+  void appendGen1Scan(const nfcdata *nfc,time_t tim,int id,int glu,int trendArrow,float change,Writer write,
       const libre2_imp::BleWindowMerger &processor) {
     auto *info=getinfo();
     auto &count=info->scancount;
     if (count>=scans.size() || count>=trends.size()) return;
     static_assert(sizeof(ScanData)==20 && offsetof(ScanData,t)==0 && offsetof(ScanData,id)==4 &&
         offsetof(ScanData,g)==8 && offsetof(ScanData,tr)==12 && offsetof(ScanData,ch)==16);
-    savetrend(nfc,gettrendsbuf(count));
+    auto &trendSlot=gettrendsbuf(count);
+    std::array<std::int16_t,16> trendWords{};
+    static_assert(trend::num==16);
+    for (unsigned i=0;i<trendWords.size();++i)
+      trendWords[i]=std::int16_t(nfc->getglucose<trend>(i));
+    auto trendBytes=std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(trendSlot.data()),
+        trendSlot.size()*sizeof(trendSlot[0]));
+    if (!processor.writeRecord || !processor.writeRecord(trendWords,trendBytes)) savetrend(nfc,trendSlot);
     auto slot=std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(&scans[count]),sizeof(ScanData));
     if (write(slot)) {
       libre2_imp::writeRecordIndex(processor,count,count+1);
       libre2_imp::writeRecordIndex(processor,info->lastscantime,std::uint32_t(tim));
-    } else if (saveglucosedata(scans,count,tim,id,glu,trend,change)) {
+    } else if (saveglucosedata(scans,count,tim,id,glu,trendArrow,change)) {
       setlastscantime(tim);
     }
   }

@@ -77,7 +77,9 @@ internal object Libre2Gen1Nfc {
                 )
             },
             exchange = { signedCommand(tag, it) },
-            finish = Natives::finishLibre2Gen1StreamingRecord,
+            finish = { serial, enabledAt, enabled, address ->
+                Natives.finishLibre2Gen1StreamingRecord(serial, enabledAt, enabled, address, Libre2Gen1Checkpoint::class.java)
+            },
             rollback = { serial, enabledAt ->
                 Natives.rollbackLibre2Gen1StreamingRecord(serial, enabledAt, Libre2Gen1Checkpoint::class.java)
             },

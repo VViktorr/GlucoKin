@@ -200,7 +200,7 @@ public class Natives {
         public static native int writeLibre2Gen1StreamingRecord(byte[] uid, byte[] patchInfo, long enabledAt,
                 String serial, int wearMinutes, boolean create, Class<?> backupCodec);
 
-        public static native boolean finishLibre2Gen1StreamingRecord(String serial, long enabledAt, boolean enabled, String address);
+        public static native boolean finishLibre2Gen1StreamingRecord(String serial, long enabledAt, boolean enabled, String address, Class<?> codec);
 
         public static native void rollbackLibre2Gen1StreamingRecord(String serial, long enabledAt,
                 Class<?> backupCodec);

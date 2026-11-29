@@ -168,6 +168,29 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
     }
 
     @JvmStatic
+    fun finishBluetoothRecord(
+        currentStart: Long,
+        expectedStart: Long,
+        enabled: Boolean,
+        address: String?,
+        status: ByteBuffer,
+        deviceAddress: ByteBuffer,
+    ): Boolean {
+        if (enabled && currentStart != expectedStart) return false
+        if (status.capacity() != 1 || deviceAddress.capacity() != 18) return false
+        if (enabled && address != null) {
+            if (address.length != 17 || address.indices.any { index ->
+                    val char = address[index]
+                    if (index % 3 == 2) char != ':' else char !in '0'..'9' && char !in 'A'..'F'
+                }) return false
+            address.forEachIndexed { index, char -> deviceAddress.put(index, char.code.toByte()) }
+            deviceAddress.put(17, 0)
+        }
+        status.put(0, if (enabled) 1 else 2)
+        return true
+    }
+
+    @JvmStatic
     fun writeInfoRecord(encodedPath: ByteArray, record: ByteArray, fields: IntArray): Boolean {
         if (record.isEmpty()) return false
         if (fields.isNotEmpty()) {
