@@ -38,12 +38,10 @@ import android.widget.CheckBox;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import tk.glucodata.settings.Settings;
 
 import static android.view.View.GONE;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 import static tk.glucodata.Applic.isWearable;
-import static tk.glucodata.Applic.mgdLmult;
 import static tk.glucodata.BuildConfig.libreVersion;
 import static tk.glucodata.Libre3.libre3NFC;
 import static tk.glucodata.Log.doLog;
@@ -105,7 +103,7 @@ public class ScanNfcV {
     }
 
     static void requestBluetoothPermissionAfterScan() {
-        askpermission = true;
+        LibreNfcScanner.requestBluetoothPermission();
     }
 
     static final AudioAttributes audioattributes =
@@ -124,8 +122,6 @@ public class ScanNfcV {
         }
     }
 
-    static private boolean askpermission = false;
-
     public static Vibrator getvibrator(Context context) {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             return context.getSystemService(VibratorManager.class).getDefaultVibrator();
@@ -140,7 +136,7 @@ public class ScanNfcV {
         vibrates(vibrator, pattern, amplitudes);
     }
 
-    static private int[] libre3scan(GlucoseCurve curve, MainActivity main, Vibrator vibrator, Tag tag) {
+    static int[] libre3scan(GlucoseCurve curve, MainActivity main, Vibrator vibrator, Tag tag) {
         int value = 0;
         int ret = 0x100000;
         if (android.os.Build.VERSION.SDK_INT >= 26) {
@@ -241,7 +237,7 @@ public class ScanNfcV {
                             }
                             ;
                             if (SensorBluetooth.resetDeviceOrFree(streamptr, name))
-                                askpermission = true;
+                                requestBluetoothPermissionAfterScan();
                             ret = 0xFC;
                             value = 1;
                             askcalendar = true;
@@ -275,144 +271,17 @@ public class ScanNfcV {
         return new int[] { ret, value };
     }
 
+    static void dismissMenusBeforeScan(MainActivity activity) {
+        if (!isWearable && LegacyScreensAccess.getMenusOn()) {
+            Applic.RunOnUiThread(() -> {
+                activity.doonback();
+                LegacyScreensAccess.setMenusOn(true);
+            });
+        }
+    }
+
     static public synchronized void scan(GlucoseCurve curve, Tag tag) {
-        askpermission = false;
-        MainActivity main = (MainActivity) (curve.getContext());
-        if (!isWearable) {
-            if (LegacyScreensAccess.getMenusOn()) {
-                Applic.RunOnUiThread(() -> {
-                    main.doonback();
-                    LegacyScreensAccess.setMenusOn(true);
-                });
-            }
-        }
-        var vibrator = getvibrator(main);
-        startvibration(vibrator);
-        curve.render.stepresult = GlucoseCurve.STEPBACK;
-        {
-            if (!Natives.gethaslibrary()) {
-                vibrator.cancel();
-                failure(vibrator);
-                return;
-            }
-            int value = 0;
-            int ret = 0x100000;
-            try {
-                long scanStartedAt = android.os.SystemClock.elapsedRealtime();
-                byte[] uid = tag.getId();
-                if (doLog) {
-                    String sensid = "";
-                    for (var e : uid) {
-                        sensid = String.format("%02X", (0xFF & e)) + sensid;
-                    }
-                    {
-                        if (doLog) {
-                            Log.i(LOG_ID, "TAG::sensid=" + sensid);
-                        }
-                        ;
-                    }
-                    ;
-                }
-                /*
-                 * if(uid.length==8&&uid[6]!=7) {
-                 * int[] uit= libre3scan(curve,main,vibrator,tag);
-                 * ret=uit[0];
-                 * value=uit[1];
-                 * }
-                 * else
-                 */
-                {
-                    var isLibre3 = uid.length == 8 && uid[6] != 7;
-                    byte[] info = AlgNfcV.nfcinfotimes(tag, (isLibre3 || doLog) ? 1 : 10);
-                    // Restricted mode: a tap may still read a sensor this phone already has,
-                    // but activating or adding one needs Libre on the adult's list.
-                    final boolean restrictedRefusal = RestrictedMode.refusesNfcSensor(isLibre3,
-                            (info != null && info.length == 6) ? Natives.getserial(uid, info) : null);
-                    if (restrictedRefusal) {
-                        ret = 17;
-                        vibrator.cancel();
-                        Applic.argToaster(main, main.getString(R.string.restricted_sensors_locked),
-                                android.widget.Toast.LENGTH_LONG);
-                    } else if (info == null || info.length != 6) {
-                        if (isLibre3) {
-                            int[] uit = libre3scan(curve, main, vibrator, tag);
-                            ret = uit[0];
-                            value = uit[1];
-                        } else {
-                            ret = 17;
-                            {
-                                if (doLog) {
-                                    Log.i(LOG_ID, "Read Tag Info Error");
-                                }
-                                ;
-                            }
-                            ;
-                            vibrator.cancel();
-                        }
-                    } else {
-                        byte[] data;
-                        if ((data = AlgNfcV.readNfcTag(tag, uid, info)) != null) {
-                            curve.render.badscan = 0xff;
-                            curve.requestRender();
-                            if (doLog) {
-                                Log.d(LOG_ID, "Read Tag");
-                            }
-                            ;
-                            /*
-                             * showbytes("uid",uid);};}
-                             * {if(doLog){showbytes("info",info);};}
-                             * {if(doLog){showbytes("data",data);
-                             */
-                            boolean libre2Gen1 = Gen2.getversion(info) == 1;
-                            int reading = LibreNfcScanResult.decode(uid, info, data, scanStartedAt, libre2Gen1);
-                            value = reading & 0xFFFF;
-                            Log.format("glucose=%.1f\n", (float) value / mgdLmult);
-                            ret = LibreNfcScanResult.handle(
-                                    curve, main, vibrator, tag, uid, info, libre2Gen1, reading >> 16, value);
-                        }
-
-                        else {
-                            ret = 18;
-                            vibrator.cancel();
-                            {
-                                if (doLog) {
-                                    Log.i(LOG_ID, "Read Tag Data Error");
-                                }
-                                ;
-                            }
-                            ;
-                        }
-                    }
-                }
-            } catch (Throwable error) {
-                ret = 19;
-                vibrator.cancel();
-                String mess = error.getMessage();
-                if (mess == null)
-                    mess = "unknown error";
-                Log.stack(LOG_ID, mess, error);
-
-                failure(vibrator);
-
-            }
-            if (value == 0) {
-                curve.render.badscan = ret;
-                failure(vibrator);
-            }
-        }
-        curve.requestRender();
-        if (curve.waitnfc) {
-            curve.waitnfc = false;
-            ((MainActivity) curve.getContext()).setnfc();
-        }
-        main.runOnUiThread(() -> {
-            if (main.curve.numcontrol != null)
-                main.curve.numcontrol.setVisibility(GONE);
-            main.curve.numberview.closenumview();
-            Settings.closeview();
-            if (askpermission)
-                main.finepermission();
-        });
+        LibreNfcScanner.scan(curve, tag);
     }
 
     /** Set by {@code Natives.nfcdata} (g.cpp {@code restartBleFlag}), after the shift by 16. */
