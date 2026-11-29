@@ -1,0 +1,40 @@
+package tk.glucodata.drivers.libre2
+
+/** Selects which NFC history slots may be filled or refreshed. */
+internal object Libre2Gen1ScanHistory {
+    fun apply(words: ShortArray) {
+        val count = word(words, 0)
+        val first = word(words, 1)
+        val previousEnd = word(words, 2)
+        val maximum = word(words, 3)
+        val currentId = dword(words, 4)
+        val now = dword(words, 6)
+        var last = maxOf(first, previousEnd) - 1
+        val written = IntArray(count) { -1 }
+        for (i in 0 until count) {
+            val slot = 10 + 7 * i
+            val id = word(words, slot)
+            val position = word(words, slot + 1)
+            val quality = word(words, slot + 2)
+            val value = word(words, slot + 3)
+            val previous = word(words, slot + 4)
+            words[slot + 4] = 0
+            if (position >= maximum) continue
+            if (quality == 0) last = maxOf(last, position)
+            if (quality != 0 || value !in 39..501) continue
+            if (previous == 2 || (position < previousEnd && (previous == 1 || position in written))) continue
+
+            val timestamp = now - (currentId - id) * 60
+            words[slot + 3] = (10 * value).toShort()
+            words[slot + 4] = 1
+            words[slot + 5] = timestamp.toShort()
+            words[slot + 6] = (timestamp ushr 16).toShort()
+            val unixSeconds = timestamp.toLong() and 0xffffffffL
+            if (unixSeconds in 1598911201L..2145909599L) written[i] = position
+        }
+        words[8] = (last + 1).toShort()
+    }
+
+    private fun word(words: ShortArray, index: Int): Int = words[index].toInt() and 0xffff
+    private fun dword(words: ShortArray, index: Int): Int = word(words, index) or (word(words, index + 1) shl 16)
+}

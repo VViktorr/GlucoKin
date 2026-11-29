@@ -24,7 +24,77 @@
 #include "nfcdata.hpp"
 #include "datbackup.hpp"
 #include "libre2_imp/ble_window_merger.hpp"
-extern bool saveSputnik_PG2(const jniHistory &hist,time_t nutime,int nuid,const nfcdata  *nfcptr, SensorGlucoseData &save) ;
+static void finishScanHistory(SensorGlucoseData &save,int end,int firstchanged) {
+save.setendScanhistory(end);
+if(save.getStreamendhistory()) {
+	if(firstchanged!=-1) {
+		int maxint=backup->getupdatedata()->sendnr;
+		save.setstarthistback(maxint,firstchanged);
+		const auto first=std::max((uint16_t)firstchanged,save.getinfo()->startedwithStreamhistory);
+		if(save.getinfo()->libreviewnotsendHistory>first) {
+			LOGGER("libreviewnotsendHistory=%d\n",first);
+			save.getinfo()->libreviewnotsendHistory=first;
+			}
+		}
+	}
+
+}
+
+static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentId,
+        const nfcdata *nfc, SensorGlucoseData &save, int minInterval, int count,
+        int first, int previousEnd, const libre2_imp::BleWindowMerger &processor) {
+    constexpr int header=10, stride=7, capacity=32;
+    const auto maximum=save.maxpos();
+    if (count>capacity || first<0 || first>65535 || previousEnd<0 || previousEnd>65535 || maximum>65535) return false;
+    std::array<std::int16_t,234> words{};
+    const auto store=[&](unsigned at,std::uint32_t value) {
+        words[at]=std::int16_t(value);
+        words[at+1]=std::int16_t(value>>16);
+    };
+    words[0]=count;
+    words[1]=std::int16_t(first);
+    words[2]=std::int16_t(previousEnd);
+    words[3]=std::int16_t(maximum);
+    store(4,currentId);
+    store(6,std::uint32_t(now));
+    for(int i=0;i<count;++i) {
+        const auto point=hist.get(i);
+        const auto id=point.getId(), quality=point.getQuality(), value=point.getValue();
+        if(id<0 || id>65535 || quality<0 || quality>65535 || value<0 || value>65535) return false;
+        const int position=int(round(id/double(minInterval)));
+        const int slot=header+stride*i;
+        words[slot]=std::int16_t(id);
+        words[slot+1]=std::int16_t(position);
+        words[slot+2]=std::int16_t(quality);
+        words[slot+3]=std::int16_t(value);
+        if(position>=0 && position<maximum) {
+            auto *item=save.getglucose(position);
+            if(item->valid()) words[slot+4]=item->isStreamed()?2:1;
+        }
+    }
+    if (!processor(words)) return false;
+    int firstChanged=-1;
+    for(int i=0;i<count;++i) {
+        const int slot=header+stride*i;
+        if(!words[slot+4]) continue;
+        const auto position=std::uint16_t(words[slot+1]);
+        if(position>=maximum) continue;
+        const auto was=std::uint32_t(std::uint16_t(words[slot+5])) |
+            (std::uint32_t(std::uint16_t(words[slot+6]))<<16);
+        auto *item=save.getglucose(position);
+        // The live BLE writer may have filled a slot while Kotlin prepared the batch.
+        if(item->valid() && (item->isStreamed() || position<previousEnd)) continue;
+        *item={.time=was,.id=std::uint16_t(words[slot])};
+        item->glu[0]=nfc?nfc->gethistoryglucose(i):0;
+        item->glu[1]=std::uint16_t(words[slot+3]);
+        item->glu[2]&=~0x4000;
+        if(firstChanged<0 || position<firstChanged) firstChanged=position;
+    }
+    finishScanHistory(save,std::uint16_t(words[8]),firstChanged);
+    return true;
+}
+
+extern bool saveSputnik_PG2(const jniHistory &hist,time_t nutime,int nuid,const nfcdata  *nfcptr, SensorGlucoseData &save, const libre2_imp::BleWindowMerger *processor) ;
 /* An NFC scan carries the last 32 history records (8 hours at 15 minutes). Every
    one of them is walked, not just the records past the previous scan end: a BLE
    streaming outage leaves holes below that end, and only a later scan can still
@@ -36,7 +106,7 @@ extern bool saveSputnik_PG2(const jniHistory &hist,time_t nutime,int nuid,const 
    Records the algorithm did not vouch for are dropped instead of stored as 0 —
    the newest record of a scan is regularly still in progress and comes back as
    0, and writing that would erase whatever the slot already held. */
-bool saveSputnik_PG2(const jniHistory &hist,time_t nutime,int nuid,const nfcdata  *nfcptr, SensorGlucoseData &save) {
+bool saveSputnik_PG2(const jniHistory &hist,time_t nutime,int nuid,const nfcdata  *nfcptr, SensorGlucoseData &save, const libre2_imp::BleWindowMerger *processor) {
      jint len=hist.size();
     LOGGER("saveSputnik_PG2 size=%d\n",len);
     if(len<=0)
@@ -55,6 +125,7 @@ decltype(auto)  first=hist.get(0);
 	save.setstarthistory(pos);
 	}
 const int uselen=std::min(history::num,len);
+if (processor && planGen1ScanHistory(hist,nutime,nuid,nfcptr,save,mininterval,uselen,pos,prevend,*processor)) return true;
 const int histmaxpos=save.maxpos();
 int lastgood=std::max(prevend,pos)-1;
 int firstchanged=-1;
@@ -99,20 +170,12 @@ LOGGER("saveSputnik_PG2 uselen=%d prevend=%d firstpos=%d\n",uselen,prevend,pos);
 	LOGGER("add %d %.1f %s",item->getid(),(float) item->getmgdL()/convfactordL,ctime(&tim));
 #endif
     	}
-save.setendScanhistory(lastgood+1);
-if(save.getStreamendhistory()) {
-	if(firstchanged!=-1) {
-		int maxint=backup->getupdatedata()->sendnr;
-		save.setstarthistback(maxint,firstchanged);
-		const auto first=std::max((uint16_t)firstchanged,save.getinfo()->startedwithStreamhistory);
-		if(save.getinfo()->libreviewnotsendHistory>first) {
-			LOGGER("libreviewnotsendHistory=%d\n",first);
-			save.getinfo()->libreviewnotsendHistory=first; 
-			}
-		}
-	}
-
+finishScanHistory(save,lastgood+1,firstchanged);
 return true;
+}
+
+bool saveSputnik_PG2(const jniHistory &hist,time_t now,int currentId,const nfcdata *nfc,SensorGlucoseData &save) {
+    return saveSputnik_PG2(hist,now,currentId,nfc,save,nullptr);
 }
 
 extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlucoseData &save) ;
