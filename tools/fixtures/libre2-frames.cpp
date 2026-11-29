@@ -138,6 +138,9 @@ static bool savestate(libre2stream *, JNIEnv *, jobject) { return true; }
 static void wakewithcurrent() {}
 static jlong glucoseback(uint32_t, uint32_t value, float, SensorGlucoseData *) { return jlong(value) * 10; }
 
+static jlong gen1GlucoseBack(uint32_t time,uint32_t value,float rate,SensorGlucoseData *history,
+        const libre2_imp::BleWindowMerger &) { return glucoseback(time,value,rate,history); }
+
 static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *, jobject) { return {}; }
 
 /* FRAME_METHODS */

@@ -1596,28 +1596,21 @@ extern "C" JNIEXPORT jfloat JNICALL fromjava(thresholdchange)(JNIEnv *envin,
 
 extern double calibrateNow(const SensorGlucoseData *sens, const uint32_t time,
                            const double value);
+static std::uint32_t calibratedMgL(uint32_t nu,uint32_t glval,const SensorGlucoseData *hist) {
+  const double calibrated=calibrateNow(hist,nu,glval);
+  return std::isnan(calibrated) ? glval*10 : std::uint32_t(round(calibrated*10.0));
+}
+static jlong packGlucoseResult(uint32_t mgL,float drate,jlong alarmcode) {
+  // Rate x1000 in 16 bits; 0x8000 means no rate.
+  const jlong rate=std::isnan(drate) ? jlong{0x8000} :
+      std::clamp<jlong>(roundl(static_cast<long double>(drate)*1000),-0x7fff,0x7fff);
+  return (rate & 0xffff)<<32 | alarmcode | mgL;
+}
 static jlong glucoselong(uint32_t nu, uint32_t glval, float drate,
                          const SensorGlucoseData *hist) {
-  if (!glval)
-    return 0LL;
-  // Rate x1000 in 16 bits; 0x8000 means no rate, which
-  // SuperGattCallback.packedRate reads back as NaN. Converting a NaN rate
-  // directly is undefined, so it never reaches roundl.
-  const jlong rate =
-      std::isnan(drate)
-          ? jlong{0x8000}
-          : std::clamp<jlong>(roundl(((long double)drate) * 1000LL), -0x7FFF,
-                              0x7FFF);
-
-  const double cali = calibrateNow(hist, nu, glval);
-  uint32_t mgL;
-  if (!isnan(cali)) {
-    mgL = (uint32_t)round(cali * 10.0);
-  } else
-    mgL = glval * 10;
-
-  const jlong alarmcode = getalarmonly(mgL, drate, hist);
-  const jlong res = (rate & 0xFFFF) << 32 | alarmcode | mgL;
+  if (!glval) return 0;
+  const auto mgL=calibratedMgL(nu,glval,hist);
+  const auto res=packGlucoseResult(mgL,drate,getalarmonly(mgL,drate,hist));
   LOGGER("glucoselong=%" PRId64 "\n", res);
   return res;
 }
@@ -2772,6 +2765,29 @@ jlong glucoseback(uint32_t nu, uint32_t glval, float drate,
   return res;
 }
 
+static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGlucoseData *history,
+        const libre2_imp::BleWindowMerger &pack) {
+  if (!glucose) return 0;
+  history->setbluetoothOn(1);
+  const auto mgL=calibratedMgL(now,glucose,history);
+  const auto alarm=std::uint64_t(getalarmonly(mgL,rate,history));
+  const auto rateBits=std::bit_cast<std::uint32_t>(rate);
+  std::array<std::int16_t,12> words{
+      std::int16_t(mgL),std::int16_t(mgL>>16),std::int16_t(rateBits),std::int16_t(rateBits>>16),
+      std::int16_t(alarm),std::int16_t(alarm>>16),std::int16_t(alarm>>32),std::int16_t(alarm>>48),
+  };
+  jlong result;
+  if (pack(words)) {
+    std::uint64_t bits=0;
+    for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[8+i]))<<(16*i);
+    result=std::bit_cast<jlong>(bits);
+  } else {
+    result=packGlucoseResult(mgL,rate,std::bit_cast<jlong>(alarm));
+  }
+  history->waiting=false;
+  return result;
+}
+
 extern void wakeuploader();
 
 extern void wakestreamuploader();
@@ -2885,7 +2901,8 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
     decltype(auto) gluc = algres->currentglucose();
     const uint32_t glval = gluc.getValue();
     const float drate = gluc.rate();
-    if (jlong res = glucoseback(nu, glval, drate, sdata->hist)) {
+    if (jlong res = merger ? gen1GlucoseBack(nu,glval,drate,sdata->hist,merger) :
+        glucoseback(nu, glval, drate, sdata->hist)) {
       sensor *senso = sensors->getsensor(sdata->sensorindex);
       sdata->hist->clearSensorError();
       if (senso->finished) {

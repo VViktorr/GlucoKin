@@ -5,6 +5,23 @@ import kotlin.math.ceil
 
 /** Converts the filtered Gen1 BLE estimate into the values and flags stored with a reading. */
 internal object Libre2Gen1ReadingResult {
+    const val PUBLICATION_MESSAGE_WORDS = 12
+
+    fun packPublication(words: ShortArray) {
+        val milligramsPerLiter = word(words, 0).toLong() or (word(words, 1).toLong() shl 16)
+        val rate = getFloat(words, 2)
+        var alarm = 0L
+        for (i in 0 until 4) alarm = alarm or (word(words, 4 + i).toLong() shl (16 * i))
+        val scaled = rate.toDouble() * 1000.0
+        val encodedRate = when {
+            rate.isNaN() -> 0x8000
+            scaled < 0 -> ceil(scaled - 0.5).toInt().coerceAtLeast(-0x7fff)
+            else -> floor(scaled + 0.5).toInt().coerceAtMost(0x7fff)
+        }
+        val result = ((encodedRate.toLong() and 0xffff) shl 32) or alarm or milligramsPerLiter
+        for (i in 0 until 4) words[8 + i] = (result ushr (16 * i)).toShort()
+    }
+
     fun apply(words: ShortArray) {
         var filteredGlucose = getFloat(words, 0)
         var filteredRate = getFloat(words, 2)
