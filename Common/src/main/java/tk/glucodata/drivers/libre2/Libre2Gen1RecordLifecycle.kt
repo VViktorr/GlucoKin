@@ -26,4 +26,14 @@ internal object Libre2Gen1RecordLifecycle {
             else -> 0 // Continue with the loaded state.
         }
     }
+
+    fun selectFinishedScan(words: ShortArray) {
+        val measuredAt = timestamp(words, 0)
+        val scannedAt = timestamp(words, 2)
+        words[4] = if (measuredAt < scannedAt - 180L) 1 else 0
+    }
+
+    private fun timestamp(words: ShortArray, offset: Int): Long =
+        (words[offset].toLong() and 0xffff) or ((words[offset + 1].toLong() and 0xffff) shl 16)
+
 }

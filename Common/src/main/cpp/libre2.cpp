@@ -172,7 +172,14 @@ extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlu
           the BLE stream missed instead of leaving them in trends.dat.*/
         saveScanTrend(data,newnu,gid, *hist,data->gen1NfcProcessor,data->gen1RawHistoryWriter);
         sensor *senso=sensors->getsensor(sensorindex);
-        if(newnu<(nutime-60*3)) {
+        bool finished=newnu<(nutime-60*3);
+        if (data->gen1NfcProcessor && newnu>=0 && nutime>=0 &&
+                std::uint64_t(newnu)<=UINT32_MAX && std::uint64_t(nutime)<=UINT32_MAX) {
+            std::array<std::int16_t,5> words{std::int16_t(newnu),std::int16_t(std::uint64_t(newnu)>>16),
+                std::int16_t(nutime),std::int16_t(std::uint64_t(nutime)>>16),0};
+            if ((*data->gen1NfcProcessor)(words)) finished=words[4]!=0;
+        }
+        if(finished) {
 //            lastscan=nullptr;
             LOGGER("senso->finished was %d, set to 1. %s: newnu=%zd nutime=%zd\n",senso->finished,serial.data(),newnu,nutime);
             senso->markFinished();
