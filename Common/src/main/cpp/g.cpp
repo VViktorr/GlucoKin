@@ -1422,13 +1422,20 @@ extern "C" JNIEXPORT jboolean JNICALL fromjava(readLibre2Gen1Unlock)(
 }
 
 extern "C" JNIEXPORT jboolean JNICALL fromjava(commitLibre2Gen1Unlock)(
-    JNIEnv *, jclass, jlong dataptr, jlong enabledAt, jint counter, jint nextCounter) {
+    JNIEnv *env, jclass, jlong dataptr, jlong enabledAt, jbyteArray expectedPatch,
+    jint counter, jint nextCounter) {
+  if (!expectedPatch || env->GetArrayLength(expectedPatch)!=6 ||
+      std::uint32_t(nextCounter)!=std::uint32_t(counter)+1u) return false;
+  std::array<jbyte,6> snapshot{};
+  env->GetByteArrayRegion(expectedPatch,0,snapshot.size(),snapshot.data());
+  if (env->ExceptionCheck()) return false;
   std::lock_guard lock(libre2StreamingRecordMutex);
   const auto *stream = reinterpret_cast<streamdata *>(dataptr);
   if (!stream || stream->libreversion != 2 || !stream->hist ||
-      stream->hist->getsensorgen() != 1 ||
-      stream->hist->getbluedata().first != enabledAt ||
-      std::uint32_t(nextCounter) != std::uint32_t(counter) + 1u) return false;
+      stream->hist->getsensorgen() != 1) return false;
+  const auto [currentStart,currentPatch]=stream->hist->getbluedata();
+  if (currentStart!=enabledAt || !currentPatch || currentPatch->size()!=snapshot.size() ||
+      std::memcmp(currentPatch->data(),snapshot.data(),snapshot.size())!=0) return false;
   return stream->hist->commitGen1UnlockCounter(std::uint32_t(counter),std::uint32_t(nextCounter));
 }
 
