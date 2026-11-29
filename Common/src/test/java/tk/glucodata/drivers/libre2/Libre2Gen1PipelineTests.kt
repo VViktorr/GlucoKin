@@ -139,6 +139,34 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun registrationDistinguishesNewAndExistingGen1Records() {
+        val words = ShortArray(Libre2Gen1RecordLifecycle.REGISTRATION_MESSAGE_WORDS)
+        words[2] = 1
+        words[3] = 20160
+        words[4] = 0
+        val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
+        processor.accept(words)
+        assertEquals(1, words[10].toInt())
+        assertEquals(0, words[6].toInt())
+        assertEquals(1, words[7].toInt())
+        assertEquals(29, words[8].toInt())
+        assertEquals(1, words[9].toInt())
+
+        words[0] = 1
+        words[1] = 1
+        words[4] = 42
+        processor.accept(words)
+        assertEquals(1, words[6].toInt())
+        assertEquals(0, words[7].toInt())
+        assertEquals(42, words[9].toInt())
+
+        words[1] = 2
+        processor.accept(words)
+        assertEquals(0, words[6].toInt())
+        assertEquals(0, words[7].toInt())
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130

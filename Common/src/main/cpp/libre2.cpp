@@ -291,24 +291,36 @@ scanstate *Abbott::initnewsensor( scandata *data) {
         hist=sensors->getSensorData(index);
         if (!hist) return false;
         sensorindex=index;
-        if (existing && hist->streamingIsEnabled()==1) hist->setbluetoothOn(0);
-
+        const auto *processor=data->gen1NfcProcessor;
         auto *entry=sensors->getsensor(index);
         const auto end=std::uint32_t(hist->getinfo()->endhistory);
-        std::array<std::int16_t,11> metadata{std::int16_t(times.wear),std::int16_t(end),std::int16_t(end>>16)};
-        const auto *processor=data->gen1NfcProcessor;
-        const bool planned=processor && (*processor)(metadata) && metadata[5]==1;
-        if (planned) {
-            libre2_imp::writeRecordIndex(*processor,entry->halfdays,std::uint8_t(metadata[3]));
-        } else {
-            entry->halfdays=times.wear/(30*24)+1;
+        bool initializeHistory=false;
+        bool planned=false;
+        std::array<std::int16_t,22> metadata{};
+        if (processor) {
+            metadata[0]=existing;
+            metadata[1]=hist->streamingIsEnabled();
+            metadata[2]=!existing && streamHistory();
+            metadata[3]=std::int16_t(times.wear);
+            metadata[4]=std::int16_t(end);
+            metadata[5]=std::int16_t(end>>16);
+            planned=(*processor)(metadata) && metadata[10]==1;
         }
-        if (!existing && streamHistory()) {
+        if (planned) {
+            if (metadata[6]) hist->setbluetoothOn(0);
+            libre2_imp::writeRecordIndex(*processor,entry->halfdays,std::uint8_t(metadata[8]));
+            initializeHistory=metadata[7]!=0;
+        } else {
+            if (existing && hist->streamingIsEnabled()==1) hist->setbluetoothOn(0);
+            entry->halfdays=times.wear/(30*24)+1;
+            initializeHistory=!existing && streamHistory();
+        }
+        if (initializeHistory) {
             extern void setstartedwithStreamhistory();
             setstartedwithStreamhistory();
             auto &baseline=hist->getinfo()->startedwithStreamhistory;
             if (planned && !baseline) {
-                libre2_imp::writeRecordIndex(*processor,baseline,std::uint16_t(metadata[4]));
+                libre2_imp::writeRecordIndex(*processor,baseline,std::uint16_t(metadata[9]));
             }
         }
         return true;

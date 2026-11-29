@@ -127,6 +127,7 @@ internal object Libre2Gen1Samples {
             Libre2Gen1ReadingResult.PUBLICATION_MESSAGE_WORDS -> Libre2Gen1ReadingResult.packPublication(state)
             Libre2Gen1StreamHistory.POLL_SAVE_MESSAGE_WORDS -> Libre2Gen1StreamHistory.planPollSave(state)
             Libre2Gen1RecordLifecycle.ROSTER_METADATA_WORDS -> Libre2Gen1RecordLifecycle.planRosterMetadata(state)
+            Libre2Gen1RecordLifecycle.REGISTRATION_MESSAGE_WORDS -> Libre2Gen1RecordLifecycle.planRegistration(state)
             Libre2Gen1RecordLifecycle.SCAN_CLOCK_MESSAGE_WORDS -> Libre2Gen1RecordLifecycle.planScanClock(state)
             Libre2Gen1RecordLifecycle.ERROR_EPISODE_MESSAGE_WORDS -> Libre2Gen1RecordLifecycle.planErrorEpisode(state)
             14 -> Libre2Gen1StreamHistory.apply(state)

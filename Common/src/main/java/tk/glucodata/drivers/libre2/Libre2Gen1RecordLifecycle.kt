@@ -123,6 +123,22 @@ internal object Libre2Gen1RecordLifecycle {
         words[5] = 1
     }
 
+    const val REGISTRATION_MESSAGE_WORDS = 22
+
+    /** Policy for publishing a registered Gen1 sensor into the shared native roster. */
+    fun planRegistration(words: ShortArray) {
+        val existing = words[0].toInt() != 0
+        val streamingStatus = words[1].toInt()
+        val historyEnabled = words[2].toInt() != 0
+        val wear = words[3].toInt() and 0xffff
+        val historyEnd = (words[4].toInt() and 0xffff) or (words[5].toInt() shl 16)
+        words[6] = if (existing && streamingStatus == 1) 1 else 0
+        words[7] = if (!existing && historyEnabled) 1 else 0
+        words[8] = Libre2Gen1Checkpoint.rosterHalfDays(wear).toShort()
+        words[9] = maxOf(historyEnd, 1).toShort()
+        words[10] = 1
+    }
+
     fun selectScanAction(words: ShortArray) {
         val hadState = words[0].toInt() != 0
         val knownStart = words[1].toInt() != 0
