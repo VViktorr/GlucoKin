@@ -84,7 +84,7 @@ static jint getFamily(const data_t *info) {
     }
 
 
-Abbott::Abbott(JNIEnv *env,string_view basedir,jbyteArray juid, const data_t *info): Abbott(basedir,fromjbyteArray(env,juid),getFamily(info)) {
+Abbott::Abbott(JNIEnv *env,string_view basedir,jbyteArray juid, const data_t *info,const libre2_imp::BleWindowMerger *reader): Abbott(basedir,fromjbyteArray(env,juid),getFamily(info),reader) {
     if(hist&&hist->getinfo()->wearduration>(60*7*24)) {
         warmup=hist->getinfo()->warmup;
         wearduration=hist->getinfo()->wearduration;

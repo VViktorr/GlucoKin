@@ -127,7 +127,10 @@ public class Natives {
 
         public static native byte[] activationpayload(byte[] id, byte[] info, byte person);
 
-        public static native long getdataptr(String sensorname);
+        public static long getdataptr(String sensorname) {
+            return getDataPtrWithLibre2StateReader(sensorname, tk.glucodata.drivers.libre2.Libre2Gen1Checkpoint.reader());
+        }
+        private static native long getDataPtrWithLibre2StateReader(String sensorname, java.util.function.Consumer<short[]> reader);
 
         public static native long getsensorptr(long dataptr);
 

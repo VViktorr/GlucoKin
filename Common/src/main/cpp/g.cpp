@@ -293,25 +293,6 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
   time_t tim = time(nullptr);
   std::unique_ptr<scandata> unidatptr(new scandata(env, info, data, tim));
   scandata *datptr = unidatptr.get();
-  Abbott ab(env, sensorbasedir, uid, datptr->info);
-  LOGSTRING("Na Abbott:Abbott\n");
-  if (ab.error()) {
-    LOGSTRING("Error in Abbott::Abbott\n");
-    return 11 << 16;
-  }
-
-  /*
-      timevalues times= patchtimevalues(datptr->info) ;
-      if(times.wear>0) {
-          LOGGER("warmup=%d,wear=%d\n",times.warmup,times.wear);
-          } */
-
-  scanlogger logs;
-#ifdef SCANLOG
-  if (logscan) {
-    logs.firstdata(ab.getsensordir(), datptr);
-  }
-#endif
   const data_t *plain = decodedFram ? fromjbyteArray(env, decodedFram) : nullptr;
   destruct freePlain([plain] { if (plain) data_t::deleteex(plain); });
   datptr->decodedFram = plain;
@@ -343,6 +324,32 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
     };
     datptr->gen1NfcProcessor = &numericProcessor;
   }
+  sigset_t stateBlocked, statePrevious;
+  sigemptyset(&stateBlocked);
+  sigaddset(&stateBlocked, usesig);
+  // The checkpoint reader holds the sensor mutex. Defer longjmp until that lock is released.
+  const bool blockedStateLoad=datptr->gen1NfcProcessor &&
+      pthread_sigmask(SIG_BLOCK, &stateBlocked, &statePrevious)==0;
+  Abbott ab(env, sensorbasedir, uid, datptr->info,blockedStateLoad ? datptr->gen1NfcProcessor : nullptr);
+  if (blockedStateLoad) pthread_sigmask(SIG_SETMASK, &statePrevious, nullptr);
+  LOGSTRING("Na Abbott:Abbott\n");
+  if (ab.error()) {
+    LOGSTRING("Error in Abbott::Abbott\n");
+    return 11 << 16;
+  }
+
+  /*
+      timevalues times= patchtimevalues(datptr->info) ;
+      if(times.wear>0) {
+          LOGGER("warmup=%d,wear=%d\n",times.warmup,times.wear);
+          } */
+
+  scanlogger logs;
+#ifdef SCANLOG
+  if (logscan) {
+    logs.firstdata(ab.getsensordir(), datptr);
+  }
+#endif
   std::function<bool(std::string_view, std::span<const unsigned char>, SensorGlucoseData &)> publishCheckpoint;
   if (datptr->gen1NfcRecords && checkpoint) {
     publishCheckpoint = [env, checkpoint](std::string_view filename, std::span<const unsigned char> state,
@@ -941,8 +948,8 @@ static void seedDirectStreamStateIfMissing(SensorGlucoseData *hist,
                                            time_t timestamp);
 static void syncListStarttime(SensorGlucoseData *hist, uint32_t start);
 static bool isManagedDirectStreamSensorId(JNIEnv *env, const char *sensorId);
-extern "C" JNIEXPORT jlong JNICALL fromjava(getdataptr)(JNIEnv *env, jclass cl,
-                                                        jstring jsensor) {
+extern "C" JNIEXPORT jlong JNICALL fromjava(getDataPtrWithLibre2StateReader)(JNIEnv *env, jclass cl,
+                                                        jstring jsensor,jobject stateReader) {
   if (!jsensor) {
     LOGAR("ERROR: getdataptr jsensor==null");
     return 0LL;
@@ -1038,7 +1045,9 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(getdataptr)(JNIEnv *env, jclass cl,
           } else {
             LOGGER("getdataptr(%.*s) Libre2\n", (int)sensor.length(),
                    sensor.data());
-            candidate = new libre2stream(sensorindex, sens);
+            const auto reader = sens->getsensorgen()==1 ? makeBleWindowMerger(env,stateReader) :
+                libre2_imp::BleWindowMerger{};
+            candidate = new libre2stream(sensorindex,sens,reader ? &reader : nullptr);
             if (streamHistory()) {
               if (!sens->getinfo()->startedwithStreamhistory) {
                 sens->getinfo()->startedwithStreamhistory =

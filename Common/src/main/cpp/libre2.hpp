@@ -82,6 +82,11 @@ B * locknew(M &mu,Ts && ... args) {
 
 
 void removestatelnk(string_view sbasedir );
+inline scanstate *loadLibre2State(SensorGlucoseData &history,string_view directory,
+        const libre2_imp::BleWindowMerger *reader) {
+    std::lock_guard lock(history.mutex);
+    return scanstate::reload(directory,reader);
+}
 class Abbott {
 public:
 struct scanresult_t {
@@ -102,7 +107,7 @@ data_t *uid;
 scanstate *state;
 int errorcode=0;
 int warmup,wearduration;
-Abbott(string_view basedir,string &&sensor,data_t *uidin): serial(std::move(sensor)),sensordir(basedir,serial),uid(uidin),state(hist?locknew<scanstate>(hist->mutex,sensordir):nullptr) {
+Abbott(string_view basedir,string &&sensor,data_t *uidin,const libre2_imp::BleWindowMerger *reader=nullptr): serial(std::move(sensor)),sensordir(basedir,serial),uid(uidin),state(hist?loadLibre2State(*hist,sensordir,reader):nullptr) {
 	LOGSTRING("Abbott(string_view basedir,string &&sensor,data_t *uidin)\n");
 	std::filesystem::path dir( sensordir.cbegin(),sensordir.cend());
 	 if(!((is_directory(dir)||std::filesystem::create_directories(dir) )&&!access(sensordir.data(), W_OK|R_OK|X_OK))) {
@@ -110,7 +115,7 @@ Abbott(string_view basedir,string &&sensor,data_t *uidin): serial(std::move(sens
 		errorcode=1;
 	 	}
 	}
-Abbott(string_view basedir,data_t *uidin,int fam): Abbott(basedir,getserial(fam,reinterpret_cast<unsigned char *>(uidin->data())), uidin) {
+Abbott(string_view basedir,data_t *uidin,int fam,const libre2_imp::BleWindowMerger *reader=nullptr): Abbott(basedir,getserial(fam,reinterpret_cast<unsigned char *>(uidin->data())), uidin,reader) {
 	}
 Abbott(string_view basedir,string_view  sensor): Abbott(basedir,string(sensor), data_t::newex(unserial(sensor.data()))) {
 	}
@@ -121,7 +126,7 @@ const data_t * getsensorid() const {return uid;};
 
 //Abbott(JNIEnv *env,string_view basedir,jbyteArray juid, jbyteArray info);
 
-Abbott(JNIEnv *env,string_view basedir,jbyteArray juid, const data_t *info);
+Abbott(JNIEnv *env,string_view basedir,jbyteArray juid, const data_t *info,const libre2_imp::BleWindowMerger *reader=nullptr);
 ~Abbott() {
  	data_t::deleteex(uid);
 	delete state;
@@ -164,7 +169,7 @@ struct libre2stream:streamdata {
 	int blueuit;
 	#endif
 public:
-	libre2stream(int sensindex,SensorGlucoseData *sens):streamdata(2, sensindex,sens),startsincebase(hist->getstarttime()-basesecs),state(locknew<scanstate>(hist->mutex,hist->getsensordir())) {
+	libre2stream(int sensindex,SensorGlucoseData *sens,const libre2_imp::BleWindowMerger *reader=nullptr):streamdata(2, sensindex,sens),startsincebase(hist->getstarttime()-basesecs),state(loadLibre2State(*hist,hist->getsensordir(),reader)) {
 #ifndef NORAWSTREAM
 		pathconcat uit(hist->getsensordir(),rawstream);
 		blueuit=open(uit.data(),O_APPEND|O_CREAT|O_WRONLY, S_IRUSR |S_IWUSR);
