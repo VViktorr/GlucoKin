@@ -22,38 +22,19 @@ package tk.glucodata;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.Intent;
 import android.media.AudioAttributes;
 import android.nfc.Tag;
 import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
-import android.provider.CalendarContract;
-import android.util.TypedValue;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.CheckBox;
-import android.widget.TextView;
-import android.widget.Toast;
 
 
-import static android.view.View.GONE;
-import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 import static tk.glucodata.Applic.isWearable;
 import static tk.glucodata.BuildConfig.libreVersion;
 import static tk.glucodata.Libre3.libre3NFC;
 import static tk.glucodata.Log.doLog;
-import static tk.glucodata.Log.showbytes;
-import static tk.glucodata.MainActivity.systembarBottom;
-import static tk.glucodata.MainActivity.systembarLeft;
-import static tk.glucodata.MainActivity.systembarRight;
-import static tk.glucodata.MainActivity.systembarTop;
 import static tk.glucodata.Natives.getlibreAccountIDnumber;
-import static tk.glucodata.settings.Settings.removeContentView;
-import static tk.glucodata.util.getbutton;
-import static tk.glucodata.util.getlabel;
 
 public class ScanNfcV {
     private static final String LOG_ID = "ScanNfcV";
@@ -291,109 +272,9 @@ public class ScanNfcV {
         return glucoseValue > 0 || (resultCode & 0x7F) <= 9;
     }
 
-    static private void newsensor(Activity act, String text, String name, long accountid) {
-        if (!isWearable) {
-            XInfuus.sendSensorActivateBroadcast(act, name, Natives.laststarttime());
-        }
-
-        var metrics = act.getResources().getDisplayMetrics();
-        int width = metrics.widthPixels;
-        int pad = width / 30;
-        {
-            if (doLog) {
-                Log.i(LOG_ID, "newsensor " + name);
-            }
-            ;
-        }
-        ;
-        act.runOnUiThread(() -> {
-            TextView nameview = getlabel(act, name);
-            nameview.setTextSize(TypedValue.COMPLEX_UNIT_PX, Applic.largefontsize);
-            TextView tv = getlabel(act, text);
-            if (!isWearable)
-                tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Applic.largefontsize);
-
-            CheckBox calBox = new CheckBox(act);
-            calBox.setPadding(0, pad, 0, pad);
-            long timedata = Natives.getSensorEndData(name);
-            final var endtime = (timedata & 0xFFFFFFFFL) * 1000L;
-            calBox.setChecked((timedata >> 32) != 0L);
-            calBox.setText(R.string.addsensorenddate);
-            final boolean stillused = endtime > System.currentTimeMillis();
-            if (!stillused)
-                calBox.setVisibility(GONE);
-
-            Button ok = getbutton(act, R.string.ok);
-
-            Layout lay = new Layout(act, (l, w, h) -> {
-                return new int[] { w, h };
-            }, new View[] { nameview }, new View[] { tv }, new View[] { calBox }, new View[] { ok });
-            ok.setOnClickListener(v -> {
-                removeContentView(lay);
-                if (stillused && calBox.isChecked()) {
-                    insertcalendar(act, name, endtime, accountid);
-                } else
-                    askcalendar = false;
-            });
-            lay.setPadding(pad, pad, pad, pad);
-            lay.setBackgroundColor(Applic.backgroundcolor);
-
-            OverlayInsets.apply(lay, pad);
-            android.widget.FrameLayout.LayoutParams params = new android.widget.FrameLayout.LayoutParams(WRAP_CONTENT,
-                    WRAP_CONTENT);
-            params.gravity = android.view.Gravity.CENTER;
-            act.addContentView(lay, params);
-        });
-    }
-
     static boolean askcalendar = true;
 
-    static int calendar(Activity act, int ret, String name, long accountid) {
-        if (askcalendar) {
-            int waitmin = (ret & 0xff) == 5 ? ret >> 8 : 0;
-            String mess = (waitmin > 0)
-                    ? (act.getString(R.string.sensor) + " " + name + act.getString(R.string.ready_in) + waitmin + " "
-                            + act.getString(R.string.minutes))
-                    : act.getString(R.string.ready_for_use);
-            newsensor(act, mess, name, accountid);
-            return 0;
-        } else
-            return ret;
-    }
-
-    private static void insertcalendar(Activity act, String name, long endtime, long accountid) {
-        /*
-         * long endtime=Natives.sensorends()*1000L;
-         * if(endtime<= System.currentTimeMillis())
-         * return;
-         */
-
-        try {
-            Intent intent = new Intent(Intent.ACTION_INSERT)
-                    .putExtra(CalendarContract.Events.TITLE, act.getString(R.string.enddatesensor) + name)
-                    .putExtra(CalendarContract.Events.DESCRIPTION,
-                            act.getString(R.string.sensor) + " " + name + act.getString(R.string.endstime)
-                                    + (accountid > 0L
-                                            ? "\n" + act.getString(R.string.libreview_account_id) + ": " + accountid
-                                            : ""))
-                    .setData(CalendarContract.Events.CONTENT_URI)
-                    .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, endtime)
-                    .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, endtime + 1000L);
-            {
-                if (doLog) {
-                    Log.i(LOG_ID, "start calendar app");
-                }
-                ;
-            }
-            ;
-            act.startActivity(intent);
-            askcalendar = false;
-        } catch (Throwable error) {
-            String mess = error.getMessage();
-            if (mess == null)
-                mess = "Exception";
-            Log.stack(LOG_ID, mess, error);
-            Toast.makeText(act, mess, Toast.LENGTH_LONG).show();
-        }
+    static int calendar(Activity activity, int status, String serial, long accountId) {
+        return NfcSensorCalendar.show(activity, status, serial, accountId);
     }
 }
