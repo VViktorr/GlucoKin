@@ -144,16 +144,14 @@ public class AlgNfcV {
     */
     static boolean activate(final Tag tag, byte[] info, byte[] uid) {
         log("start activate");
+        final int version = getversion(info);
+        if (version == 1)
+            return Libre2Gen1Nfc.activateAndEnableStreaming(tag, info, uid);
         if (!nfctry(tag)) //Overbodig?
             return false;
-    final int version = getversion(info);
     if(version==2) {
         {if(doLog) {Log.i(LOG_ID,"US libre 2");};};
         if(!Gen2.activate(tag))
-            return false;
-        }
-    else if (version == 1) {
-        if (!Libre2Gen1Nfc.activate(tag, uid))
             return false;
         }
     else {

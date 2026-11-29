@@ -39,8 +39,16 @@ internal object Libre2Gen1Nfc {
     private const val MAX_BLOCKS_PER_READ = 3
     private const val FRAM_SIZE = Libre2Gen1Crypto.FRAM_SIZE
 
+    private var pendingActivationUid: ByteArray? = null
+
     @JvmStatic
-    fun activate(tag: Tag, uid: ByteArray): Boolean {
+    fun activateAndEnableStreaming(tag: Tag, info: ByteArray, uid: ByteArray): Boolean {
+        val probe = byteArrayOf(38, 1, 0)
+        return LibreNfcVTransport.command(tag, probe, COMMAND_ATTEMPTS) != null &&
+            activate(tag, uid) && enableStreaming(tag, info)
+    }
+
+    private fun activate(tag: Tag, uid: ByteArray): Boolean {
         val startedAt = SystemClock.elapsedRealtime()
         val payload = if (uid.size == 8) Libre2Gen1Crypto.activationPayload(uid) else null
         val activated = payload != null && signedCommand(tag, payload) != null
@@ -152,15 +160,28 @@ internal object Libre2Gen1Nfc {
         if (ScanNfcV.shouldSyncDecodedHistory(scanStatus, glucose)) {
             HistorySyncAccess.mergeFullSyncForSensor(serial)
         }
-        val activationRescan = ScanNfcV.newdevice?.contentEquals(uid) == true
-        val resultCode = scanStatus and 0xff
-        if (activationRescan && Applic.app.canusebluetooth() &&
-            (glucose != 0 || resultCode == 5 || resultCode == 7)
-        ) {
+        if (shouldResetAfterActivation(uid, scanStatus, glucose)) {
             requestBleReset(serial, "activation-rescan")
-            ScanNfcV.newdevice = null
+            clearPendingActivation()
         }
         return scanStatus
+    }
+
+    @JvmStatic
+    fun rememberActivation(uid: ByteArray) {
+        pendingActivationUid = uid
+    }
+
+    @JvmStatic
+    fun shouldResetAfterActivation(uid: ByteArray, status: Int, glucose: Int): Boolean {
+        val resultCode = status and 0xff
+        return pendingActivationUid?.contentEquals(uid) == true && Applic.app.canusebluetooth() &&
+            (glucose != 0 || resultCode == 5 || resultCode == 7)
+    }
+
+    @JvmStatic
+    fun clearPendingActivation() {
+        pendingActivationUid = null
     }
 
     @JvmStatic

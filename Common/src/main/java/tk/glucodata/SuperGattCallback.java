@@ -117,13 +117,8 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
                 return () -> future.cancel(false);
             }, this::connectionAttemptExpired);
 
-    @SuppressLint("MissingPermission")
-    @SuppressWarnings("deprecation") // Keep the existing GATT connection API for all supported Android versions.
     protected BluetoothGatt openGatt(BluetoothDevice device) {
-        if (isWearable || Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            return device.connectGatt(Applic.app, useAutoConnect(), this, BluetoothDevice.TRANSPORT_LE);
-        }
-        return device.connectGatt(Applic.app, useAutoConnect(), this);
+        return AndroidGattTransport.open(device, useAutoConnect(), this);
     }
 
     /** Opt in only for drivers whose silent connect failure is covered by this deadline. */
@@ -1567,8 +1562,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
                 WearSensorClaim.onLocalGattDisconnected(SerialNumber);
             }
             try {
-                try { tmpgatt.disconnect(); }
-                finally { tmpgatt.close(); }
+                AndroidGattTransport.disconnectAndClose(tmpgatt);
             } catch (Throwable se) {
                 var mess = se.getMessage();
                 mess = mess == null ? "" : mess;

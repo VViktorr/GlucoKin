@@ -38,8 +38,6 @@ import android.widget.CheckBox;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.util.Arrays;
-
 import tk.glucodata.settings.Settings;
 
 import static android.view.View.GONE;
@@ -61,8 +59,6 @@ import static tk.glucodata.util.getlabel;
 
 public class ScanNfcV {
     private static final String LOG_ID = "ScanNfcV";
-
-    static byte[] newdevice = null;
 
     public static void failure(Vibrator vibrator) {
         final long[] vibrationPatternFailure = { 0, 500 }; // [ms]
@@ -390,11 +386,9 @@ public class ScanNfcV {
                                 if (shouldSyncDecodedHistory(ret, value)) {
                                     HistorySyncAccess.mergeFullSyncForSensor(scannedSensorIdent);
                                 }
-                                if (newdevice != null && Arrays.equals(newdevice, uid) && Applic.app.canusebluetooth()) {
-                                    if (value != 0 || (ret & 0xFF) == 5 || (ret & 0xFF) == 7) {
-                                        requestBleResetAfterNfc(scannedSensorIdent);
-                                        newdevice = null;
-                                    }
+                                if (Libre2Gen1Nfc.shouldResetAfterActivation(uid, ret, value)) {
+                                    requestBleResetAfterNfc(scannedSensorIdent);
+                                    Libre2Gen1Nfc.clearPendingActivation();
                                 }
                             }
                             {
@@ -439,7 +433,7 @@ public class ScanNfcV {
                                             final long[] needsactivationthrill = { 20, 10, 40, 5, 2, 15, 35, 7, 12 }; // [ms]
                                             final int[] amplitudes = { 0, 255, 0, 255, 0, 255, 0, 255, 0 };
                                             vibrator.vibrate(VibrationEffect.createWaveform(needsactivationthrill, amplitudes, -1));
-                                            newdevice = uid;
+                                            Libre2Gen1Nfc.rememberActivation(uid);
                                         } else {
                                             failure(vibrator);
                                         }
