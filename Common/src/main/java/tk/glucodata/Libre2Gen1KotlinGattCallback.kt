@@ -13,7 +13,7 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.TimeUnit
 import tk.glucodata.SuperGattCallback.LifecycleReason
-import tk.glucodata.drivers.libre2.Libre2Gen1Checkpoint
+import tk.glucodata.drivers.libre2.Libre2Gen1CheckpointSchedule
 import tk.glucodata.drivers.libre2.Libre2Gen1Crypto
 import tk.glucodata.drivers.libre2.Libre2Gen1Samples
 
@@ -321,6 +321,8 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
             }
         }.getOrNull()
 
+    private val checkpoints = Libre2Gen1CheckpointSchedule()
+
     private fun processFrame(gatt: BluetoothGatt, frame: ByteArray, decodedFrame: ByteArray, samples: IntArray) {
         lastFrameAt = SystemClock.elapsedRealtime()
         packetGapAt = lastFrameAt
@@ -338,13 +340,14 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         val lock = if (Natives.hasRootcheck()) acquireWakeLock("Libre2Frame", Applic.GLUCOSE_WAKELOCK_TIMEOUT_MS) else null
         try {
             val result = Natives.processTooth(dataptr, frame, decodedFrame, if (firstReadingPending) frameStats else null, samples,
-                Libre2Gen1Samples.windowMerger(samples), Libre2Gen1Checkpoint)
+                Libre2Gen1Samples.windowMerger(samples), checkpoints.writerIfDue(lastFrameAt))
             if (firstReadingPending) historyRows += frameStats[1]
             val outcome = when (result) {
                 0L -> "no-result"
                 1L -> "duplicate"
                 else -> {
                     lastCompleted = "live-reading"
+                    checkpoints.onReadingAccepted(lastFrameAt)
                     if (firstReadingPending) {
                         firstReadingPending = false
                         val prior = frameStats[0] * 1_000L

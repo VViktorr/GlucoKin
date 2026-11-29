@@ -2771,12 +2771,16 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
   }
   if (algres) {
     destruct _algdes([algres] { delete algres; });
-    constexpr unsigned waittime = 60 * 60;
-    static time_t savetime = nu + waittime;
     sdata->setstate(newstate);
-    if (nu > savetime) {
-      const bool saved = savestate(sdata, envin, gen1Checkpoint);
-      savetime = nu + (saved || !gen1Checkpoint ? waittime : 60);
+    if (hasSamples) {
+      if (gen1Checkpoint) savestate(sdata, envin, gen1Checkpoint);
+    } else {
+      constexpr unsigned waittime = 60 * 60;
+      static time_t savetime = nu + waittime;
+      if (nu > savetime) {
+        savestate(sdata, envin, nullptr);
+        savetime = nu + waittime;
+      }
     }
     decltype(auto) gluc = algres->currentglucose();
     const uint32_t glval = gluc.getValue();
