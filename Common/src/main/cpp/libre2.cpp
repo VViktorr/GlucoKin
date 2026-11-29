@@ -579,17 +579,24 @@ static bool reserveBluetoothEnable(const string &serial, const data_t *uid,
 
 extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
         JNIEnv *env, jclass, jbyteArray sensorident, jbyteArray patchinfo,
-        jlong enabledAt, jint family, jint wearMinutes, jboolean create) {
-    if (!sensorident || !patchinfo || env->GetArrayLength(sensorident) != 8 ||
+        jlong enabledAt, jstring serialName, jint wearMinutes, jboolean create) {
+    if (!serialName || !sensorident || !patchinfo || env->GetArrayLength(sensorident) != 8 ||
             env->GetArrayLength(patchinfo) != 6 || enabledAt < 0 || std::uint64_t(enabledAt) > UINT32_MAX ||
-            (family != 3 && family != 7) || wearMinutes <= 0 || wearMinutes > UINT16_MAX)
+            wearMinutes <= 0 || wearMinutes > UINT16_MAX)
         return -1;
 
     const data_t *uid = fromjbyteArray(env, sensorident);
     destruct freeUid([uid] { data_t::deleteex(uid); });
     const data_t *info = fromjbyteArray(env, patchinfo);
     destruct freeInfo([info] { data_t::deleteex(info); });
-    const string serial = getserial(family, reinterpret_cast<const unsigned char *>(uid->data()));
+    const char *name=env->GetStringUTFChars(serialName,nullptr);
+    if (!name) return -1;
+    const string serial(name);
+    env->ReleaseStringUTFChars(serialName,name);
+    if (serial.size()!=16 || serial[4]!='-' || (serial[5]!='3' && serial[5]!='7') ||
+        serial.find_first_not_of("0123456789ABCDEF",0)<4 ||
+        serial.find_first_not_of("0123456789ACDEFGHJKLMNPQRTUVWXYZ",6)!=string::npos)
+        return -1;
     const auto starttime = static_cast<time_t>(enabledAt);
     std::lock_guard lock(libre2StreamingRecordMutex);
     auto *hist=sensors->getSensorData(serial.data());

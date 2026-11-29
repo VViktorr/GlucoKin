@@ -9,13 +9,13 @@ internal object Libre2Gen1RecordLifecycle {
         uid: ByteArray,
         patch: ByteArray,
         enabledAt: Long,
-        prepare: (family: Int, wearMinutes: Int, create: Boolean) -> Int,
+        prepare: (serial: String, wearMinutes: Int, create: Boolean) -> Int,
     ): Boolean {
         if (uid.size != 8 || patch.size != 6 || enabledAt !in 0L..0xffffffffL) return false
         val type = patch[2].toInt() and 0xff
         if (type !in 0x30..0x38 && type !in 0x70..0x73) return false
 
-        val family = type ushr 4
+        val serial = serial(uid, type ushr 4)
         val wearDays = when (type) {
             0x31, 0x36, 0x71 -> 15
             0x32, 0x37, 0x72 -> 21
@@ -25,14 +25,32 @@ internal object Libre2Gen1RecordLifecycle {
         }
         val wearMinutes = wearDays * 24 * 60
 
-        return when (prepare(family, wearMinutes, false)) {
+        return when (prepare(serial, wearMinutes, false)) {
             SAVED -> true
-            RECORD_CHANGED -> when (prepare(family, wearMinutes, true)) {
+            RECORD_CHANGED -> when (prepare(serial, wearMinutes, true)) {
                 SAVED -> true
-                RECORD_CHANGED -> prepare(family, wearMinutes, false) == SAVED
+                RECORD_CHANGED -> prepare(serial, wearMinutes, false) == SAVED
                 else -> false
             }
             else -> false
+        }
+    }
+
+    internal fun serial(uid: ByteArray, family: Int): String {
+        val hex = "0123456789ABCDEF"
+        val alphabet = "0123456789ACDEFGHJKLMNPQRTUVWXYZ"
+        var bits = 0L
+        for (i in 5 downTo 0) bits = (bits shl 8) or (uid[i].toLong() and 0xff)
+        bits = bits shl 2
+        return buildString(16) {
+            for (i in 7 downTo 6) {
+                val byte = uid[i].toInt() and 0xff
+                append(hex[byte ushr 4])
+                append(hex[byte and 15])
+            }
+            append('-')
+            append(alphabet[family])
+            for (shift in 45 downTo 0 step 5) append(alphabet[((bits ushr shift) and 31).toInt()])
         }
     }
 

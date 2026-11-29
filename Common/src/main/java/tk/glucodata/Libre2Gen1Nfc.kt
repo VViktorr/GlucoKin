@@ -69,8 +69,8 @@ internal object Libre2Gen1Nfc {
             return false
         }
         val enabledAt = System.currentTimeMillis() / 1000
-        val prepared = Libre2Gen1RecordLifecycle.prepareStreaming(uid, info, enabledAt) { family, wearMinutes, create ->
-            Natives.writeLibre2Gen1StreamingRecord(uid, info, enabledAt, family, wearMinutes, create)
+        val prepared = Libre2Gen1RecordLifecycle.prepareStreaming(uid, info, enabledAt) { serial, wearMinutes, create ->
+            Natives.writeLibre2Gen1StreamingRecord(uid, info, enabledAt, serial, wearMinutes, create)
         }
         if (!prepared) {
             Natives.enabledStreaming(uid, info, 2, null)
