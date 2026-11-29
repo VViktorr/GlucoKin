@@ -80,6 +80,7 @@ internal object Libre2Gen1Samples {
         when (state.size) {
             24 -> Libre2Gen1ReadingResult.apply(state)
             96 -> Libre2Gen1HistoryFilter.apply(state)
+            108 -> Libre2Gen1SignalCorrection.apply(state)
             156 -> Libre2Gen1CurrentProjection.apply(state)
             158 -> Libre2Gen1ReportedHistory.apply(state)
             262 -> Libre2Gen1HistoryMerge.apply(state)

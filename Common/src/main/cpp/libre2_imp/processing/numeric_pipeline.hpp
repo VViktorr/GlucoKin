@@ -229,6 +229,37 @@ inline bool format_gen1_ble_reading(NumericResult &r, const NumericParameters &p
     r.display_range_valid=words[17]!=0;
     return true;
 }
+inline bool correct_gen1_signal(NumericResult &result, const NumericParameters &p,
+        const std::uint16_t *status,unsigned prepared_first,
+        const libre2_imp::BleWindowMerger *processor) {
+    if (!processor) return false;
+    std::array<std::int16_t,108> words;
+    const auto store=[&](unsigned index,float value) {
+        const auto bits=std::bit_cast<std::uint32_t>(value);
+        words[index]=std::int16_t(bits);
+        words[index+1]=std::int16_t(bits>>16);
+    };
+    for(unsigned i=0;i<32;++i) {
+        store(3*i,result.history_glucose[i]);
+        words[3*i+2]=std::int16_t(status[i]);
+    }
+    for(unsigned i=0;i<3;++i) store(96+2*i,p.reference[i]);
+    words[102]=std::int16_t(p.age);
+    words[103]=std::int16_t(p.history_first_index);
+    words[104]=std::int16_t(p.history_last_valid_index);
+    words[105]=std::int16_t(prepared_first);
+    words[106]=std::int16_t(p.history_source_offset);
+    words[107]=p.feature_bits;
+    if (!(*processor)(words)) return false;
+    const auto load=[&](unsigned index) {
+        return std::bit_cast<float>(std::uint32_t(std::uint16_t(words[index])) |
+            (std::uint32_t(std::uint16_t(words[index+1]))<<16));
+    };
+    for(unsigned i=0;i<3;++i) result.reference[i]=load(2*i);
+    for(unsigned i=0;i<32;++i) result.history_correction[i]=load(6+2*i);
+    result.current_correction=load(70);
+    return true;
+}
 inline NumericResult evaluate_numeric(std::span<const std::uint16_t,80>trend,
         std::span<const std::uint16_t,160>history,const NumericParameters&p,const NumericState&previous,
         const libre2_imp::BleWindowMerger *processor=nullptr){
@@ -247,22 +278,24 @@ inline NumericResult evaluate_numeric(std::span<const std::uint16_t,80>trend,
     std::array<std::uint16_t,16>tq{};std::array<std::uint16_t,32>hq{};
     for(int i=0;i<16;++i)tq[i]=r.trend_raw[5*i+4];
     for(int i=0;i<32;++i)hq[i]=r.history_source_status[i]=r.history_raw[5*i+4];
-    const unsigned latest=p.history_last_valid_index>=p.history_first_index?p.history_last_valid_index-p.history_first_index:0;
     // The native code rejected the whole result, history included, when the history moved more
     // than 10 mg/dL/min on average over the last hour (reject_history_changes). JugglucoNG keeps
     // it.
     const unsigned new_first=p.new_history_first_index?p.new_history_first_index:p.history_first_index;
-    r.reference=refresh_reference_anchors(r.history_glucose.data(),hq.data(),new_first,p.history_source_offset,p.reference);
-    const float reference=reference_glucose(r.reference);const bool early=(p.feature_bits&4)!=0,late=(p.feature_bits&8)!=0;
-    for(unsigned i=0;i<32&&p.history_first_index+i<=p.history_last_valid_index;++i){
-        const auto index=static_cast<std::uint16_t>(p.history_first_index+i);const auto age=static_cast<std::uint16_t>(15*index);
-        float correction=hq[i]?0.f:early_signal_correction(index,reference,r.history_glucose[i],early);
-        correction=age_correction(age,early)+correction;
-        r.history_correction[i]=late_age_correction(age,late)+correction;
+    if (!correct_gen1_signal(r,p,hq.data(),new_first,processor)) {
+        r.reference=refresh_reference_anchors(r.history_glucose.data(),hq.data(),new_first,p.history_source_offset,p.reference);
+        const float reference=reference_glucose(r.reference);const bool early=(p.feature_bits&4)!=0,late=(p.feature_bits&8)!=0;
+        for(unsigned i=0;i<32&&p.history_first_index+i<=p.history_last_valid_index;++i){
+            const auto index=static_cast<std::uint16_t>(p.history_first_index+i);const auto age=static_cast<std::uint16_t>(15*index);
+            float correction=hq[i]?0.f:early_signal_correction(index,reference,r.history_glucose[i],early);
+            correction=age_correction(age,early)+correction;
+            r.history_correction[i]=late_age_correction(age,late)+correction;
+        }
+        const unsigned latest=p.history_last_valid_index>=p.history_first_index?p.history_last_valid_index-p.history_first_index:0;
+        float correction=0.f;
+        if(latest<32&&!hq[latest])correction=early_signal_correction(p.history_last_valid_index,reference,r.history_glucose[latest],early);
+        correction=age_correction(p.age,early)+correction;r.current_correction=late_age_correction(p.age,late)+correction;
     }
-    float correction=0.f;
-    if(latest<32&&!hq[latest])correction=early_signal_correction(p.history_last_valid_index,reference,r.history_glucose[latest],early);
-    correction=age_correction(p.age,early)+correction;r.current_correction=late_age_correction(p.age,late)+correction;
     r.filtered_history=filter_gen1_ble_history(r.history_glucose.data(),hq.data(),processor);
     for(unsigned i=p.current_history_index+1;i<32;++i)r.filtered_history[i]={0.f,0x8000,0};
     // A successful historical fit consumes the temporary raw-record error.
