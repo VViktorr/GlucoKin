@@ -509,45 +509,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     /** Managed drivers with a known activation preserve it for the exchange feeds. */
     public static void processExternalCurrentReading(String sensorSerial, LiveReadingLanes reading, float rate,
             long timmsec, int sensorgen, long sensorStartMs) {
-        if (reading == null || !reading.getHasValue() || timmsec <= 0L) {
-            return;
-        }
-        final String resolvedSensorSerial = (sensorSerial != null && !sensorSerial.isEmpty())
-                ? sensorSerial
-                : Natives.lastsensorname();
-        final float glucoseValue;
-        if (reading.isResolved()) {
-            glucoseValue = reading.getResolvedValue();
-        } else {
-            // These are the known incoming lanes. Room may still contain only the
-            // previous minute while the driver's asynchronous write is pending.
-            final var display = CurrentDisplaySource.resolveIncomingReading(reading, rate, timmsec,
-                    resolvedSensorSerial, sensorgen, 0, "external-current",
-                    DisplayTrendSource.TREND_WINDOW_MS, true);
-            if (display != null) {
-                glucoseValue = display.getPrimaryValue();
-            } else {
-                // Resolution failing is no reason to withhold the reading: publish the
-                // sensor's own number, as the bare-float path always did.
-                glucoseValue = stockPrimaryValue(reading);
-                if (!Float.isFinite(glucoseValue) || glucoseValue <= 0f) {
-                    return;
-                }
-                Log.w(LOG_ID, "processExternalCurrentReading: display resolution failed for "
-                        + resolvedSensorSerial + "; publishing the stock value");
-            }
-        }
-        if (glucosealarms == null) {
-            glucosealarms = GlucoseAlarmsAccess.create(Applic.app);
-        }
-        final int mgdlValue = Math.round(glucoseValue * (Applic.unit == 1 ? mgdLmult : 1.0f));
-        dowithglucose(resolvedSensorSerial, mgdlValue, glucoseValue, rate, 0, timmsec,
-                sensorStartMs, Notify.glucosetimeout, sensorgen, reading);
-    }
-
-    private static float stockPrimaryValue(LiveReadingLanes reading) {
-        final float auto = reading.getStockAuto();
-        return (Float.isFinite(auto) && auto > 0.1f) ? auto : reading.getStockRaw();
+        ExternalGlucoseReading.publish(sensorSerial, reading, rate, timmsec, sensorgen, sensorStartMs);
     }
 
     static void dowithglucose(String SerialNumber, int mgdl, float gl, float rate, int alarm, long timmsec,
