@@ -42,7 +42,6 @@ import static android.bluetooth.BluetoothDevice.BOND_NONE;
 import static android.bluetooth.BluetoothGattDescriptor.ENABLE_INDICATION_VALUE;
 import static android.bluetooth.BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE;
 import static java.util.Objects.isNull;
-import static tk.glucodata.Applic.DontTalk;
 import static tk.glucodata.Applic.app;
 import static tk.glucodata.Applic.mgdLmult;
 import static tk.glucodata.Log.doLog;
@@ -362,66 +361,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     static public void initAlarmTalk() {
         if (glucosealarms == null)
             glucosealarms = GlucoseAlarmsAccess.create(Applic.app);
-        if (!DontTalk) {
-            Talker.getvalues();
-            // Only (re)create the shared Talker/TextToSpeech if none exists yet, or if the
-            // existing one is demonstrably dead. This watchdog fires roughly every
-            // glucosetimeout while a sensor/data-loss condition persists (potentially dozens of
-            // times per hour), and unconditionally recreating the engine here was
-            // destroying+rebuilding the SAME talker instance the normal periodic announcer
-            // speaks through - silencing announcements for the whole outage and sometimes
-            // leaving the engine mid-reinit exactly when data resumed. Confirmed in traces:
-            // LossOfSensorAlarm onReceive -> new TextToSpeech -> onInit repeating every ~60s,
-            // zero successful speaks for the entire outage, including stretches where fresh
-            // glucose readings kept arriving the whole time.
-            if (Talker.shouldtalk()) {
-                // istalking() alone only proves the object reference is non-null; it says
-                // nothing about whether the underlying TextToSpeech is actually bound. A talker
-                // that has racked up repeated real speak failures (see Talker.needsReinit()) is
-                // just as dead as a null one and needs the same recreate.
-                //
-                // `talker` is a plain static field that endtalk() can null from another thread
-                // at any time - read it into a local once so the null-check and the
-                // needsReinit() call see the same reference.
-                final Talker currentTalker = talker;
-                if (currentTalker == null) {
-                    newtalker(null);
-                } else if (!recreateForHealth(currentTalker)) {
-                    // This is also the profile-switch hook (Talker.config, Settings alarm
-                    // profiles, NumAlarm's scheduled switch): voice speed, pitch and speaker
-                    // are per profile, and getvalues() above just reloaded them. The old
-                    // unconditional recreate applied them via onInit; now that the engine is
-                    // kept, push them into it here.
-                    currentTalker.setvalues();
-                    currentTalker.setvoice();
-                    if (doLog)
-                        Log.i(LOG_ID, "initAlarmTalk: talker already active, applied values");
-                }
-            }
-        }
-    }
-
-    // When the last health-driven recreate happened (0 = never). Health recreates are
-    // rate-limited by SpeakHealth.RECREATE_FLOOR_MS so a TTS service that never binds is not
-    // reconstructed every couple of readings forever.
-    private static volatile long lastHealthRecreateMs = 0L;
-
-    /**
-     * Recreate {@code current} if it reports itself dead and the floor since the last such
-     * recreate has elapsed. Returns true when a recreate happened.
-     */
-    static boolean recreateForHealth(Talker current) {
-        if (!current.needsReinit())
-            return false;
-        final long now = System.currentTimeMillis();
-        if (!SpeakHealth.recreateAllowed(lastHealthRecreateMs, now)) {
-            if (doLog)
-                Log.i(LOG_ID, "talker needsReinit but recreate floor not elapsed, keeping it");
-            return false;
-        }
-        lastHealthRecreateMs = now;
-        newtalker(null);
-        return true;
+        LiveGlucoseSpeech.initAlarmSpeech();
     }
 
     static Talker talker;
@@ -429,21 +369,11 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     static volatile boolean dotalk = false;
 
     static void newtalker(Context context) {
-        if (!DontTalk) {
-            if (talker != null)
-                talker.destruct();
-            talker = new Talker(context);
-        }
+        LiveGlucoseSpeech.createTalker(context);
     }
 
     static void endtalk() {
-        if (!DontTalk) {
-            dotalk = false;
-            if (talker != null) {
-                talker.destruct();
-                talker = null;
-            }
-        }
+        LiveGlucoseSpeech.stopTalker();
     }
 
     /**
