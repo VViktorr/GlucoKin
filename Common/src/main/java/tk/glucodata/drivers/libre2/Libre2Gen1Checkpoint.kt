@@ -2,6 +2,9 @@ package tk.glucodata.drivers.libre2
 
 import java.io.FileOutputStream
 import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.channels.SeekableByteChannel
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
@@ -28,13 +31,45 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         if (name.size !in 1..255 || name.any { it == 0.toByte() || it == '/'.code.toByte() }) return
         val basename = name.toString(Charsets.UTF_8)
         if (basename == "." || basename == ".." || !basename.toByteArray(Charsets.UTF_8).contentEquals(name)) return
-        val state = readBounded(directory.resolve(basename), STATE_BYTES + 1) ?: return
-        if (state.size > STATE_BYTES) {
-            // A legacy file with a larger mapping still uses the native reader.
-            words[words.lastIndex] = 0
+        val state = try {
+            Files.newByteChannel(directory.resolve(basename)).use { channel ->
+                val fileSize = channel.size()
+                val header = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN)
+                if (!readFully(channel, header)) return
+                val messageOffset = header.getInt(0).toLong()
+                if (messageOffset < 16 || messageOffset > fileSize - 4) return
+
+                channel.position(messageOffset)
+                val lengthBuffer = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN)
+                if (!readFully(channel, lengthBuffer)) return
+                val messageSize = lengthBuffer.getInt(0)
+                if (messageSize <= 0 || messageSize.toLong() > fileSize - messageOffset - 4) return
+
+                if (fileSize <= STATE_BYTES) {
+                    channel.position(0)
+                    val original = ByteBuffer.allocate(fileSize.toInt())
+                    if (!readFully(channel, original)) return
+                    original.array()
+                } else {
+                    // Only MESS and the legacy FAKE marker are consumed by the Libre 2 backend.
+                    if (messageSize > STATE_BYTES - 20) {
+                        words[words.lastIndex] = 0
+                        return
+                    }
+                    val compact = ByteBuffer.allocate(20 + messageSize).order(ByteOrder.LITTLE_ENDIAN)
+                    compact.putInt(0, 16)
+                    compact.putInt(12, header.getInt(12))
+                    compact.putInt(16, messageSize)
+                    compact.position(20)
+                    if (!readFully(channel, compact)) return
+                    compact.array()
+                }
+            }
+        } catch (_: IOException) {
+            return
+        } catch (_: SecurityException) {
             return
         }
-        if (state.isEmpty()) return
         words[0] = name.size.toShort()
         name.forEachIndexed { index, byte -> words[index + 1] = byte.toShort() }
         words.fill(0, DATA_OFFSET, words.lastIndex)
@@ -43,6 +78,13 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
             val value = (state[i].toInt() and 0xff) shl (8 * (i and 1))
             words[slot] = (words[slot].toInt() or value).toShort()
         }
+    }
+
+    private fun readFully(channel: SeekableByteChannel, buffer: ByteBuffer): Boolean {
+        while (buffer.hasRemaining()) {
+            if (channel.read(buffer) <= 0) return false
+        }
+        return true
     }
 
     private fun readBounded(path: Path, limit: Int): ByteArray? = try {
