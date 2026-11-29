@@ -34,6 +34,7 @@
 #include "debugclone.hpp"
 #include "settings/settings.hpp"
 #include "libre2.hpp"
+#include "libre2_imp/nfc_timeout_guard.hpp"
 #include "jnisubin.hpp"
 #include "hexstr.hpp"
 #if !defined(__aarch64__)        //||!defined(NOLOG)
@@ -256,6 +257,9 @@ Abbott::scanresult_t Abbott::ProcessOne(scandata *data) {
 //const data_t*  getStreamingPayload(const data_t * sensorident, const data_t * patchinfo, uint32_t tim) ;
 //scanstate is a bad idea, I should change it to malloc e.d.
 const data_t*  getStreamingPayload(scanstate *stateptr,const data_t * sensorident, const data_t * patchinfo, uint32_t tim) ;
+extern std::mutex libre2StreamingRecordMutex;
+extern bool streamHistory();
+
 scanstate *Abbott::initnewsensor( scandata *data) {
     LOGAR("initnewsensor");
     jbyteArray juid =(jbyteArray) uid; 
@@ -270,40 +274,61 @@ scanstate *Abbott::initnewsensor( scandata *data) {
 
     timevalues times= patchtimevalues(data->info) ;
 
-    if(int sindex=sensors->sensorindex(serial.data());sindex>=0) {
-        sensorindex=sindex;
-         hist=sensors->getSensorData(sindex);
-
-        if(hist->streamingIsEnabled()==1)
-            hist->setbluetoothOn(0);
+    const auto registerSensor=[&]() {
+        int index=sensors->sensorindex(serial.data());
+        const bool existing=index>=0;
+        if (!existing) {
+            const auto *patch=reinterpret_cast<const char *>(data->info->data());
+            const auto bluetoothStart=libre2_imp::bluetooth_supported(data->info)
+                ? 0 : SensorGlucoseData::bluestartunknown;
+            const bool prepared=SensorGlucoseData::mkdatabase(sensordir,start,
+                reinterpret_cast<const char *>(uid->data()),patch,&times,3,bluetoothStart,
+                nullptr,SensorGlucoseData::defaultinterval,data->gen1InfoWriter);
+            if (data->gen1InfoWriter && !prepared) return false;
+            index=sensors->addsensor(serial.data());
         }
-    else {
-        const char *infodata=(const char *)data->info->data();
-        // Gen2 has no first-generation enable payload, so ask the backend directly.
-        const uint32_t bluestart=libre2_imp::bluetooth_supported(data->info)?0:SensorGlucoseData:: bluestartunknown;
-        const bool prepared=SensorGlucoseData::mkdatabase(sensordir,start,(const char *)uid->data(),
-            infodata,&times,3,bluestart,nullptr,SensorGlucoseData::defaultinterval,data->gen1InfoWriter);
-        if (data->gen1InfoWriter && !prepared) {
-            delete alg;
-            return nullptr;
+
+        hist=sensors->getSensorData(index);
+        if (!hist) return false;
+        sensorindex=index;
+        if (existing && hist->streamingIsEnabled()==1) hist->setbluetoothOn(0);
+
+        auto *entry=sensors->getsensor(index);
+        const auto end=std::uint32_t(hist->getinfo()->endhistory);
+        std::array<std::int16_t,11> metadata{std::int16_t(times.wear),std::int16_t(end),std::int16_t(end>>16)};
+        const auto *processor=data->gen1NfcProcessor;
+        const bool planned=processor && (*processor)(metadata) && metadata[5]==1;
+        if (planned) {
+            libre2_imp::writeRecordIndex(*processor,entry->halfdays,std::uint8_t(metadata[3]));
+        } else {
+            entry->halfdays=times.wear/(30*24)+1;
         }
-        int ind=sensors->addsensor(serial.data());
-
-        hist=sensors->getSensorData(ind);
-        sensorindex=ind;
-extern bool streamHistory() ;
-
-        void setstartedwithStreamhistory();
-        if(streamHistory()) 
+        if (!existing && streamHistory()) {
+            extern void setstartedwithStreamhistory();
             setstartedwithStreamhistory();
+            auto &baseline=hist->getinfo()->startedwithStreamhistory;
+            if (planned && !baseline) {
+                libre2_imp::writeRecordIndex(*processor,baseline,std::uint16_t(metadata[4]));
+            }
         }
-   sensor *sen=sensors->getsensor(sensorindex);
-   std::array<std::int16_t,11> metadata{std::int16_t(times.wear)};
-   if (data->gen1NfcProcessor && (*data->gen1NfcProcessor)(metadata) && metadata[5]==1) {
-       libre2_imp::writeRecordIndex(*data->gen1NfcProcessor,sen->halfdays,std::uint8_t(metadata[3]));
-   } else {
-       sen->halfdays=times.wear/(30*24)+1;
-   }
+        return true;
+    };
+    bool registered;
+    if (data->gen1InfoWriter) {
+        libre2_imp::NfcTimeoutGuard timeout;
+        if (timeout) {
+            std::lock_guard lock(libre2StreamingRecordMutex);
+            registered=registerSensor();
+        } else {
+            registered=false;
+        }
+    } else {
+        registered=registerSensor();
+    }
+    if (!registered) {
+        delete alg;
+        return nullptr;
+    }
 
     constexpr const int    threeyear=94694400 ;//2013
     constexpr const int sec_per_day=60*60*24;

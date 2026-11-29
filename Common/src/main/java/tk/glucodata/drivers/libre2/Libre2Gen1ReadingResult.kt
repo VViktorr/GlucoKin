@@ -64,6 +64,48 @@ internal object Libre2Gen1ReadingResult {
         return Double.fromBits(bits)
     }
 
+    const val PERSISTED_RESULT_MESSAGE_WORDS = 182
+
+    /** Projects the persisted result into the current reading and history exposed to the app. */
+    fun projectPersisted(words: ShortArray) {
+        val kind = words[180].toInt()
+        val initial = kind == 2
+        val count = if (initial) 0 else minOf(word(words, 5), 31)
+        val pending = kind == 1 && count != 0
+        val rateKnown = !initial && words[7].toInt() == 0
+        val output = ShortArray(138)
+        output[0] = (count + if (pending) 1 else 0).toShort()
+        output[1] = if (initial) 0 else words[0]
+        output[2] = if (initial) 0x8000.toShort() else words[2]
+        output[3] = if (initial) 0 else words[1]
+        if (rateKnown) {
+            output[4] = words[16]
+            output[5] = words[17]
+        }
+        val rate = if (rateKnown) words[4].toFloat() / 100f else Float.NaN
+        putFloat(output, 6, rate)
+        if (!initial) {
+            output[8] = words[18]
+            output[9] = words[19]
+        }
+        for (i in 0 until count) {
+            val source = 24 + 5 * i
+            val row = 10 + 4 * i
+            output[row] = words[source + 2]
+            output[row + 2] = words[source + 1]
+            output[row + 3] = words[source]
+        }
+        if (pending) {
+            val row = 10 + 4 * count
+            val minute = word(words, 24 + 5 * (count - 1) + 2) + 15
+            output[row] = minute.toShort()
+            output[row + 1] = (minute ushr 16).toShort()
+            output[row + 2] = 0x8000.toShort()
+        }
+        output.copyInto(words)
+        words[181] = 1
+    }
+
     fun apply(words: ShortArray) {
         var filteredGlucose = getFloat(words, 0)
         var filteredRate = getFloat(words, 2)

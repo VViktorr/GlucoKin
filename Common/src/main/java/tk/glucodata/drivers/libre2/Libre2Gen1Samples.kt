@@ -63,11 +63,16 @@ internal object Libre2Gen1Samples {
         }
     }
 
+    private const val BLE_CONFIGURATION_WORDS = 631
+    private const val BLE_CACHE_OFFSET = 0x194 / 2
+    private const val BLE_FLAGS_OFFSET = 0x192 / 2
+
     fun windowMerger(samples: IntArray): Consumer<ShortArray> = Processor { state ->
         if (processNumericMessage(state)) return@Processor
-        val oldMinute = state[240].toInt() and 0xffff
-        val thermistor = state[241].toInt() and 0xffff
-        val reuse = state[242].toInt() != 0
+        check(state.size == BLE_CONFIGURATION_WORDS) { "Unexpected Gen1 BLE processing message" }
+        val oldMinute = state[0x10 / 2].toInt() and 0xffff
+        val thermistor = state[0x186 / 2].toInt() and 0xffff
+        val reuse = (state[BLE_FLAGS_OFFSET].toInt() and 0x0200) == 0
         val oldTrendStart = maxOf(1, oldMinute - 15)
         val oldHistoryStart = maxOf(1, (oldMinute - 2).coerceAtLeast(0) / 15 - 31)
         val merged = ShortArray(240)
@@ -93,7 +98,13 @@ internal object Libre2Gen1Samples {
                 merged[slot + 4] = 0
             }
         }
-        merged.copyInto(state)
+        merged.copyInto(state, BLE_CACHE_OFFSET)
+        state[4 / 2] = state[624]
+        state[6 / 2] = state[625]
+        state[0xe / 2] = samples[30].toShort()
+        state[0x10 / 2] = samples[30].toShort()
+        state[BLE_FLAGS_OFFSET] = (state[BLE_FLAGS_OFFSET].toInt() or 0x0400).toShort()
+        state[626] = 1
     }
 
     fun nfcProcessor(records: ShortArray, divisors: FloatArray): Consumer<ShortArray> =
@@ -121,6 +132,7 @@ internal object Libre2Gen1Samples {
             Libre2Gen1ScanHistory.MESSAGE_WORDS -> Libre2Gen1ScanHistory.apply(state)
             406 -> Libre2Gen1RawTrend.apply(state)
             24 -> Libre2Gen1ReadingResult.apply(state)
+            Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS -> Libre2Gen1ReadingResult.projectPersisted(state)
             96 -> Libre2Gen1HistoryFilter.apply(state)
             108 -> Libre2Gen1SignalCorrection.apply(state)
             156 -> Libre2Gen1CurrentProjection.apply(state)
@@ -147,7 +159,7 @@ internal object Libre2Gen1Samples {
             val source = index + shift
             val destination = offset + index * 5
             if (reuse && source in 0 until count) {
-                val start = offset + source * 5
+                val start = BLE_CACHE_OFFSET + offset + source * 5
                 previous.copyInto(merged, destination, start, start + 5)
             } else {
                 merged[destination + 4] = 0x8000.toShort()

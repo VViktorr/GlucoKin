@@ -41,10 +41,16 @@ frames = '\n'.join([
     extract('const AlgorithmResults *  libre2stream::processTooth(', (cpp / 'libre2.cpp').read_text()),
     extract('extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(', (cpp / 'g.cpp').read_text()),
 ])
+history_source = (cpp / 'share/savehistory.cpp').read_text()
+history_writer = '\n'.join([
+    extract('static void writeGen1HistorySlot(', history_source),
+    extract('bool addStreamHistory(', history_source),
+])
 with tempfile.TemporaryDirectory(prefix='libre2-processing-') as directory:
-    for name in ['libre2-processing', 'libre2-frames', 'libre2-wear']:
+    for name in ['libre2-processing', 'libre2-frames', 'libre2-wear', 'libre2-history-write']:
         fixture = (root / f'tools/fixtures/{name}.cpp').read_text()
         fixture = fixture.replace('/* SENSOR_METHODS */', sensor).replace('/* FRAME_METHODS */', frames)
+        fixture = fixture.replace('/* HISTORY_WRITER_METHODS */', history_writer)
         test = Path(directory) / f'{name}.cpp'
         binary = Path(directory) / name
         test.write_text(fixture)

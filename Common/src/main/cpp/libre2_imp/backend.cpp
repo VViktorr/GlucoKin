@@ -108,8 +108,39 @@ void save(scanstate *next,const ar::PersistentState&state){
     // JugglucoNG: the flag slot travels with the state file, also to a watch, and names its owner.
     next->datpos(FAKE)=open_backend_state;
 }
-enum class ResultKind { scan, stream, initial };
-AlgorithmResults *results(const ar::PersistentState&state,ResultKind kind=ResultKind::scan){
+enum class ResultKind : std::int16_t { scan, stream, initial };
+
+AlgorithmResults *makeResults(jniHistory *history,GlucoseValue value,int trend,float rate,int alarm) {
+    return new AlgorithmResults{.hist=history,.glu=new GlucoseNow(&value,trend,rate),
+        .alarm=alarm,.isActionable=JNI_FALSE,.esaMinutesToWait=0,.lsaDetected=JNI_FALSE,.inserted=true,.removed=false};
+}
+
+AlgorithmResults *project_gen1_results(const ar::PersistentState &state,ResultKind kind,const BleWindowMerger &processor) {
+    static_assert(ar::persisted_result_size==360);
+    std::array<std::int16_t,182> words{};
+    const auto *result=state.data()+ar::persisted_result_offset;
+    for (unsigned i=0;i<ar::persisted_result_size/2;++i) words[i]=std::int16_t(ar::read_state_u16(result+2*i));
+    words[180]=static_cast<std::int16_t>(kind);
+    if (!processor(words) || words[181]!=1 || words[0]<0 || words[0]>32) return nullptr;
+    const auto word=[&](unsigned i) { return std::uint16_t(words[i]); };
+    const auto dword=[&](unsigned i) { return std::uint32_t(word(i)) | (std::uint32_t(word(i+1))<<16); };
+    const auto count=word(0);
+    auto history=new jniHistory;
+    if (count) {
+        history->reserve(count);
+        for (unsigned i=0;i<count;++i) {
+            const auto row=10+4*i;
+            history->push_back(new GlucoseValue{int(dword(row)),word(row+2),word(row+3)});
+        }
+    }
+    return makeResults(history,{word(1),word(2),word(3)},int(dword(4)),std::bit_cast<float>(dword(6)),int(dword(8)));
+}
+
+AlgorithmResults *results(const ar::PersistentState&state,ResultKind kind=ResultKind::scan,
+        const BleWindowMerger *processor=nullptr) {
+    if (processor) {
+        if (auto *managed=project_gen1_results(state,kind,*processor)) return managed;
+    }
     auto h=new jniHistory;const auto r=ar::read_persisted_result(state);
     const bool initial=kind==ResultKind::initial;
     const unsigned count=initial?0u:std::min<unsigned>(r.history_count,r.history.size());
@@ -126,8 +157,7 @@ AlgorithmResults *results(const ar::PersistentState&state,ResultKind kind=Result
     // trend 0), not a steady 0 with a STABLE arrow.
     const bool rate_known=!initial&&!r.rate_quality;
     const float rate=rate_known?float(r.rate_hundredths)/100.f:NAN;
-    return new AlgorithmResults{.hist=h,.glu=new GlucoseNow(&value,rate_known?r.trend:0,rate),
-        .alarm=initial?0:int(r.range_category),.isActionable=JNI_FALSE,.esaMinutesToWait=0,.lsaDetected=JNI_FALSE,.inserted=true,.removed=false};
+    return makeResults(h,value,rate_known?int(r.trend):0,rate,initial?0:int(r.range_category));
 }
 }
 bool bluetooth_supported(const data_t *info){
@@ -181,7 +211,7 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
     if(action==NfcStateAction::initialize){
         const auto initial=ar::make_initial_state_eu(plain,options,gen1_records,gen1_processor);if(!initial.accepted)return nullptr;
         start->ptr=reinterpret_cast<void*>(std::uintptr_t(ar::estimate_activation_start_eu(plain,now,gen1_processor)));
-        end->ptr=reinterpret_cast<void*>(std::uintptr_t(decoded.reading_time(now)));save(next,initial.state);return results(initial.state,ResultKind::initial);
+        end->ptr=reinterpret_cast<void*>(std::uintptr_t(decoded.reading_time(now)));save(next,initial.state);return results(initial.state,ResultKind::initial,gen1_processor);
     }
     ar::PersistentState migrated;
     auto active_state=old;
@@ -204,7 +234,7 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
     end->ptr=reinterpret_cast<void*>(std::uintptr_t(decoded.reading_time(now)));
     save(next,processed.state);
     // JugglucoNG: upstream also fills AlgorithmResults::scanTrendMgL here, which this fork does not have.
-    return results(processed.state);
+    return results(processed.state,ResultKind::scan,gen1_processor);
 }
 AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *packet,
         scanstate *previous,scanstate *next,unsigned now,unsigned known_start,bool plaintext,const char **why,bool *past_wear,const int *gen1_samples,const BleWindowMerger *gen1_merger){
@@ -239,7 +269,7 @@ AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *pack
             "frame checksum":"frame time or wear check");
     }
     save(next,processed.state);
-    return results(processed.state,ResultKind::stream);
+    return results(processed.state,ResultKind::stream,verified_samples ? gen1_merger : nullptr);
 }
 jint family(JNIEnv *env,jobject,jint,jbyteArray patch,jbyteArray){
     ar::PatchInfo p{};if(!read_array(env,patch,p))return 0;

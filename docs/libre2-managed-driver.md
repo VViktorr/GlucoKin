@@ -172,6 +172,23 @@ Tests:
 - The existing 10/12-byte provisioning record in the sensor file is reused as is, so sensors
   paired by older builds log in without a new scan.
 
+## GlucoKin Gen1 migration status
+
+The managed Gen1 path runs sensor communication, checkpoint reading and writing, glucose and trend
+evaluation, login-counter updates, and BLE/NFC record writes in Kotlin. JNI still supplies the
+mapped fields and locks used by the shared database.
+
+| Area | Native responsibilities to review before removing the Gen1 dependency |
+| --- | --- |
+| Registration | Allocation and publication of the shared sensor entry, native history-object lifetime, main-sensor selection and list links. |
+| Synchronization | Clone and LibreView cursors, shared mappings and notification after changes. Moving cursor writes requires coordinating with the other writers to those fields. |
+| Calibration | User calibration coefficient selection and persistence. The managed Gen1 BLE publisher applies the selected coefficients in Kotlin. |
+| Compatibility | Native processing and storage fallbacks, including incompatible state recovery and legacy login. The numeric backend is also used by Libre 1 and Libre 2 Gen2. |
+
+The host Libre 2 fixtures check processing, history and state recovery. Before removing a fallback,
+repeat the device checklist below with an already paired Gen1 sensor and verify that a second
+device receives history after an NFC scan fills a BLE gap.
+
 ## Test checklist
 
 Send the "Libre2Managed", "Gen2" and "Libre2GattCallback" log lines with each failure. They

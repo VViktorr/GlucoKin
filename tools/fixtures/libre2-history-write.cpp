@@ -1,0 +1,107 @@
+// Instantiates the production append and record-write helpers with mapped storage stand-ins.
+#include <array>
+#include <cassert>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <mutex>
+#include <vector>
+#include "libre2_imp/ble_window_merger.hpp"
+
+#define LOGGER(...)
+using jint = int;
+
+struct GlucoseValue {
+    int id, quality=0, value=100;
+    int getId() const { return id; }
+    int getQuality() const { return quality; }
+    int getValue() const { return value; }
+    bool valid() const { return quality==0 && value>=39 && value<=501; }
+};
+struct jniHistory {
+    std::vector<GlucoseValue> readings;
+    int size() const { return readings.size(); }
+    GlucoseValue get(int i) const { return readings[i]; }
+};
+struct Glucose {
+    std::uint32_t time;
+    std::uint16_t id;
+    std::uint16_t glu[3];
+};
+struct SensorGlucoseData {
+    struct Info { std::uint16_t endStreamhistory=0; } info;
+    std::array<Glucose,32> slots{};
+    int interval=15;
+    int start=0;
+
+    int getmininterval() const { return interval; }
+    int maxpos() const { assert(interval>0); return slots.size(); }
+    int getAllendhistory() const { return info.endStreamhistory; }
+    int getstarthistory() const { return start; }
+    int glucosebytes() const { return sizeof(Glucose); }
+    Info *getinfo() { return &info; }
+    std::uint8_t *elstart(int position) { return reinterpret_cast<std::uint8_t *>(&slots[position]); }
+    void saveel(int position,time_t measured,int id,const std::uint16_t (&words)[3]) {
+        assert(position==int(std::round(id/double(interval))));
+        slots[position]={std::uint32_t(measured),std::uint16_t(id),{words[0],words[1],words[2]}};
+    }
+    void setendStreamhistory(int end) { info.endStreamhistory=end; }
+    void setstarthistory(int position) { start=position; }
+};
+
+static std::mutex libre2HistoryWriteMutex;
+
+/* HISTORY_WRITER_METHODS */
+
+int main() {
+    constexpr time_t now=1700000000;
+    const jniHistory history{{{15},{30}}};
+    SensorGlucoseData sensor;
+
+    sensor.interval=0;
+    assert(!addStreamHistory(history,now,16,sensor,nullptr));
+    sensor.interval=8;
+    assert(!addStreamHistory(history,now,16,sensor,nullptr));
+    assert(!sensor.getAllendhistory() && !sensor.slots[1].time);
+
+    const libre2_imp::BleWindowMerger brokenPlanner=[](std::span<std::int16_t> words) {
+        words[0]=1;
+        words[1]=4;
+        words[5]=5;
+        return true;
+    };
+    sensor.interval=15;
+    assert(!addStreamHistory(history,now,16,sensor,&brokenPlanner));
+    assert(!sensor.getAllendhistory() && !sensor.slots[4].time);
+
+    assert(addStreamHistory(history,now,16,sensor,nullptr));
+    assert(sensor.getAllendhistory()==2 && sensor.getstarthistory()==1);
+    assert(sensor.slots[1].time==now-60 && sensor.slots[1].id==15);
+    assert(sensor.slots[1].glu[1]==1000 && sensor.slots[1].glu[2]==0x4000);
+    assert(!addStreamHistory(history,now+60,16,sensor,nullptr));
+    assert(sensor.getAllendhistory()==2 && sensor.slots[1].time==now-60);
+
+    libre2_imp::BleWindowMerger planner=[](std::span<std::int16_t> words) {
+        words[0]=1;
+        words[1]=2;
+        words[5]=3;
+        words[6]=std::int16_t(now);
+        words[7]=std::int16_t(now>>16);
+        words[8]=30;
+        words[9]=0;
+        words[10]=1000;
+        words[11]=0x4000;
+        return true;
+    };
+    // The JNI writer can refuse a view, in which case the native slot is still written first.
+    planner.writeRecord=[&](auto words,auto destination) {
+        assert(sensor.getAllendhistory()==2);
+        if (words.size()==1) assert(sensor.slots[2].time==now);
+        return false;
+    };
+    assert(addStreamHistory(jniHistory{{{30},{45}}},now,30,sensor,&planner));
+    assert(sensor.getAllendhistory()==3 && sensor.slots[2].time==now);
+    std::puts("PASS: Libre 2 history slot and cursor publication, duplicate and rejected indices");
+}

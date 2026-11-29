@@ -1,0 +1,64 @@
+package tk.glucodata.drivers.libre2
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class Libre2Gen1PipelineTests {
+    @Test
+    fun bleUpdatesTimestampAgeAndFlagsWithCache() {
+        val samples = IntArray(45)
+        samples[30] = 17
+        samples[31] = 2
+        samples[32] = 16
+        samples[35] = 15
+        samples[0] = 1234
+        samples[1] = 510
+        samples[2] = -5
+        val configuration = ShortArray(631)
+        configuration[0x186 / 2] = 1000
+        configuration[0x192 / 2] = 0x0209
+        configuration[624] = 0x1234
+        configuration[625] = 0x5678
+
+        Libre2Gen1Samples.windowMerger(samples).accept(configuration)
+
+        assertEquals(0x1234, configuration[2].toInt())
+        assertEquals(0x5678, configuration[3].toInt())
+        assertEquals(17, configuration[7].toInt())
+        assertEquals(17, configuration[8].toInt())
+        assertEquals(0x0609, configuration[0x192 / 2].toInt())
+        val current = 0x194 / 2 + 15 * 5
+        assertEquals(1234, configuration[current].toInt())
+        assertEquals(510, configuration[current + 1].toInt())
+        assertEquals(995, configuration[current + 3].toInt())
+        assertEquals(1, configuration[626].toInt())
+    }
+
+    @Test
+    fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
+        val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
+        result[0] = 130
+        result[1] = 100
+        result[5] = 1
+        result[7] = 0x8000.toShort()
+        result[16] = 3
+        result[24] = 102
+        result[26] = 120
+        result[180] = 1
+
+        Libre2Gen1ReadingResult.projectPersisted(result)
+
+        assertEquals(2, result[0].toInt())
+        assertEquals(130, result[1].toInt())
+        assertEquals(100, result[3].toInt())
+        assertEquals(0, result[4].toInt())
+        val rate = Float.fromBits((result[6].toInt() and 0xffff) or (result[7].toInt() shl 16))
+        assertTrue(rate.isNaN())
+        assertEquals(120, result[10].toInt())
+        assertEquals(102, result[13].toInt())
+        assertEquals(135, result[14].toInt())
+        assertEquals(0x8000, result[16].toInt() and 0xffff)
+        assertEquals(0, result[17].toInt())
+    }
+}

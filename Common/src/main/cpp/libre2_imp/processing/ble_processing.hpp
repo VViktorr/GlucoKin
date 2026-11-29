@@ -40,16 +40,14 @@ inline Configuration apply_ble_payload(Configuration c,std::span<const std::uint
         std::uint32_t algorithm_timestamp,const int *gen1_samples=nullptr,
         const libre2_imp::BleWindowMerger *gen1_merger=nullptr){
     if (gen1_samples && gen1_merger) {
-        libre2_imp::BleWindow words;
-        for (unsigned i=0; i<240; ++i) words[i] = std::int16_t(read_state_u16(c.data()+0x194+2*i));
-        words[240] = std::int16_t(read_state_u16(c.data()+0x10));
-        words[241] = std::int16_t(read_state_u16(c.data()+0x186));
-        words[242] = (c[processing_flags_offset]&packet_samples_only)==0;
-        if ((*gen1_merger)(words)) {
-            write_processing_u32(c.data()+4,algorithm_timestamp);
-            write_state_u16(c.data()+0xe,std::uint16_t(gen1_samples[30]));
-            write_state_u16(c.data()+0x10,std::uint16_t(gen1_samples[30]));
-            for (unsigned i=0; i<240; ++i) write_state_u16(c.data()+0x194+2*i,std::uint16_t(words[i]));
+        // The Kotlin callback updates the complete configuration, including the frame clock.
+        static_assert(configuration_size==1248);
+        std::array<std::int16_t,631> words{};
+        for (unsigned i=0;i<configuration_size/2;++i) words[i]=std::int16_t(read_state_u16(c.data()+2*i));
+        words[624]=std::int16_t(algorithm_timestamp);
+        words[625]=std::int16_t(algorithm_timestamp>>16);
+        if ((*gen1_merger)(words) && words[626]==1) {
+            for (unsigned i=0;i<configuration_size/2;++i) write_state_u16(c.data()+2*i,std::uint16_t(words[i]));
             return c;
         }
     }
@@ -92,7 +90,9 @@ inline Configuration apply_ble_payload(Configuration c,std::span<const std::uint
     }
     write_processing_u32(c.data()+4,algorithm_timestamp);write_state_u16(c.data()+0xe,std::uint16_t(minute));write_state_u16(c.data()+0x10,std::uint16_t(minute));
     for(unsigned i=0;i<80;++i)write_state_u16(c.data()+0x194+2*i,trend[i]);
-    for(unsigned i=0;i<160;++i)write_state_u16(c.data()+0x234+2*i,history[i]);return c;
+    for(unsigned i=0;i<160;++i)write_state_u16(c.data()+0x234+2*i,history[i]);
+    c[processing_flags_offset] |= delayed_history;
+    return c;
 }
 // Advance the portable calibration block. Invalid input leaves it unchanged.
 inline bool calibrate_ble_payload(Configuration &configuration,
@@ -105,7 +105,6 @@ inline bool calibrate_ble_payload(Configuration &configuration,
         return false;
     }
     auto next = apply_ble_payload(configuration, plain, algorithm_timestamp, gen1_samples,gen1_merger);
-    next[processing_flags_offset] |= delayed_history;
     const auto inputs = prepare_decoded_inputs(next, false, gen1_merger);
     if (inputs.disposition != InputDisposition::accepted) {
         // A wrong phone clock can refuse a frame without finishing the sensor.
