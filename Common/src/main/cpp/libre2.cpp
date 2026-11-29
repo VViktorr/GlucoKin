@@ -577,21 +577,28 @@ static bool reserveBluetoothEnable(const string &serial, const data_t *uid,
     return createBluetoothRecord(serial,uid,info,starttime,patchtimevalues(info));
 }
 
-extern bool writeGen1File(JNIEnv *,jobject,std::string_view,const void *,std::size_t);
-
-static bool writeGen1BluetoothBackup(JNIEnv *env,jobject writer,SensorGlucoseData &history) {
-    const auto *info=history.getinfo();
-    const auto start=info->bluestart;
+static jbyteArray gen1BackupPath(JNIEnv *env,SensorGlucoseData &history) {
     const pathconcat path(history.getsensordir(),SensorGlucoseData::blueback);
-    std::array<jbyte,10> bytes{};
-    for(unsigned i=0;i<4;++i) bytes[i]=jbyte(start>>(8*i));
-    std::memcpy(bytes.data()+4,info->blueinfo.data,6);
-    return writeGen1File(env,writer,{path.data(),std::size_t(path.size())},bytes.data(),bytes.size());
+    const auto bytes=env->NewByteArray(path.size());
+    if (bytes) env->SetByteArrayRegion(bytes,0,path.size(),reinterpret_cast<const jbyte *>(path.data()));
+    return bytes;
+}
+
+static bool writeGen1BluetoothBackup(JNIEnv *env,jclass codec,SensorGlucoseData &history) {
+    const auto write=env->GetStaticMethodID(codec,"writeBluetoothBackup","([BJ[B)Z");
+    if (!write) return false;
+    const auto path=gen1BackupPath(env,history);
+    const auto patch=env->ExceptionCheck() ? nullptr : env->NewByteArray(6);
+    const destruct locals([&] { env->DeleteLocalRef(path); env->DeleteLocalRef(patch); });
+    if (!path || !patch) return false;
+    const auto *info=history.getinfo();
+    env->SetByteArrayRegion(patch,0,6,info->blueinfo.data);
+    return !env->ExceptionCheck() && env->CallStaticBooleanMethod(codec,write,path,jlong(info->bluestart),patch);
 }
 
 extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
         JNIEnv *env, jclass, jbyteArray sensorident, jbyteArray patchinfo,
-        jlong enabledAt, jstring serialName, jint wearMinutes, jboolean create,jobject backupWriter) {
+        jlong enabledAt, jstring serialName, jint wearMinutes, jboolean create,jclass backupCodec) {
     if (!serialName || !sensorident || !patchinfo || env->GetArrayLength(sensorident) != 8 ||
             env->GetArrayLength(patchinfo) != 6 || enabledAt < 0 || std::uint64_t(enabledAt) > UINT32_MAX ||
             wearMinutes <= 0 || wearMinutes > UINT16_MAX)
@@ -614,7 +621,10 @@ extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
     auto *hist=sensors->getSensorData(serial.data());
     if (bool(hist)==bool(create)) return 1;
     if (create) return createBluetoothRecord(serial,uid,info,starttime,{60, static_cast<uint16_t>(wearMinutes)}) ? 0 : -1;
-    if (!backupWriter || !writeGen1BluetoothBackup(env,backupWriter,*hist)) return -1;
+    if (!backupCodec || !writeGen1BluetoothBackup(env,backupCodec,*hist)) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return -1;
+    }
     hist->setBluetoothFields(starttime,info->data());
     return 0;
 }
@@ -681,11 +691,9 @@ extern "C" JNIEXPORT void JNICALL fromjava(bluetoothback)(JNIEnv *env, jclass cl
     rollbackBluetoothRecord(getserial(env,cls,uid,info));
 }
 
-extern bool readGen1File(JNIEnv *,jobject,std::string_view,void *,std::size_t);
-
 extern "C" JNIEXPORT void JNICALL fromjava(rollbackLibre2Gen1StreamingRecord)(
-        JNIEnv *env,jclass,jstring recordName,jlong enabledAt,jobject reader) {
-    if (!recordName || !reader || enabledAt<0 || std::uint64_t(enabledAt)>UINT32_MAX) return;
+        JNIEnv *env,jclass,jstring recordName,jlong enabledAt,jclass codec) {
+    if (!recordName || !codec || enabledAt<0 || std::uint64_t(enabledAt)>UINT32_MAX) return;
     const char *name=env->GetStringUTFChars(recordName,nullptr);
     if (!name) return;
     const string serial(name);
@@ -694,14 +702,19 @@ extern "C" JNIEXPORT void JNICALL fromjava(rollbackLibre2Gen1StreamingRecord)(
     std::lock_guard lock(libre2StreamingRecordMutex);
     auto *history=sensors->getSensorData(serial.c_str());
     if (!history || history->getinfo()->bluestart!=std::uint32_t(enabledAt)) return;
-    const pathconcat path(history->getsensordir(),SensorGlucoseData::blueback);
-    std::array<jbyte,10> bytes{};
-    if (!readGen1File(env,reader,{path.data(),std::size_t(path.size())},bytes.data(),bytes.size())) return;
-    std::uint32_t start=0;
-    for(unsigned i=0;i<4;++i) start|=std::uint32_t(std::uint8_t(bytes[i]))<<(8*i);
-    if (unlink(path.data())!=0) return;
-    history->getinfo()->bluestart=start;
-    std::memcpy(history->getinfo()->blueinfo.data,bytes.data()+4,6);
+    const auto read=env->GetStaticMethodID(codec,"consumeBluetoothBackup","([B[B)J");
+    if (!read) return;
+    const auto path=gen1BackupPath(env,*history);
+    const auto patch=env->ExceptionCheck() ? nullptr : env->NewByteArray(6);
+    const destruct locals([&] { env->DeleteLocalRef(path); env->DeleteLocalRef(patch); });
+    if (!path || !patch) return;
+    const auto start=env->CallStaticLongMethod(codec,read,path,patch);
+    if (env->ExceptionCheck() || start<0 || std::uint64_t(start)>UINT32_MAX) return;
+    std::array<jbyte,6> bytes{};
+    env->GetByteArrayRegion(patch,0,bytes.size(),bytes.data());
+    if (env->ExceptionCheck()) return;
+    history->getinfo()->bluestart=std::uint32_t(start);
+    std::memcpy(history->getinfo()->blueinfo.data,bytes.data(),bytes.size());
 }
 
 //extern "C" JNIEXPORT jbyteArray  JNICALL fromjava(hasBluetooth)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo,jlong tim) {

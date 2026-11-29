@@ -62,25 +62,40 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         null
     }
 
-    val bluetoothBackupReader: BiPredicate<ByteArray, ByteArray> = BiPredicate { encodedPath, destination ->
-        val backup = readBounded(Path.of(encodedPath.toString(Charsets.UTF_8)), 11)
-        if (destination.size != 10 || backup?.size != 10) false else {
-            backup.copyInto(destination)
+    @JvmStatic
+    fun writeBluetoothBackup(encodedPath: ByteArray, start: Long, patch: ByteArray): Boolean = try {
+        if (patch.size != 6 || start !in 0L..0xffffffffL) {
+            false
+        } else {
+            val bytes = ByteArray(10)
+            for (i in 0 until 4) bytes[i] = (start ushr (8 * i)).toByte()
+            patch.copyInto(bytes, 4)
+            writeAtomically(Path.of(encodedPath.toString(Charsets.UTF_8)), bytes)
             true
         }
+    } catch (_: IOException) {
+        false
+    } catch (_: SecurityException) {
+        false
     }
 
-    val bluetoothBackupWriter: BiPredicate<ByteArray, ByteArray> = BiPredicate { encodedPath, bytes ->
+    @JvmStatic
+    fun consumeBluetoothBackup(encodedPath: ByteArray, patch: ByteArray): Long {
+        if (patch.size != 6) return -1
+        val path = Path.of(encodedPath.toString(Charsets.UTF_8))
+        val bytes = readBounded(path, 11) ?: return -1
+        if (bytes.size != 10) return -1
         try {
-            if (bytes.size != 10) false else {
-                writeAtomically(Path.of(encodedPath.toString(Charsets.UTF_8)), bytes)
-                true
-            }
+            if (!Files.deleteIfExists(path)) return -1
         } catch (_: IOException) {
-            false
+            return -1
         } catch (_: SecurityException) {
-            false
+            return -1
         }
+        bytes.copyInto(patch, 0, 4)
+        var start = 0L
+        for (i in 0 until 4) start = start or ((bytes[i].toLong() and 0xff) shl (8 * i))
+        return start
     }
 
     override fun test(encodedPath: ByteArray, state: ByteArray): Boolean {

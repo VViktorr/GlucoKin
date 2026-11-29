@@ -110,3 +110,9 @@
 
 # Looked up by name from native code (g.cpp isManagedDirectStreamSensorId); R8 would otherwise rename it.
 -keep class tk.glucodata.SensorIdentity { public static boolean usesNativeDirectStreamShell(java.lang.String); }
+
+# Gen1 streaming record callbacks looked up by name from JNI.
+-keepclassmembers class tk.glucodata.drivers.libre2.Libre2Gen1Checkpoint {
+    public static boolean writeBluetoothBackup(byte[], long, byte[]);
+    public static long consumeBluetoothBackup(byte[], byte[]);
+}

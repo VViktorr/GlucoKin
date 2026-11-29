@@ -197,12 +197,12 @@ public class Natives {
 
         /** Reserves the timestamp used by both the NFC command and subsequent Gen1 BLE logins. */
         public static native int writeLibre2Gen1StreamingRecord(byte[] uid, byte[] patchInfo, long enabledAt,
-                String serial, int wearMinutes, boolean create, java.util.function.BiPredicate<byte[], byte[]> backupWriter);
+                String serial, int wearMinutes, boolean create, Class<?> backupCodec);
 
         public static native boolean finishLibre2Gen1StreamingRecord(String serial, long enabledAt, boolean enabled, String address);
 
         public static native void rollbackLibre2Gen1StreamingRecord(String serial, long enabledAt,
-                java.util.function.BiPredicate<byte[], byte[]> backupReader);
+                Class<?> backupCodec);
 
         public static native void bluetoothback(byte[] sensorident, byte[] info);
 

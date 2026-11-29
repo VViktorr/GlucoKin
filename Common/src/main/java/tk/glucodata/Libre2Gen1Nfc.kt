@@ -73,13 +73,13 @@ internal object Libre2Gen1Nfc {
             timestamp = { System.currentTimeMillis() / 1000 },
             prepare = { serial, enabledAt, wearMinutes, create ->
                 Natives.writeLibre2Gen1StreamingRecord(
-                    uid, info, enabledAt, serial, wearMinutes, create, Libre2Gen1Checkpoint.bluetoothBackupWriter,
+                    uid, info, enabledAt, serial, wearMinutes, create, Libre2Gen1Checkpoint::class.java,
                 )
             },
             exchange = { signedCommand(tag, it) },
             finish = Natives::finishLibre2Gen1StreamingRecord,
             rollback = { serial, enabledAt ->
-                Natives.rollbackLibre2Gen1StreamingRecord(serial, enabledAt, Libre2Gen1Checkpoint.bluetoothBackupReader)
+                Natives.rollbackLibre2Gen1StreamingRecord(serial, enabledAt, Libre2Gen1Checkpoint::class.java)
             },
             storeAddress = { Build.VERSION.SDK_INT >= 26 || !Applic.mayscan() },
         )
