@@ -281,49 +281,17 @@ public class SensorBluetooth {
     }
 
     private void removeDevices() {
-        {
-            if (doLog) {
-                Log.i(LOG_ID, "removeDevices()");
-            }
-            ;
-        }
-        ;
-        for (int i = 0; i < gattcallbacks.size(); i++) {
-            gattcallbacks.get(i).free();
-        }
-        gattcallbacks.clear();
-        Natives.setmaxsensors(0);
+        SensorBluetoothLifecycle.removeDevices();
     }
 
     void destruct() {
-        removeReceivers();
-        if (mBluetoothManager != null) {
-            stopScan(false);
-            removeDevices();
-        }
+        SensorBluetoothLifecycle.teardown(this);
     }
 
     public static void destructor() {
-        var bluetmp = blueone;
-        if (bluetmp != null) {
-            {
-                if (doLog) {
-                    Log.i(LOG_ID, "destructor blueone!=null");
-                }
-                ;
-            }
-            ;
-            bluetmp.destruct();
-            blueone = null;
-        } else {
-            if (doLog) {
-                Log.i(LOG_ID, "destructor blueone==null");
-            }
-            ;
-        }
-        ;
-
+        SensorBluetoothLifecycle.shutdown();
     }
+
     // static boolean nullKAuth=false;
 
     static ArrayList<String> distinctRuntimeSensorIds(Iterable<String> sensorIds) {
@@ -853,37 +821,8 @@ public class SensorBluetooth {
         // SuperGattCallback.glucosealarms.setLossAlarm();
     }
 
-    static void start(boolean usebluetooth) {
-        final var sensors = filterActiveSensorNames(Natives.activeSensors());
-        final boolean hasSensors = sensors != null && sensors.length > 0;
-        if (hasSensors) {
-            // if(!keeprunning.started) Notify.shownovalue();
-            SuperGattCallback.glucosealarms.setLossAlarm();
-        }
-        if (doLog) {
-            Log.v(LOG_ID, "SensorBluetooth.start(" + usebluetooth + ")");
-        }
-        ;
-        if (usebluetooth) {
-            if (SensorBluetooth.blueone == null) {
-                blueone = new tk.glucodata.SensorBluetooth();
-                if (blueone != null) {
-                    if (hasSensors) {
-                        blueone.startDevices(sensors);
-                    } else {
-                        // No native BT sensors, but managed sensors (e.g. NightscoutFollower) still need initialization.
-                        blueone.addPersistedManagedCallbacks();
-                    }
-                }
-            } else {
-                if (hasSensors) {
-                    blueone.connectDevices(0);
-                } else {
-                    blueone.addPersistedManagedCallbacks();
-                }
-            }
-            if (blueone != null) blueone.bluetoothStarted = true;
-        }
+    static void start(boolean useBluetooth) {
+        SensorBluetoothLifecycle.start(useBluetooth);
     }
 
     static final boolean keepBluetooth = false;
@@ -894,7 +833,7 @@ public class SensorBluetooth {
         receivers.register();
     }
 
-    private void removeReceivers() {
+    void removeReceivers() {
         receivers.unregister();
     }
 
