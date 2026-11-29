@@ -28,8 +28,8 @@ inline std::array<std::int16_t,10> readingWords(std::uint32_t time,int id,int gl
 // Call only after the corresponding record write has completed.
 template <typename Field>
 inline void writeRecordIndex(const BleWindowMerger &processor,Field &field,Field value) {
-    static_assert(sizeof(Field)==2 || sizeof(Field)==4);
-    std::array<std::int16_t,sizeof(Field)/2> words{};
+    static_assert(sizeof(Field)==1 || sizeof(Field)==2 || sizeof(Field)==4);
+    std::array<std::int16_t,(sizeof(Field)+1)/2> words{};
     for (unsigned i=0;i<words.size();++i) words[i]=std::int16_t(std::uint32_t(value)>>(16*i));
     if (!processor.writeRecord || !processor.writeRecord(words,
             std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(&field),sizeof(field)))) {

@@ -41,12 +41,17 @@ internal object Libre2Gen1Samples {
         }
     }
 
-    private class Processor(private val merge: (ShortArray) -> Unit) : Consumer<ShortArray> {
+    internal class Processor(private val merge: (ShortArray) -> Unit) : Consumer<ShortArray> {
         override fun accept(words: ShortArray) = merge(words)
 
         // The buffer is a single mapped database record and must never escape this call.
         fun writeRecord(words: ShortArray, destination: ByteBuffer): Boolean {
-            if (destination.capacity() != words.size * Short.SIZE_BYTES || destination.isReadOnly) return false
+            if (destination.isReadOnly) return false
+            if (words.size == 1 && destination.capacity() == 1) {
+                destination.put(0, words[0].toByte())
+                return true
+            }
+            if (destination.capacity() != words.size * Short.SIZE_BYTES) return false
             destination.order(ByteOrder.LITTLE_ENDIAN)
             when (words.size) {
                 1 -> destination.putShort(0, words[0])

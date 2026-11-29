@@ -1106,7 +1106,7 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(getDataPtrWithLibre2StateReader)(JNI
                 const auto end=std::uint32_t(info->endhistory);
                 std::array<std::int16_t,11> metadata{0,std::int16_t(end),std::int16_t(end>>16)};
                 if (reader && reader(metadata) && metadata[5]==1) {
-                  info->startedwithStreamhistory=std::uint16_t(metadata[4]);
+                  libre2_imp::writeRecordIndex(reader,info->startedwithStreamhistory,std::uint16_t(metadata[4]));
                 } else {
                   info->startedwithStreamhistory=std::max(info->endhistory,1);
                 }

@@ -19,7 +19,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
     const val READ_MESSAGE_WORDS = DATA_OFFSET + STATE_BYTES / 2 + 1
 
     @JvmStatic
-    fun reader(): Consumer<ShortArray> = Consumer { words ->
+    fun reader(): Consumer<ShortArray> = Libre2Gen1Samples.Processor { words ->
         if (words.size == Libre2Gen1RecordLifecycle.ROSTER_METADATA_WORDS) {
             Libre2Gen1RecordLifecycle.planRosterMetadata(words)
         } else {

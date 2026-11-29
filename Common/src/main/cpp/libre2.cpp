@@ -300,7 +300,7 @@ extern bool streamHistory() ;
    sensor *sen=sensors->getsensor(sensorindex);
    std::array<std::int16_t,11> metadata{std::int16_t(times.wear)};
    if (data->gen1NfcProcessor && (*data->gen1NfcProcessor)(metadata) && metadata[5]==1) {
-       sen->halfdays=std::uint8_t(metadata[3]);
+       libre2_imp::writeRecordIndex(*data->gen1NfcProcessor,sen->halfdays,std::uint8_t(metadata[3]));
    } else {
        sen->halfdays=times.wear/(30*24)+1;
    }
