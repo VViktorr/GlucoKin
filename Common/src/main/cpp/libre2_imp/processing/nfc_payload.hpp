@@ -97,13 +97,19 @@ inline NfcPayload decode_nfc_payload(std::span<const std::uint8_t,344> fram,NfcR
     out.trend_pointer=fram[26];out.history_pointer=fram[27];
     // The footer caps the age of the records even while the sensor clock
     // continues. Align the trend ring against that cap after wear ends.
-    const unsigned age=out.reading_age();
-    const unsigned lag=(age-out.trend_pointer)&15u;
-    out.pointers_valid=out.trend_pointer<16&&out.history_pointer<32&&lag<=std::min(age,5u);
-    out.checksums_valid=true;
-    constexpr unsigned starts[]{0,24,320},ends[]{24,320,344};
-    for(unsigned i=0;i<3;++i)out.checksums_valid&=
-        state_crc(fram.subspan(starts[i]+2,ends[i]-starts[i]-2))==read_state_u16(fram.data()+starts[i]);
+    if (prepared) {
+        // Kotlin only supplies the prepared window after validating the ring positions.
+        out.pointers_valid = true;
+        out.checksums_valid = gen1_records[253] == 1;
+    } else {
+        const unsigned age=out.reading_age();
+        const unsigned lag=(age-out.trend_pointer)&15u;
+        out.pointers_valid=out.trend_pointer<16&&out.history_pointer<32&&lag<=std::min(age,5u);
+        out.checksums_valid=true;
+        constexpr unsigned starts[]{0,24,320},ends[]{24,320,344};
+        for(unsigned i=0;i<3;++i)out.checksums_valid&=
+            state_crc(fram.subspan(starts[i]+2,ends[i]-starts[i]-2))==read_state_u16(fram.data()+starts[i]);
+    }
     if(!out.pointers_valid)return out;
     if (prepared) {
         out.prepared_cache = true;

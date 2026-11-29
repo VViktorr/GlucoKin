@@ -32,7 +32,7 @@ internal object Libre2Gen1Samples {
         if (lag > minOf(age, 5)) return null
         val minute = age - lag
         val thermistor = (unsigned(fram, 0x156) ushr 4) or (unsigned(fram, 0x157) shl 4)
-        val records = ShortArray(253)
+        val records = ShortArray(254)
         unpackRing(fram, 28, 16, if (minute < 16) 0 else trendPointer,
             minOf(minute, 16), thermistor, records, 0)
         unpackRing(fram, 124, 32, if (minute < 482) 0 else historyPointer,
@@ -49,6 +49,9 @@ internal object Libre2Gen1Samples {
         records[247] = (unsigned(fram, 0x14e) and 31).toShort()
         records[248] = (unsigned(fram, 0x14f) and 63).toShort()
         Libre2Gen1Factory.writeCoefficients(records[244].toInt(), records, 249)
+        val checksumsValid = validSection(fram, 0, 24) &&
+            validSection(fram, 24, 320) && validSection(fram, 320, 344)
+        records[253] = if (checksumsValid) 1 else 0
         return records
     }
 
@@ -70,6 +73,11 @@ internal object Libre2Gen1Samples {
             records[slot + 3] = (thermistor + if (bits ushr 47 == 0L) delta else -delta).toShort()
             records[slot + 4] = ((bits ushr 14) and 0x3ff).toShort()
         }
+    }
+
+    private fun validSection(fram: ByteArray, start: Int, end: Int): Boolean {
+        val payloadStart = start + 2
+        return Libre2Gen2Crypto.crc16(fram, payloadStart, end - payloadStart) == word(fram, start)
     }
 
     private fun word(bytes: ByteArray, offset: Int): Int =
