@@ -363,10 +363,10 @@ class Libre2ManagedDriverTest {
 
     @Test
     fun gen1PayloadsMatchVendorFixtures() {
-        val enableTime = (1617377114L - Libre2Gen1Crypto.EPOCH_OFFSET_SECONDS).toInt()
+        val enableTime = Libre2Gen1Crypto.protocolSeconds(1617377114L)
         assertEquals("1e5afc2915639e4173", Libre2Gen1Crypto.enableStreamingPayload(gen1Uid, gen1Info, enableTime)!!.hex())
         assertEquals("1ba0144f2c", Libre2Gen1Crypto.activationPayload(gen1Uid)!!.hex())
-        val unlockTime = (1617028422L - Libre2Gen1Crypto.EPOCH_OFFSET_SECONDS).toInt()
+        val unlockTime = Libre2Gen1Crypto.protocolSeconds(1617028422L)
         assertEquals(
             "cebd241507cda9dfca0c314a",
             Libre2Gen1Crypto.streamingUnlockPayload(gen1Uid, gen1Info, unlockTime, 5000)!!.hex(),

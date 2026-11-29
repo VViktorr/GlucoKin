@@ -388,9 +388,10 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         }
         val uid = ByteArray(8)
         val patch = ByteArray(6)
-        val parameters = IntArray(2)
+        val parameters = LongArray(2)
         val unlock = if (Natives.reserveLibre2Gen1Unlock(dataptr, uid, patch, parameters)) {
-            Libre2Gen1Crypto.streamingUnlockPayload(uid, patch, parameters[0], parameters[1])
+            val protocolTime = Libre2Gen1Crypto.protocolSeconds(parameters[0])
+            Libre2Gen1Crypto.streamingUnlockPayload(uid, patch, protocolTime, parameters[1].toInt())
         } else {
             null
         }

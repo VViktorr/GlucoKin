@@ -65,14 +65,15 @@ internal object Libre2Gen1Nfc {
             logStage(ENABLE, "reserve", "invalid-tag", startedAt)
             return false
         }
-        val enableTime = Natives.reserveLibre2Gen1NfcEnableTime(uid, info)
-        if (enableTime < 0) {
+        val enabledAt = Natives.reserveLibre2Gen1NfcEnableUnixTime(uid, info)
+        if (enabledAt == -1L) {
             Natives.enabledStreaming(uid, info, 2, null)
             logStage(ENABLE, "reserve", "unavailable", startedAt) { sensorDetails(uid, info) }
             return false
         }
 
-        val payload = Libre2Gen1Crypto.enableStreamingPayload(uid, info, enableTime.toInt())
+        val protocolTime = Libre2Gen1Crypto.protocolSeconds(enabledAt)
+        val payload = Libre2Gen1Crypto.enableStreamingPayload(uid, info, protocolTime)
         val address = payload?.let { signedCommand(tag, it) }
         if (address == null) {
             Natives.bluetoothback(uid, info)

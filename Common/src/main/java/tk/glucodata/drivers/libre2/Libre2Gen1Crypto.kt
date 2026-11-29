@@ -18,6 +18,8 @@ internal object Libre2Gen1Crypto {
     /** The vendor counts sensor time in seconds from 2010-01-01 UTC. */
     const val EPOCH_OFFSET_SECONDS = 1262304000L
 
+    fun protocolSeconds(unixSeconds: Long): Int = (unixSeconds - EPOCH_OFFSET_SECONDS).toInt()
+
     private fun op(value: Int): Int {
         var result = value ushr 2
         if (value and 1 != 0) result = result xor KEY[1]

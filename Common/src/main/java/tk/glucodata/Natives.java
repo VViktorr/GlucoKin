@@ -158,7 +158,7 @@ public class Natives {
         // public static native void backupstream(long dataptr);
 
         public static native byte[] sensorUnlockKey(long dataptr);
-        public static native boolean reserveLibre2Gen1Unlock(long dataptr, byte[] uid, byte[] patch, int[] parameters);
+        public static native boolean reserveLibre2Gen1Unlock(long dataptr, byte[] uid, byte[] patch, long[] parameters);
 
         public static native void resetbluetooth(long dataptr);
         // public static native void saveState(long dataptr);
@@ -188,7 +188,7 @@ public class Natives {
         public static native byte[] bluetoothOnKey(byte[] sensorident, byte[] patchinfo);
 
         /** Reserves the timestamp used by both the NFC command and subsequent Gen1 BLE logins. */
-        public static native long reserveLibre2Gen1NfcEnableTime(byte[] uid, byte[] patchInfo);
+        public static native long reserveLibre2Gen1NfcEnableUnixTime(byte[] uid, byte[] patchInfo);
 
         public static native void bluetoothback(byte[] sensorident, byte[] info);
 

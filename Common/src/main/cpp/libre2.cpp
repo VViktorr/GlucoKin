@@ -516,7 +516,7 @@ static bool reserveBluetoothEnable(const string &serial, const data_t *uid,
     return true;
 }
 
-extern "C" JNIEXPORT jlong JNICALL fromjava(reserveLibre2Gen1NfcEnableTime)(
+extern "C" JNIEXPORT jlong JNICALL fromjava(reserveLibre2Gen1NfcEnableUnixTime)(
         JNIEnv *env, jclass cls, jbyteArray sensorident, jbyteArray patchinfo) {
     if (!sensorident || !patchinfo || env->GetArrayLength(sensorident) != 8 ||
             env->GetArrayLength(patchinfo) != 6)
@@ -535,7 +535,7 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(reserveLibre2Gen1NfcEnableTime)(
     const auto starttime = time(nullptr);
     if (!reserveBluetoothEnable(serial, uid, info, starttime))
         return -1;
-    return static_cast<uint32_t>(starttime - basesecs);
+    return static_cast<jlong>(starttime);
 }
 
 extern "C" JNIEXPORT jbyteArray  JNICALL fromjava(bluetoothOnKey)(JNIEnv *envin, jclass cl,jbyteArray sensorident, jbyteArray patchinfo) {

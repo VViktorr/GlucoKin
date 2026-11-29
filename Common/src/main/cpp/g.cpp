@@ -1261,7 +1261,7 @@ fromjava(sensorUnlockKey)(JNIEnv *envin, jclass cl, jlong dataptr) {
 // Reserve the same persisted counter as the legacy Gen1 path. Kotlin only
 // takes over payload generation; switching drivers must never reuse a counter.
 extern "C" JNIEXPORT jboolean JNICALL fromjava(reserveLibre2Gen1Unlock)(
-    JNIEnv *env, jclass, jlong dataptr, jbyteArray uidOut, jbyteArray patchOut, jintArray parametersOut) {
+    JNIEnv *env, jclass, jlong dataptr, jbyteArray uidOut, jbyteArray patchOut, jlongArray parametersOut) {
   const auto *stream = reinterpret_cast<streamdata *>(dataptr);
   if (!stream || stream->libreversion != 2 || !stream->hist ||
       stream->hist->getsensorgen() != 1 ||
@@ -1277,8 +1277,9 @@ extern "C" JNIEXPORT jboolean JNICALL fromjava(reserveLibre2Gen1Unlock)(
   env->SetByteArrayRegion(uidOut, 0, 8, uid->data());
   env->SetByteArrayRegion(patchOut, 0, 6, patch->data());
   if (env->ExceptionCheck()) return false;
-  const jint parameters[] = {static_cast<jint>(enabledAt - basesecs), history->nextlock()};
-  env->SetIntArrayRegion(parametersOut, 0, 2, parameters);
+  // Return the stored Unix timestamp and the counter reserved for this login.
+  const jlong parameters[] = {enabledAt, history->nextlock()};
+  env->SetLongArrayRegion(parametersOut, 0, 2, parameters);
   return !env->ExceptionCheck();
 }
 
