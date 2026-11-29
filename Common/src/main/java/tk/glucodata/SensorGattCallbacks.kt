@@ -40,6 +40,52 @@ internal object SensorGattCallbacks {
     }
 
     @JvmStatic
+    fun findIndex(serial: String?): Int {
+        if (serial == null) return -1
+        val callbacks = SensorBluetooth.gattcallbacks
+        val exact = callbacks.indexOfFirst { serial == it.SerialNumber }
+        return if (exact >= 0) exact else callbacks.indexOfFirst {
+            SensorBluetooth.callbackMatchesSensorId(it, serial)
+        }
+    }
+
+    @JvmStatic
+    fun add(bluetooth: SensorBluetooth, serial: String?, dataPtr: Long): Boolean {
+        if (Log.doLog) Log.d("SensorBluetooth", "addDevice $serial")
+        val callbacks = SensorBluetooth.gattcallbacks
+        val index = findIndex(serial)
+        if (index >= 0) {
+            val existing = callbacks[index]
+            if (Log.doLog) Log.w("SensorBluetooth", "addDevice dedupe existing callback for $serial")
+            if (dataPtr != 0L) existing.dataptr = dataPtr
+            return bluetooth.checkandconnect(existing, 0)
+        }
+        if (dataPtr == 0L) {
+            Log.e("SensorBluetooth", "dataptr==0L")
+            return false
+        }
+        val callback = bluetooth.getGattCallback(serial, dataPtr)
+        callbacks.add(callback)
+        bluetooth.adoptCurrentSensorIfBlank(serial)
+        Natives.setmaxsensors(callbacks.size)
+        return bluetooth.connectRegisteredSensor(callback)
+    }
+
+    @JvmStatic
+    fun resetNativeStream(bluetooth: SensorBluetooth, streamPtr: Long, serial: String?): Boolean {
+        bluetooth.stopScanBeforeReset()
+        val existing = SensorBluetooth.gattcallbacks.firstOrNull { Natives.sameSensor(streamPtr, it.dataptr) }
+            ?: return bluetooth.addDevice(serial, streamPtr)
+        if (Log.doLog) Log.d("SensorBluetooth", "reset free $serial")
+        existing.resetdataptr()
+        existing.sensorstartmsec = Natives.getSensorStartmsec(existing.dataptr)
+        existing.setPause(false)
+        // NFC created a separate stream wrapper for the same native record.
+        Natives.freedataptr(streamPtr)
+        return bluetooth.checkandconnect(existing, 0)
+    }
+
+    @JvmStatic
     fun reset(bluetooth: SensorBluetooth, serial: String?, dataPtrOut: LongArray): Boolean {
         if (serial == null) {
             dataPtrOut[0] = 0L

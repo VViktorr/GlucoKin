@@ -342,7 +342,7 @@ public class SensorBluetooth {
         }
     }
 
-    private void adoptCurrentSensorIfBlank(String serial) {
+    void adoptCurrentSensorIfBlank(String serial) {
         if (serial == null || serial.isEmpty()) {
             return;
         }
@@ -912,7 +912,7 @@ public class SensorBluetooth {
         return -1;
     }
 
-    private static boolean callbackMatchesSensorId(SuperGattCallback callback, String sensorId) {
+    static boolean callbackMatchesSensorId(SuperGattCallback callback, String sensorId) {
         if (callback == null || sensorId == null) {
             return false;
         }
@@ -1329,85 +1329,23 @@ public class SensorBluetooth {
      * and drop its bond.
      */
     private int findGattCallbackIndex(String serial) {
-        if (serial == null) {
-            return -1;
-        }
-        for (int i = 0; i < gattcallbacks.size(); i++) {
-            if (serial.equals(gattcallbacks.get(i).SerialNumber)) {
-                return i;
-            }
-        }
-        for (int i = 0; i < gattcallbacks.size(); i++) {
-            SuperGattCallback cb = gattcallbacks.get(i);
-            if (callbackMatchesSensorId(cb, serial)) {
-                return i;
-            }
-        }
-        return -1;
+        return SensorGattCallbacks.findIndex(serial);
     }
 
-    boolean addDevice(String str, long dataptr) {
-        {
-            if (doLog) {
-                Log.d(LOG_ID, "addDevice " + str);
-            }
-            ;
-        }
-        ;
-        final int existingIndex = findGattCallbackIndex(str);
-        if (existingIndex >= 0) {
-            SuperGattCallback existing = gattcallbacks.get(existingIndex);
-            if (doLog) {
-                Log.w(LOG_ID, "addDevice dedupe existing callback for " + str);
-            }
-            if (dataptr != 0L) {
-                existing.dataptr = dataptr;
-            }
-            return checkandconnect(existing, 0);
-        }
-        int index = gattcallbacks.size();
-        if (dataptr != 0L) {
-            SuperGattCallback cb = getGattCallback(str, dataptr);
-            // nullKAuth=false;
-            gattcallbacks.add(cb);
-            adoptCurrentSensorIfBlank(str);
-            Natives.setmaxsensors(gattcallbacks.size());
-            increasedwait = startincreasedwait;
-            if (mBluetoothManager == null) {
-                return initializeBluetooth();
-            } else {
-                addReceivers();
-                return checkandconnect(cb, 0);
-            }
-        } else {
-            Log.e(LOG_ID, "dataptr==0L");
-        }
-        return false;
+    boolean addDevice(String serial, long dataptr) {
+        return SensorGattCallbacks.add(this, serial, dataptr);
+    }
 
+    boolean connectRegisteredSensor(SuperGattCallback callback) {
+        increasedwait = startincreasedwait;
+        if (mBluetoothManager == null)
+            return initializeBluetooth();
+        addReceivers();
+        return checkandconnect(callback, 0);
     }
 
     private boolean resetDevicer(long streamptr, String name) {
-        if (mBluetoothManager != null)
-            stopScan(false);
-        for (int i = 0; i < gattcallbacks.size(); i++) {
-            SuperGattCallback cb = gattcallbacks.get(i);
-            if (Natives.sameSensor(streamptr, cb.dataptr)) {
-                {
-                    if (doLog) {
-                        Log.d(LOG_ID, "reset free " + name);
-                    }
-                    ;
-                }
-                ;
-                cb.resetdataptr();
-                cb.sensorstartmsec = Natives.getSensorStartmsec(cb.dataptr);
-                cb.setPause(false);
-                // NFC created a separate stream wrapper for the same native record.
-                Natives.freedataptr(streamptr);
-                return checkandconnect(cb, 0);
-            }
-        }
-        return addDevice(name, streamptr);
+        return SensorGattCallbacks.resetNativeStream(this, streamptr, name);
     }
 
     static public boolean resetDeviceOrFree(long ptr, String name) {
