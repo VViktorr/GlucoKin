@@ -166,10 +166,11 @@ LOGGER("timeleft=%d\n",timeleft);
         decltype(auto) reshist=res->history();
 extern bool saveSputnik_PG2(const jniHistory &hist,time_t nutime,int nuid,const nfcdata  *nfcptr, SensorGlucoseData &save, const libre2_imp::BleWindowMerger *processor) ;
         saveSputnik_PG2(reshist,newnu,gid, data, *hist,data->gen1NfcProcessor);
-extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlucoseData &save, const libre2_imp::BleWindowMerger *processor) ;
+extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlucoseData &save,
+        const libre2_imp::BleWindowMerger *processor,const NfcRawHistoryPersist *writer);
         /*The patch also holds the 16 one-minute samples before the scan; recover the ones
           the BLE stream missed instead of leaving them in trends.dat.*/
-        saveScanTrend(data,newnu,gid, *hist,data->gen1NfcProcessor);
+        saveScanTrend(data,newnu,gid, *hist,data->gen1NfcProcessor,data->gen1RawHistoryWriter);
         sensor *senso=sensors->getsensor(sensorindex);
         if(newnu<(nutime-60*3)) {
 //            lastscan=nullptr;

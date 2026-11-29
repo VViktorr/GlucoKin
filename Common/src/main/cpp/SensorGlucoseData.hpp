@@ -244,8 +244,8 @@ class SensorGlucoseData {
 public:
   WearHistoryOrigin wearHistoryOrigin;
   // NFC trend is independent of polls/rawpolls and cannot advance the live BLE cursor.
-  NfcRawHistory::Result saveNfcRawHistory(const std::vector<NfcRawSample> &rows) const {
-    return NfcRawHistory(sensordir + "/nfc-raw-history.dat").append(rows);
+  NfcRawHistory::Result saveNfcRawHistory(const std::vector<NfcRawSample> &rows, const NfcRawHistory::Writer *writer=nullptr) const {
+    return NfcRawHistory(sensordir + "/nfc-raw-history.dat").append(rows,writer);
   }
 
   struct updatestate {

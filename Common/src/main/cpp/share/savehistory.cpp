@@ -262,7 +262,7 @@ static bool planGen1RawTrend(const nfcdata &nfc,time_t now,int currentId,SensorG
 }
 
 int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlucoseData &save,
-        const libre2_imp::BleWindowMerger *processor) {
+        const libre2_imp::BleWindowMerger *processor,const NfcRawHistoryPersist *writer) {
     if(!nfcptr) return 0;
     // Security generations 1/2 identify Libre 2 variants. Other sensors keep the normal writer.
     const int generation = save.getsensorgen();
@@ -305,7 +305,7 @@ int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlucoseDat
     }
     // Do not use savepoll(): its duplicate guard protects the live BLE/parser cursor.
     // This separate file is keyed by sensor-life minute, not by the last BLE id.
-    const auto result=save.saveNfcRawHistory(rows);
+    const auto result=writer && generation==1 ? (*writer)(save,rows) : save.saveNfcRawHistory(rows);
     const int firstMinute=rows.empty()?-1:rows.front().id;
     const int lastMinute=rows.empty()?-1:rows.back().id;
     LOGGER("NFC_DIAG trend-history gen=%d firstMinute=%d lastMinute=%d candidate=%zu "
@@ -316,7 +316,7 @@ int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlucoseDat
 }
 
 int saveScanTrend(const nfcdata *nfcptr,time_t now,int currentId,SensorGlucoseData &save) {
-    return saveScanTrend(nfcptr,now,currentId,save,nullptr);
+    return saveScanTrend(nfcptr,now,currentId,save,nullptr,nullptr);
 }
 
 extern std::vector<int> usedsensors;

@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 
 #include <algorithm>
 #include <cerrno>
@@ -31,6 +32,7 @@ public:
     bool persisted = false;
   };
 
+  using Writer = std::function<Result(const std::string &, const std::vector<NfcRawSample> &)>;
   explicit NfcRawHistory(std::string path) : path_(std::move(path)) {}
 
   static bool valid(const NfcRawSample &sample) {
@@ -46,10 +48,11 @@ public:
     return rows;
   }
 
-  Result append(const std::vector<NfcRawSample> &incoming) const {
+  Result append(const std::vector<NfcRawSample> &incoming, const Writer *writer=nullptr) const {
     // This also serializes separate SensorGlucoseData instances for the same path.
     // Read before merging: no cached instance may overwrite another one's additions.
     std::lock_guard<std::mutex> lock(fileMutex);
+    if (writer) return (*writer)(path_, incoming);
     std::vector<NfcRawSample> previous;
     Result result;
     if (!load(previous)) return result; // Preserve a damaged/unreadable file.
@@ -143,3 +146,7 @@ private:
     return ok;
   }
 };
+
+class SensorGlucoseData;
+using NfcRawHistoryPersist = std::function<NfcRawHistory::Result(
+    SensorGlucoseData &, const std::vector<NfcRawSample> &)>;

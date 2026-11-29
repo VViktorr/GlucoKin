@@ -25,7 +25,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         }
     }
 
-    private fun writeAtomically(destination: Path, bytes: ByteArray) {
+    fun writeAtomically(destination: Path, bytes: ByteArray) {
         val temporary = Files.createTempFile(destination.parent, ".gen1-state-", ".tmp")
         try {
             FileOutputStream(temporary.toFile()).use { output ->

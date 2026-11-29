@@ -224,25 +224,52 @@ constexpr const int restartBleFlag = 0x40 << 16;
 static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merger);
 static bool writeGen1Checkpoint(JNIEnv *env, jobject checkpoint, std::string_view path,
                                 const void *state, std::size_t size);
+static NfcRawHistory::Result writeGen1RawHistory(JNIEnv *env, jobject writer, const std::string &path,
+                                               const std::vector<NfcRawSample> &rows) {
+  const auto type = env->GetObjectClass(writer);
+  const auto apply = type ? env->GetMethodID(type, "apply", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;") : nullptr;
+  if (type) env->DeleteLocalRef(type);
+  const auto copy = [env](const void *data, std::size_t size) -> jbyteArray {
+    if (env->ExceptionCheck()) return nullptr;
+    const auto bytes = env->NewByteArray(static_cast<jsize>(size));
+    if (bytes && size) env->SetByteArrayRegion(bytes, 0, static_cast<jsize>(size), static_cast<const jbyte *>(data));
+    return bytes;
+  };
+  jbyteArray filename = apply ? copy(path.data(), path.size()) : nullptr;
+  jbyteArray samples = filename ? copy(rows.data(), rows.size() * sizeof(NfcRawSample)) : nullptr;
+  auto result = samples && !env->ExceptionCheck() ?
+      static_cast<jintArray>(env->CallObjectMethod(writer, apply, filename, samples)) : nullptr;
+  jint counts[3]{};
+  if (result && !env->ExceptionCheck() && env->GetArrayLength(result)==3) env->GetIntArrayRegion(result,0,3,counts);
+  if (result) env->DeleteLocalRef(result);
+  if (samples) env->DeleteLocalRef(samples);
+  if (filename) env->DeleteLocalRef(filename);
+  if (env->ExceptionCheck()) {
+    env->ExceptionClear();
+    return {};
+  }
+  return {static_cast<std::size_t>(std::max(0,counts[0])),static_cast<std::size_t>(std::max(0,counts[1])),counts[2]==1};
+}
+
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
                            jbyteArray data, jbyteArray decodedFram, jshortArray records,
-                           jfloatArray divisors, jobject processor, jobject checkpoint);
+                           jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter);
 
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
                                                     jbyteArray uid,
                                                     jbyteArray info,
                                                     jbyteArray data) {
-  return processNfcData(env, uid, info, data, nullptr, nullptr, nullptr, nullptr, nullptr);
+  return processNfcData(env, uid, info, data, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
 }
 
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdataGen1)(
     JNIEnv *env, jclass, jbyteArray uid, jbyteArray info, jbyteArray rawFram,
-    jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint) {
-  return processNfcData(env, uid, info, rawFram, decodedFram, records, divisors, processor, checkpoint);
+    jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter) {
+  return processNfcData(env, uid, info, rawFram, decodedFram, records, divisors, processor, checkpoint, rawHistoryWriter);
 }
 
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
-                           jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint) {
+                           jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter) {
   const auto callback = makeBleWindowMerger(env, processor);
   nfcdatatid = syscall(SYS_gettid);
   LOGGER("nfcdata %d\n", nfcdatatid);
@@ -336,6 +363,22 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
       return saved;
     };
     datptr->gen1NfcCheckpoint = &publishCheckpoint;
+  }
+  NfcRawHistoryPersist persistRawHistory;
+  if (datptr->gen1NfcRecords && rawHistoryWriter) {
+    persistRawHistory = [env, rawHistoryWriter](SensorGlucoseData &history, const std::vector<NfcRawSample> &rows) {
+      sigset_t blocked, previous;
+      sigemptyset(&blocked);
+      sigaddset(&blocked, usesig);
+      if (pthread_sigmask(SIG_BLOCK, &blocked, &previous)) return NfcRawHistory::Result{};
+      const NfcRawHistory::Writer writer = [env, rawHistoryWriter](const auto &path, const auto &samples) {
+        return writeGen1RawHistory(env,rawHistoryWriter,path,samples);
+      };
+      const auto result=history.saveNfcRawHistory(rows,&writer);
+      pthread_sigmask(SIG_SETMASK, &previous, nullptr);
+      return result;
+    };
+    datptr->gen1RawHistoryWriter = &persistRawHistory;
   }
   auto [alg, scanda] = ab.ProcessOne(datptr);
   // Abbott::scanresult_t

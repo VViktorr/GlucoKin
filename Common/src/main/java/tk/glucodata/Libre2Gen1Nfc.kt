@@ -28,6 +28,7 @@ import android.os.SystemClock
 import java.io.IOException
 import tk.glucodata.drivers.libre2.Libre2Gen1Checkpoint
 import tk.glucodata.drivers.libre2.Libre2Gen1Crypto
+import tk.glucodata.drivers.libre2.Libre2Gen1RawHistoryFile
 import tk.glucodata.drivers.libre2.Libre2Gen1Samples
 import tk.glucodata.drivers.libre2.Libre2WearEstimates
 import tk.glucodata.drivers.libre2.Libre2WearSample
@@ -142,7 +143,7 @@ internal object Libre2Gen1Nfc {
         val records = decoded?.let(Libre2Gen1Samples::prepareFram)
         val divisors = records?.let(Libre2Gen1Samples::factoryDivisors)
         val processor = if (records != null) Libre2Gen1Samples.nfcProcessor() else null
-        val result = Natives.nfcdataGen1(uid, info, fram, decoded, records, divisors, processor, Libre2Gen1Checkpoint)
+        val result = Natives.nfcdataGen1(uid, info, fram, decoded, records, divisors, processor, Libre2Gen1Checkpoint, Libre2Gen1RawHistoryFile)
         if (sample != null) {
             val serial = Natives.getserial(uid, info)
             if (!serial.isNullOrEmpty()) Libre2WearEstimates.recordScan(Applic.app, serial, sample)
