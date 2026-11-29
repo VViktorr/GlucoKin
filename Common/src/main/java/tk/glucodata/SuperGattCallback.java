@@ -35,7 +35,6 @@ import androidx.annotation.Keep;
 
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 import tk.glucodata.drivers.ManagedBluetoothSensorDriver;
@@ -104,13 +103,8 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     public BluetoothDevice mActiveBluetoothDevice;
     long foundtime = 0L;
     protected volatile BluetoothGatt mBluetoothGatt;
-    private volatile BluetoothGatt locallyConnectedGatt;
     private final GattConnectionQueue connectionQueue = new GattConnectionQueue(this);
-    private final GattConnectDeadline<BluetoothGatt> connectDeadline = new GattConnectDeadline<>(
-            this, (task, delay) -> {
-                final ScheduledFuture<?> future = Applic.scheduler.schedule(task, delay, TimeUnit.MILLISECONDS);
-                return () -> future.cancel(false);
-            }, this::connectionAttemptExpired);
+    private final GattLinkLifecycle gattLink = new GattLinkLifecycle(this, connectionQueue);
 
     protected BluetoothGatt openGatt(BluetoothDevice device) {
         return AndroidGattTransport.open(device, useAutoConnect(), this);
@@ -123,27 +117,11 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     protected void onConnectionAttemptTimeout() { }
 
     protected final void watchConnectionAttempt(BluetoothGatt attempt) {
-        synchronized (this) {
-            if (mBluetoothGatt != attempt || stop) return;
-            final long timeout = connectionAttemptTimeoutMillis();
-            if (timeout > 0L) connectDeadline.arm(attempt, timeout);
-        }
-    }
-
-    private void connectionAttemptExpired(BluetoothGatt attempt) {
-        AndroidGattTransport.retryExpiredAttempt(this, attempt);
+        gattLink.watch(attempt);
     }
 
     protected final synchronized boolean acceptConnectionAttemptCallback(BluetoothGatt gatt, int state) {
-        if (gatt != mBluetoothGatt) {
-            Log.i(LOG_ID, SerialNumber + " ignore retired connection callback");
-            return false;
-        }
-        if (state == android.bluetooth.BluetoothProfile.STATE_CONNECTED
-                || state == android.bluetooth.BluetoothProfile.STATE_DISCONNECTED) {
-            connectDeadline.completed(gatt);
-        }
-        return !stop;
+        return gattLink.acceptAttemptCallback(gatt, state);
     }
 
     boolean superseded = false;
@@ -169,22 +147,13 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
 
     @Override
     public void onConnectionStateChange(BluetoothGatt gatt, int status, int newState) {
-        if (newState == android.bluetooth.BluetoothProfile.STATE_CONNECTED) {
-            locallyConnectedGatt = gatt;
-        } else if (newState == android.bluetooth.BluetoothProfile.STATE_DISCONNECTED
-                && locallyConnectedGatt == gatt) {
-            locallyConnectedGatt = null;
-            WearSensorClaim.onLocalGattDisconnected(SerialNumber);
-        }
+        gattLink.noteState(gatt, newState);
     }
 
-    /**
-     * True only when this process received STATE_CONNECTED for the callback's
-     * current Android GATT object. Persisted/synced driver state cannot set it.
-     */
+    /** True when the current GATT received STATE_CONNECTED locally. */
     public final boolean hasLocallyConnectedGatt() {
         final BluetoothGatt current = mBluetoothGatt;
-        return current != null && locallyConnectedGatt == current;
+        return current != null && gattLink.isLocallyConnected(current);
     }
 
     /**
@@ -221,27 +190,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     }
 
     public synchronized void disconnect() {
-        connectDeadline.cancel();
-        clearPendingConnect();
-        final var thegatt = mBluetoothGatt;
-        if (thegatt != null) {
-            {
-                if (doLog) {
-                    Log.i(LOG_ID, "Disconnect");
-                }
-                ;
-            }
-            ;
-            thegatt.disconnect();
-        } else {
-            {
-                if (doLog) {
-                    Log.i(LOG_ID, "Disconnect mBluetoothGatt==null");
-                }
-                ;
-            }
-            ;
-        }
+        gattLink.disconnect();
     }
 
     /**
@@ -278,8 +227,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     public synchronized void setPause(boolean pause) {
         this.stop = pause;
         if (pause) {
-            connectDeadline.cancel();
-            clearPendingConnect();
+            gattLink.cancelAttempts();
         }
         if (doLog)
             Log.i(LOG_ID, "setPause " + pause);
@@ -1532,44 +1480,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     /** Close only the current Android GATT transport, without invoking a
      * managed driver's terminal close override. */
     public final synchronized void closeGattTransport() {
-        connectDeadline.cancel();
-        clearPendingConnect();
-        {
-            if (doLog) {
-                Log.i(LOG_ID, "close " + SerialNumber);
-            }
-            ;
-        }
-        ;
-        var tmpgatt = mBluetoothGatt;
-        mBluetoothGatt = null;
-        if (tmpgatt != null) {
-            onClosingGattTransport();
-            if (locallyConnectedGatt == tmpgatt) {
-                locallyConnectedGatt = null;
-                WearSensorClaim.onLocalGattDisconnected(SerialNumber);
-            }
-            try {
-                AndroidGattTransport.disconnectAndClose(tmpgatt);
-            } catch (Throwable se) {
-                var mess = se.getMessage();
-                mess = mess == null ? "" : mess;
-                String uit = ((Build.VERSION.SDK_INT > 30)
-                        ? Applic.getContext().getString(R.string.turn_on_nearby_devices_permission)
-                        : mess);
-                Applic.Toaster(uit);
-                Log.stack(LOG_ID, SerialNumber + " " + "BluetoothGatt.close()", se);
-            }
-        } else {
-            {
-                if (doLog) {
-                    Log.i(LOG_ID, "close mBluetoothGatt==null");
-                }
-                ;
-            }
-            ;
-        }
-
+        gattLink.close();
     }
 
     /**
@@ -1596,10 +1507,6 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     /** Called by drivers when Android delivers the first connection state callback. */
     protected final void noteFirstGattCallback(String which, BluetoothGatt gatt) {
         connectionQueue.noteFirstCallback(which, gatt);
-    }
-
-    private void clearPendingConnect() {
-        connectionQueue.cancel();
     }
 
     public synchronized boolean connectDevice(long delayMillis) {
@@ -1825,7 +1732,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
 
     /** Legacy callbacks that track their own BLE connection override this check. */
     protected boolean isRssiLinkConnected(BluetoothGatt gatt) {
-        return locallyConnectedGatt == gatt;
+        return gattLink.isLocallyConnected(gatt);
     }
 
     private boolean canReadRssi(BluetoothGatt gatt) {
