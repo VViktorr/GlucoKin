@@ -41,11 +41,11 @@ object ScanNfcV {
     @JvmStatic fun startvibration(vibrator: Vibrator) = NfcScanVibration.start(vibrator)
 
     @JvmStatic
-    fun dismissMenusBeforeScan(activity: MainActivity) {
-        if (!Applic.isWearable && LegacyScreensAccess.getMenusOn()) {
+    fun dismissMenusBeforeScan(@Suppress("UNUSED_PARAMETER") activity: MainActivity) {
+        if (!Applic.isWearable && LegacyScreensAccess.menusOn) {
             Applic.RunOnUiThread {
-                activity.doonback()
-                LegacyScreensAccess.setMenusOn(true)
+                MainActivity.doonback()
+                LegacyScreensAccess.menusOn = true
             }
         }
     }
