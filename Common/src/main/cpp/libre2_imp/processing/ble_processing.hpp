@@ -37,10 +37,12 @@ inline std::array<std::uint16_t,5> unpack_ble_record(std::uint32_t bits,std::uin
 // records; an NFC-filled young cache may instead have zero-filled tails.
 inline Configuration apply_ble_payload(Configuration c,std::span<const std::uint8_t,44>plain,
         std::uint32_t algorithm_timestamp,const int *gen1_samples=nullptr){
-    const unsigned minute=read_state_u16(plain.data()+40),old_minute=read_state_u16(c.data()+0x10);
+    const unsigned minute = gen1_samples ? unsigned(gen1_samples[30]) : read_state_u16(plain.data()+40);
+    const unsigned old_minute = read_state_u16(c.data()+0x10);
     const unsigned nt=std::min(minute,16u);
     const int tf=minute<16?1:int(minute)-15,old_tf=old_minute<16?1:int(old_minute)-15;
-    const unsigned last=completed_history_index(std::uint16_t(minute)),old_last=completed_history_index(std::uint16_t(old_minute));
+    const unsigned last = gen1_samples ? unsigned(gen1_samples[31]) : completed_history_index(std::uint16_t(minute));
+    const unsigned old_last = completed_history_index(std::uint16_t(old_minute));
     const unsigned nh=std::min(last,32u);
     const int hf=std::max(1,int(last)-31),old_hf=std::max(1,int(old_last)-31);
     std::array<std::uint16_t,80>trend{};std::array<std::uint16_t,160>history{};
@@ -64,7 +66,8 @@ inline Configuration apply_ble_payload(Configuration c,std::span<const std::uint
         } else {
             record = unpack_ble_record(read_state_u32(plain.data()+4*i),thermistor);
         }
-        const int index=i<7?int(minute)-lags[i]-tf:int(last)-int(i-7)-hf;
+        const int index = gen1_samples ? gen1_samples[32+i] :
+            (i<7 ? int(minute)-lags[i]-tf : int(last)-int(i-7)-hf);
         if(index>=0&&unsigned(index)<(i<7?nt:nh)){
             if(i<7)std::copy(record.begin(),record.end(),trend.begin()+5*index);
             else std::copy(record.begin(),record.end(),history.begin()+5*index);
