@@ -61,7 +61,6 @@ import static android.bluetooth.BluetoothDevice.BOND_NONE;
 import static android.bluetooth.BluetoothDevice.EXTRA_BOND_STATE;
 import static android.bluetooth.BluetoothProfile.GATT;
 import static tk.glucodata.Applic.isWearable;
-import static tk.glucodata.BuildConfig.libreVersion;
 import static tk.glucodata.Log.doLog;
 //import static tk.glucodata.Log.showScanSettings;
 //import static tk.glucodata.Log.showScanfilters;
@@ -1892,37 +1891,7 @@ public class SensorBluetooth {
     }
 
     SuperGattCallback getGattCallback(String name, long dataptr) {
-        if (name.startsWith("X-")) {
-            return tk.glucodata.drivers.aidex.AiDexNativeFactory.createBleManager(name, dataptr);
-        }
-        if (libreVersion == 3 || tk.glucodata.BuildConfig.SiBionics == 1 || tk.glucodata.BuildConfig.DexCom == 1) {
-            int vers = Natives.getLibreVersion(dataptr);
-            if (libreVersion == 3) {
-                if (vers == 3) {
-                    return new Libre3GattCallback(name, dataptr);
-                }
-            }
-            if (tk.glucodata.BuildConfig.DexCom == 1) {
-                if (vers == 0x40) {
-                    return new DexGattCallback(name, dataptr);
-                }
-                if (vers == 0x20) {
-                    return new AccuGattCallback(name, dataptr);
-                }
-                if (vers == SensorSourceResolver.SENSOR_KIND_CARESENS_AIR) {
-                    return new AirGattCallback(name, dataptr);
-                }
-            }
-            if (tk.glucodata.BuildConfig.SiBionics == 1) {
-                if (vers == 0x10) {
-                    return new SiGattCallback(name, dataptr);
-                }
-            }
-        }
-        if (Natives.getsensorgen(dataptr) == 1) {
-            return new Libre2Gen1KotlinGattCallback(name, dataptr);
-        }
-        return new Libre2GattCallback(name, dataptr);
+        return SensorGattCallbacks.create(name, dataptr);
     }
 
     /**
@@ -1949,7 +1918,7 @@ public class SensorBluetooth {
         return -1;
     }
 
-    private boolean addDevice(String str, long dataptr) {
+    boolean addDevice(String str, long dataptr) {
         {
             if (doLog) {
                 Log.d(LOG_ID, "addDevice " + str);
@@ -2023,34 +1992,12 @@ public class SensorBluetooth {
     }
 
     private boolean resetDevicer(String str, long[] ptrptr) {
-        if (str == null) {
-            ptrptr[0] = 0L;
-            return false;
-        }
+        return SensorGattCallbacks.reset(this, str, ptrptr);
+    }
+
+    void stopScanBeforeReset() {
         if (mBluetoothManager != null)
             stopScan(false);
-        for (int i = 0; i < gattcallbacks.size(); i++) {
-            if (str.equals(gattcallbacks.get(i).SerialNumber)) {
-                if (doLog) {
-                    Log.d(LOG_ID, "reset free " + str);
-                }
-                ;
-                SuperGattCallback cb = gattcallbacks.get(i);
-                ptrptr[0] = cb.resetdataptr();
-                return checkandconnect(cb, 0);
-            }
-        }
-
-        {
-            if (doLog) {
-                Log.d(LOG_ID, "reset add " + str);
-            }
-            ;
-        }
-        ;
-        final long dataptr = Natives.getdataptr(str);
-        ptrptr[0] = dataptr;
-        return addDevice(str, dataptr);
     }
 
     static public boolean resetDevice(String str) {

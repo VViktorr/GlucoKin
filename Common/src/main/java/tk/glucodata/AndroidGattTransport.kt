@@ -25,4 +25,19 @@ internal object AndroidGattTransport {
             gatt.close()
         }
     }
+
+    // The deadline holds the callback's monitor, which also guards GATT replacement.
+    @JvmStatic
+    fun retryExpiredAttempt(callback: SuperGattCallback, attempt: BluetoothGatt) {
+        if (callback.mBluetoothGatt !== attempt || callback.stop ||
+            (callback.dataptr == 0L && !callback.allowConnectWithoutDataptr()) ||
+            CloneSensorRegistry.isCloneSensor(callback.SerialNumber) ||
+            SensorOwnershipRuntime.blocksLocalConnection(callback.SerialNumber)
+        ) return
+
+        Log.i("SuperGattCallback", "${callback.SerialNumber} no connection result before deadline; retrying")
+        callback.onConnectionAttemptTimeout()
+        callback.closeGattTransport()
+        callback.connectDevice(0)
+    }
 }
