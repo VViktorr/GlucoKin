@@ -79,6 +79,7 @@ internal object Libre2Gen1Samples {
     private fun processNumericMessage(state: ShortArray): Boolean {
         when (state.size) {
             3 -> Libre2Gen1ActivationState.elapsedSeconds(state)
+            4 -> Libre2Gen1RecordLifecycle.selectScanAction(state)
             14 -> Libre2Gen1StreamHistory.apply(state)
             234 -> Libre2Gen1ScanHistory.apply(state)
             406 -> Libre2Gen1RawTrend.apply(state)

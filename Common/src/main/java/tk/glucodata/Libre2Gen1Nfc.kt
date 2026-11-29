@@ -28,6 +28,7 @@ import android.os.SystemClock
 import java.io.IOException
 import tk.glucodata.drivers.libre2.Libre2Gen1Checkpoint
 import tk.glucodata.drivers.libre2.Libre2Gen1Crypto
+import tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle
 import tk.glucodata.drivers.libre2.Libre2Gen1RawHistoryFile
 import tk.glucodata.drivers.libre2.Libre2Gen1Samples
 import tk.glucodata.drivers.libre2.Libre2WearEstimates
@@ -67,8 +68,11 @@ internal object Libre2Gen1Nfc {
             logStage(ENABLE, "reserve", "invalid-tag", startedAt)
             return false
         }
-        val enabledAt = Natives.reserveLibre2Gen1NfcEnableUnixTime(uid, info)
-        if (enabledAt == -1L) {
+        val enabledAt = System.currentTimeMillis() / 1000
+        val prepared = Libre2Gen1RecordLifecycle.prepareStreaming { create ->
+            Natives.prepareLibre2Gen1StreamingRecord(uid, info, enabledAt, create)
+        }
+        if (!prepared) {
             Natives.enabledStreaming(uid, info, 2, null)
             logStage(ENABLE, "reserve", "unavailable", startedAt) { sensorDetails(uid, info) }
             return false

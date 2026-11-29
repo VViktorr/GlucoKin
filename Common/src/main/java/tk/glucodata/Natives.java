@@ -193,7 +193,7 @@ public class Natives {
         public static native byte[] bluetoothOnKey(byte[] sensorident, byte[] patchinfo);
 
         /** Reserves the timestamp used by both the NFC command and subsequent Gen1 BLE logins. */
-        public static native long reserveLibre2Gen1NfcEnableUnixTime(byte[] uid, byte[] patchInfo);
+        public static native int prepareLibre2Gen1StreamingRecord(byte[] uid, byte[] patchInfo, long enabledAt, boolean create);
 
         public static native void bluetoothback(byte[] sensorident, byte[] info);
 

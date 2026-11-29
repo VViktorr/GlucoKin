@@ -214,12 +214,18 @@ Abbott::scanresult_t Abbott::ProcessOne(scandata *data) {
         delete state;
         state=nullptr;
         }
-    if(hist&&hist->getstarttime()>basesecs) {
+    const bool knownStart=hist&&hist->getstarttime()>basesecs;
+    int action=knownStart ? 1 : (hadState ? 0 : 2);
+    if (data->gen1NfcProcessor) {
+        std::array<std::int16_t,4> words{hadState,knownStart,0,0};
+        if ((*data->gen1NfcProcessor)(words) && words[2]>=0 && words[2]<=2) action=words[2];
+    }
+    if(action==1) {
         const auto res=callAbbottAlg(data);
         missingStateRebuilt=!hadState&&state&&state->good();
         return res;
         }
-    if(!state||!state->good()) {
+    if(action==2) {
         delete state;
         state=initnewsensor( data) ;
         if(!state)  
@@ -521,11 +527,10 @@ JNIEnv *hiersubenv=(JNIEnv *) &hierjnidata;
     LOGSTRING(" end getStreamingPayload\n");
     return pay;
     }
-static bool reserveBluetoothEnable(const string &serial, const data_t *uid,
-                                   const data_t *info, time_t starttime) {
-    if (auto *hist = sensors->getSensorData(serial.data()))
-        return hist->setbluetooth(starttime, info->data());
+static std::mutex streamingRecordMutex;
 
+static bool createBluetoothRecord(const string &serial, const data_t *uid,
+                                   const data_t *info, time_t starttime) {
     auto times = patchtimevalues(info);
     SensorGlucoseData::mkdatabase(pathconcat(sensorbasedir, serial), starttime,
             reinterpret_cast<const char *>(uid->data()),
@@ -536,10 +541,19 @@ static bool reserveBluetoothEnable(const string &serial, const data_t *uid,
     return true;
 }
 
-extern "C" JNIEXPORT jlong JNICALL fromjava(reserveLibre2Gen1NfcEnableUnixTime)(
-        JNIEnv *env, jclass cls, jbyteArray sensorident, jbyteArray patchinfo) {
+static bool reserveBluetoothEnable(const string &serial, const data_t *uid,
+                                   const data_t *info, time_t starttime) {
+    std::lock_guard lock(streamingRecordMutex);
+    if (auto *hist = sensors->getSensorData(serial.data()))
+        return hist->setbluetooth(starttime, info->data());
+    return createBluetoothRecord(serial,uid,info,starttime);
+}
+
+extern "C" JNIEXPORT jint JNICALL fromjava(prepareLibre2Gen1StreamingRecord)(
+        JNIEnv *env, jclass cls, jbyteArray sensorident, jbyteArray patchinfo,
+        jlong enabledAt, jboolean create) {
     if (!sensorident || !patchinfo || env->GetArrayLength(sensorident) != 8 ||
-            env->GetArrayLength(patchinfo) != 6)
+            env->GetArrayLength(patchinfo) != 6 || enabledAt<0 || std::uint64_t(enabledAt)>UINT32_MAX)
         return -1;
 
     const data_t *uid = fromjbyteArray(env, sensorident);
@@ -552,10 +566,13 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(reserveLibre2Gen1NfcEnableUnixTime)(
 
     const int family = libre2_imp::family(env, cls, parsertype, patchinfo, nullptr);
     const string serial = getserial(family, reinterpret_cast<const unsigned char *>(uid->data()));
-    const auto starttime = time(nullptr);
-    if (!reserveBluetoothEnable(serial, uid, info, starttime))
-        return -1;
-    return static_cast<jlong>(starttime);
+    const auto starttime = static_cast<time_t>(enabledAt);
+    std::lock_guard lock(streamingRecordMutex);
+    auto *hist=sensors->getSensorData(serial.data());
+    if (bool(hist)==bool(create)) return 1;
+    const bool saved=create ? createBluetoothRecord(serial,uid,info,starttime) :
+        hist->setbluetooth(starttime,info->data());
+    return saved ? 0 : -1;
 }
 
 extern "C" JNIEXPORT jbyteArray  JNICALL fromjava(bluetoothOnKey)(JNIEnv *envin, jclass cl,jbyteArray sensorident, jbyteArray patchinfo) {
