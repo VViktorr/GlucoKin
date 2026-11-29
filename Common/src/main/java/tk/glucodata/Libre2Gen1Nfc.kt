@@ -68,35 +68,30 @@ internal object Libre2Gen1Nfc {
             logStage(ENABLE, "reserve", "invalid-tag", startedAt)
             return false
         }
-        val recordName = Libre2Gen1RecordLifecycle.sensorSerial(uid, info) ?: return false
-        val enabledAt = System.currentTimeMillis() / 1000
-        val prepared = Libre2Gen1RecordLifecycle.prepareStreaming(uid, info, enabledAt) { serial, wearMinutes, create ->
-            Natives.writeLibre2Gen1StreamingRecord(uid, info, enabledAt, serial, wearMinutes, create, Libre2Gen1Checkpoint.bluetoothBackupWriter)
+        val result = Libre2Gen1RecordLifecycle.enableStreaming(
+            uid, info,
+            timestamp = { System.currentTimeMillis() / 1000 },
+            prepare = { serial, enabledAt, wearMinutes, create ->
+                Natives.writeLibre2Gen1StreamingRecord(
+                    uid, info, enabledAt, serial, wearMinutes, create, Libre2Gen1Checkpoint.bluetoothBackupWriter,
+                )
+            },
+            exchange = { signedCommand(tag, it) },
+            finish = Natives::finishLibre2Gen1StreamingRecord,
+            rollback = { serial, enabledAt ->
+                Natives.rollbackLibre2Gen1StreamingRecord(serial, enabledAt, Libre2Gen1Checkpoint.bluetoothBackupReader)
+            },
+            storeAddress = { Build.VERSION.SDK_INT >= 26 || !Applic.mayscan() },
+        )
+        val (stage, outcome) = when (result) {
+            Libre2Gen1RecordLifecycle.StreamingResult.UNSUPPORTED -> "reserve" to "invalid-tag"
+            Libre2Gen1RecordLifecycle.StreamingResult.RECORD_UNAVAILABLE -> "reserve" to "unavailable"
+            Libre2Gen1RecordLifecycle.StreamingResult.COMMAND_FAILED -> "command" to "failed"
+            Libre2Gen1RecordLifecycle.StreamingResult.RECORD_NOT_SAVED -> "record" to "not-saved"
+            Libre2Gen1RecordLifecycle.StreamingResult.ENABLED -> "command" to "accepted"
         }
-        if (!prepared) {
-            Natives.finishLibre2Gen1StreamingRecord(recordName, enabledAt, false, null)
-            logStage(ENABLE, "reserve", "unavailable", startedAt) { sensorDetails(uid, info) }
-            return false
-        }
-
-        val protocolTime = Libre2Gen1Crypto.protocolSeconds(enabledAt)
-        val payload = Libre2Gen1Crypto.enableStreamingPayload(uid, info, protocolTime)
-        val address = payload?.let { signedCommand(tag, it) }
-        if (address == null) {
-            Natives.rollbackLibre2Gen1StreamingRecord(recordName, enabledAt, Libre2Gen1Checkpoint.bluetoothBackupReader)
-            logStage(ENABLE, "command", "failed", startedAt) {
-                "${sensorDetails(uid, info)} rollbackRequested=true"
-            }
-            return false
-        }
-
-        val savedAddress = if (Build.VERSION.SDK_INT < 26 && Applic.mayscan()) null else Libre2Gen1RecordLifecycle.bluetoothAddress(address)
-        if (!Natives.finishLibre2Gen1StreamingRecord(recordName, enabledAt, true, savedAddress)) {
-            logStage(ENABLE, "record", "not-saved", startedAt) { sensorDetails(uid, info) }
-            return false
-        }
-        logStage(ENABLE, "command", "accepted", startedAt) { sensorDetails(uid, info) }
-        return true
+        logStage(ENABLE, stage, outcome, startedAt) { sensorDetails(uid, info) }
+        return result == Libre2Gen1RecordLifecycle.StreamingResult.ENABLED
     }
 
     @JvmStatic

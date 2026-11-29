@@ -5,6 +5,44 @@ internal object Libre2Gen1RecordLifecycle {
     private const val SAVED = 0
     private const val RECORD_CHANGED = 1
 
+    enum class StreamingResult { UNSUPPORTED, RECORD_UNAVAILABLE, COMMAND_FAILED, RECORD_NOT_SAVED, ENABLED }
+
+    // The on-air activation stamp is only precise to one second. Serialize the complete
+    // reservation, NFC command and completion so two scans cannot share a rollback slot.
+    @Synchronized
+    fun enableStreaming(
+        uid: ByteArray,
+        patch: ByteArray,
+        timestamp: () -> Long,
+        prepare: (serial: String, enabledAt: Long, wearMinutes: Int, create: Boolean) -> Int,
+        exchange: (ByteArray) -> ByteArray?,
+        finish: (serial: String, enabledAt: Long, enabled: Boolean, address: String?) -> Boolean,
+        rollback: (serial: String, enabledAt: Long) -> Unit,
+        storeAddress: () -> Boolean,
+    ): StreamingResult {
+        val serial = sensorSerial(uid, patch) ?: return StreamingResult.UNSUPPORTED
+        val enabledAt = timestamp()
+        if (!prepareStreaming(uid, patch, enabledAt) { _, wear, create ->
+                prepare(serial, enabledAt, wear, create)
+            }) {
+            finish(serial, enabledAt, false, null)
+            return StreamingResult.RECORD_UNAVAILABLE
+        }
+
+        val payload = Libre2Gen1Crypto.enableStreamingPayload(uid, patch, Libre2Gen1Crypto.protocolSeconds(enabledAt))
+        val reply = payload?.let(exchange)
+        val address = reply?.let(::bluetoothAddress)
+        if (address == null) {
+            rollback(serial, enabledAt)
+            return StreamingResult.COMMAND_FAILED
+        }
+        return if (finish(serial, enabledAt, true, if (storeAddress()) address else null)) {
+            StreamingResult.ENABLED
+        } else {
+            StreamingResult.RECORD_NOT_SAVED
+        }
+    }
+
     fun prepareStreaming(
         uid: ByteArray,
         patch: ByteArray,
