@@ -99,7 +99,7 @@ public class ScanNfcV {
         return true;
     }
 
-    private static void requestBleResetAfterNfc(String sensorident) {
+    static void requestBleResetAfterNfc(String sensorident) {
         if (SensorBluetooth.resetDevice(sensorident))
             requestBluetoothPermissionAfterScan();
     }
@@ -364,114 +364,11 @@ public class ScanNfcV {
                              * {if(doLog){showbytes("data",data);
                              */
                             boolean libre2Gen1 = Gen2.getversion(info) == 1;
-                            int uit = libre2Gen1
-                                    ? Libre2Gen1Nfc.processScan(uid, info, data, scanStartedAt)
-                                    : Natives.nfcdata(uid, info, data);
-                            value = uit & 0xFFFF;
+                            int reading = LibreNfcScanResult.decode(uid, info, data, scanStartedAt, libre2Gen1);
+                            value = reading & 0xFFFF;
                             Log.format("glucose=%.1f\n", (float) value / mgdLmult);
-                            ret = uit >> 16;
-                            String scannedSensorIdent = Natives.getserial(uid, info);
-                            if (libre2Gen1) {
-                                ret = Libre2Gen1Nfc.handleScanResult(uid, scannedSensorIdent, ret, value);
-                            } else {
-                                if ((ret & RESTART_BLE_FLAG) != 0) {
-                                    // The scan rebuilt the sensor's state without a glucose value;
-                                    // BLE never started without that state.
-                                    ret &= ~RESTART_BLE_FLAG;
-                                    if (doLog) {
-                                        Log.d(LOG_ID, "State rebuilt, resetDevice " + scannedSensorIdent);
-                                    }
-                                    requestBleResetAfterNfc(scannedSensorIdent);
-                                }
-                                if (shouldSyncDecodedHistory(ret, value)) {
-                                    HistorySyncAccess.mergeFullSyncForSensor(scannedSensorIdent);
-                                }
-                                if (Libre2Gen1Nfc.shouldResetAfterActivation(uid, ret, value)) {
-                                    requestBleResetAfterNfc(scannedSensorIdent);
-                                    Libre2Gen1Nfc.clearPendingActivation();
-                                }
-                            }
-                            {
-                                if (doLog) {
-                                    Log.d(LOG_ID, "Badscan " + ret);
-                                }
-                                ;
-                            }
-                            ;
-                            vibrator.cancel();
-                            if (libre2Gen1) {
-                                ret = Libre2Gen1Nfc.handleStreamingStatus(tag, info, scannedSensorIdent, ret);
-                            }
-                            switch (ret & 0xFF) {
-                                case 8: {
-                                    mayEnablestreaming(tag, uid, info);
-                                    ret = 0;
-                                    break;
-                                }
-                                case 9: {
-                                    String sensorident = Natives.getserial(uid, info);
-                                    {
-                                        if (doLog) {
-                                            Log.d(LOG_ID, "Streaming enabled, resetDevice " + sensorident);
-                                        }
-                                        ;
-                                    }
-                                    ;
-                                    requestBleResetAfterNfc(sensorident);
-                                }
-                                    ret = 0;
-                                    break;
-                                case 4:
-                                    SensorBluetooth.sensorEnded(Natives.getserial(uid, info));
-                                    ;
-                                    break;
-                                case 3: {
-                                    if (value == 0) {
-
-                                        boolean actsuccess = AlgNfcV.activate(tag, info, uid);
-                                        if (actsuccess) {
-                                            final long[] needsactivationthrill = { 20, 10, 40, 5, 2, 15, 35, 7, 12 }; // [ms]
-                                            final int[] amplitudes = { 0, 255, 0, 255, 0, 255, 0, 255, 0 };
-                                            vibrator.vibrate(VibrationEffect.createWaveform(needsactivationthrill, amplitudes, -1));
-                                            Libre2Gen1Nfc.rememberActivation(uid);
-                                        } else {
-                                            failure(vibrator);
-                                        }
-                                        main.runOnUiThread(() -> {
-                                            main.activateresult(actsuccess);
-
-                                        });
-
-                                        ret = 0;
-                                    }
-                                    ;
-                                }
-                                    ;
-                                    break;
-                                case 0x85:
-                                    mayEnablestreaming(tag, uid, info);
-                                    ret &= ~0x80;
-
-                                case 5: {
-                                    final long[] newsensorwait = { 50, 300, 100, 10 };
-                                    vibrator.vibrate(VibrationEffect.createWaveform(newsensorwait, -1));
-                                    String sensorident = Natives.getserial(uid, info);
-                                    curve.render.badscan = calendar(main, ret, sensorident, 0L);
-                                }
-                                    ;
-                                    break;
-                                case 0x87:
-                                    mayEnablestreaming(tag, uid, info);
-                                    ret &= ~0x80;
-                                case 7:
-                                    final long[] newsensorVib = { 50, 150, 50, 50, 12, 8, 15, 73 };
-                                    vibrator.vibrate(VibrationEffect.createWaveform(newsensorVib, -1));
-                                    String sensorident = Natives.getserial(uid, info);
-                                    curve.render.badscan = calendar(main, ret, sensorident, 0L);
-                                    // ret=0;
-                                    break;
-                            }
-                            ;
+                            ret = LibreNfcScanResult.handle(
+                                    curve, main, vibrator, tag, uid, info, libre2Gen1, reading >> 16, value);
                         }
 
                         else {
