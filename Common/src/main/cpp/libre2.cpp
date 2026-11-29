@@ -85,13 +85,39 @@ static jint getFamily(const data_t *info) {
     }
 
 
-Abbott::Abbott(JNIEnv *env,string_view basedir,jbyteArray juid, const data_t *info,const libre2_imp::BleWindowMerger *reader): Abbott(basedir,fromjbyteArray(env,juid),getFamily(info),reader) {
+static timevalues gen1PatchTiming(const data_t *info,const libre2_imp::BleWindowMerger *processor);
+
+static string gen1ScanSerial(const data_t *uid,const data_t *info,
+        const libre2_imp::BleWindowMerger *processor) {
+    if (processor && uid && uid->size()==8 && info && info->size()==6) {
+        std::array<std::int16_t,34> words{};
+        for (unsigned i=0;i<8;++i) words[i]=static_cast<unsigned char>(uid->data()[i]);
+        words[8]=static_cast<unsigned char>(info->data()[2]);
+        if ((*processor)(words) && words[25]==1) {
+            string serial;
+            serial.reserve(16);
+            for (unsigned i=9;i<25;++i) serial.push_back(static_cast<char>(words[i]));
+            // Validate the directory component at the native storage boundary.
+            if (serial.size()==16 && serial[4]=='-' && (serial[5]=='3' || serial[5]=='7') &&
+                serial.find_first_not_of("0123456789ABCDEF",0)==4 &&
+                serial.find_first_not_of("0123456789ACDEFGHJKLMNPQRTUVWXYZ",6)==string::npos)
+                return serial;
+        }
+    }
+    return getserial(getFamily(info),reinterpret_cast<const unsigned char *>(uid->data()));
+}
+
+Abbott::Abbott(string_view basedir,data_t *uidin,const data_t *info,
+        const libre2_imp::BleWindowMerger *reader)
+    : Abbott(basedir,gen1ScanSerial(uidin,info,reader),uidin,reader) {}
+
+Abbott::Abbott(JNIEnv *env,string_view basedir,jbyteArray juid, const data_t *info,const libre2_imp::BleWindowMerger *reader): Abbott(basedir,fromjbyteArray(env,juid),info,reader) {
     if(hist&&hist->getinfo()->wearduration>(60*7*24)) {
         warmup=hist->getinfo()->warmup;
         wearduration=hist->getinfo()->wearduration;
         }
     else {
-        timevalues times= patchtimevalues(info) ;
+        timevalues times=gen1PatchTiming(info,reader);
         warmup=times.warmup;
         wearduration=times.wear;
       if(hist) {

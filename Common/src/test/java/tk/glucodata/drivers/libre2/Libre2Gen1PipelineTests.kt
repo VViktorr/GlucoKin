@@ -248,6 +248,32 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun nfcIdentityMatchesNativeSerialAndBleRegistration() {
+        val uid = byteArrayOf(0x4f, 0x87.toByte(), 0xc2.toByte(), 0x8d.toByte(), 0x74, 0, 0x7a, 0xe0.toByte())
+        val patch = ByteArray(6)
+        val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
+        val words = ShortArray(Libre2Gen1RecordLifecycle.SCAN_IDENTITY_MESSAGE_WORDS)
+        uid.forEachIndexed { index, value -> words[index] = (value.toInt() and 0xff).toShort() }
+        fun serial() = (9..24).map { words[it].toInt().toChar() }.joinToString("")
+        for (type in listOf(0x30, 0x38, 0x70, 0x73)) {
+            patch[2] = type.toByte()
+            words[8] = type.toShort()
+            processor.accept(words)
+            assertEquals(1, words[25].toInt())
+            assertEquals(Libre2Gen1RecordLifecycle.sensorSerial(uid, patch), serial())
+            val expected = "E07A-301U8VHM79W".replaceRange(5, 6, (type ushr 4).toString())
+            assertEquals(expected, serial())
+        }
+        words[8] = 0x39
+        processor.accept(words)
+        assertEquals(0, words[25].toInt())
+        words[8] = 0x30
+        words[0] = 256
+        processor.accept(words)
+        assertEquals(0, words[25].toInt())
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130

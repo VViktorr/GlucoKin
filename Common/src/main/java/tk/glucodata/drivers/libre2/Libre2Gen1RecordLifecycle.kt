@@ -89,6 +89,20 @@ internal object Libre2Gen1RecordLifecycle {
         words[3] = 1
     }
 
+    const val SCAN_IDENTITY_MESSAGE_WORDS = 34
+
+    /** NFC and BLE must use exactly the same persistent sensor directory name. */
+    fun planScanIdentity(words: ShortArray) {
+        words[25] = 0
+        if ((0..7).any { (words[it].toInt() and 0xffff) > 255 }) return
+        val type = words[8].toInt() and 0xffff
+        if (!isGen1Type(type)) return
+        val uid = ByteArray(8) { words[it].toByte() }
+        val name = serial(uid, type ushr 4)
+        for (i in name.indices) words[9 + i] = name[i].code.toShort()
+        words[25] = 1
+    }
+
     fun sensorSerial(uid: ByteArray, patch: ByteArray): String? {
         if (uid.size != 8 || patch.size != 6) return null
         val type = patch[2].toInt() and 0xff

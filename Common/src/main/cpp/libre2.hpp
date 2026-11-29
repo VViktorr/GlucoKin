@@ -116,6 +116,7 @@ Abbott(string_view basedir,string &&sensor,data_t *uidin,const libre2_imp::BleWi
 		errorcode=1;
 	 	}
 	}
+Abbott(string_view basedir,data_t *uidin,const data_t *info,const libre2_imp::BleWindowMerger *reader);
 Abbott(string_view basedir,data_t *uidin,int fam,const libre2_imp::BleWindowMerger *reader=nullptr): Abbott(basedir,getserial(fam,reinterpret_cast<unsigned char *>(uidin->data())), uidin,reader) {
 	}
 Abbott(string_view basedir,string_view  sensor): Abbott(basedir,string(sensor), data_t::newex(unserial(sensor.data()))) {
