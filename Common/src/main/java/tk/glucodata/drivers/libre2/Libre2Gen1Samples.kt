@@ -96,6 +96,7 @@ internal object Libre2Gen1Samples {
             626 -> Libre2Gen1ActivationState.initialize(state)
             628 -> Libre2Gen1ActivationState.complete(state)
             899 -> Libre2Gen1StateWriter.apply(state)
+            Libre2Gen1NumericPipeline.MESSAGE_WORDS -> Libre2Gen1NumericPipeline.apply(state)
             else -> return false
         }
         return true
