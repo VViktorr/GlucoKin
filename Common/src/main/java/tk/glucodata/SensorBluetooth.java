@@ -228,18 +228,6 @@ public class SensorBluetooth {
         return new ArrayList<>(gattcallbacks);
     }
 
-    private static void addSelectionCandidate(List<String> candidates, Set<String> seen, String serial) {
-        if (!isValidShortSensorName(serial)) {
-            return;
-        }
-        if (containsMatching(candidates, serial)) {
-            return;
-        }
-        if (seen.add(serial)) {
-            candidates.add(serial);
-        }
-    }
-
     private static boolean containsMatching(List<String> sensors, String serial) {
         if (!isValidShortSensorName(serial)) {
             return false;
@@ -265,85 +253,19 @@ public class SensorBluetooth {
     }
 
     public static String resolvePreferredCurrentSensor() {
-        final ArrayList<String> candidates = new ArrayList<>();
-        final HashSet<String> seen = new HashSet<>();
-        try {
-            final String[] activeSensors = Natives.activeSensors();
-            if (activeSensors != null) {
-                for (String serial : activeSensors) {
-                    addSelectionCandidate(candidates, seen, serial);
-                }
-            }
-        } catch (Throwable t) {
-            Log.e(LOG_ID, "resolvePreferredCurrentSensor activeSensors failed: " + t.getMessage());
-        }
-        for (SuperGattCallback cb : mygatts()) {
-            addSelectionCandidate(candidates, seen, cb.SerialNumber);
-        }
-        return SensorIdentity.resolveAvailableMainSensor(
-                Natives.lastsensorname(),
-                candidates.isEmpty() ? null : candidates.get(0),
-                candidates.toArray(new String[0]));
+        return BluetoothSensorSelection.resolvePreferred();
     }
 
     public static void ensureCurrentSensorSelection() {
-        final String current = Natives.lastsensorname();
-        if (current != null && !current.isEmpty() && SensorIdentity.hasNativeSensorBacking(current)) {
-            return;
-        }
-        final String resolved = resolvePreferredCurrentSensor();
-        if (resolved != null && !resolved.isEmpty()) {
-            setCurrentSensorSelection(resolved);
-            if (doLog) {
-                Log.i(LOG_ID, "ensureCurrentSensorSelection -> " + resolved);
-            }
-        }
+        BluetoothSensorSelection.ensureSelected();
     }
 
     void adoptCurrentSensorIfBlank(String serial) {
-        if (serial == null || serial.isEmpty()) {
-            return;
-        }
-        final String current = Natives.lastsensorname();
-        if ((current == null || current.isEmpty()) && ManagedCurrentSensor.get() == null) {
-            setCurrentSensorSelection(serial);
-            if (doLog) {
-                Log.i(LOG_ID, "adoptCurrentSensorIfBlank -> " + serial);
-            }
-        }
+        BluetoothSensorSelection.adoptIfBlank(serial);
     }
 
     public static void setCurrentSensorSelection(String serial) {
-        final String previous = SensorIdentity.resolveMainSensor();
-        CurrentSensorSelection.select(serial);
-        // A loss warning belongs to the sensor that owned the notification. Re-selecting
-        // the same sensor must keep it; selecting a different one retires it and lets the
-        // previous owner post again if it is still in the same outage.
-        final boolean sameSensor = previous != null && serial != null
-                && SensorIdentity.matches(previous, serial);
-        if (!sameSensor) {
-            Notify.clearSignalLoss();
-            Notify.stoplossalarm();
-            SuperGattCallback.resetLossNotificationLatches();
-            SuperGattCallback.repostLossForSelectedSensor(serial);
-        }
-        if (serial == null || serial.isEmpty()) {
-            onMainSensorCleared();
-        }
-    }
-
-    /**
-     * Every route that leaves the app without a main sensor passes here. Nothing else tells
-     * the status surfaces: no further reading arrives to refresh them.
-     */
-    private static void onMainSensorCleared() {
-        try {
-            Notify.stoplossalarm();
-            GlucoseUpdateBroadcaster.sendNow();
-            UiRefreshBus.requestDataRefresh();
-        } catch (Throwable t) {
-            Log.stack(LOG_ID, "onMainSensorCleared", t);
-        }
+        BluetoothSensorSelection.select(serial);
     }
 
     public static String resolveReplacementSensorSerial(String removedSerial) {
