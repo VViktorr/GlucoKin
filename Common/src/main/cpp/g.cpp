@@ -2616,8 +2616,38 @@ void wakewithcurrent() {
   }
 #endif
 }
+static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merger) {
+  if (!merger) return {};
+  const auto type = env->GetObjectClass(merger);
+  if (!type) {
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    return {};
+  }
+  const auto accept = env->GetMethodID(type, "accept", "(Ljava/lang/Object;)V");
+  env->DeleteLocalRef(type);
+  if (!accept) {
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    return {};
+  }
+  return [env, merger, accept](libre2_imp::BleWindow &words) {
+    const auto size = static_cast<jsize>(words.size());
+    const auto input = env->NewShortArray(size);
+    if (!input) {
+      if (env->ExceptionCheck()) env->ExceptionClear();
+      return false;
+    }
+    env->SetShortArrayRegion(input, 0, size, words.data());
+    if (!env->ExceptionCheck()) env->CallVoidMethod(merger, accept, input);
+    if (!env->ExceptionCheck()) env->GetShortArrayRegion(input, 0, size, words.data());
+    env->DeleteLocalRef(input);
+    if (!env->ExceptionCheck()) return true;
+    env->ExceptionClear();
+    LOGSTRING("Gen1 Kotlin BLE window merge failed, using native merge\n");
+    return false;
+  };
+}
 extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
-    JNIEnv *envin, jclass cl, jlong dataptr, jbyteArray bluetoothdata, jbyteArray decodedFrame, jlongArray frameStats, jintArray gen1Samples) {
+    JNIEnv *envin, jclass cl, jlong dataptr, jbyteArray bluetoothdata, jbyteArray decodedFrame, jlongArray frameStats, jintArray gen1Samples, jobject gen1WindowMerger) {
   //    setbuffer(mystatus);
   setthreadname("processTooth");
   LOGGER("processTooth %ld\n", syscall(SYS_gettid));
@@ -2646,9 +2676,10 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
   jint decodedSamples[45];
   const bool hasSamples = decoded && gen1Samples && envin->GetArrayLength(gen1Samples) == 45;
   if (hasSamples) envin->GetIntArrayRegion(gen1Samples, 0, 45, decodedSamples);
+  const auto merger = hasSamples ? makeBleWindowMerger(envin, gen1WindowMerger) : libre2_imp::BleWindowMerger{};
   const AlgorithmResults *algres = sdata->processTooth(
       decoded ? decoded : bluedata, newstate, nu, historySaved, decoded != nullptr,
-      hasSamples ? decodedSamples : nullptr);
+      hasSamples ? decodedSamples : nullptr, merger ? &merger : nullptr);
   if (decoded) data_t::deleteex(decoded);
   if (frameStats && envin->GetArrayLength(frameStats) >= 2) {
     const jlong stats[] = {previousPollTime, historySaved ? 1 : 0};

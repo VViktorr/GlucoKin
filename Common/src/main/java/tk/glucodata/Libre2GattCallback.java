@@ -856,7 +856,7 @@ private boolean setDescriptor(BluetoothGattCharacteristic ch, byte[] type) {
                 libre2Diag("ble-frame", "bytes=" + frame.length + " outcome=" + outcome);
             } else {
                 lastCompletedStep = "frame-decoded";
-                final long result = processTooth(dataptr, payload, null, firstReadingPending ? frameStats : null, null);
+                final long result = processTooth(dataptr, payload, null, firstReadingPending ? frameStats : null, null, null);
                 if (firstReadingPending) historyRowsBeforeLive += frameStats[1];
                 if (result != 0L && result != 1L) {
                     lastCompletedStep = "live-reading";

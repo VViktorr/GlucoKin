@@ -30,6 +30,7 @@
 #include <span>
 #include <vector>
 #include "logs.hpp"
+#include "libre2_imp/ble_window_merger.hpp"
 #include "inout.hpp"
 #include "serial.hpp"
 #include "nfcdata.hpp"
@@ -194,7 +195,7 @@ void renewstate() {
 	delete tmpstate;
 	}
 
-const AlgorithmResults *  processTooth(data_t * bluedata, scanstate *newstate,uint32_t nutime, bool &historySaved, bool plaintext, const int *gen1Samples) ;
+const AlgorithmResults *  processTooth(data_t * bluedata, scanstate *newstate,uint32_t nutime, bool &historySaved, bool plaintext, const int *gen1Samples, const libre2_imp::BleWindowMerger *gen1Merger) ;
 };
 extern pathconcat sensorbasedir;
 inline  static  const AlgorithmResults  __attribute__((unused)) *Initialized=reinterpret_cast<const AlgorithmResults *>(1ul);

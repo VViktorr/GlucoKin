@@ -1,5 +1,7 @@
 package tk.glucodata.drivers.libre2
 
+import java.util.function.Consumer
+
 /** Prepares sample data for the shared Libre 2 processing pipeline. */
 internal object Libre2Gen1Samples {
     private val trendLags = intArrayOf(0, 2, 4, 6, 7, 12, 15)
@@ -33,6 +35,53 @@ internal object Libre2Gen1Samples {
                 } else {
                     completedHistory - (index - trendLags.size) - firstHistoryIndex
                 }
+            }
+        }
+    }
+
+    fun windowMerger(samples: IntArray): Consumer<ShortArray> = Consumer { state ->
+        val oldMinute = state[240].toInt() and 0xffff
+        val thermistor = state[241].toInt() and 0xffff
+        val reuse = state[242].toInt() != 0
+        val oldTrendStart = maxOf(1, oldMinute - 15)
+        val oldHistoryStart = maxOf(1, (oldMinute - 2).coerceAtLeast(0) / 15 - 31)
+        val merged = ShortArray(240)
+        mergeWindow(state, merged, 0, 16, samples[31] - oldTrendStart, reuse)
+        mergeWindow(state, merged, 80, 32, samples[33] - oldHistoryStart, reuse)
+        for (index in 0 until 10) {
+            val trend = index < trendLags.size
+            val position = samples[35 + index]
+            val count = if (trend) samples[32] else samples[34]
+            if (position !in 0 until count) continue
+
+            val slot = (if (trend) 0 else 80) + position * 5
+            val adc = samples[3 * index]
+            val temperature = samples[3 * index + 1]
+            if (adc == 0) {
+                merged.fill(0, slot, slot + 4)
+                merged[slot + 4] = (0x8000 or temperature).toShort()
+            } else {
+                merged[slot] = adc.toShort()
+                merged[slot + 1] = temperature.toShort()
+                merged[slot + 2] = 0
+                merged[slot + 3] = (thermistor + samples[3 * index + 2]).toShort()
+                merged[slot + 4] = 0
+            }
+        }
+        merged.copyInto(state)
+    }
+
+    private fun mergeWindow(
+        previous: ShortArray, merged: ShortArray, offset: Int, count: Int, shift: Int, reuse: Boolean,
+    ) {
+        for (index in 0 until count) {
+            val source = index + shift
+            val destination = offset + index * 5
+            if (reuse && source in 0 until count) {
+                val start = offset + source * 5
+                previous.copyInto(merged, destination, start, start + 5)
+            } else {
+                merged[destination + 4] = 0x8000.toShort()
             }
         }
     }

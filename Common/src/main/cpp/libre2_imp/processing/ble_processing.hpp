@@ -22,6 +22,7 @@
 
 #pragma once
 #include "eu_crypto.hpp"
+#include "../ble_window_merger.hpp"
 #include "nfc_processing.hpp"
 namespace libre2_processing {
 inline std::array<std::uint16_t,5> unpack_ble_record(std::uint32_t bits,std::uint16_t thermistor){
@@ -36,7 +37,22 @@ inline std::array<std::uint16_t,5> unpack_ble_record(std::uint32_t bits,std::uin
 // minute. Preserve the prior cache's unused tail, including its initial 8000
 // records; an NFC-filled young cache may instead have zero-filled tails.
 inline Configuration apply_ble_payload(Configuration c,std::span<const std::uint8_t,44>plain,
-        std::uint32_t algorithm_timestamp,const int *gen1_samples=nullptr){
+        std::uint32_t algorithm_timestamp,const int *gen1_samples=nullptr,
+        const libre2_imp::BleWindowMerger *gen1_merger=nullptr){
+    if (gen1_samples && gen1_merger) {
+        libre2_imp::BleWindow words;
+        for (unsigned i=0; i<240; ++i) words[i] = std::int16_t(read_state_u16(c.data()+0x194+2*i));
+        words[240] = std::int16_t(read_state_u16(c.data()+0x10));
+        words[241] = std::int16_t(read_state_u16(c.data()+0x186));
+        words[242] = (c[processing_flags_offset]&packet_samples_only)==0;
+        if ((*gen1_merger)(words)) {
+            write_processing_u32(c.data()+4,algorithm_timestamp);
+            write_state_u16(c.data()+0xe,std::uint16_t(gen1_samples[30]));
+            write_state_u16(c.data()+0x10,std::uint16_t(gen1_samples[30]));
+            for (unsigned i=0; i<240; ++i) write_state_u16(c.data()+0x194+2*i,std::uint16_t(words[i]));
+            return c;
+        }
+    }
     const unsigned minute = gen1_samples ? unsigned(gen1_samples[30]) : read_state_u16(plain.data()+40);
     const unsigned old_minute = read_state_u16(c.data()+0x10);
     const unsigned last = gen1_samples ? 0 : completed_history_index(std::uint16_t(minute));
@@ -81,13 +97,14 @@ inline Configuration apply_ble_payload(Configuration c,std::span<const std::uint
 // Advance the portable calibration block. Invalid input leaves it unchanged.
 inline bool calibrate_ble_payload(Configuration &configuration,
         std::span<const std::uint8_t,44> plain, std::uint32_t algorithm_timestamp,
-        NumericResult &numeric, bool *past_wear = nullptr, const int *gen1_samples = nullptr) {
+        NumericResult &numeric, bool *past_wear = nullptr, const int *gen1_samples = nullptr,
+        const libre2_imp::BleWindowMerger *gen1_merger=nullptr) {
     // The Gen1 Kotlin decoder supplies samples only after verifying the frame CRC.
     if (!valid_configuration(configuration) ||
         (!gen1_samples && state_crc(plain.first(42)) != read_state_u16(plain.data() + 42))) {
         return false;
     }
-    auto next = apply_ble_payload(configuration, plain, algorithm_timestamp, gen1_samples);
+    auto next = apply_ble_payload(configuration, plain, algorithm_timestamp, gen1_samples,gen1_merger);
     next[processing_flags_offset] |= delayed_history;
     const auto inputs = prepare_decoded_inputs(next, false);
     if (inputs.parameters.age < inputs.previous.minute) return false;
@@ -107,18 +124,20 @@ inline bool calibrate_plain_ble_frame(Configuration &configuration,
     return calibrate_ble_payload(configuration, packet.subspan<2,44>(), algorithm_timestamp, numeric);
 }
 inline NfcProcessingResult process_active_ble_payload(std::span<const std::uint8_t,44> plain,
-        std::span<const std::uint8_t,state_size> previous, std::uint32_t algorithm_timestamp, const int *gen1_samples = nullptr) {
+        std::span<const std::uint8_t,state_size> previous, std::uint32_t algorithm_timestamp, const int *gen1_samples = nullptr,
+        const libre2_imp::BleWindowMerger *gen1_merger=nullptr) {
     NfcProcessingResult out{};
     if (!has_state_header(previous)) return out;
     auto configuration = configuration_from_state(previous);
-    if (!calibrate_ble_payload(configuration, plain, algorithm_timestamp, out.numeric, &out.past_wear, gen1_samples)) return out;
+    if (!calibrate_ble_payload(configuration, plain, algorithm_timestamp, out.numeric, &out.past_wear, gen1_samples,gen1_merger)) return out;
     out.state = replace_configuration(previous, configuration);
     out.accepted = true;
     return out;
 }
 inline NfcProcessingResult process_active_ble_plain(std::span<const std::uint8_t,46>packet,
-        std::span<const std::uint8_t,state_size>previous,std::uint32_t algorithm_timestamp,const int *gen1_samples=nullptr){
-    return process_active_ble_payload(std::span<const std::uint8_t,44>(packet.data()+2,44),previous,algorithm_timestamp,gen1_samples);
+        std::span<const std::uint8_t,state_size>previous,std::uint32_t algorithm_timestamp,const int *gen1_samples=nullptr,
+        const libre2_imp::BleWindowMerger *gen1_merger=nullptr){
+    return process_active_ble_payload(std::span<const std::uint8_t,44>(packet.data()+2,44),previous,algorithm_timestamp,gen1_samples,gen1_merger);
 }
 inline NfcProcessingResult process_active_ble_eu(std::span<const std::uint8_t,8>uid,
         std::span<const std::uint8_t,6>info,std::span<const std::uint8_t,46>packet,

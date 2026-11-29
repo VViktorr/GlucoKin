@@ -336,7 +336,8 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         val now = System.currentTimeMillis()
         val lock = if (Natives.hasRootcheck()) acquireWakeLock("Libre2Frame", Applic.GLUCOSE_WAKELOCK_TIMEOUT_MS) else null
         try {
-            val result = Natives.processTooth(dataptr, frame, decodedFrame, if (firstReadingPending) frameStats else null, samples)
+            val result = Natives.processTooth(dataptr, frame, decodedFrame, if (firstReadingPending) frameStats else null, samples,
+                Libre2Gen1Samples.windowMerger(samples))
             if (firstReadingPending) historyRows += frameStats[1]
             val outcome = when (result) {
                 0L -> "no-result"

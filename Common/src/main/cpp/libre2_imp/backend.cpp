@@ -168,7 +168,7 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
     return results(processed.state);
 }
 AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *packet,
-        scanstate *previous,scanstate *next,unsigned now,unsigned known_start,bool plaintext,const char **why,bool *past_wear,const int *gen1_samples){
+        scanstate *previous,scanstate *next,unsigned now,unsigned known_start,bool plaintext,const char **why,bool *past_wear,const int *gen1_samples,const BleWindowMerger *gen1_merger){
     const auto refuse=[why](const char *reason)->AlgorithmResults*{if(why)*why=reason;return nullptr;};
     if(!identity(uid,info)||!bluetooth_supported(info)||bytes(packet).size()!=46||!previous||!next)return refuse("sensor identity or frame size");
     const auto patch=bytes(info).first<6>();
@@ -189,7 +189,7 @@ AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *pack
          ar::state_crc(frame.subspan<2,42>())!=ar::read_state_u16(frame.data()+44));
     const auto processed=classic?
         ar::process_active_ble_eu(bytes(uid).first<8>(),patch,frame,state,now):
-        ar::process_active_ble_plain(frame,state,now,verified_samples);
+        ar::process_active_ble_plain(frame,state,now,verified_samples,verified_samples ? gen1_merger : nullptr);
     if(!processed.accepted){
         if(processed.past_wear){
             if(past_wear)*past_wear=true;

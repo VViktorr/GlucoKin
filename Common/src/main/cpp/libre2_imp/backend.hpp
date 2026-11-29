@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <span>
 #include "inout.hpp"
+#include "ble_window_merger.hpp"
 #include "scanstate.hpp"
 struct AlgorithmResults;
 struct outobj;
@@ -39,7 +40,7 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data,
     const data_t *decoded_fram=nullptr,const std::int16_t *gen1_records=nullptr, std::span<const float> gen1_divisors={});
 AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *packet,
     scanstate *previous,scanstate *next,unsigned now,unsigned known_start=0, bool plaintext=false,
-    const char **why=nullptr,bool *past_wear=nullptr,const int *gen1_samples=nullptr);
+    const char **why=nullptr,bool *past_wear=nullptr,const int *gen1_samples=nullptr, const BleWindowMerger *gen1_merger=nullptr);
 jint family(JNIEnv *,jobject,jint,jbyteArray,jbyteArray);
 jboolean times(JNIEnv *,jobject,jint,jbyteArray,jobject,jobject,jbyteArray);
 jbyte activation_command(JNIEnv *,jobject,jint,jbyteArray,jbyteArray);
