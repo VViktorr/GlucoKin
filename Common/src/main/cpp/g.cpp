@@ -2770,7 +2770,6 @@ static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGluc
         const libre2_imp::BleWindowMerger &pack) {
   if (!glucose) return 0;
   history->setbluetoothOn(1);
-  const auto mgL=calibratedMgL(now,glucose,history);
   const auto *config=settings->data();
   const bool enabled[]{config->hasveryhighalarm(),config->hashighalarm(),config->hasverylowalarm(),
       config->haslowalarm(),config->hasprelowalarm(),config->hasprehighalarm(),
@@ -2778,8 +2777,8 @@ static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGluc
   unsigned flags=0;
   for(unsigned i=0;i<std::size(enabled);++i) if(enabled[i]) flags|=1u<<i;
   const auto rateBits=std::bit_cast<std::uint32_t>(rate);
-  std::array<std::int16_t,25> words{
-      std::int16_t(mgL),std::int16_t(mgL>>16),std::int16_t(rateBits),std::int16_t(rateBits>>16),
+  std::array<std::int16_t,38> words{
+      std::int16_t(glucose),std::int16_t(glucose>>16),std::int16_t(rateBits),std::int16_t(rateBits>>16),
       std::int16_t(flags),
   };
   const std::uint32_t thresholds[]{std::uint32_t(glucoselowestmgL),std::uint32_t(history->getmaxmgdL()*10),
@@ -2789,12 +2788,25 @@ static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGluc
     words[5+2*i]=std::int16_t(thresholds[i]);
     words[6+2*i]=std::int16_t(thresholds[i]>>16);
   }
+  const auto store=[&](unsigned slot,std::uint64_t value,unsigned count) {
+    for(unsigned i=0;i<count;++i) words[slot+i]=std::int16_t(value>>(16*i));
+  };
+  store(25,now,2);
+  const auto *info=history->getinfo();
+  if (config->DoCalibrate && info->caliNr) {
+    const auto calibration=info->caliPara[info->caliNr-1];
+    words[27]=1;
+    store(28,calibration.time,2);
+    store(30,std::bit_cast<std::uint64_t>(calibration.a),4);
+    store(34,std::bit_cast<std::uint64_t>(calibration.b),4);
+  }
   jlong result;
   if (pack(words)) {
     std::uint64_t bits=0;
     for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[21+i]))<<(16*i);
     result=std::bit_cast<jlong>(bits);
   } else {
+    const auto mgL=calibratedMgL(now,glucose,history);
     result=packGlucoseResult(mgL,rate,getalarmonly(mgL,rate,history));
   }
   history->waiting=false;

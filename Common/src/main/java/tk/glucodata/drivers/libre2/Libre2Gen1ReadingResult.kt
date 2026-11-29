@@ -5,11 +5,17 @@ import kotlin.math.ceil
 
 /** Converts the filtered Gen1 BLE estimate into the values and flags stored with a reading. */
 internal object Libre2Gen1ReadingResult {
-    const val PUBLICATION_MESSAGE_WORDS = 25
+    const val PUBLICATION_MESSAGE_WORDS = 38
 
     fun packPublication(words: ShortArray) {
         fun dword(index: Int): Int = word(words, index) or (word(words, index + 1) shl 16)
-        val glucose = dword(0)
+        val rawGlucose = dword(0).toUInt()
+        val glucose = if (words[27].toInt() != 0) {
+            calibratedMgL(rawGlucose, dword(25).toUInt(), dword(28).toUInt(),
+                getDouble(words, 30), getDouble(words, 34))
+        } else {
+            (rawGlucose * 10u).toInt()
+        }
         val rate = getFloat(words, 2)
         val flags = word(words, 4)
         fun enabled(bit: Int): Boolean = (flags and (1 shl bit)) != 0
@@ -36,6 +42,26 @@ internal object Libre2Gen1ReadingResult {
         }
         val result = ((encodedRate.toLong() and 0xffff) shl 32) or alarm or milligramsPerLiter
         for (i in 0 until 4) words[21 + i] = (result ushr (16 * i)).toShort()
+    }
+
+    private fun calibratedMgL(raw: UInt, now: UInt, calibratedAt: UInt, slope: Double, offset: Double): Int {
+        val value = raw.toDouble()
+        val adjusted = value * slope + offset
+        val calibrated = if (now <= calibratedAt) {
+            adjusted
+        } else {
+            val weight = 2.0 / (1.0 + kotlin.math.exp(2.3148148148148148e-6 * (now - calibratedAt).toDouble()))
+            if (weight > 0.0) weight * adjusted + (1.0 - weight) * value else Double.NaN
+        }
+        if (calibrated.isNaN()) return (raw * 10u).toInt()
+        val scaled = calibrated * 10.0
+        return (if (scaled < 0.0) ceil(scaled - 0.5) else floor(scaled + 0.5)).toLong().toInt()
+    }
+
+    private fun getDouble(words: ShortArray, index: Int): Double {
+        var bits = 0L
+        for (i in 0 until 4) bits = bits or (word(words, index + i).toLong() shl (16 * i))
+        return Double.fromBits(bits)
     }
 
     fun apply(words: ShortArray) {
