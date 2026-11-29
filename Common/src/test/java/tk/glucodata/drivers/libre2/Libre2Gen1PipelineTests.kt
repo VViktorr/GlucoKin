@@ -362,6 +362,39 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun savedGen1PatchValidationMatchesLegacyProfileAndChecksumChecks() {
+        val processor = Libre2Gen1Samples.windowMerger(IntArray(45))
+        val initial = ShortArray(626)
+        initial[1] = 60
+        initial[2] = 20160
+        Libre2Gen1ActivationState.initialize(initial)
+        val active = initial.copyOf(629)
+        active[624] = 12345
+        Libre2Gen1ActivationState.restoreStart(active)
+        for ((type, expected) in listOf(0x30 to 1, 0x31 to 0, 0x70 to 1)) {
+            val words = active.copyOf(Libre2Gen1ActivationState.VALIDATE_PATCH_MESSAGE_WORDS)
+            words[624] = type.toShort()
+            processor.accept(words)
+            assertEquals(1, words[626].toInt())
+            assertEquals(expected, words[625].toInt())
+        }
+        val invalid = active.copyOf(Libre2Gen1ActivationState.VALIDATE_PATCH_MESSAGE_WORDS)
+        invalid[624] = 0x30
+        invalid[40] = (invalid[40].toInt() xor 1).toShort()
+        processor.accept(invalid)
+        assertEquals(1, invalid[626].toInt())
+        assertEquals(0, invalid[625].toInt())
+        invalid[624] = 0x39
+        processor.accept(invalid)
+        assertEquals(0, invalid[626].toInt())
+        val unactivated = initial.copyOf(Libre2Gen1ActivationState.VALIDATE_PATCH_MESSAGE_WORDS)
+        unactivated[624] = 0x30
+        processor.accept(unactivated)
+        assertEquals(1, unactivated[626].toInt())
+        assertEquals(0, unactivated[625].toInt())
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130

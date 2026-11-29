@@ -92,9 +92,23 @@ internal object Libre2Gen1ActivationState {
     fun validateSavedConfiguration(words: ShortArray) {
         val storedWear = words[0x14 / 2].toInt() and 0xffff
         val nominalWear = words[624].toInt() and 0xffff
-        words[625] = if (readDword(words, 0) != 0 && storedWear == nominalWear &&
-            configurationChecksumValid(words)
-        ) 1 else 0
+        words[625] = if (savedConfigurationMatches(words, storedWear, nominalWear)) 1 else 0
+        words[626] = 1
+    }
+
+    private fun savedConfigurationMatches(words: ShortArray, storedWear: Int, nominalWear: Int): Boolean =
+        readDword(words, 0) != 0 && storedWear == nominalWear && configurationChecksumValid(words)
+
+    const val VALIDATE_PATCH_MESSAGE_WORDS = 636
+
+    /** Validate the saved configuration and its Gen1 patch in a single callback. */
+    fun validateSavedPatchConfiguration(words: ShortArray) {
+        words[625] = 0
+        words[626] = 0
+        val nominalWear = Libre2Gen1RecordLifecycle.nominalWearMinutes(words[624].toInt() and 0xffff)
+            ?: return
+        val storedWear = words[0x14 / 2].toInt() and 0xffff
+        words[625] = if (savedConfigurationMatches(words, storedWear, nominalWear)) 1 else 0
         words[626] = 1
     }
 

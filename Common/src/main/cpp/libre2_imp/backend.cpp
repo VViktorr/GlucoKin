@@ -60,6 +60,19 @@ bool compatible_state(View state,unsigned nominal_wear,const BleWindowMerger *pr
     // Processing flags use the same layout across saved states.
     return ar::read_state_u32(config)!=0&&ar::read_state_u16(config+0x14)==nominal_wear;
 }
+bool compatible_patch_state(View state,std::span<const std::uint8_t,6> patch,
+        const BleWindowMerger *processor) {
+    if(!ar::has_state_header(state))return false;
+    if (processor && ar::libre_security_generation(patch[2])==1) {
+        static_assert(ar::configuration_size==1248);
+        const auto *config=state.data()+ar::state_header_size;
+        std::array<std::int16_t,636> words{};
+        for(unsigned i=0;i<624;++i) words[i]=std::int16_t(ar::read_state_u16(config+2*i));
+        words[624]=std::int16_t(patch[2]);
+        if ((*processor)(words) && words[626]==1) return words[625]==1;
+    }
+    return compatible_state(state,ar::patch_metadata(patch).wear_minutes,processor);
+}
 template<std::size_t N> bool read_array(JNIEnv *env,jbyteArray a,std::array<std::uint8_t,N>&out){
     if(!a||env->GetArrayLength(a)!=N)return false;
     env->GetByteArrayRegion(a,0,N,reinterpret_cast<jbyte*>(out.data()));return !env->ExceptionCheck();
@@ -198,7 +211,7 @@ bool needs_activation(const data_t *fram){
 bool usable_state(scanstate *state,const data_t *info,const BleWindowMerger *gen1_processor){
     const auto patch=bytes(info);
     return state&&bluetooth_supported(info)&&
-        compatible_state(bytes(state->get(MESS)),managed_nominal_wear(patch.first<6>(),gen1_processor),gen1_processor);
+        compatible_patch_state(bytes(state->get(MESS)),patch.first<6>(),gen1_processor);
 }
 AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanstate *previous,scanstate *next,unsigned now,outobj *start,outobj *end,int warmup,unsigned known_start,const data_t *decoded_fram,const std::int16_t *gen1_records,std::span<const float> gen1_divisors,const BleWindowMerger *gen1_processor){
     if(!identity(uid,info)||bytes(data).size()!=344||!next)return nullptr;
@@ -269,8 +282,7 @@ AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *pack
     const auto patch=bytes(info).first<6>();
     const bool gen1 = ar::libre_security_generation(patch[2]) == 1;
     const auto *verified_samples = plaintext && gen1 ? gen1_samples : nullptr;
-    auto old=bytes(previous->get(MESS));if(!compatible_state(old,managed_nominal_wear(patch,verified_samples ? gen1_merger : nullptr),
-        verified_samples ? gen1_merger : nullptr))return refuse("saved state does not fit this sensor");
+    auto old=bytes(previous->get(MESS));if(!compatible_patch_state(old,patch,verified_samples ? gen1_merger : nullptr))return refuse("saved state does not fit this sensor");
     std::unique_ptr<ar::PersistentState> migrated;
     if(previous->datpos(FAKE)==1){
         if(!known_start)return refuse("start time missing for the saved state");

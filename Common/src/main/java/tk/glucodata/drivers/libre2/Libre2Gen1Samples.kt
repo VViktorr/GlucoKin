@@ -155,6 +155,7 @@ internal object Libre2Gen1Samples {
             628 -> Libre2Gen1ActivationState.complete(state)
             Libre2Gen1ActivationState.CHECKED_COMPLETION_WORDS -> Libre2Gen1ActivationState.completeChecked(state)
             Libre2Gen1ActivationState.VALIDATE_MESSAGE_WORDS -> Libre2Gen1ActivationState.validateSavedConfiguration(state)
+            Libre2Gen1ActivationState.VALIDATE_PATCH_MESSAGE_WORDS -> Libre2Gen1ActivationState.validateSavedPatchConfiguration(state)
             Libre2Gen1ActivationState.RESTORE_MESSAGE_WORDS -> Libre2Gen1ActivationState.restoreStart(state)
             Libre2Gen1ActivationState.CHECKSUM_MESSAGE_WORDS -> Libre2Gen1ActivationState.validateConfigurationChecksum(state)
             899 -> Libre2Gen1StateWriter.apply(state)
