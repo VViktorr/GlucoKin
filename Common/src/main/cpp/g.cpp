@@ -1386,6 +1386,8 @@ fromjava(sensorUnlockKey)(JNIEnv *envin, jclass cl, jlong dataptr) {
   LOGAR("unlockKeySensor==null");
   return nullptr;
 }
+extern std::mutex libre2StreamingRecordMutex;
+
 // Snapshot the credentials and shared counter. Kotlin reserves the counter with a separate CAS.
 extern "C" JNIEXPORT jboolean JNICALL fromjava(readLibre2Gen1Unlock)(
     JNIEnv *env, jclass, jlong dataptr, jbyteArray uidOut, jbyteArray patchOut, jlongArray parametersOut) {
@@ -1397,6 +1399,7 @@ extern "C" JNIEXPORT jboolean JNICALL fromjava(readLibre2Gen1Unlock)(
       !parametersOut || env->GetArrayLength(parametersOut) != 2) {
     return false;
   }
+  std::lock_guard lock(libre2StreamingRecordMutex);
   auto *history = stream->hist;
   const auto [enabledAt, patch] = history->getbluedata();
   const auto *uid = history->getsensorident();
@@ -1411,6 +1414,7 @@ extern "C" JNIEXPORT jboolean JNICALL fromjava(readLibre2Gen1Unlock)(
 
 extern "C" JNIEXPORT jboolean JNICALL fromjava(commitLibre2Gen1Unlock)(
     JNIEnv *, jclass, jlong dataptr, jlong enabledAt, jint counter, jint nextCounter) {
+  std::lock_guard lock(libre2StreamingRecordMutex);
   const auto *stream = reinterpret_cast<streamdata *>(dataptr);
   if (!stream || stream->libreversion != 2 || !stream->hist ||
       stream->hist->getsensorgen() != 1 ||

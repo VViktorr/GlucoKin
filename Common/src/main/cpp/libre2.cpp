@@ -534,11 +534,10 @@ JNIEnv *hiersubenv=(JNIEnv *) &hierjnidata;
     LOGSTRING(" end getStreamingPayload\n");
     return pay;
     }
-static std::mutex streamingRecordMutex;
+std::mutex libre2StreamingRecordMutex;
 
 static bool createBluetoothRecord(const string &serial, const data_t *uid,
-                                   const data_t *info, time_t starttime) {
-    auto times = patchtimevalues(info);
+                                   const data_t *info, time_t starttime, timevalues times) {
     SensorGlucoseData::mkdatabase(pathconcat(sensorbasedir, serial), starttime,
             reinterpret_cast<const char *>(uid->data()),
             reinterpret_cast<const char *>(info->data()), &times, 3, starttime,
@@ -550,34 +549,30 @@ static bool createBluetoothRecord(const string &serial, const data_t *uid,
 
 static bool reserveBluetoothEnable(const string &serial, const data_t *uid,
                                    const data_t *info, time_t starttime) {
-    std::lock_guard lock(streamingRecordMutex);
+    std::lock_guard lock(libre2StreamingRecordMutex);
     if (auto *hist = sensors->getSensorData(serial.data()))
         return hist->setbluetooth(starttime, info->data());
-    return createBluetoothRecord(serial,uid,info,starttime);
+    return createBluetoothRecord(serial,uid,info,starttime,patchtimevalues(info));
 }
 
-extern "C" JNIEXPORT jint JNICALL fromjava(prepareLibre2Gen1StreamingRecord)(
-        JNIEnv *env, jclass cls, jbyteArray sensorident, jbyteArray patchinfo,
-        jlong enabledAt, jboolean create) {
+extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
+        JNIEnv *env, jclass, jbyteArray sensorident, jbyteArray patchinfo,
+        jlong enabledAt, jint family, jint wearMinutes, jboolean create) {
     if (!sensorident || !patchinfo || env->GetArrayLength(sensorident) != 8 ||
-            env->GetArrayLength(patchinfo) != 6 || enabledAt<0 || std::uint64_t(enabledAt)>UINT32_MAX)
+            env->GetArrayLength(patchinfo) != 6 || enabledAt < 0 || std::uint64_t(enabledAt) > UINT32_MAX ||
+            (family != 3 && family != 7) || wearMinutes <= 0 || wearMinutes > UINT16_MAX)
         return -1;
 
     const data_t *uid = fromjbyteArray(env, sensorident);
     destruct freeUid([uid] { data_t::deleteex(uid); });
     const data_t *info = fromjbyteArray(env, patchinfo);
     destruct freeInfo([info] { data_t::deleteex(info); });
-    const auto *patch = reinterpret_cast<const unsigned char *>(info->data());
-    if (libre2_processing::libre_security_generation(patch[2]) != 1)
-        return -1;
-
-    const int family = libre2_imp::family(env, cls, parsertype, patchinfo, nullptr);
     const string serial = getserial(family, reinterpret_cast<const unsigned char *>(uid->data()));
     const auto starttime = static_cast<time_t>(enabledAt);
-    std::lock_guard lock(streamingRecordMutex);
+    std::lock_guard lock(libre2StreamingRecordMutex);
     auto *hist=sensors->getSensorData(serial.data());
     if (bool(hist)==bool(create)) return 1;
-    const bool saved=create ? createBluetoothRecord(serial,uid,info,starttime) :
+    const bool saved=create ? createBluetoothRecord(serial,uid,info,starttime,{60, static_cast<uint16_t>(wearMinutes)}) :
         hist->setbluetooth(starttime,info->data());
     return saved ? 0 : -1;
 }
@@ -636,6 +631,7 @@ extern "C" JNIEXPORT jstring  JNICALL fromjava(getserial)(JNIEnv *envin, jclass 
     }
 extern "C" JNIEXPORT void  JNICALL fromjava(bluetoothback)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo) {
     string serial=getserial(envin,cl,sensorident,patchinfo);
+    std::lock_guard lock(libre2StreamingRecordMutex);
     if(SensorGlucoseData *hist=sensors->getSensorData(serial.data())) {
         hist->bluetoothback();
         }

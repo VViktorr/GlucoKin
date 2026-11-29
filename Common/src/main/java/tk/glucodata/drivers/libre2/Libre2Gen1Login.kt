@@ -1,6 +1,6 @@
 package tk.glucodata.drivers.libre2
 
-/** Reserves a counter in the shared sensor record before constructing a BLE login. */
+/** Builds a BLE login and releases it only after reserving its counter in the shared record. */
 internal object Libre2Gen1Login {
     fun create(
         uid: ByteArray,
@@ -13,10 +13,11 @@ internal object Libre2Gen1Login {
             if (!read(uid, patch, parameters)) return null
             val enabledAt = parameters[0]
             val counter = parameters[1].toInt()
-            if (commit(enabledAt, counter, counter + 1)) {
-                val protocolTime = Libre2Gen1Crypto.protocolSeconds(enabledAt)
-                return Libre2Gen1Crypto.streamingUnlockPayload(uid, patch, protocolTime, counter)
-            }
+            val protocolTime = Libre2Gen1Crypto.protocolSeconds(enabledAt)
+            val payload = Libre2Gen1Crypto.streamingUnlockPayload(uid, patch, protocolTime, counter)
+                ?: return null
+            // Preserve the existing unsigned 32-bit counter when crossing the JNI boundary.
+            if (commit(enabledAt, counter, counter + 1)) return payload
         }
         return null
     }

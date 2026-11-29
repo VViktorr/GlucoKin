@@ -5,12 +5,31 @@ internal object Libre2Gen1RecordLifecycle {
     private const val SAVED = 0
     private const val RECORD_CHANGED = 1
 
-    fun prepareStreaming(prepare: (create: Boolean) -> Int): Boolean {
-        return when (prepare(false)) {
+    fun prepareStreaming(
+        uid: ByteArray,
+        patch: ByteArray,
+        enabledAt: Long,
+        prepare: (family: Int, wearMinutes: Int, create: Boolean) -> Int,
+    ): Boolean {
+        if (uid.size != 8 || patch.size != 6 || enabledAt !in 0L..0xffffffffL) return false
+        val type = patch[2].toInt() and 0xff
+        if (type !in 0x30..0x38 && type !in 0x70..0x73) return false
+
+        val family = type ushr 4
+        val wearDays = when (type) {
+            0x31, 0x36, 0x71 -> 15
+            0x32, 0x37, 0x72 -> 21
+            0x33 -> 30
+            0x34, 0x38 -> 10
+            else -> 14
+        }
+        val wearMinutes = wearDays * 24 * 60
+
+        return when (prepare(family, wearMinutes, false)) {
             SAVED -> true
-            RECORD_CHANGED -> when (prepare(true)) {
+            RECORD_CHANGED -> when (prepare(family, wearMinutes, true)) {
                 SAVED -> true
-                RECORD_CHANGED -> prepare(false) == SAVED
+                RECORD_CHANGED -> prepare(family, wearMinutes, false) == SAVED
                 else -> false
             }
             else -> false
