@@ -92,7 +92,7 @@ internal object Libre2Gen1Samples {
             Libre2Gen1ReadingResult.PUBLICATION_MESSAGE_WORDS -> Libre2Gen1ReadingResult.packPublication(state)
             Libre2Gen1StreamHistory.POLL_SAVE_MESSAGE_WORDS -> Libre2Gen1StreamHistory.planPollSave(state)
             14 -> Libre2Gen1StreamHistory.apply(state)
-            234 -> Libre2Gen1ScanHistory.apply(state)
+            Libre2Gen1ScanHistory.MESSAGE_WORDS -> Libre2Gen1ScanHistory.apply(state)
             406 -> Libre2Gen1RawTrend.apply(state)
             24 -> Libre2Gen1ReadingResult.apply(state)
             96 -> Libre2Gen1HistoryFilter.apply(state)

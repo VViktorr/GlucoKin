@@ -43,10 +43,10 @@ if(save.getStreamendhistory()) {
 static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentId,
         const nfcdata *nfc, SensorGlucoseData &save, int minInterval, int count,
         int first, int previousEnd, const libre2_imp::BleWindowMerger &processor) {
-    constexpr int header=10, stride=7, capacity=32;
+    constexpr int header=10, stride=8, capacity=32;
     const auto maximum=save.maxpos();
-    if (count>capacity || first<0 || first>65535 || previousEnd<0 || previousEnd>65535 || maximum>65535) return false;
-    std::array<std::int16_t,234> words{};
+    if (count>capacity || first<0 || first>65535 || previousEnd<0 || previousEnd>65535 || maximum>65535 || save.glucosebytes()<12) return false;
+    std::array<std::int16_t,header+stride*capacity> words{};
     const auto store=[&](unsigned at,std::uint32_t value) {
         words[at]=std::int16_t(value);
         words[at+1]=std::int16_t(value>>16);
@@ -67,8 +67,10 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
         words[slot+1]=std::int16_t(position);
         words[slot+2]=std::int16_t(quality);
         words[slot+3]=std::int16_t(value);
+        words[slot+5]=nfc ? nfc->gethistoryglucose(i) : 0;
         if(position>=0 && position<maximum) {
             auto *item=save.getglucose(position);
+            words[slot+6]=std::int16_t(item->glu[2]);
             if(item->valid()) words[slot+4]=item->isStreamed()?2:1;
         }
     }
@@ -76,18 +78,14 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
     int firstChanged=-1;
     for(int i=0;i<count;++i) {
         const int slot=header+stride*i;
-        if(!words[slot+4]) continue;
+        if(!words[slot]) continue;
         const auto position=std::uint16_t(words[slot+1]);
         if(position>=maximum) continue;
-        const auto was=std::uint32_t(std::uint16_t(words[slot+5])) |
-            (std::uint32_t(std::uint16_t(words[slot+6]))<<16);
         auto *item=save.getglucose(position);
         // The live BLE writer may have filled a slot while Kotlin prepared the batch.
         if(item->valid() && (item->isStreamed() || position<previousEnd)) continue;
-        *item={.time=was,.id=std::uint16_t(words[slot])};
-        item->glu[0]=nfc?nfc->gethistoryglucose(i):0;
-        item->glu[1]=std::uint16_t(words[slot+3]);
-        item->glu[2]&=~0x4000;
+        static_assert(offsetof(Glucose,time)==0 && offsetof(Glucose,id)==4 && offsetof(Glucose,glu)==6);
+        std::memcpy(save.elstart(position),words.data()+slot+2,12);
         if(firstChanged<0 || position<firstChanged) firstChanged=position;
     }
     finishScanHistory(save,std::uint16_t(words[8]),firstChanged);
