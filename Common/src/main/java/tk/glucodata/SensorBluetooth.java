@@ -26,10 +26,7 @@ import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothGatt;
 import android.bluetooth.BluetoothManager;
 import android.bluetooth.le.ScanResult;
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.os.Build;
 
 import java.util.ArrayList;
@@ -45,12 +42,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import tk.glucodata.drivers.ManagedBluetoothSensorDriver;
 import tk.glucodata.drivers.ManagedSensorIdentityRegistry;
 
-import static android.bluetooth.BluetoothDevice.ACTION_BOND_STATE_CHANGED;
-import static android.bluetooth.BluetoothDevice.BOND_BONDED;
-import static android.bluetooth.BluetoothDevice.BOND_BONDING;
-import static android.bluetooth.BluetoothDevice.BOND_NONE;
-import static android.bluetooth.BluetoothDevice.EXTRA_BOND_STATE;
-import static tk.glucodata.Applic.isWearable;
 import static tk.glucodata.Log.doLog;
 //import static tk.glucodata.Log.showScanSettings;
 //import static tk.glucodata.Log.showScanfilters;
@@ -82,7 +73,6 @@ public class SensorBluetooth {
 
     // public Applic Applic.app;
     static private BluetoothAdapter mBluetoothAdapter;
-    private BroadcastReceiver mBluetoothAdapterReceiver = null;;
     static private BluetoothManager mBluetoothManager = null;
 
     @SuppressLint("MissingPermission")
@@ -1315,253 +1305,14 @@ public class SensorBluetooth {
 
     static final boolean keepBluetooth = false;
 
-    private void removeBluetoothStateReceiver() {
-        var rec = mBluetoothAdapterReceiver;
-        mBluetoothAdapterReceiver = null;
-        if (rec != null) {
-            try {
-                Applic.app.unregisterReceiver(rec);
-            } catch (Throwable th) {
-                Log.stack(LOG_ID, "removeBluetoothStateReceiver", th);
-            }
-        }
-    }
-
-    private void addBluetoothStateReceiver() {
-        if (mBluetoothAdapterReceiver == null) {
-            mBluetoothAdapterReceiver = new BroadcastReceiver() {
-                // private boolean wasScanning=false;
-                @SuppressLint("MissingPermission")
-                @Override
-                public void onReceive(Context context, Intent intent) {
-                    if ("android.bluetooth.adapter.action.STATE_CHANGED".equals(intent.getAction())) {
-                        int intExtra = intent.getIntExtra("android.bluetooth.adapter.extra.STATE", -1);
-                        if (intExtra == BluetoothAdapter.STATE_OFF) {
-                            {
-                                if (doLog) {
-                                    Log.v(LOG_ID, "BLUETOOTH switched OFF");
-                                }
-                                ;
-                            }
-                            ;
-                            // wasScanning=mScanning;
-                            SensorBluetooth.this.stopScan(false);
-                            for (var cb : gattcallbacks) {
-                                if (cb.constatchange[1] < cb.constatchange[0]) {
-                                    cb.constatchange[1] = System.currentTimeMillis();
-                                    cb.constatstatusstr = "Bluetooth off"; // "
-                                }
-                                if (cb instanceof ManagedBluetoothSensorDriver managed) {
-                                    // Adapter loss is a temporary transport event. Calling a
-                                    // managed callback's virtual close() may terminate its
-                                    // HandlerThread/executor and make Bluetooth recovery
-                                    // impossible until the whole app is restarted.
-                                    cb.closeGattTransport();
-                                    try {
-                                        managed.onBluetoothAdapterUnavailable();
-                                    } catch (Throwable th) {
-                                        Log.stack(LOG_ID, cb.SerialNumber + " adapter-off cleanup", th);
-                                    }
-                                } else {
-                                    cb.close();
-                                }
-                            }
-                            if (keepBluetooth)
-                                mBluetoothAdapter.enable();
-                        } else if (intExtra == BluetoothAdapter.STATE_ON) {
-                            {
-                                if (doLog) {
-                                    Log.v(LOG_ID, "BLUETOOTH switched ON");
-                                }
-                                ;
-                            }
-                            ;
-                            if (!isWearable) {
-                                Applic.app.numdata.startall();
-                            }
-                            // if(wasScanning) { SensorBluetooth.this.scanStarter(250L); }
-                            SensorBluetooth.this.connectToAllActiveDevices(500);
-                        }
-                    }
-                }
-            };
-            Applic.app.registerReceiver(mBluetoothAdapterReceiver,
-                    new IntentFilter("android.bluetooth.adapter.action.STATE_CHANGED"));
-        }
-    }
-
-    private BroadcastReceiver pairingRequestReceiver = null;
-
-    private void addPairingRequestReceiver() {
-        removePairingRequestReceiver();
-        try {
-            pairingRequestReceiver = new BroadcastReceiver() {
-                @Override
-                public void onReceive(Context context, Intent intent) {
-                    try {
-                        final BluetoothDevice device = androidx.core.content.IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class);
-                        final String address = device != null ? device.getAddress() : null;
-                        if (doLog) {
-                            Log.i(LOG_ID, "onReceive ACTION_PAIRING_REQUEST " + address);
-                        }
-                        if (address == null) {
-                            return;
-                        }
-                        for (var cb : gattcallbacks) {
-                            if (address.equals(cb.mActiveDeviceAddress)) {
-                                // Sensors that pair with a PIN (CareSens Air) answer it themselves.
-                                if (cb.pairingRequest())
-                                    abortBroadcast();
-                                return;
-                            }
-                        }
-                    } catch (Throwable th) {
-                        Log.stack(LOG_ID, "ACTION_PAIRING_REQUEST", th);
-                    }
-                }
-            };
-            // Protected system broadcasts are exempt from Android 14's export-flag
-            // requirement. NOT_EXPORTED would also reject the Bluetooth process.
-            Applic.app.registerReceiver(pairingRequestReceiver,
-                    new IntentFilter(BluetoothDevice.ACTION_PAIRING_REQUEST));
-        } catch (Throwable e) {
-            Log.stack(LOG_ID, "registerReceiver ACTION_PAIRING_REQUEST", e);
-        }
-    }
-
-    private void removePairingRequestReceiver() {
-        var rec = pairingRequestReceiver;
-        if (rec != null) {
-            try {
-                Applic.app.unregisterReceiver(rec);
-            } catch (Throwable e) {
-                Log.stack(LOG_ID, "unregisterReceiver ACTION_PAIRING_REQUEST", e);
-            } finally {
-                pairingRequestReceiver = null;
-            }
-        }
-    }
+    private final SensorBluetoothReceivers receivers = new SensorBluetoothReceivers(this);
 
     void addReceivers() {
-        addBluetoothStateReceiver();
-        addBondStateReceiver();
-        addPairingRequestReceiver();
+        receivers.register();
     }
 
     private void removeReceivers() {
-        removeBluetoothStateReceiver();
-        removeBondStateReceiver();
-        removePairingRequestReceiver();
-    }
-
-    private BroadcastReceiver bondStateReceiver = null;
-
-    private void addBondStateReceiver() {
-        bondStateReceiver = new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                final BluetoothDevice device = androidx.core.content.IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class);
-                final var tmp = blueone;
-                if (tmp == null) {
-                    {
-                        if (doLog) {
-                            Log.i(LOG_ID, "Bond Broadcast: no SensorBluetooth");
-                        }
-                        ;
-                    }
-                    ;
-                    return;
-                }
-                if (device == null) {
-                    Log.e(LOG_ID, "Bond Broadcast: BluetoothDevice.EXTRA_DEVICE ==null");
-                    return;
-                }
-                String address = device.getAddress();
-                if (address == null) {
-                    Log.e(LOG_ID, "Bond Broadcast: device.getAddress()==null");
-                    return;
-                }
-                final String action = intent.getAction();
-                if (action == null) {
-                    Log.e(LOG_ID, "Bond Broadcast: action==null");
-                    return;
-                }
-                for (var cb : tmp.gattcallbacks) {
-                    if (cb.mActiveDeviceAddress != null) {
-                        if (address.equals(cb.mActiveDeviceAddress)) {
-                            if (action.equals(ACTION_BOND_STATE_CHANGED)) {
-                                final int bondState = intent.getIntExtra(EXTRA_BOND_STATE, BluetoothDevice.ERROR);
-                                final int previousBondState = intent
-                                        .getIntExtra(BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE, -1);
-                                switch (bondState) {
-                                    case BOND_BONDING: {
-                                        if (doLog) {
-                                            Log.i(LOG_ID, "Broadcast: BOND_BONDING " + address);
-                                        }
-                                        ;
-                                    }
-                                        ;
-                                        break;
-                                    case BOND_BONDED: {
-                                        if (doLog) {
-                                            Log.i(LOG_ID, "Broadcast: BOND_BONDED " + address);
-                                        }
-                                        ;
-                                    }
-                                        ;
-                                        break;
-                                    case BOND_NONE: {
-                                        if (doLog) {
-                                            Log.i(LOG_ID, "Broadcast: BOND_NONE " + address);
-                                        }
-                                        ;
-                                    }
-                                        ;
-                                        break;
-                                    case BluetoothDevice.ERROR: {
-                                        if (doLog) {
-                                            Log.i(LOG_ID, "Broadcast: ERROR " + address);
-                                        }
-                                        ;
-                                    }
-                                        ;
-                                        break;
-                                    default: {
-                                        if (doLog) {
-                                            Log.i(LOG_ID, "Broadcast: " + bondState + " " + address);
-                                        }
-                                        ;
-                                    }
-                                        ;
-                                }
-                            }
-                            cb.bonded();
-                            return;
-                        }
-                    }
-                }
-                {
-                    if (doLog) {
-                        Log.i(LOG_ID, "Bond Broadcast: no sensor matches address " + address);
-                    }
-                    ;
-                }
-                ;
-            }
-        };
-        Applic.app.registerReceiver(bondStateReceiver, new IntentFilter(ACTION_BOND_STATE_CHANGED));
-    }
-
-    private void removeBondStateReceiver() {
-        final var rec = bondStateReceiver;
-        bondStateReceiver = null;
-        if (rec != null) {
-            try {
-                Applic.app.unregisterReceiver(rec);
-            } catch (Throwable th) {
-                Log.stack(LOG_ID, "removeBondStateReceiver", th);
-            }
-        }
+        receivers.unregister();
     }
 
     private boolean initializeBluetooth() {
