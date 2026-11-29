@@ -80,7 +80,16 @@ inline std::array<std::uint16_t,5> unpack_nfc_record(
         std::uint16_t(legacy?(high?low&0x1ff:0):low)};
 }
 inline NfcPayload decode_nfc_payload(std::span<const std::uint8_t,344> fram,NfcRecordFormat format=NfcRecordFormat::libre2, const std::int16_t *gen1_records=nullptr){
-    NfcPayload out{};out.factory=decode_factory_metadata(fram);
+    NfcPayload out{};
+    const bool prepared = gen1_records && format == NfcRecordFormat::libre2;
+    if (prepared) {
+        const auto *factory = gen1_records + 241;
+        out.factory = {{factory[0], factory[1], std::uint16_t(factory[2])},
+            std::uint16_t(factory[3]), std::uint16_t(factory[4]), std::uint8_t(factory[5]),
+            std::uint8_t(factory[6]), std::uint8_t(factory[7])};
+    } else {
+        out.factory = decode_factory_metadata(fram);
+    }
     out.fram_age=read_state_u16(fram.data()+316);
     out.footer_age=read_state_u16(fram.data()+0x146);
     out.phase=fram[4];
@@ -95,7 +104,7 @@ inline NfcPayload decode_nfc_payload(std::span<const std::uint8_t,344> fram,NfcR
     for(unsigned i=0;i<3;++i)out.checksums_valid&=
         state_crc(fram.subspan(starts[i]+2,ends[i]-starts[i]-2))==read_state_u16(fram.data()+starts[i]);
     if(!out.pointers_valid)return out;
-    if (gen1_records && format == NfcRecordFormat::libre2) {
+    if (prepared) {
         out.prepared_cache = true;
         out.prepared_minute = std::uint16_t(gen1_records[240]);
         std::copy_n(gen1_records, out.trend.size(), out.trend.begin());

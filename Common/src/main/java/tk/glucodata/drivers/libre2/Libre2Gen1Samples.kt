@@ -18,7 +18,7 @@ internal object Libre2Gen1Samples {
         }
     }
 
-    /** Builds the chronological trend and history windows and their aligned sensor minute. */
+    /** Builds the chronological trend and history windows with their aligned minute and factory metadata. */
     fun prepareFram(fram: ByteArray): ShortArray? {
         if (fram.size != 344) return null
         val trendPointer = unsigned(fram, 26)
@@ -32,12 +32,22 @@ internal object Libre2Gen1Samples {
         if (lag > minOf(age, 5)) return null
         val minute = age - lag
         val thermistor = (unsigned(fram, 0x156) ushr 4) or (unsigned(fram, 0x157) shl 4)
-        val records = ShortArray(241)
+        val records = ShortArray(249)
         unpackRing(fram, 28, 16, if (minute < 16) 0 else trendPointer,
             minOf(minute, 16), thermistor, records, 0)
         unpackRing(fram, 124, 32, if (minute < 482) 0 else historyPointer,
             minOf((minute - 2).coerceAtLeast(0) / 15, 32), thermistor, records, 80)
+        // JNI layout: 80 trend words, 160 history words, minute, then factory metadata.
         records[240] = minute.toShort()
+        records[241] = (word(fram, 0x151) and 0x3fff).toShort()
+        val lower = unsigned(fram, 0x150)
+        records[242] = (if (unsigned(fram, 0x154) and 2 != 0) -lower else lower).toShort()
+        records[243] = thermistor.toShort()
+        records[244] = ((word(fram, 2) ushr 3) and 1023).toShort()
+        records[245] = word(fram, 0x144).toShort()
+        records[246] = (unsigned(fram, 2) and 7).toShort()
+        records[247] = (unsigned(fram, 0x14e) and 31).toShort()
+        records[248] = (unsigned(fram, 0x14f) and 63).toShort()
         return records
     }
 
