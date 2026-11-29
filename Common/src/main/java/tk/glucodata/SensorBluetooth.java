@@ -834,61 +834,12 @@ public class SensorBluetooth {
         return updateDevices();
     }
 
-    boolean checkandconnect(SuperGattCallback cb, long delay) {
-        if (doLog) {
-            Log.i(LOG_ID, "checkandconnect(" + cb.SerialNumber + "," + delay + ")");
-        }
-        ;
-        if (SensorOwnershipRuntime.blocksLocalConnection(cb.SerialNumber)) {
-            if (doLog) {
-                Log.i(LOG_ID, "checkandconnect skipped: ownership released " + cb.SerialNumber);
-            }
-            return false;
-        }
-        if (mirroredOverClone(cb, "checkandconnect")) {
-            return false;
-        }
-        BluetoothAdapter adapter = mBluetoothAdapter;
-        if (adapter == null && mBluetoothManager != null) {
-            try {
-                adapter = mBluetoothManager.getAdapter();
-                mBluetoothAdapter = adapter;
-            } catch (Throwable th) {
-                Log.stack(LOG_ID, "checkandconnect getAdapter", th);
-            }
-        }
+    boolean checkandconnect(SuperGattCallback callback, long delay) {
+        return SensorGattCallbacks.checkAndConnect(this, callback, delay);
+    }
 
-        if (cb.mActiveDeviceAddress != null) {
-            if (BluetoothAdapter.checkBluetoothAddress(cb.mActiveDeviceAddress)) {
-                {
-                    if (doLog) {
-                        Log.i(LOG_ID,
-                                cb.SerialNumber + " checkBluetoothAddress(" + cb.mActiveDeviceAddress + ") succeeded");
-                    }
-                    ;
-                }
-                ;
-                if (adapter != null) {
-                    cb.mActiveBluetoothDevice = adapter.getRemoteDevice(cb.mActiveDeviceAddress);
-                } else if (doLog) {
-                    Log.w(LOG_ID, cb.SerialNumber + " adapter unavailable for " + cb.mActiveDeviceAddress);
-                }
-                connectToActiveDevice(cb, delay);
-                return false;
-            }
-            if (doLog) {
-                Log.i(LOG_ID, cb.SerialNumber + " checkBluetoothAddress(" + cb.mActiveDeviceAddress + ") failed");
-            }
-            ;
-            cb.setDeviceAddress(null);
-        }
-
-        var main = MainActivity.thisone;
-        if ((main == null && Applic.mayscan()) || (main != null && main.finepermission())) {
-            connectToActiveDevice(cb, delay);
-            return false;
-        }
-        return true;
+    static BluetoothManager currentBluetoothManager() {
+        return mBluetoothManager;
     }
 
     SuperGattCallback getGattCallback(String name, long dataptr) {

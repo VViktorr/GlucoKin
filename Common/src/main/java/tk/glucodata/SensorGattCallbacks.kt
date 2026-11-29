@@ -1,6 +1,7 @@
 package tk.glucodata
 
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothManager
@@ -122,6 +123,52 @@ internal object SensorGattCallbacks {
             if (!callback.connectDevice(delayMillis)) scanNeeded = true
         }
         return scanNeeded && bluetooth.scanStarter(delayMillis)
+    }
+
+    @JvmStatic
+    @SuppressLint("MissingPermission")
+    fun checkAndConnect(bluetooth: SensorBluetooth, callback: SuperGattCallback, delay: Long): Boolean {
+        val serial = callback.SerialNumber
+        if (Log.doLog) Log.i("SensorBluetooth", "checkandconnect($serial,$delay)")
+        if (SensorOwnershipRuntime.blocksLocalConnection(serial)) {
+            if (Log.doLog) Log.i("SensorBluetooth", "checkandconnect skipped: ownership released $serial")
+            return false
+        }
+        if (SensorBluetooth.mirroredOverClone(callback, "checkandconnect")) return false
+
+        var adapter = SensorBluetooth.currentScanAdapter()
+        if (adapter == null) {
+            val manager = SensorBluetooth.currentBluetoothManager()
+            if (manager != null) {
+                try {
+                    adapter = manager.adapter
+                    SensorBluetooth.setBluetoothAdapter(adapter)
+                } catch (error: Throwable) {
+                    Log.stack("SensorBluetooth", "checkandconnect getAdapter", error)
+                }
+            }
+        }
+
+        val address = callback.mActiveDeviceAddress
+        if (address != null) {
+            if (BluetoothAdapter.checkBluetoothAddress(address)) {
+                if (Log.doLog) Log.i("SensorBluetooth", "$serial checkBluetoothAddress($address) succeeded")
+                if (adapter != null) {
+                    callback.mActiveBluetoothDevice = adapter.getRemoteDevice(address)
+                } else if (Log.doLog) {
+                    Log.w("SensorBluetooth", "$serial adapter unavailable for $address")
+                }
+                bluetooth.connectToActiveDevice(callback, delay)
+                return false
+            }
+            if (Log.doLog) Log.i("SensorBluetooth", "$serial checkBluetoothAddress($address) failed")
+            callback.setDeviceAddress(null)
+        }
+
+        val activity = MainActivity.thisone
+        if (!(activity?.finepermission() ?: Applic.mayscan())) return true
+        bluetooth.connectToActiveDevice(callback, delay)
+        return false
     }
 
     @JvmStatic
