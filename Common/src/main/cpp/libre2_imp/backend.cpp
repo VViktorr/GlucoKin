@@ -38,9 +38,18 @@ View bytes(const data_t *a){
     if(!a||a->size()<=0)return {};
     return {reinterpret_cast<const std::uint8_t*>(a->data()),std::size_t(a->size())};
 }
-bool compatible_state(View state,unsigned nominal_wear){
-    if(!ar::valid_state(state))return false;
+bool compatible_state(View state,unsigned nominal_wear,const BleWindowMerger *processor=nullptr){
+    if(!ar::has_state_header(state))return false;
     const auto *config=state.data()+ar::state_header_size;
+    if (processor) {
+        static_assert(ar::configuration_size == 1248);
+        std::array<std::int16_t,630> words{};
+        for (unsigned i=0;i<624;++i) words[i]=std::int16_t(ar::read_state_u16(config+2*i));
+        words[624]=std::int16_t(nominal_wear);
+        if ((*processor)(words) && words[626]==1) return words[625]==1;
+    }
+    if(!ar::valid_configuration(std::span<const std::uint8_t,ar::configuration_size>(
+            config,ar::configuration_size)))return false;
     // Processing flags use the same layout across saved states.
     return ar::read_state_u32(config)!=0&&ar::read_state_u16(config+0x14)==nominal_wear;
 }
@@ -115,10 +124,10 @@ bool needs_activation(const data_t *fram){
     const auto decoded=ar::decode_nfc_payload(raw.first<344>());
     return decoded.checksums_valid&&decoded.pointers_valid&&decoded.fram_age==0;
 }
-bool usable_state(scanstate *state,const data_t *info){
+bool usable_state(scanstate *state,const data_t *info,const BleWindowMerger *gen1_processor){
     const auto patch=bytes(info);
     return state&&bluetooth_supported(info)&&
-        compatible_state(bytes(state->get(MESS)),ar::patch_metadata(patch.first<6>()).wear_minutes);
+        compatible_state(bytes(state->get(MESS)),ar::patch_metadata(patch.first<6>()).wear_minutes,gen1_processor);
 }
 AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanstate *previous,scanstate *next,unsigned now,outobj *start,outobj *end,int warmup,unsigned known_start,const data_t *decoded_fram,const std::int16_t *gen1_records,std::span<const float> gen1_divisors,const BleWindowMerger *gen1_processor){
     if(!identity(uid,info)||bytes(data).size()!=344||!next)return nullptr;
@@ -156,7 +165,7 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
     }
     ar::PersistentState migrated;
     auto active_state=old;
-    if(!compatible_state(old,options.wear_minutes)){
+    if(!compatible_state(old,options.wear_minutes,gen1_processor)){
         // Rebuild an unknown old state only from verified NFC factory data and
         // the sensor start already saved by Juggluco; never interpret its bytes.
         if(!known_start||now<known_start)return nullptr;

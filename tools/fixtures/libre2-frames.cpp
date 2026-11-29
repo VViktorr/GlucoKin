@@ -71,7 +71,7 @@ struct scanstate {
     bool good() const { return kind != Missing; }
 };
 namespace libre2_imp {
-static bool usable_state(scanstate *state, const data_t *) { return state && state->kind == Usable; }
+static bool usable_state(scanstate *state, const data_t *, const BleWindowMerger *) { return state && state->kind == Usable; }
 }
 template <class B, class M, class... Ts> B *locknew(M &mu, Ts &&...args) {
     std::lock_guard<M> lock(mu);

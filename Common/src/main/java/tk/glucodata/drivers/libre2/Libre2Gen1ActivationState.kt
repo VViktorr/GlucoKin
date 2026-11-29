@@ -76,6 +76,22 @@ internal object Libre2Gen1ActivationState {
         finish(bytes, words)
     }
 
+    const val VALIDATE_MESSAGE_WORDS = 630
+
+    fun validateSavedConfiguration(words: ShortArray) {
+        val storedWear = words[0x14 / 2].toInt() and 0xffff
+        val nominalWear = words[624].toInt() and 0xffff
+        val checksumOffset = 0x4de
+        val bytes = ByteArray(checksumOffset) { index ->
+            (words[index / 2].toInt() ushr (8 * (index and 1))).toByte()
+        }
+        val checksum = words[checksumOffset / 2].toInt() and 0xffff
+        words[625] = if (readDword(words, 0) != 0 && storedWear == nominalWear &&
+            Libre2Gen2Crypto.crc16(bytes, 0, bytes.size) == checksum
+        ) 1 else 0
+        words[626] = 1
+    }
+
     const val RESTORE_MESSAGE_WORDS = 629
 
     fun restoreStart(words: ShortArray) {

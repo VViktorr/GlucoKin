@@ -34,7 +34,7 @@ namespace libre2_imp {
 inline constexpr int open_backend_state=2;
 bool bluetooth_supported(const data_t *info);
 bool needs_activation(const data_t *fram);
-bool usable_state(scanstate *state,const data_t *info);
+bool usable_state(scanstate *state,const data_t *info,const BleWindowMerger *gen1_processor=nullptr);
 AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data,
     scanstate *previous,scanstate *next,unsigned now,outobj *start,outobj *end,int warmup,unsigned known_start=0,
     const data_t *decoded_fram=nullptr,const std::int16_t *gen1_records=nullptr, std::span<const float> gen1_divisors={},

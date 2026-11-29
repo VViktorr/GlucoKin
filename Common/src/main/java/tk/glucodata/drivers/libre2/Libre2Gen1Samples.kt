@@ -100,6 +100,7 @@ internal object Libre2Gen1Samples {
             625 -> Libre2Gen1NumericInputs.apply(state)
             626 -> Libre2Gen1ActivationState.initialize(state)
             628 -> Libre2Gen1ActivationState.complete(state)
+            Libre2Gen1ActivationState.VALIDATE_MESSAGE_WORDS -> Libre2Gen1ActivationState.validateSavedConfiguration(state)
             Libre2Gen1ActivationState.RESTORE_MESSAGE_WORDS -> Libre2Gen1ActivationState.restoreStart(state)
             899 -> Libre2Gen1StateWriter.apply(state)
             Libre2Gen1NumericPipeline.MESSAGE_WORDS -> Libre2Gen1NumericPipeline.apply(state)
