@@ -59,7 +59,6 @@ import static android.bluetooth.BluetoothDevice.BOND_BONDED;
 import static android.bluetooth.BluetoothDevice.BOND_BONDING;
 import static android.bluetooth.BluetoothDevice.BOND_NONE;
 import static android.bluetooth.BluetoothDevice.EXTRA_BOND_STATE;
-import static android.bluetooth.BluetoothProfile.GATT;
 import static tk.glucodata.Applic.isWearable;
 import static tk.glucodata.Log.doLog;
 //import static tk.glucodata.Log.showScanSettings;
@@ -178,133 +177,15 @@ public class SensorBluetooth {
     }
 
     private SuperGattCallback getCallback(BluetoothDevice device, String advertisedName, ScanResult scanResult) {
-        try {
-            @SuppressLint("MissingPermission")
-            String deviceName = advertisedName;
-            if (deviceName == null || deviceName.trim().isEmpty()) {
-                deviceName = device.getName();
-            }
-            if (deviceName != null && deviceName.trim().isEmpty()) {
-                deviceName = null;
-            }
-            {
-                if (doLog) {
-                    Log.i(LOG_ID, "deviceName=" + deviceName);
-                }
-                ;
-            }
-            ;
-            String address = device.getAddress();
-            for (var cb : gattcallbacks) {
-                if (cb.mActiveDeviceAddress != null && address.equals(cb.mActiveDeviceAddress)) {
-                    if (deviceName != null && (cb.mDeviceName == null || cb.mDeviceName.trim().isEmpty())) {
-                        cb.mDeviceName = deviceName;
-                        SensorDisplayName.pushIfChanged();
-                    }
-                    return cb;
-                }
-            }
-
-            if (deviceName != null) {
-                for (var cb : gattcallbacks) {
-                    if (cb.matchDeviceName(deviceName, address)) {
-                        boolean nameChanged = !deviceName.equals(cb.mDeviceName);
-                        cb.mDeviceName = deviceName;
-                        if (nameChanged) {
-                            SensorDisplayName.pushIfChanged();
-                        }
-                        return cb;
-                    }
-                    {
-                        if (doLog) {
-                            Log.d(LOG_ID, "not: " + cb.SerialNumber);
-                        }
-                        ;
-                    }
-                    ;
-                }
-            } else if (doLog) {
-                Log.d(LOG_ID, "Scan returns device without name");
-            }
-
-            if (scanResult != null) {
-                for (var cb : gattcallbacks) {
-                    if (cb.matchScanResult(scanResult)) {
-                        return cb;
-                    }
-                }
-            }
-            return null;
-        } catch (Throwable e) {
-            Log.stack(LOG_ID, "getCallback", e);
-            if (!Applic.canBluetooth())
-                Applic.missingScanPermission();
-            return null;
-        }
+        return SensorGattCallbacks.matchScan(device, advertisedName, scanResult);
     }
 
-    // long foundtime=0L;
-
-    @SuppressLint("MissingPermission")
     private boolean checkdevice(BluetoothDevice device) {
         return checkdevice(device, null, null);
     }
 
     private boolean checkdevice(BluetoothDevice device, String advertisedName, ScanResult scanResult) {
-        try {
-            SuperGattCallback cb = getCallback(device, advertisedName, scanResult);
-            if (cb != null) {
-                boolean newdev = true;
-                if (cb.foundtime == 0L) {
-                    cb.foundtime = System.currentTimeMillis();
-                    int state;
-                    if (cb.mBluetoothGatt != null && cb.mActiveBluetoothDevice == device
-                            && ((state = mBluetoothManager.getConnectionState(device,
-                                    GATT)) == BluetoothGatt.STATE_CONNECTED
-                                    || state == BluetoothGatt.STATE_CONNECTING)) {
-                        newdev = false;
-                        {
-                            if (doLog) {
-                                Log.i(LOG_ID, "old device connected state=" + state);
-                            }
-                            ;
-                        }
-                        ;
-                    }
-                } else {
-                    newdev = false;
-                    {
-                        if (doLog) {
-                            Log.i(LOG_ID, "old device connected foundtime=" + cb.foundtime);
-                        }
-                        ;
-                    }
-                    ;
-                }
-
-                cb.setDevice(device);
-                final boolean ret = everyScanTargetFound(gattcallbacks);
-                if (ret)
-                    SensorBluetooth.this.stopScan(false);
-                if (newdev) {
-                    SensorBluetooth.this.connectToActiveDevice(cb, 0);
-                }
-                return ret;
-            }
-            {
-                if (doLog) {
-                    Log.d(LOG_ID, "BLE unknown device");
-                }
-                ;
-            }
-            ;
-            return false;
-        } catch (Throwable e) {
-            Log.stack(LOG_ID, "checkdevice", e);
-            if (Build.VERSION.SDK_INT > 30 && !Applic.mayscan())
-                Applic.missingScanPermission();
-            return true;
-        }
+        return SensorGattCallbacks.handleScan(this, mBluetoothManager, device, advertisedName, scanResult);
     }
 
     long scantimeouttime = 0L;
