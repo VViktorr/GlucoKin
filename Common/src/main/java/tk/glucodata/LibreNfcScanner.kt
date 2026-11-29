@@ -20,7 +20,7 @@ internal object LibreNfcScanner {
         requestPermission = false
         val activity = curve.context as MainActivity
         ScanNfcV.dismissMenusBeforeScan(activity)
-        val vibrator = ScanNfcV.getvibrator(activity)
+        val vibrator = ScanNfcV.getvibrator(activity)!!
         ScanNfcV.startvibration(vibrator)
         curve.render.stepresult = GlucoseCurve.STEPBACK
         if (!Natives.gethaslibrary()) {
