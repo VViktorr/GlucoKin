@@ -51,8 +51,56 @@ inline Configuration apply_nfc_payload(Configuration c,const NfcPayload& payload
     for(unsigned i=0;i<160;++i)write_state_u16(c.data()+0x234+2*i,raw.history[i]);
     return c;
 }
+inline bool write_gen1_numeric_configuration(Configuration &configuration,
+        const NumericParameters &parameters,const NumericResult &numeric,
+        const libre2_imp::BleWindowMerger *processor) {
+    if (!processor) return false;
+    static_assert(configuration_size == 1248);
+    // Configuration, reference anchors, factory history, reported history, and result fields.
+    std::array<std::int16_t,899> words;
+    for(unsigned i=0;i<624;++i) words[i]=std::int16_t(read_state_u16(configuration.data()+2*i));
+    const auto store=[&](unsigned index,float value) {
+        const auto bits=std::bit_cast<std::uint32_t>(value);
+        words[index]=std::int16_t(bits);
+        words[index+1]=std::int16_t(bits>>16);
+    };
+    for(unsigned i=0;i<3;++i) store(624+2*i,numeric.reference[i]);
+    for(unsigned i=0;i<32;++i) {
+        store(630+3*i,numeric.history_glucose[i]);
+        words[632+3*i]=std::int16_t(numeric.history_source_status[i]);
+    }
+    for(unsigned i=0;i<31;++i) {
+        const auto &entry=numeric.state.history[i];
+        const unsigned slot=726+5*i;
+        words[slot]=std::int16_t(entry.glucose);
+        words[slot+1]=std::int16_t(entry.quality);
+        words[slot+2]=std::int16_t(entry.minute);
+        store(slot+3,entry.filtered_glucose);
+    }
+    words[881]=std::int16_t(parameters.age);
+    words[882]=std::int16_t(numeric.glucose);
+    words[883]=std::int16_t(numeric.quality);
+    words[884]=std::int16_t(numeric.secondary_glucose);
+    words[885]=numeric.rate_hundredths;
+    words[886]=std::int16_t(numeric.history_count);
+    words[887]=std::int16_t(numeric.rate_quality);
+    words[888]=std::int16_t(numeric.temperature_tenths);
+    words[889]=numeric.input_rejected;
+    words[890]=parameters.is_scan;
+    words[891]=std::int16_t(parameters.history_first_index);
+    words[892]=std::int16_t(parameters.history_last_valid_index);
+    words[893]=std::int16_t(numeric.arrow);
+    words[894]=std::int16_t(numeric.range_category);
+    store(895,numeric.current.filtered_glucose);
+    store(897,numeric.current.filtered_rate);
+    if (!(*processor)(words)) return false;
+    for(unsigned i=0;i<624;++i) write_state_u16(configuration.data()+2*i,std::uint16_t(words[i]));
+    return true;
+}
 inline void write_numeric_configuration(Configuration &configuration,
-        const NumericParameters &parameters, const NumericResult &numeric) {
+        const NumericParameters &parameters, const NumericResult &numeric,
+        const libre2_imp::BleWindowMerger *processor=nullptr) {
+    if (write_gen1_numeric_configuration(configuration,parameters,numeric,processor)) return;
     for (unsigned i = 0; i < 3; ++i) {
         write_processing_float(configuration.data() + 0x34 + 4 * i, numeric.reference[i]);
     }
@@ -116,7 +164,7 @@ inline NfcProcessingResult process_active_nfc(std::span<const std::uint8_t,344>f
     if(inputs.parameters.age<inputs.previous.minute||
        inputs.parameters.elapsed_minutes>inputs.parameters.wear_minutes)return out;
     out.numeric=evaluate_numeric(inputs.trend,inputs.history,inputs.parameters,inputs.previous,payload.prepared_cache ? processor : nullptr);
-    write_numeric_configuration(c, inputs.parameters, out.numeric);
+    write_numeric_configuration(c, inputs.parameters, out.numeric,payload.prepared_cache ? processor : nullptr);
     out.state = replace_configuration(previous, c);
     out.accepted = true;
     return out;

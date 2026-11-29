@@ -114,7 +114,7 @@ inline bool calibrate_ble_payload(Configuration &configuration,
         return false;
     }
     numeric = evaluate_numeric(inputs.trend, inputs.history, inputs.parameters, inputs.previous, gen1_merger);
-    write_numeric_configuration(next, inputs.parameters, numeric);
+    write_numeric_configuration(next, inputs.parameters, numeric, gen1_merger);
     configuration = next;
     return true;
 }
