@@ -72,9 +72,14 @@ internal object Libre2Gen1Samples {
         merged.copyInto(state)
     }
 
-    fun nfcProcessor(): Consumer<ShortArray> = Consumer { state ->
-        check(processNumericMessage(state)) { "Unexpected Gen1 NFC processing message" }
-    }
+    fun nfcProcessor(records: ShortArray, divisors: FloatArray): Consumer<ShortArray> =
+        Consumer { state ->
+            if (state.size == Libre2Gen1NfcConfiguration.MESSAGE_WORDS) {
+                Libre2Gen1NfcConfiguration.apply(state, records, divisors)
+            } else {
+                check(processNumericMessage(state)) { "Unexpected Gen1 NFC processing message" }
+            }
+        }
 
     private fun processNumericMessage(state: ShortArray): Boolean {
         when (state.size) {
@@ -95,6 +100,7 @@ internal object Libre2Gen1Samples {
             625 -> Libre2Gen1NumericInputs.apply(state)
             626 -> Libre2Gen1ActivationState.initialize(state)
             628 -> Libre2Gen1ActivationState.complete(state)
+            Libre2Gen1ActivationState.RESTORE_MESSAGE_WORDS -> Libre2Gen1ActivationState.restoreStart(state)
             899 -> Libre2Gen1StateWriter.apply(state)
             Libre2Gen1NumericPipeline.MESSAGE_WORDS -> Libre2Gen1NumericPipeline.apply(state)
             else -> return false

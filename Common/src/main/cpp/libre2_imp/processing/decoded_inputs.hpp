@@ -23,7 +23,9 @@
 #pragma once
 #include "numeric_pipeline.hpp"
 namespace libre2_processing {
+enum class InputDisposition : std::uint16_t { accepted, older_than_state, elapsed_past_wear, sensor_past_wear };
 struct DecodedNumericInputs {
+    InputDisposition disposition{};
     NumericParameters parameters{};
     NumericState previous{};
     std::array<std::uint16_t,80>trend{};
@@ -79,6 +81,7 @@ inline bool prepare_gen1_decoded_inputs(DecodedNumericInputs &out,
     out.new_history_count=word(434);
     p.current_trend_index=std::uint8_t(word(435));
     p.current_history_index=std::uint8_t(word(436));
+    out.disposition=static_cast<InputDisposition>(word(437));
     return true;
 }
 // Native 0x22fb58 before the numeric core, for chronological processing of an
@@ -118,6 +121,10 @@ inline DecodedNumericInputs prepare_decoded_inputs(
     const unsigned latest=unsigned(std::max(0,int(p.history_last_valid_index)-int(p.history_first_index)));
     if(p.current_history_index>latest){
         auto offset=5*p.current_history_index;std::fill_n(out.history.begin()+offset,5,0);out.history[offset+4]=0x8000;
+    }
+    if (p.age<out.previous.minute) out.disposition=InputDisposition::older_than_state;
+    else if (p.elapsed_minutes>p.wear_minutes) {
+        out.disposition=p.age>word(0x14) ? InputDisposition::sensor_past_wear : InputDisposition::elapsed_past_wear;
     }
     qualify_input_window(false,p.current_trend_index,15,out.trend.data(),p.age,p.elapsed_minutes,p.wear_minutes);
     qualify_input_window(true,latest,31,out.history.data(),p.age,p.elapsed_minutes,p.wear_minutes);

@@ -57,11 +57,23 @@ bool classic_ble_identity(JNIEnv *env,jbyteArray uid,jbyteArray patch,ar::Sensor
     return read_array(env,uid,u)&&read_array(env,patch,p)&&ar::classic_ble_patch(p);
 }
 bool identity(const data_t *uid,const data_t *info){return bytes(uid).size()==8&&bytes(info).size()==6;}
-void restore_activation_start(View old,ar::PersistentState &state,unsigned start){
+void restore_activation_start(View old,ar::PersistentState &state,unsigned start,
+        const BleWindowMerger *processor){
     // Legacy FAKE states can use a start shifted by 24 hours. Keep their
     // calibration and cached readings, and restore the database's start.
     std::copy(old.begin(),old.end(),state.begin());
     auto config=std::span(state).subspan<ar::state_header_size,ar::configuration_size>();
+    if (processor) {
+        static_assert(ar::configuration_size == 1248);
+        std::array<std::int16_t,629> words{};
+        for (unsigned i=0;i<624;++i) words[i]=std::int16_t(ar::read_state_u16(config.data()+2*i));
+        words[624]=std::int16_t(start);
+        words[625]=std::int16_t(start>>16);
+        if ((*processor)(words) && words[628]==1) {
+            for (unsigned i=0;i<624;++i) ar::write_state_u16(config.data()+2*i,std::uint16_t(words[i]));
+            return;
+        }
+    }
     ar::write_processing_u32(config.data(),start);
     ar::update_configuration_checksum(config);
 }
@@ -156,7 +168,7 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
         active_state=migrated;
     }else if(previous->datpos(FAKE)==1){
         if(!known_start)return nullptr;
-        restore_activation_start(old,migrated,known_start);
+        restore_activation_start(old,migrated,known_start,gen1_processor);
         active_state=migrated;
     }
     const auto state=std::span<const std::uint8_t,ar::state_size>(active_state.data(),ar::state_size);
@@ -177,7 +189,7 @@ AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *pack
     if(previous->datpos(FAKE)==1){
         if(!known_start)return refuse("start time missing for the saved state");
         migrated=std::make_unique_for_overwrite<ar::PersistentState>();
-        restore_activation_start(old,*migrated,known_start);
+        restore_activation_start(old,*migrated,known_start,gen1_merger);
         old=*migrated;
     }
     const auto frame=bytes(packet).first<46>();

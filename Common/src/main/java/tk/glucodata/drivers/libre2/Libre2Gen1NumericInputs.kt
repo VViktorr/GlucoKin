@@ -9,7 +9,8 @@ internal object Libre2Gen1NumericInputs {
         val scanFlags = words[624].toInt() and 0xffff
         val isFinalScan = (scanFlags and 2) != 0
         val graceMinutes = if (isFinalScan) 24 * 60 else 12 * 60
-        val wear = minOf(word(configuration, 0x14) + graceMinutes, 65535)
+        val nominalWear = word(configuration, 0x14)
+        val wear = minOf(nominalWear + graceMinutes, 65535)
         val previousMinute = word(configuration, 0x374)
         val previousHistory = completedHistory(previousMinute)
         val lastHistory = completedHistory(age)
@@ -76,6 +77,12 @@ internal object Libre2Gen1NumericInputs {
         words[434] = (lastHistory - newFirst + 1).toShort()
         words[435] = ti.toShort()
         words[436] = hi.toShort()
+        words[437] = when {
+            age < previousMinute -> 1
+            elapsed <= wear -> 0
+            age <= nominalWear -> 2
+            else -> 3
+        }
     }
 
     /** Selects the newest record's quality and whether trend estimation needs history. */

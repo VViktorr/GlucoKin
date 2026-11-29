@@ -29,6 +29,18 @@ inline void write_processing_float(std::uint8_t*p,float value){write_processing_
 inline Configuration configuration_from_state(std::span<const std::uint8_t,state_size>state){
     Configuration c;std::copy_n(state.begin()+state_header_size,configuration_size,c.begin());return c;
 }
+inline bool apply_gen1_nfc_configuration(Configuration &c, std::uint32_t timestamp,
+        const libre2_imp::BleWindowMerger &processor) {
+    static_assert(configuration_size == 1248);
+    // The NFC callback already owns the unpacked FRAM records and factory divisors.
+    std::array<std::int16_t,627> words{};
+    for (unsigned i=0;i<624;++i) words[i]=std::int16_t(read_state_u16(c.data()+2*i));
+    words[624]=std::int16_t(timestamp);
+    words[625]=std::int16_t(timestamp>>16);
+    if (!processor(words) || words[626]!=1) return false;
+    for (unsigned i=0;i<624;++i) write_state_u16(c.data()+2*i,std::uint16_t(words[i]));
+    return true;
+}
 inline Configuration apply_nfc_payload(Configuration c,const NfcPayload& payload,std::uint32_t algorithm_timestamp,
         std::span<const float> gen1_divisors={}){
     const auto minute=nfc_payload_minute(payload);const auto raw=nfc_raw_cache(payload);
@@ -159,11 +171,13 @@ inline NfcProcessingResult process_active_nfc(std::span<const std::uint8_t,344>f
     NfcProcessingResult out{};const auto payload=decode_nfc_payload(fram,format,gen1_records);
     if(!valid_state(previous)||!payload.checksums_valid||!payload.pointers_valid||!payload.readable())return out;
     auto c=configuration_from_state(previous);
-    c=apply_nfc_payload(c,payload,algorithm_timestamp,gen1_divisors);
+    if (!payload.prepared_cache || !processor || gen1_divisors.empty() ||
+            !apply_gen1_nfc_configuration(c,algorithm_timestamp,*processor)) {
+        c=apply_nfc_payload(c,payload,algorithm_timestamp,gen1_divisors);
+    }
     const auto inputs=prepare_decoded_inputs(c,true,payload.prepared_cache ? processor : nullptr,
         payload.final_readings());
-    if(inputs.parameters.age<inputs.previous.minute||
-       inputs.parameters.elapsed_minutes>inputs.parameters.wear_minutes)return out;
+    if(inputs.disposition!=InputDisposition::accepted)return out;
     out.numeric=evaluate_numeric(inputs.trend,inputs.history,inputs.parameters,inputs.previous,payload.prepared_cache ? processor : nullptr);
     write_numeric_configuration(c, inputs.parameters, out.numeric,payload.prepared_cache ? processor : nullptr);
     out.state = replace_configuration(previous, c);

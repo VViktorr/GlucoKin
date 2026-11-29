@@ -76,6 +76,16 @@ internal object Libre2Gen1ActivationState {
         finish(bytes, words)
     }
 
+    const val RESTORE_MESSAGE_WORDS = 629
+
+    fun restoreStart(words: ShortArray) {
+        val bytes = ByteArray(0x4e0)
+        for (i in 0 until 624) putWord(bytes, 2 * i, words[i].toInt())
+        putDword(bytes, 0, readDword(words, 624))
+        finish(bytes, words)
+        words[628] = 1
+    }
+
     fun elapsedSeconds(words: ShortArray) {
         val minute = words[0].toInt() and 0xffff
         val clock = words[1].toInt() and 0xffff

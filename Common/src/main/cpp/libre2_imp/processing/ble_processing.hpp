@@ -107,10 +107,9 @@ inline bool calibrate_ble_payload(Configuration &configuration,
     auto next = apply_ble_payload(configuration, plain, algorithm_timestamp, gen1_samples,gen1_merger);
     next[processing_flags_offset] |= delayed_history;
     const auto inputs = prepare_decoded_inputs(next, false, gen1_merger);
-    if (inputs.parameters.age < inputs.previous.minute) return false;
-    if (inputs.parameters.elapsed_minutes > inputs.parameters.wear_minutes) {
-        // Elapsed is the phone's clock, which can be wrong; the sensor's own counter must agree.
-        if (past_wear) *past_wear = inputs.parameters.age > read_state_u16(configuration.data() + 0x14);
+    if (inputs.disposition != InputDisposition::accepted) {
+        // A wrong phone clock can refuse a frame without finishing the sensor.
+        if (past_wear && inputs.disposition == InputDisposition::sensor_past_wear) *past_wear = true;
         return false;
     }
     numeric = evaluate_numeric(inputs.trend, inputs.history, inputs.parameters, inputs.previous, gen1_merger);
