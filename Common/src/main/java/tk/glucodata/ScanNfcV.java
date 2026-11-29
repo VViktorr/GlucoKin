@@ -62,7 +62,7 @@ import static tk.glucodata.util.getlabel;
 public class ScanNfcV {
     private static final String LOG_ID = "ScanNfcV";
 
-    static private byte[] newdevice = null;
+    static byte[] newdevice = null;
 
     public static void failure(Vibrator vibrator) {
         final long[] vibrationPatternFailure = { 0, 500 }; // [ms]
@@ -103,7 +103,7 @@ public class ScanNfcV {
         return true;
     }
 
-    private static void requestBleResetAfterNfc(String sensorident, byte[] info, String reason) {
+    static void requestBleResetAfterNfc(String sensorident, byte[] info, String reason) {
         boolean permissionNeeded = SensorBluetooth.resetDevice(sensorident);
         if (permissionNeeded)
             askpermission = true;
@@ -366,29 +366,34 @@ public class ScanNfcV {
                              * {if(doLog){showbytes("info",info);};}
                              * {if(doLog){showbytes("data",data);
                              */
-                            int uit = Gen2.getversion(info) == 1
+                            boolean libre2Gen1 = Gen2.getversion(info) == 1;
+                            int uit = libre2Gen1
                                     ? Libre2Gen1Nfc.processScan(uid, info, data, scanStartedAt)
                                     : Natives.nfcdata(uid, info, data);
                             value = uit & 0xFFFF;
                             Log.format("glucose=%.1f\n", (float) value / mgdLmult);
                             ret = uit >> 16;
                             String scannedSensorIdent = Natives.getserial(uid, info);
-                            if ((ret & RESTART_BLE_FLAG) != 0) {
-                                // The scan rebuilt the sensor's state without a glucose value;
-                                // BLE never started without that state.
-                                ret &= ~RESTART_BLE_FLAG;
-                                if (doLog) {
-                                    Log.d(LOG_ID, "State rebuilt, resetDevice " + scannedSensorIdent);
+                            if (libre2Gen1) {
+                                ret = Libre2Gen1Nfc.handleScanResult(uid, info, scannedSensorIdent, ret, value);
+                            } else {
+                                if ((ret & RESTART_BLE_FLAG) != 0) {
+                                    // The scan rebuilt the sensor's state without a glucose value;
+                                    // BLE never started without that state.
+                                    ret &= ~RESTART_BLE_FLAG;
+                                    if (doLog) {
+                                        Log.d(LOG_ID, "State rebuilt, resetDevice " + scannedSensorIdent);
+                                    }
+                                    requestBleResetAfterNfc(scannedSensorIdent, info, "state-rebuilt");
                                 }
-                                requestBleResetAfterNfc(scannedSensorIdent, info, "state-rebuilt");
-                            }
-                            if (shouldSyncDecodedHistory(ret, value)) {
-                                HistorySyncAccess.mergeFullSyncForSensor(scannedSensorIdent);
-                            }
-                            if (newdevice != null && Arrays.equals(newdevice, uid) && Applic.app.canusebluetooth()) {
-                                if (value != 0 || (ret & 0xFF) == 5 || (ret & 0xFF) == 7) {
-                                    requestBleResetAfterNfc(scannedSensorIdent, info, "activation-rescan");
-                                    newdevice = null;
+                                if (shouldSyncDecodedHistory(ret, value)) {
+                                    HistorySyncAccess.mergeFullSyncForSensor(scannedSensorIdent);
+                                }
+                                if (newdevice != null && Arrays.equals(newdevice, uid) && Applic.app.canusebluetooth()) {
+                                    if (value != 0 || (ret & 0xFF) == 5 || (ret & 0xFF) == 7) {
+                                        requestBleResetAfterNfc(scannedSensorIdent, info, "activation-rescan");
+                                        newdevice = null;
+                                    }
                                 }
                             }
                             {
@@ -399,6 +404,9 @@ public class ScanNfcV {
                             }
                             ;
                             vibrator.cancel();
+                            if (libre2Gen1) {
+                                ret = Libre2Gen1Nfc.handleStreamingStatus(tag, uid, info, scannedSensorIdent, ret);
+                            }
                             switch (ret & 0xFF) {
                                 case 8: {
                                     mayEnablestreaming(tag, uid, info);
