@@ -7,6 +7,7 @@ import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.bluetooth.le.ScanResult
 import android.os.Build
+import tk.glucodata.drivers.ManagedBluetoothSensorDriver
 import tk.glucodata.drivers.ManagedSensorIdentityRegistry
 import tk.glucodata.drivers.aidex.AiDexNativeFactory
 
@@ -38,6 +39,96 @@ internal object SensorGattCallbacks {
         } else {
             Libre2GattCallback(name, dataPtr)
         }
+    }
+
+    @JvmStatic
+    fun restore(bluetooth: SensorBluetooth, names: Array<String>?) {
+        val filtered = SensorBluetooth.filterActiveSensorNames(names)
+        for (name in SensorBluetooth.distinctRuntimeSensorIds(filtered?.asList())) {
+            if (name == null) continue
+            if (!SensorBluetooth.isValidShortSensorName(name)) {
+                if (Log.doLog) Log.w("SensorBluetooth", "setDevice skip invalid name $name")
+                continue
+            }
+            if (Log.doLog) Log.i("SensorBluetooth", "setDevice $name")
+            if (findIndex(name) >= 0 || hasPersistedManagedRecord(name) || shouldSuppressGenericManagedShell(name)) {
+                continue
+            }
+
+            val callback = bluetooth.getGattCallback(name, Natives.getdataptr(name))
+            if (callback != null) {
+                if (findIndex(callback.SerialNumber ?: name) >= 0) {
+                    callback.free()
+                    continue
+                }
+                SensorBluetooth.gattcallbacks.add(callback)
+                bluetooth.adoptCurrentSensorIfBlank(name)
+            }
+            bluetooth.resetScanBackoff()
+        }
+        bluetooth.addPersistedManagedCallbacks()
+        Natives.setmaxsensors(SensorBluetooth.gattcallbacks.size)
+    }
+
+    @JvmStatic
+    fun restoreManaged(bluetooth: SensorBluetooth) {
+        val context = Applic.app ?: return
+        for (sensorId in ManagedSensorIdentityRegistry.persistedSensorIds(context)) {
+            if (findIndex(sensorId) >= 0) continue
+            val dataPtr = resolvePersistedManagedDataptr(sensorId)
+            val callback = ManagedSensorIdentityRegistry.createManagedCallback(context, sensorId, dataPtr) ?: continue
+            if (findIndex(callback.SerialNumber) >= 0) {
+                // A duplicate can share the live callback's native data.
+                callback.discard()
+                continue
+            }
+            SensorBluetooth.gattcallbacks.add(callback)
+            val canRunWithoutNativeData = callback is ManagedBluetoothSensorDriver && callback.canConnectWithoutDataptr()
+            if (dataPtr != 0L || canRunWithoutNativeData) bluetooth.adoptCurrentSensorIfBlank(sensorId)
+            if (canRunWithoutNativeData) callback.connectDevice(0)
+        }
+    }
+
+    @JvmStatic
+    fun hasPersistedManagedRecord(sensorId: String?): Boolean {
+        val context = Applic.app ?: return false
+        if (sensorId.isNullOrEmpty()) return false
+        return ManagedSensorIdentityRegistry.persistedSensorIds(context).any { SensorIdentity.matches(it, sensorId) }
+    }
+
+    @JvmStatic
+    fun shouldSuppressGenericManagedShell(sensorId: String?): Boolean =
+        !sensorId.isNullOrEmpty() && !hasPersistedManagedRecord(sensorId) &&
+            !ManagedSensorIdentityRegistry.resolveManagedNativeSensorName(sensorId).isNullOrEmpty()
+
+    @JvmStatic
+    fun resolvePersistedManagedDataptr(sensorId: String?): Long {
+        if (Applic.app == null || sensorId.isNullOrEmpty()) return 0L
+        ManagedSensorIdentityRegistry.resolveManagedCallbackDataptr(sensorId)?.let { return it }
+        val nativeName = ManagedSensorIdentityRegistry.resolveManagedNativeSensorName(sensorId)
+        return if (nativeName.isNullOrEmpty()) 0L else Natives.getdataptr(nativeName)
+    }
+
+    @JvmStatic
+    fun connectAll(bluetooth: SensorBluetooth, delayMillis: Long): Boolean {
+        if (Log.doLog) Log.i("SensorBluetooth", "connectToAllActiveDevices($delayMillis)")
+        if (!SensorBluetooth.bluetoothIsEnabled()) {
+            Applic.Toaster(R.string.enable_bluetooth)
+            return false
+        }
+        var scanNeeded = false
+        for (callback in SensorBluetooth.gattcallbacks) {
+            if (SensorBluetooth.mirroredOverClone(callback, "connectToAllActiveDevices")) continue
+            if (!callback.connectDevice(delayMillis)) scanNeeded = true
+        }
+        return scanNeeded && bluetooth.scanStarter(delayMillis)
+    }
+
+    @JvmStatic
+    fun connectOne(bluetooth: SensorBluetooth, callback: SuperGattCallback, delayMillis: Long): Boolean {
+        if (Log.doLog) Log.i("SensorBluetooth", "connectToActiveDevice(${callback.SerialNumber},$delayMillis)")
+        if (SensorBluetooth.mirroredOverClone(callback, "connectToActiveDevice")) return false
+        return !callback.connectDevice(delayMillis) && !bluetooth.mScanning && bluetooth.scanStarter(delayMillis)
     }
 
     @JvmStatic

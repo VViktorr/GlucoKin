@@ -35,7 +35,6 @@ import java.util.Set;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import java.util.Arrays;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 
@@ -114,41 +113,11 @@ public class SensorBluetooth {
     }
 
     boolean connectToAllActiveDevices(long delayMillis) {
-        if (doLog) {
-            Log.i(LOG_ID, "connectToAllActiveDevices(" + delayMillis + ")");
-        }
-        ;
-        if (!bluetoothIsEnabled()) {
-            Applic.Toaster(R.string.enable_bluetooth);
-            return false;
-        }
-        boolean scan = false;
-        for (var cb : gattcallbacks) {
-            if (mirroredOverClone(cb, "connectToAllActiveDevices")) {
-                continue;
-            }
-            if (!cb.connectDevice(delayMillis)) {
-                scan = true;
-            }
-        }
-        if (scan) {
-            return scanStarter(delayMillis);
-        }
-        return false;
+        return SensorGattCallbacks.connectAll(this, delayMillis);
     }
 
-    public boolean connectToActiveDevice(SuperGattCallback cb, long delayMillis) {
-        if (doLog) {
-            Log.i(LOG_ID, "connectToActiveDevice(" + cb.SerialNumber + "," + delayMillis + ")");
-        }
-        ;
-        if (mirroredOverClone(cb, "connectToActiveDevice")) {
-            return false;
-        }
-        if (!cb.connectDevice(delayMillis) && !mScanning) {
-            return scanStarter(delayMillis);
-        }
-        return false;
+    public boolean connectToActiveDevice(SuperGattCallback callback, long delayMillis) {
+        return SensorGattCallbacks.connectOne(this, callback, delayMillis);
     }
 
     // long unknownfound=0L;
@@ -440,7 +409,7 @@ public class SensorBluetooth {
     }
     // static boolean nullKAuth=false;
 
-    private static ArrayList<String> distinctRuntimeSensorIds(Iterable<String> sensorIds) {
+    static ArrayList<String> distinctRuntimeSensorIds(Iterable<String> sensorIds) {
         final ArrayList<String> distinct = new ArrayList<>();
         if (sensorIds == null) {
             return distinct;
@@ -457,43 +426,11 @@ public class SensorBluetooth {
     }
 
     private void setDevices(String[] names) {
-        names = filterActiveSensorNames(names);
-        for (String name : distinctRuntimeSensorIds(names != null ? Arrays.asList(names) : null)) {
-            if (name != null) {
-                if (!isValidShortSensorName(name)) {
-                    if (doLog) {
-                        Log.w(LOG_ID, "setDevice skip invalid name " + name);
-                    }
-                    continue;
-                }
-                {
-                    if (doLog) {
-                        Log.i(LOG_ID, "setDevice " + name);
-                    }
-                    ;
-                }
-                ;
-                if (findGattCallbackIndex(name) >= 0) {
-                    continue;
-                }
-                if (hasPersistedManagedRecord(name) || shouldSuppressGenericManagedShell(name)) {
-                    continue;
-                }
-                long dataptr = Natives.getdataptr(name);
-                final SuperGattCallback callback = getGattCallback(name, dataptr);
-                if (callback != null) {
-                    if (findGattCallbackIndex(callback.SerialNumber != null ? callback.SerialNumber : name) >= 0) {
-                        callback.free();
-                        continue;
-                    }
-                    gattcallbacks.add(callback);
-                    adoptCurrentSensorIfBlank(name);
-                }
-                increasedwait = startincreasedwait;
-            }
-        }
-        addPersistedManagedCallbacks();
-        Natives.setmaxsensors(gattcallbacks.size());
+        SensorGattCallbacks.restore(this, names);
+    }
+
+    void resetScanBackoff() {
+        increasedwait = startincreasedwait;
     }
 
     /**
@@ -516,78 +453,19 @@ public class SensorBluetooth {
     }
 
     synchronized void addPersistedManagedCallbacks() {
-        final Context context = Applic.app;
-        if (context == null) {
-            return;
-        }
-        for (String sensorId : ManagedSensorIdentityRegistry.INSTANCE.persistedSensorIds(context)) {
-            if (findGattCallbackIndex(sensorId) >= 0) {
-                continue;
-            }
-            final long dataptr = resolvePersistedManagedDataptr(sensorId);
-            final SuperGattCallback cb = ManagedSensorIdentityRegistry.INSTANCE.createManagedCallback(context, sensorId, dataptr);
-            if (cb == null) {
-                continue;
-            }
-            if (findGattCallbackIndex(cb.SerialNumber) >= 0) {
-                // The persisted id and the driver's own serial can spell the same sensor
-                // differently, so this is reachable even though the id was checked above.
-                // The duplicate shares the live callback's dataptr — freeing it would
-                // release that sensor's native data out from under it.
-                cb.discard();
-                continue;
-            }
-            gattcallbacks.add(cb);
-            final boolean canRunWithoutNativeData =
-                    cb instanceof ManagedBluetoothSensorDriver
-                            && ((ManagedBluetoothSensorDriver) cb).canConnectWithoutDataptr();
-            if (dataptr != 0L || canRunWithoutNativeData) {
-                adoptCurrentSensorIfBlank(sensorId);
-            }
-            if (canRunWithoutNativeData) {
-                cb.connectDevice(0);
-            }
-        }
+        SensorGattCallbacks.restoreManaged(this);
     }
 
     private boolean hasPersistedManagedRecord(String sensorId) {
-        final Context context = Applic.app;
-        if (context == null || sensorId == null || sensorId.isEmpty()) {
-            return false;
-        }
-        for (String persisted : ManagedSensorIdentityRegistry.INSTANCE.persistedSensorIds(context)) {
-            if (SensorIdentity.matches(persisted, sensorId)) {
-                return true;
-            }
-        }
-        return false;
+        return SensorGattCallbacks.hasPersistedManagedRecord(sensorId);
     }
 
     private boolean shouldSuppressGenericManagedShell(String sensorId) {
-        if (sensorId == null || sensorId.isEmpty()) {
-            return false;
-        }
-        if (hasPersistedManagedRecord(sensorId)) {
-            return false;
-        }
-        final String managedNativeName = ManagedSensorIdentityRegistry.INSTANCE.resolveManagedNativeSensorName(sensorId);
-        return managedNativeName != null && !managedNativeName.isEmpty();
+        return SensorGattCallbacks.shouldSuppressGenericManagedShell(sensorId);
     }
 
     private long resolvePersistedManagedDataptr(String sensorId) {
-        final Context context = Applic.app;
-        if (context == null || sensorId == null || sensorId.isEmpty()) {
-            return 0L;
-        }
-        final Long managedDataptr = ManagedSensorIdentityRegistry.INSTANCE.resolveManagedCallbackDataptr(sensorId);
-        if (managedDataptr != null) {
-            return managedDataptr;
-        }
-        final String nativeName = ManagedSensorIdentityRegistry.INSTANCE.resolveManagedNativeSensorName(sensorId);
-        if (nativeName == null || nativeName.isEmpty()) {
-            return 0L;
-        }
-        return Natives.getdataptr(nativeName);
+        return SensorGattCallbacks.resolvePersistedManagedDataptr(sensorId);
     }
 
     // Edit 85: Public accessor for the `stop` (paused) state of a gatt callback.
@@ -873,7 +751,7 @@ public class SensorBluetooth {
         }
     }
 
-    private static String[] filterActiveSensorNames(String[] names) {
+    static String[] filterActiveSensorNames(String[] names) {
         if (names == null) {
             return null;
         }
@@ -1093,7 +971,7 @@ public class SensorBluetooth {
      * the periodic check: the restore-all sweep went straight to connectDevice
      * and put a mirrored Sibionics into a Libre scan on the receiving phone.
      */
-    private static boolean mirroredOverClone(SuperGattCallback cb, String where) {
+    static boolean mirroredOverClone(SuperGattCallback cb, String where) {
         if (CloneSensorRegistry.isReceptionEnabled()
                 && CloneSensorRegistry.isMirrorDelivering(cb.SerialNumber)) {
             if (doLog) {
