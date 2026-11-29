@@ -34,6 +34,8 @@ struct NfcPayload {
     std::uint16_t fram_age{},footer_age{};
     std::uint8_t phase{},trend_pointer{},history_pointer{};
     bool checksums_valid{},pointers_valid{};
+    bool prepared_cache{};
+    std::uint16_t prepared_minute{};
 
     bool readable() const {return phase>=2&&phase<=4;}
     bool final_readings() const {return footer_age&&fram_age>=footer_age;}
@@ -51,7 +53,12 @@ struct NfcRawCache {std::array<std::uint16_t,80>trend{};std::array<std::uint16_t
 // Serialized native raw cache: young rings contain only completed records at
 // the beginning, with zero-filled unused tail. Working-window shifts happen
 // afterwards. This operates on an active decrypted payload, before expiry.
+inline std::uint16_t nfc_payload_minute(const NfcPayload& payload) {
+    return payload.prepared_cache ? payload.prepared_minute :
+        nfc_processing_minute(payload.reading_age(), payload.trend_pointer);
+}
 inline NfcRawCache nfc_raw_cache(const NfcPayload& payload){
+    if (payload.prepared_cache) return {payload.trend, payload.history};
     NfcRawCache out{};const unsigned minute=nfc_processing_minute(payload.reading_age(),payload.trend_pointer);
     const unsigned nt=std::min(minute,16u),nh=std::min(minute<2?0u:(minute-2)/15u,32u);
     const unsigned tstart=minute<16?(16u-payload.trend_pointer)%16u:0u;
@@ -89,6 +96,8 @@ inline NfcPayload decode_nfc_payload(std::span<const std::uint8_t,344> fram,NfcR
         state_crc(fram.subspan(starts[i]+2,ends[i]-starts[i]-2))==read_state_u16(fram.data()+starts[i]);
     if(!out.pointers_valid)return out;
     if (gen1_records && format == NfcRecordFormat::libre2) {
+        out.prepared_cache = true;
+        out.prepared_minute = std::uint16_t(gen1_records[240]);
         std::copy_n(gen1_records, out.trend.size(), out.trend.begin());
         std::copy_n(gen1_records + out.trend.size(), out.history.size(), out.history.begin());
         return out;

@@ -30,7 +30,7 @@ inline Configuration configuration_from_state(std::span<const std::uint8_t,state
     Configuration c;std::copy_n(state.begin()+state_header_size,configuration_size,c.begin());return c;
 }
 inline Configuration apply_nfc_payload(Configuration c,const NfcPayload& payload,std::uint32_t algorithm_timestamp){
-    const auto minute=nfc_processing_minute(payload.reading_age(),payload.trend_pointer);const auto raw=nfc_raw_cache(payload);
+    const auto minute=nfc_payload_minute(payload);const auto raw=nfc_raw_cache(payload);
     write_processing_u32(c.data()+4,algorithm_timestamp);write_state_u16(c.data()+0xe,payload.fram_age);write_state_u16(c.data()+0x10,minute);
     write_state_u16(c.data()+0x180,std::uint16_t(payload.factory.references.upper));write_state_u16(c.data()+0x182,std::uint16_t(payload.factory.references.lower));
     const auto coefficients=calculate_factory_coefficients(payload.factory.index,read_state_u16(c.data()+12),payload.factory.correction_code);
