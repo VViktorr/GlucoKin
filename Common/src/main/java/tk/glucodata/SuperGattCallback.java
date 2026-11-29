@@ -483,48 +483,8 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     static void dowithglucose(String SerialNumber, int mgdl, float gl, float rate, int alarm, long timmsec,
             long sensorstartmsec, long showtime, int sensorgen, LiveReadingLanes reading) {
 
-        if (gl == 0.0)
-            return;
-        if (glucosealarms == null) {
-            Log.e(LOG_ID, "glucosealarms==null");
-            return;
-        }
-
-        // Multi-sensor fix: Check if this sensor is the user-selected main sensor.
-        // Non-main sensors still store data (already done before this call), but should
-        // NOT trigger notifications, alarms, broadcasts, or exchange data — those should
-        // only reflect the main sensor's values to avoid confusing switching behavior.
-        if (!MainGlucoseReading.accept(SerialNumber, timmsec)) return;
-
-        final var notification = LiveGlucoseNotification.publish(
-                SerialNumber, reading, gl, rate, alarm, timmsec, showtime, sensorgen);
-        final var sglucose = notification.getReading();
-        final boolean alarmSpeechStarted = notification.getAlarmSpeechStarted();
-        alarm = notification.getExchangeAlarm();
-        final long tim = timmsec / 1000L;
-
-        CustomAlertAccess.checkAndTrigger(Applic.app, reading, rate, timmsec, SerialNumber, sensorgen);
-        // Opt-in forecast recording; returns at once and records off this thread.
-        PredictionAnalysisAccess.onRealtimeReading(SerialNumber, timmsec);
-        {
-            if (doLog) {
-                Log.v(LOG_ID, SerialNumber + " " + tim + " glucose=" + gl + " " + rate);
-            }
-            ;
-        }
-        ;
-
-        Applic.updatescreen();
-        UiRefreshBus.requestDataRefresh();
-
-        LiveGlucoseSpeech.announce(sglucose, alarmSpeechStarted);
-        if (isWearable) {
-            var refresh = GlucoseValueRefreshAccess.get();
-            if (refresh != null) refresh.updateAll();
-        }
-
-        emitExchangeOutputs(SerialNumber, gl, rate, alarm, timmsec, sensorstartmsec, tim, sensorgen,
-                sglucose.value, true);
+        LiveGlucosePublication.publish(
+                SerialNumber, reading, gl, rate, alarm, timmsec, sensorstartmsec, showtime, sensorgen);
     }
 
     /**
