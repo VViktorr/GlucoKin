@@ -36,6 +36,7 @@ struct NfcPayload {
     bool checksums_valid{},pointers_valid{};
     bool prepared_cache{};
     std::uint16_t prepared_minute{};
+    FactoryCoefficients prepared_coefficients{};
 
     bool readable() const {return phase>=2&&phase<=4;}
     bool final_readings() const {return footer_age&&fram_age>=footer_age;}
@@ -106,6 +107,12 @@ inline NfcPayload decode_nfc_payload(std::span<const std::uint8_t,344> fram,NfcR
     if(!out.pointers_valid)return out;
     if (prepared) {
         out.prepared_cache = true;
+        const auto coefficient = [gen1_records](unsigned index) {
+            const auto low = std::uint32_t(std::uint16_t(gen1_records[index]));
+            const auto high = std::uint32_t(std::uint16_t(gen1_records[index + 1]));
+            return std::bit_cast<float>(low | (high << 16));
+        };
+        out.prepared_coefficients = {coefficient(249), coefficient(251)};
         out.prepared_minute = std::uint16_t(gen1_records[240]);
         std::copy_n(gen1_records, out.trend.size(), out.trend.begin());
         std::copy_n(gen1_records + out.trend.size(), out.history.size(), out.history.begin());

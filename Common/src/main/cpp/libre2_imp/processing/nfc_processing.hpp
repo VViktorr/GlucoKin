@@ -33,7 +33,12 @@ inline Configuration apply_nfc_payload(Configuration c,const NfcPayload& payload
     const auto minute=nfc_payload_minute(payload);const auto raw=nfc_raw_cache(payload);
     write_processing_u32(c.data()+4,algorithm_timestamp);write_state_u16(c.data()+0xe,payload.fram_age);write_state_u16(c.data()+0x10,minute);
     write_state_u16(c.data()+0x180,std::uint16_t(payload.factory.references.upper));write_state_u16(c.data()+0x182,std::uint16_t(payload.factory.references.lower));
-    const auto coefficients=calculate_factory_coefficients(payload.factory.index,read_state_u16(c.data()+12),payload.factory.correction_code);
+    const auto adjustment = read_state_u16(c.data()+12);
+    auto coefficients = payload.prepared_cache ? payload.prepared_coefficients :
+        calculate_factory_coefficients(payload.factory.index,adjustment,payload.factory.correction_code);
+    if (payload.prepared_cache) {
+        coefficients.divisor = adjust_factory_divisor(coefficients.divisor,adjustment,payload.factory.correction_code);
+    }
     write_processing_float(c.data()+0x188,coefficients.offset);write_processing_float(c.data()+0x18c,coefficients.divisor);
     c[0x190]=payload.factory.correction_code;c[0x191]=payload.factory.average_delta;c[0x192]=payload.factory.peak_delta;
     for(unsigned i=0;i<80;++i)write_state_u16(c.data()+0x194+2*i,raw.trend[i]);

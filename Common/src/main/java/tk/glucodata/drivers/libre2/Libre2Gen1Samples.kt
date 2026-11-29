@@ -32,7 +32,7 @@ internal object Libre2Gen1Samples {
         if (lag > minOf(age, 5)) return null
         val minute = age - lag
         val thermistor = (unsigned(fram, 0x156) ushr 4) or (unsigned(fram, 0x157) shl 4)
-        val records = ShortArray(249)
+        val records = ShortArray(253)
         unpackRing(fram, 28, 16, if (minute < 16) 0 else trendPointer,
             minOf(minute, 16), thermistor, records, 0)
         unpackRing(fram, 124, 32, if (minute < 482) 0 else historyPointer,
@@ -48,6 +48,7 @@ internal object Libre2Gen1Samples {
         records[246] = (unsigned(fram, 2) and 7).toShort()
         records[247] = (unsigned(fram, 0x14e) and 31).toShort()
         records[248] = (unsigned(fram, 0x14f) and 63).toShort()
+        Libre2Gen1Factory.writeCoefficients(records[244].toInt(), records, 249)
         return records
     }
 

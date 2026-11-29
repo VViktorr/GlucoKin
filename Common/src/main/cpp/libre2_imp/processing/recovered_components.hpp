@@ -95,6 +95,14 @@ inline FactoryMetadata decode_factory_metadata(std::span<const std::uint8_t,344>
 // Entry 0x25e770. Field names retain their offsets where their physical meaning
 // is not established. Parameters are four signed integers supplied by the caller.
 // The correction code is the sensor's three-bit field (0..7).
+inline float adjust_factory_divisor(float base,std::uint16_t adjustment_word,std::uint8_t correction_code) {
+    float adjustment=0.f;
+    if(adjustment_word>180){
+        adjustment=float(unsigned(correction_code)*2u*(unsigned(adjustment_word)-180u))/30000.f;
+        adjustment=std::min(adjustment,0.1f);
+    }
+    return (1.f-adjustment)*base;
+}
 inline FactoryCoefficients calculate_factory_coefficients(std::uint16_t index,
         std::uint16_t adjustment_word,std::uint8_t correction_code,
         const std::array<std::int32_t,4>& parameters) {
@@ -108,12 +116,7 @@ inline FactoryCoefficients calculate_factory_coefficients(std::uint16_t index,
     base=base*p1+p0;
     float intercept=float(table.bias)*250.f;
     intercept=intercept*p3+p2;
-    float adjustment=0.f;
-    if(adjustment_word>180){
-        adjustment=float(unsigned(correction_code)*2u*(unsigned(adjustment_word)-180u))/30000.f;
-        adjustment=std::min(adjustment,0.1f);
-    }
-    return {(1.f-adjustment)*base,-intercept/base};
+    return {adjust_factory_divisor(base,adjustment_word,correction_code),-intercept/base};
 }
 inline FactoryCoefficients calculate_factory_coefficients(std::uint16_t index,
         std::uint16_t adjustment_word,std::uint8_t correction_code) {
