@@ -50,18 +50,50 @@ inline std::uint32_t sensor_elapsed_seconds_eu(std::uint16_t minute,std::uint16_
     double elapsed=double(minute)*scale;elapsed=elapsed*1.0075;elapsed=elapsed*60.0;
     return std::uint32_t(std::uint64_t(std::floor(elapsed+0.5)));
 }
-inline std::uint32_t estimate_activation_start_eu(std::span<const std::uint8_t,344>fram,std::uint32_t now){
+inline std::uint32_t estimate_activation_start_eu(std::span<const std::uint8_t,344>fram,std::uint32_t now,
+        const libre2_imp::BleWindowMerger *processor=nullptr){
     // The footer carries the factory type used by the native clock conversion.
     const auto wear=nominal_wear_minutes(fram[0x142]);
+    if (processor) {
+        std::array<std::int16_t,3> words{std::int16_t(read_state_u16(fram.data()+0x13c)),
+            std::int16_t(read_state_u16(fram.data()+0x146)),std::int16_t(wear)};
+        if ((*processor)(words)) {
+            const auto elapsed=std::uint32_t(std::uint16_t(words[0])) |
+                (std::uint32_t(std::uint16_t(words[1]))<<16);
+            return now-elapsed;
+        }
+    }
     return now-sensor_elapsed_seconds_eu(read_state_u16(fram.data()+0x13c),read_state_u16(fram.data()+0x146),wear);
 }
 // Current EU profile, including Juggluco's disabled non-actionable checks.
 // No prior MESS, coefficients or expected glucose are inputs.
 inline InitialStateResult make_initial_state_eu(std::span<const std::uint8_t,344>fram,
-        const ActivationOptions&options={}, const std::int16_t *gen1_records=nullptr){
+        const ActivationOptions&options={}, const std::int16_t *gen1_records=nullptr, const libre2_imp::BleWindowMerger *processor=nullptr){
     InitialStateResult out{};const auto p=decode_nfc_payload(fram,NfcRecordFormat::libre2,gen1_records);
     if(!p.checksums_valid||!p.pointers_valid)return out;
     auto& s=out.state;std::copy(state_header.begin(),state_header.end(),s.begin());auto*c=s.data()+state_header_size;
+    if (processor) {
+        std::array<std::int16_t,626> words{};
+        words[0]=std::int16_t(p.factory.factory_day);
+        words[1]=std::int16_t(options.warmup_minutes);
+        words[2]=std::int16_t(options.wear_minutes);
+        words[3]=std::int16_t(options.low);
+        words[4]=std::int16_t(options.high);
+        words[5]=options.feature_bits;
+        words[6]=p.factory.references.upper;
+        words[7]=p.factory.references.lower;
+        words[8]=std::int16_t(p.footer_age);
+        words[9]=std::int16_t(p.factory.references.temperature_reference);
+        words[10]=std::int16_t(p.factory.index);
+        words[11]=p.factory.correction_code;
+        words[12]=p.factory.average_delta;
+        words[13]=p.factory.peak_delta;
+        if ((*processor)(words)) {
+            for(unsigned i=0;i<624;++i) write_state_u16(c+2*i,std::uint16_t(words[i]));
+            out.accepted=true;
+            return out;
+        }
+    }
     auto word=[&](unsigned offset,std::uint16_t v){write_state_u16(c+offset,v);};
     write_processing_u32(c+8,10368);word(12,p.factory.factory_day);
     word(0x12,options.warmup_minutes);word(0x14,options.wear_minutes);word(0x16,options.low);word(0x18,options.high);
@@ -83,11 +115,26 @@ struct ActivationCompletion {bool accepted{};PersistentState state{};};
 // start is the processing epoch's seconds since 2010-01-01. Use an unactivated
 // state: the factory index/day occupy slots later overwritten by coefficients.
 inline ActivationCompletion activation_complete_eu(std::span<const std::uint8_t,state_size>initial,
-        std::int32_t day,std::uint32_t start){
+        std::int32_t day,std::uint32_t start, const libre2_imp::BleWindowMerger *processor=nullptr){
     ActivationCompletion out{};
     if(!valid_state(initial))return out;
     std::copy_n(initial.begin(),state_header_size+0x520,out.state.begin());
     auto*c=out.state.data()+state_header_size;
+    if (processor) {
+        std::array<std::int16_t,628> words;
+        for(unsigned i=0;i<624;++i) words[i]=std::int16_t(read_state_u16(c+2*i));
+        const auto day_bits=std::uint32_t(day);
+        words[624]=std::int16_t(day_bits);
+        words[625]=std::int16_t(day_bits>>16);
+        words[626]=std::int16_t(start);
+        words[627]=std::int16_t(start>>16);
+        if ((*processor)(words)) {
+            for(unsigned i=0;i<624;++i) write_state_u16(c+2*i,std::uint16_t(words[i]));
+            std::copy(state_header.begin(),state_header.end(),out.state.begin());
+            out.accepted=true;
+            return out;
+        }
+    }
     if(day!=0&&start){
         FactoryMetadata m{};m.index=read_state_u16(c+0x188);m.factory_day=read_state_u16(c+12);m.correction_code=c[0x190];
         const auto unix_day_seconds=std::uint32_t(std::uint32_t(day)*86400u+1356998400u);

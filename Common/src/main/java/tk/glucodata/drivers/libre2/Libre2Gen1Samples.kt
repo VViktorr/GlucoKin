@@ -78,6 +78,7 @@ internal object Libre2Gen1Samples {
 
     private fun processNumericMessage(state: ShortArray): Boolean {
         when (state.size) {
+            3 -> Libre2Gen1ActivationState.elapsedSeconds(state)
             24 -> Libre2Gen1ReadingResult.apply(state)
             96 -> Libre2Gen1HistoryFilter.apply(state)
             108 -> Libre2Gen1SignalCorrection.apply(state)
@@ -86,6 +87,8 @@ internal object Libre2Gen1Samples {
             262 -> Libre2Gen1HistoryMerge.apply(state)
             552 -> Libre2Gen1RawCalibration.apply(state)
             625 -> Libre2Gen1NumericInputs.apply(state)
+            626 -> Libre2Gen1ActivationState.initialize(state)
+            628 -> Libre2Gen1ActivationState.complete(state)
             899 -> Libre2Gen1StateWriter.apply(state)
             else -> return false
         }

@@ -98,6 +98,12 @@ internal object Libre2Gen1Factory {
         }
     }
 
+    fun adjustedDivisor(index: Int, correctionCode: Int, storedDays: Int): Float {
+        if (index !in 1..1023) return 0f
+        val adjustment = minOf((correctionCode * 2 * maxOf(0, storedDays - 180)).toFloat() / 30000f, 0.1f)
+        return (1f - adjustment) * base[index]
+    }
+
     private fun writeFloat(value: Float, words: ShortArray, start: Int) {
         val bits = value.toRawBits()
         words[start] = bits.toShort()

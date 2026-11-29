@@ -138,8 +138,8 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
     options.warmup_minutes=std::uint16_t(warmup);
     options.wear_minutes=std::uint16_t(ar::patch_metadata(p).wear_minutes);
     if(old.empty()&&!known_start){
-        const auto initial=ar::make_initial_state_eu(plain,options,gen1_records);if(!initial.accepted)return nullptr;
-        start->ptr=reinterpret_cast<void*>(std::uintptr_t(ar::estimate_activation_start_eu(plain,now)));
+        const auto initial=ar::make_initial_state_eu(plain,options,gen1_records,gen1_processor);if(!initial.accepted)return nullptr;
+        start->ptr=reinterpret_cast<void*>(std::uintptr_t(ar::estimate_activation_start_eu(plain,now,gen1_processor)));
         end->ptr=reinterpret_cast<void*>(std::uintptr_t(decoded.reading_time(now)));save(next,initial.state);return results(initial.state,ResultKind::initial);
     }
     ar::PersistentState migrated;
@@ -148,9 +148,9 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
         // Rebuild an unknown old state only from verified NFC factory data and
         // the sensor start already saved by Juggluco; never interpret its bytes.
         if(!known_start||now<known_start)return nullptr;
-        const auto initial=ar::make_initial_state_eu(plain,options,gen1_records);
+        const auto initial=ar::make_initial_state_eu(plain,options,gen1_records,gen1_processor);
         if(!initial.accepted)return nullptr;
-        const auto active=ar::activation_complete_eu(initial.state,ar::activation_day_from_start(known_start),known_start);
+        const auto active=ar::activation_complete_eu(initial.state,ar::activation_day_from_start(known_start),known_start,gen1_processor);
         if(!active.accepted)return nullptr;
         migrated=active.state;
         active_state=migrated;
@@ -229,8 +229,8 @@ jbyteArray unlock_payload(JNIEnv *env,jobject,jint,jbyteArray uid,jbyteArray pat
     ar::SensorUid u{};ar::PatchInfo p{};if(!classic_ble_identity(env,uid,patch,u,p))return nullptr;
     return array(env,ar::streaming_unlock_payload_eu(u,p,std::uint32_t(code),std::uint32_t(count)));
 }
-jbyteArray activate_state(JNIEnv *env,jobject,jbyteArray uid,jint day,jint start,jbyteArray mess,jbyteArray){
+jbyteArray activate_state(JNIEnv *env,jobject,jbyteArray uid,jint day,jint start,jbyteArray mess,jbyteArray,const BleWindowMerger *processor){
     ar::SensorUid u{};ar::PersistentState old{};if(!read_array(env,uid,u)||!read_array(env,mess,old))return nullptr;
-    const auto r=ar::activation_complete_eu(old,day,std::uint32_t(start));return r.accepted?array(env,r.state):nullptr;
+    const auto r=ar::activation_complete_eu(old,day,std::uint32_t(start),processor);return r.accepted?array(env,r.state):nullptr;
 }
 }

@@ -270,7 +270,7 @@ extern bool streamHistory() ;
 
 
     LOGSTRING("voor activationComplete ");
-    if( (messuit=reinterpret_cast<data_t *>( libre2_imp::activate_state(hiersubenv,nullptr,juid, (startminbase > threeyear ? startminbase - threeyear : 0) / sec_per_day, startminbase, (jbyteArray)newstate.get(MESS),nullptr)))&&messuit->length()>0) {
+    if( (messuit=reinterpret_cast<data_t *>( libre2_imp::activate_state(hiersubenv,nullptr,juid, (startminbase > threeyear ? startminbase - threeyear : 0) / sec_per_day, startminbase, (jbyteArray)newstate.get(MESS),nullptr,data->gen1NfcProcessor)))&&messuit->length()>0) {
         LOGSTRING(" activationComplete>0\n");
         newstateptr->makenull(COMP);    //NODIG?
         newstateptr->makenull(ATTE);    
