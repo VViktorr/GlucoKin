@@ -182,19 +182,21 @@ AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *pack
     }
     const auto frame=bytes(packet).first<46>();
     const auto state=old.first<ar::state_size>();
-    const bool classic=ar::classic_payload_cipher(patch[2]) &&
-        (ar::libre_security_generation(patch[2])==1 ||
+    const bool gen1 = ar::libre_security_generation(patch[2]) == 1;
+    const auto *verified_samples = plaintext && gen1 ? gen1_samples : nullptr;
+    const bool classic=!plaintext && ar::classic_payload_cipher(patch[2]) &&
+        (gen1 ||
          ar::state_crc(frame.subspan<2,42>())!=ar::read_state_u16(frame.data()+44));
-    const auto processed=!plaintext&&classic?
+    const auto processed=classic?
         ar::process_active_ble_eu(bytes(uid).first<8>(),patch,frame,state,now):
-        ar::process_active_ble_plain(frame,state,now,gen1_samples);
+        ar::process_active_ble_plain(frame,state,now,verified_samples);
     if(!processed.accepted){
         if(processed.past_wear){
             if(past_wear)*past_wear=true;
             return refuse("past the end of wear");
         }
-        if(!plaintext&&classic)return refuse("frame failed decryption, checksum or time check");
-        return refuse(ar::state_crc(frame.subspan<2,42>())!=ar::read_state_u16(frame.data()+44)?
+        if(classic)return refuse("frame failed decryption, checksum or time check");
+        return refuse(!verified_samples && ar::state_crc(frame.subspan<2,42>())!=ar::read_state_u16(frame.data()+44)?
             "frame checksum":"frame time or wear check");
     }
     save(next,processed.state);

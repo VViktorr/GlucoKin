@@ -81,8 +81,9 @@ inline Configuration apply_ble_payload(Configuration c,std::span<const std::uint
 inline bool calibrate_ble_payload(Configuration &configuration,
         std::span<const std::uint8_t,44> plain, std::uint32_t algorithm_timestamp,
         NumericResult &numeric, bool *past_wear = nullptr, const int *gen1_samples = nullptr) {
+    // The Gen1 Kotlin decoder supplies samples only after verifying the frame CRC.
     if (!valid_configuration(configuration) ||
-        state_crc(plain.first(42)) != read_state_u16(plain.data() + 42)) {
+        (!gen1_samples && state_crc(plain.first(42)) != read_state_u16(plain.data() + 42))) {
         return false;
     }
     auto next = apply_ble_payload(configuration, plain, algorithm_timestamp, gen1_samples);
