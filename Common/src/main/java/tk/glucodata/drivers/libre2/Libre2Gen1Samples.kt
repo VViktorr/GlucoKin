@@ -40,6 +40,10 @@ internal object Libre2Gen1Samples {
     }
 
     fun windowMerger(samples: IntArray): Consumer<ShortArray> = Consumer { state ->
+        if (state.size == 24) {
+            Libre2Gen1ReadingResult.apply(state)
+            return@Consumer
+        }
         if (state.size == 156) {
             Libre2Gen1CurrentProjection.apply(state)
             return@Consumer

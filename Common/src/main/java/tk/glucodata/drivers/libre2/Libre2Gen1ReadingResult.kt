@@ -1,0 +1,126 @@
+package tk.glucodata.drivers.libre2
+
+import kotlin.math.floor
+import kotlin.math.ceil
+
+/** Converts the filtered Gen1 BLE estimate into the values and flags stored with a reading. */
+internal object Libre2Gen1ReadingResult {
+    fun apply(words: ShortArray) {
+        var filteredGlucose = getFloat(words, 0)
+        var filteredRate = getFloat(words, 2)
+        var reportedRate = getFloat(words, 4)
+        val temperature = getFloat(words, 6)
+        val minimum = word(words, 8)
+        val maximum = word(words, 9)
+        val low = word(words, 10)
+        val high = word(words, 11)
+        val warmup = word(words, 12)
+        val elapsed = (word(words, 13).toLong() or (word(words, 14).toLong() shl 16))
+        var quality = word(words, 15) or word(words, 16)
+        val disagreement = word(words, 17)
+        val context = word(words, 18)
+        val requireHistory = word(words, 23) != 0
+        if (!(filteredGlucose > 0f)) quality = quality or 0x8000
+        val transformed = if (quality == 0) curve(filteredGlucose) else 0f
+        if (quality == 0 && !(transformed > 0f)) quality = quality or 0x8000
+
+        var rateQuality = disagreement
+        for (i in 19..21) {
+            val status = word(words, i)
+            if (status != 0x8000) rateQuality = rateQuality or status
+        }
+        if (requireHistory) rateQuality = rateQuality or word(words, 22)
+        if (quality != 0 || context != 0) rateQuality = 0x8000
+        if (rateQuality != 0) {
+            filteredRate = 0f
+            reportedRate = 0f
+        }
+        if (quality != 0) filteredGlucose = 0f
+        val reportedGlucose = if (quality == 0) transformed else 0f
+        val rawQuality = quality
+        var secondary = if (quality == 0) (roundNative(reportedGlucose).coerceAtLeast(0).toFloat().toLong().toInt() and 0xffff) else 0
+        var glucose = when {
+            quality != 0 -> 0
+            secondary < minimum -> minimum - 1
+            secondary > maximum -> maximum + 1
+            else -> secondary
+        }
+        var inRange = glucose in minimum..maximum
+        if (!inRange) {
+            reportedRate = 0f
+            filteredRate = 0f
+            rateQuality = rateQuality or 0x8000
+        }
+        var arrow = if (!inRange) 0 else when {
+            reportedRate < -2f -> 1
+            reportedRate < -1f -> 2
+            reportedRate <= 1f -> 3
+            reportedRate <= 2f -> 4
+            else -> 5
+        }
+        val future = roundNative(reportedRate * 15f + reportedGlucose).toShort().toInt()
+        var category = when {
+            quality != 0 -> 0
+            glucose < low -> 1
+            glucose > high -> 5
+            disagreement != 0 -> 0
+            future < low -> 2
+            future > high -> 4
+            else -> 3
+        }
+        var temperatureTenths = if (quality == 0 && temperature > 0f && temperature < 50f) {
+            roundNative(temperature * 10f)
+        } else {
+            999
+        }
+        var rateHundredths = roundNative(reportedRate * 100f)
+        if (elapsed < 10 || (elapsed < warmup && (reportedGlucose < minimum || reportedGlucose > maximum))) {
+            quality = quality or 0x8000
+            rateQuality = 0x8000
+            glucose = 0
+            secondary = 0
+            rateHundredths = 0
+            arrow = 0
+            category = 0
+            temperatureTenths = 999
+            inRange = false
+            filteredGlucose = 0f
+            filteredRate = 0f
+        }
+
+        putFloat(words, 0, filteredGlucose)
+        putFloat(words, 2, filteredRate)
+        putFloat(words, 4, reportedRate)
+        putFloat(words, 6, reportedGlucose)
+        words[8] = quality.toShort()
+        words[9] = rawQuality.toShort()
+        words[10] = rateQuality.toShort()
+        words[11] = glucose.toShort()
+        words[12] = secondary.toShort()
+        words[13] = rateHundredths.toShort()
+        words[14] = arrow.toShort()
+        words[15] = category.toShort()
+        words[16] = temperatureTenths.toShort()
+        words[17] = if (inRange) 1 else 0
+    }
+
+    private fun curve(input: Float): Float {
+        val sixth = Math.pow((input / 37.5f).toDouble(), 6.0).toFloat()
+        val fraction = (1f - sixth) / (sixth + 1f)
+        val slope = (fraction + 1f) * 0.49f + 1.02f
+        return slope * input + -4f
+    }
+
+    private fun roundNative(value: Float): Int =
+        if (value < 0f) ceil(value.toDouble() - 0.5).toInt() else floor(value.toDouble() + 0.5).toInt()
+
+    private fun word(words: ShortArray, index: Int): Int = words[index].toInt() and 0xffff
+    private fun getFloat(words: ShortArray, index: Int): Float =
+        Float.fromBits(word(words, index) or (word(words, index + 1) shl 16))
+
+    private fun putFloat(words: ShortArray, index: Int, value: Float) {
+        val bits = value.toRawBits()
+        words[index] = bits.toShort()
+        words[index + 1] = (bits ushr 16).toShort()
+    }
+}

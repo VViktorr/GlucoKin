@@ -180,6 +180,55 @@ inline std::pair<CurrentEstimates,CurrentQuality> project_gen1_ble_current(const
                 previous_rate,gap,correction,previous_quality),
         current_quality(trend,status,history,age,ti,hi,require_history)};
 }
+inline bool format_gen1_ble_reading(NumericResult &r, const NumericParameters &p,
+        std::uint16_t trend_status,std::uint16_t record_status,const CurrentQuality &quality,
+        bool require_history,const libre2_imp::BleWindowMerger *processor) {
+    if (!processor) return false;
+    std::array<std::int16_t,24> words;
+    const auto store=[&](unsigned index,float value) {
+        const auto bits=std::bit_cast<std::uint32_t>(value);
+        words[index]=std::int16_t(bits);
+        words[index+1]=std::int16_t(bits>>16);
+    };
+    store(0,r.current.filtered_glucose);
+    store(2,r.current.filtered_rate);
+    store(4,r.current.reported_rate);
+    store(6,r.trend_temperature[p.current_trend_index*5+1]);
+    words[8]=std::int16_t(p.minimum);
+    words[9]=std::int16_t(p.maximum);
+    words[10]=std::int16_t(p.low);
+    words[11]=std::int16_t(p.high);
+    words[12]=std::int16_t(p.warmup_minutes);
+    const auto elapsed=p.elapsed_minutes==0xffffffffu?p.age:p.elapsed_minutes;
+    words[13]=std::int16_t(elapsed);
+    words[14]=std::int16_t(elapsed>>16);
+    words[15]=std::int16_t(trend_status);
+    words[16]=std::int16_t(record_status);
+    words[17]=std::int16_t(quality.rate_disagreement);
+    words[18]=std::int16_t(quality.context_status);
+    for (unsigned i=0;i<4;++i) words[19+i]=std::int16_t(quality.rate_status[i]);
+    words[23]=require_history;
+    if (!(*processor)(words)) return false;
+    const auto load=[&](unsigned index) {
+        return std::bit_cast<float>(std::uint32_t(std::uint16_t(words[index])) |
+            (std::uint32_t(std::uint16_t(words[index+1]))<<16));
+    };
+    r.current.filtered_glucose=load(0);
+    r.current.filtered_rate=load(2);
+    r.current.reported_rate=r.reported_rate=load(4);
+    r.reported_glucose=load(6);
+    r.quality=std::uint16_t(words[8]);
+    r.trend_raw[5*p.current_trend_index+4]|=std::uint16_t(words[9]);
+    r.rate_quality=std::uint16_t(words[10]);
+    r.glucose=std::uint16_t(words[11]);
+    r.secondary_glucose=std::uint16_t(words[12]);
+    r.rate_hundredths=words[13];
+    r.arrow=std::uint16_t(words[14]);
+    r.range_category=std::uint16_t(words[15]);
+    r.temperature_tenths=std::uint16_t(words[16]);
+    r.display_range_valid=words[17]!=0;
+    return true;
+}
 inline NumericResult evaluate_numeric(std::span<const std::uint16_t,80>trend,
         std::span<const std::uint16_t,160>history,const NumericParameters&p,const NumericState&previous,
         const libre2_imp::BleWindowMerger *processor=nullptr){
@@ -228,41 +277,44 @@ inline NumericResult evaluate_numeric(std::span<const std::uint16_t,80>trend,
         p.age,p.current_trend_index,p.current_history_index,p.blend_previous_current?previous.filtered_glucose:0.f,
         previous.filtered_rate,gap,r.current_correction,previous.rate_quality,eligible.last>eligible.first,processor);
     r.current=current;
-    r.quality=0;
-    if(!(r.current.filtered_glucose>0.f))r.quality|=0x8000;
-    r.quality|=tq[p.current_trend_index]|current_record_status;
-    // The glucose curve can turn a small positive input negative; that is no reading either,
-    // not a clipped low.
-    if(!r.quality&&!(scan_curve(r.current.filtered_glucose)>0.f))r.quality|=0x8000;
-    r.rate_quality=quality.rate_disagreement;
-    // Exactly 8000 means this optional trend estimate is unavailable. Native
-    // aggregation skips it; source faults carrying other bits still propagate.
-    for(unsigned i=0;i<3;++i)if(quality.rate_status[i]!=0x8000)r.rate_quality|=quality.rate_status[i];
-    if(eligible.last>eligible.first)r.rate_quality|=quality.rate_status[3];
-    if(r.quality||quality.context_status)r.rate_quality=0x8000;
-    if(r.rate_quality){r.current.filtered_rate=0.f;r.current.reported_rate=0.f;}
-    if(r.quality)r.current.filtered_glucose=0.f;
-    r.reported_glucose=r.quality?0.f:scan_curve(r.current.filtered_glucose);
-    r.trend_raw[5*p.current_trend_index+4]|=r.quality;
-    r.glucose=r.quality?0:round_reported_glucose(r.reported_glucose,p.maximum,p.minimum);
-    r.secondary_glucose=r.quality?0:round_unclipped_glucose(r.reported_glucose);
-    r.reported_rate=r.current.reported_rate;
-    r.display_range_valid=r.glucose>=p.minimum&&r.glucose<=p.maximum;
-    if(!r.display_range_valid){r.reported_rate=0.f;r.current.reported_rate=0.f;r.current.filtered_rate=0.f;r.rate_quality|=0x8000;}
-    r.arrow=r.display_range_valid?trend_arrow(r.reported_rate):0;
-    r.range_category=r.quality?0:projected_range_category(r.reported_glucose,r.reported_rate,r.glucose,quality.rate_disagreement,p.low,p.high);
-    const float temperature=r.trend_temperature[p.current_trend_index*5+1];
-    if(!r.quality&&temperature>0.f&&temperature<50.f)r.temperature_tenths=std::uint16_t(std::lround(static_cast<double>(temperature*10.f)));
-    r.rate_hundredths=static_cast<std::int16_t>(std::lround(static_cast<double>(r.reported_rate*100.f)));
-    // Nothing before the sensor settles; during the rest of the warm-up only a reading inside the
-    // display range, before clipping, counts as glucose.
-    const auto warm=p.elapsed_minutes==0xffffffffu?p.age:p.elapsed_minutes;
-    const bool implausible_warmup=warm<p.warmup_minutes&&
-        (r.reported_glucose<float(p.minimum)||r.reported_glucose>float(p.maximum));
-    if(warm<settle_minutes||implausible_warmup){
-        r.quality|=0x8000;r.rate_quality=0x8000;r.glucose=r.secondary_glucose=0;r.rate_hundredths=0;
-        r.arrow=r.range_category=0;r.temperature_tenths=999;r.display_range_valid=false;
-        r.current.filtered_glucose=r.current.filtered_rate=0.f;
+    if (!format_gen1_ble_reading(r,p,tq[p.current_trend_index],current_record_status,quality,
+            eligible.last>eligible.first,processor)) {
+        r.quality=0;
+        if(!(r.current.filtered_glucose>0.f))r.quality|=0x8000;
+        r.quality|=tq[p.current_trend_index]|current_record_status;
+        // The glucose curve can turn a small positive input negative; that is no reading either,
+        // not a clipped low.
+        if(!r.quality&&!(scan_curve(r.current.filtered_glucose)>0.f))r.quality|=0x8000;
+        r.rate_quality=quality.rate_disagreement;
+        // Exactly 8000 means this optional trend estimate is unavailable. Native
+        // aggregation skips it; source faults carrying other bits still propagate.
+        for(unsigned i=0;i<3;++i)if(quality.rate_status[i]!=0x8000)r.rate_quality|=quality.rate_status[i];
+        if(eligible.last>eligible.first)r.rate_quality|=quality.rate_status[3];
+        if(r.quality||quality.context_status)r.rate_quality=0x8000;
+        if(r.rate_quality){r.current.filtered_rate=0.f;r.current.reported_rate=0.f;}
+        if(r.quality)r.current.filtered_glucose=0.f;
+        r.reported_glucose=r.quality?0.f:scan_curve(r.current.filtered_glucose);
+        r.trend_raw[5*p.current_trend_index+4]|=r.quality;
+        r.glucose=r.quality?0:round_reported_glucose(r.reported_glucose,p.maximum,p.minimum);
+        r.secondary_glucose=r.quality?0:round_unclipped_glucose(r.reported_glucose);
+        r.reported_rate=r.current.reported_rate;
+        r.display_range_valid=r.glucose>=p.minimum&&r.glucose<=p.maximum;
+        if(!r.display_range_valid){r.reported_rate=0.f;r.current.reported_rate=0.f;r.current.filtered_rate=0.f;r.rate_quality|=0x8000;}
+        r.arrow=r.display_range_valid?trend_arrow(r.reported_rate):0;
+        r.range_category=r.quality?0:projected_range_category(r.reported_glucose,r.reported_rate,r.glucose,quality.rate_disagreement,p.low,p.high);
+        const float temperature=r.trend_temperature[p.current_trend_index*5+1];
+        if(!r.quality&&temperature>0.f&&temperature<50.f)r.temperature_tenths=std::uint16_t(std::lround(static_cast<double>(temperature*10.f)));
+        r.rate_hundredths=static_cast<std::int16_t>(std::lround(static_cast<double>(r.reported_rate*100.f)));
+        // Nothing before the sensor settles; during the rest of the warm-up only a reading inside the
+        // display range, before clipping, counts as glucose.
+        const auto warm=p.elapsed_minutes==0xffffffffu?p.age:p.elapsed_minutes;
+        const bool implausible_warmup=warm<p.warmup_minutes&&
+            (r.reported_glucose<float(p.minimum)||r.reported_glucose>float(p.maximum));
+        if(warm<settle_minutes||implausible_warmup){
+            r.quality|=0x8000;r.rate_quality=0x8000;r.glucose=r.secondary_glucose=0;r.rate_hundredths=0;
+            r.arrow=r.range_category=0;r.temperature_tenths=999;r.display_range_valid=false;
+            r.current.filtered_glucose=r.current.filtered_rate=0.f;
+        }
     }
     r.state.minute=p.age;r.state.filtered_glucose=r.current.filtered_glucose;r.state.filtered_rate=r.current.filtered_rate;
     r.state.rate_quality=r.rate_quality;
