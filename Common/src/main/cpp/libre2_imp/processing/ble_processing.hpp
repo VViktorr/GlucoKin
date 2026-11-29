@@ -100,11 +100,18 @@ inline bool calibrate_ble_payload(Configuration &configuration,
         NumericResult &numeric, bool *past_wear = nullptr, const int *gen1_samples = nullptr,
         const libre2_imp::BleWindowMerger *gen1_merger=nullptr) {
     // The Gen1 Kotlin decoder supplies samples only after verifying the frame CRC.
-    if (!valid_active_configuration(configuration, gen1_samples ? gen1_merger : nullptr) ||
-        (!gen1_samples && state_crc(plain.first(42)) != read_state_u16(plain.data() + 42))) {
-        return false;
+    auto next=configuration;
+    const auto managed=gen1_samples && gen1_merger ?
+        checked_gen1_configuration<638>(next,algorithm_timestamp,*gen1_merger) :
+        ManagedConfigurationUpdate::unavailable;
+    if (managed==ManagedConfigurationUpdate::rejected) return false;
+    if (managed==ManagedConfigurationUpdate::unavailable) {
+        if (!valid_active_configuration(configuration, gen1_samples ? gen1_merger : nullptr) ||
+            (!gen1_samples && state_crc(plain.first(42)) != read_state_u16(plain.data() + 42))) {
+            return false;
+        }
+        next=apply_ble_payload(configuration,plain,algorithm_timestamp,gen1_samples,gen1_merger);
     }
-    auto next = apply_ble_payload(configuration, plain, algorithm_timestamp, gen1_samples,gen1_merger);
     const auto inputs = prepare_decoded_inputs(next, false, gen1_merger);
     if (inputs.disposition != InputDisposition::accepted) {
         // A wrong phone clock can refuse a frame without finishing the sensor.

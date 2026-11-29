@@ -64,12 +64,20 @@ internal object Libre2Gen1Samples {
     }
 
     private const val BLE_CONFIGURATION_WORDS = 631
+    const val CHECKED_BLE_CONFIGURATION_WORDS = 638
     private const val BLE_CACHE_OFFSET = 0x194 / 2
     private const val BLE_FLAGS_OFFSET = 0x192 / 2
 
     fun windowMerger(samples: IntArray): Consumer<ShortArray> = Processor { state ->
         if (processNumericMessage(state)) return@Processor
-        check(state.size == BLE_CONFIGURATION_WORDS) { "Unexpected Gen1 BLE processing message" }
+        check(state.size == BLE_CONFIGURATION_WORDS || state.size == CHECKED_BLE_CONFIGURATION_WORDS) {
+            "Unexpected Gen1 BLE processing message"
+        }
+        if (state.size == CHECKED_BLE_CONFIGURATION_WORDS) {
+            state[626] = 0
+            state[627] = 1
+            if (!Libre2Gen1ActivationState.configurationChecksumValid(state)) return@Processor
+        }
         val oldMinute = state[0x10 / 2].toInt() and 0xffff
         val thermistor = state[0x186 / 2].toInt() and 0xffff
         val reuse = (state[BLE_FLAGS_OFFSET].toInt() and 0x0200) == 0
@@ -111,6 +119,8 @@ internal object Libre2Gen1Samples {
         Processor { state ->
             if (state.size == Libre2Gen1NfcConfiguration.MESSAGE_WORDS) {
                 Libre2Gen1NfcConfiguration.apply(state, records, divisors)
+            } else if (state.size == Libre2Gen1NfcConfiguration.CHECKED_MESSAGE_WORDS) {
+                Libre2Gen1NfcConfiguration.applyChecked(state, records, divisors)
             } else {
                 check(processNumericMessage(state)) { "Unexpected Gen1 NFC processing message" }
             }

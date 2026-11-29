@@ -3,6 +3,14 @@ package tk.glucodata.drivers.libre2
 /** Refreshes an existing calibration configuration from the decoded NFC scan. */
 internal object Libre2Gen1NfcConfiguration {
     const val MESSAGE_WORDS = 627
+    const val CHECKED_MESSAGE_WORDS = 640
+
+    fun applyChecked(configuration: ShortArray, records: ShortArray, divisors: FloatArray) {
+        configuration[626] = 0
+        configuration[627] = 1
+        if (!Libre2Gen1ActivationState.configurationChecksumValid(configuration)) return
+        apply(configuration, records, divisors)
+    }
 
     fun apply(configuration: ShortArray, records: ShortArray, divisors: FloatArray) {
         val days = configuration[0x0c / 2].toInt() and 0xffff

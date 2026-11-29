@@ -41,6 +41,23 @@ inline bool valid_active_configuration(std::span<const std::uint8_t,configuratio
     }
     return valid_configuration(c);
 }
+// The checked callback distinguishes an invalid configuration from an unavailable bridge.
+enum class ManagedConfigurationUpdate { unavailable, rejected, applied };
+
+template<std::size_t MessageWords>
+inline ManagedConfigurationUpdate checked_gen1_configuration(Configuration &c,std::uint32_t timestamp,
+        const libre2_imp::BleWindowMerger &processor) {
+    static_assert(configuration_size==1248 && MessageWords>627);
+    std::array<std::int16_t,MessageWords> words{};
+    for (unsigned i=0;i<624;++i) words[i]=std::int16_t(read_state_u16(c.data()+2*i));
+    words[624]=std::int16_t(timestamp);
+    words[625]=std::int16_t(timestamp>>16);
+    if (!processor(words) || words[627]!=1) return ManagedConfigurationUpdate::unavailable;
+    if (words[626]!=1) return ManagedConfigurationUpdate::rejected;
+    for (unsigned i=0;i<624;++i) write_state_u16(c.data()+2*i,std::uint16_t(words[i]));
+    return ManagedConfigurationUpdate::applied;
+}
+
 inline bool apply_gen1_nfc_configuration(Configuration &c, std::uint32_t timestamp,
         const libre2_imp::BleWindowMerger &processor) {
     static_assert(configuration_size == 1248);
@@ -182,13 +199,19 @@ inline NfcProcessingResult process_active_nfc(std::span<const std::uint8_t,344>f
         std::span<const std::uint8_t,state_size>previous,std::uint32_t algorithm_timestamp,NfcRecordFormat format=NfcRecordFormat::libre2, const std::int16_t *gen1_records=nullptr, std::span<const float> gen1_divisors={}, const libre2_imp::BleWindowMerger *processor=nullptr){
     NfcProcessingResult out{};const auto payload=decode_nfc_payload(fram,format,gen1_records);
     if(!has_state_header(previous) ||
-        !valid_active_configuration(previous.subspan<state_header_size,configuration_size>(),
-            payload.prepared_cache ? processor : nullptr) ||
         !payload.checksums_valid||!payload.pointers_valid||!payload.readable())return out;
     auto c=configuration_from_state(previous);
-    if (!payload.prepared_cache || !processor || gen1_divisors.empty() ||
-            !apply_gen1_nfc_configuration(c,algorithm_timestamp,*processor)) {
-        c=apply_nfc_payload(c,payload,algorithm_timestamp,gen1_divisors);
+    const auto managed=payload.prepared_cache && processor && !gen1_divisors.empty() ?
+        checked_gen1_configuration<640>(c,algorithm_timestamp,*processor) :
+        ManagedConfigurationUpdate::unavailable;
+    if (managed==ManagedConfigurationUpdate::rejected) return out;
+    if (managed==ManagedConfigurationUpdate::unavailable) {
+        if (!valid_active_configuration(previous.subspan<state_header_size,configuration_size>(),
+                payload.prepared_cache ? processor : nullptr)) return out;
+        if (!payload.prepared_cache || !processor || gen1_divisors.empty() ||
+                !apply_gen1_nfc_configuration(c,algorithm_timestamp,*processor)) {
+            c=apply_nfc_payload(c,payload,algorithm_timestamp,gen1_divisors);
+        }
     }
     const auto inputs=prepare_decoded_inputs(c,true,payload.prepared_cache ? processor : nullptr,
         payload.final_readings());

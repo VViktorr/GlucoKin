@@ -121,7 +121,7 @@ internal object Libre2Gen1ActivationState {
         words[625] = 1
     }
 
-    private fun configurationChecksumValid(words: ShortArray): Boolean {
+    internal fun configurationChecksumValid(words: ShortArray): Boolean {
         val checksumOffset = 0x4de
         val bytes = ByteArray(checksumOffset) { index ->
             (words[index / 2].toInt() ushr (8 * (index and 1))).toByte()

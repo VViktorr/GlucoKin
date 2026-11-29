@@ -395,6 +395,47 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun checkedConfigurationUpdatesMatchLegacyAndLeaveCorruptInputUnchanged() {
+        val initial = ShortArray(626)
+        Libre2Gen1ActivationState.initialize(initial)
+        val payload = ByteArray(44)
+        payload[40] = 90
+        val samples = Libre2Gen1Samples.decode(payload)
+        val records = ShortArray(258)
+        records[240] = 90
+        records[254] = 90
+        val divisors = floatArrayOf(1f)
+        val cases = listOf(
+            Triple(Libre2Gen1Samples.windowMerger(samples), 631,
+                Libre2Gen1Samples.CHECKED_BLE_CONFIGURATION_WORDS),
+            Triple(Libre2Gen1Samples.nfcProcessor(records, divisors),
+                Libre2Gen1NfcConfiguration.MESSAGE_WORDS,
+                Libre2Gen1NfcConfiguration.CHECKED_MESSAGE_WORDS),
+        )
+        for ((processor, legacySize, checkedSize) in cases) {
+            val legacy = initial.copyOf(legacySize)
+            legacy[624] = 12345
+            processor.accept(legacy)
+            assertEquals(1, legacy[626].toInt())
+
+            val checked = initial.copyOf(checkedSize)
+            checked[624] = 12345
+            processor.accept(checked)
+            assertEquals(1, checked[626].toInt())
+            assertEquals(1, checked[627].toInt())
+            assertEquals(legacy.take(624), checked.take(624))
+
+            val corrupt = initial.copyOf(checkedSize)
+            corrupt[40] = (corrupt[40].toInt() xor 1).toShort()
+            val before = corrupt.take(624)
+            processor.accept(corrupt)
+            assertEquals(0, corrupt[626].toInt())
+            assertEquals(1, corrupt[627].toInt())
+            assertEquals(before, corrupt.take(624))
+        }
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130
