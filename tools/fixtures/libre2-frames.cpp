@@ -98,7 +98,14 @@ struct SensorGlucoseData {
     int getWarmupSEC() const { return 60 * 60; }
     bool isDexcom() const { return false; }
     bool savepoll(uint32_t time, int id, int, int, float) { latest = {time,id}; ++polls; return true; }
-    bool savestreamonly(uint32_t time, int id, int glucose, int trend, float rate) {
+    static std::recursive_mutex &pollWriteMutex() {
+        static std::recursive_mutex mutex;
+        return mutex;
+    }
+    template <typename Writer>
+    bool appendGen1Poll(uint32_t time, int id, int glucose, int trend, float rate,Writer write) {
+        std::array<std::uint8_t,20> record{};
+        write(std::span<std::uint8_t>(record));
         return savepoll(time,id,glucose,trend,rate);
     }
 /* SENSOR_METHODS */

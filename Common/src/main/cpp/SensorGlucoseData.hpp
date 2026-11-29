@@ -2125,6 +2125,24 @@ uint32_t getlastpolltime() const {
                            change, raw, temp);
   }
 
+  template <typename Writer>
+  bool appendGen1Poll(time_t tim,int id,int glu,int trend,float change,Writer write) {
+    auto *info=getinfo();
+    auto &count=info->pollcount;
+    if (count>=pollStorageCapacity()) return false;
+    if (count && polls[count-1].id>=id) return false;
+
+    static_assert(sizeof(ScanData)==20 && offsetof(ScanData,t)==0 && offsetof(ScanData,id)==4 &&
+        offsetof(ScanData,g)==8 && offsetof(ScanData,tr)==12 && offsetof(ScanData,ch)==16);
+    if (!write(std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(&polls[count]),sizeof(ScanData)))) {
+      return saveglucosedata(polls,count,tim,id,glu,trend,change);
+    }
+    rawpolls[count]={0};
+    temppolls[count]=0;
+    ++count;
+    return true;
+  }
+
   void savestream(time_t tim, int id, int glu, int trend, float change,
                   int raw = 0, uint16_t temp = 0) {
     if (isInResetMode()) {

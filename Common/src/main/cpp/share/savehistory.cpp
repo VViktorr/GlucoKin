@@ -44,8 +44,8 @@ static void writeGen1HistorySlot(SensorGlucoseData &save,int position,
         const std::int16_t *words,const libre2_imp::BleWindowMerger &processor) {
     static_assert(offsetof(Glucose,time)==0 && offsetof(Glucose,id)==4 && offsetof(Glucose,glu)==6);
     auto *destination=save.elstart(position);
-    if (!processor.writeHistory || !processor.writeHistory(
-            std::span<const std::int16_t,6>(words,6),std::span<std::uint8_t,12>(destination,12))) {
+    if (!processor.writeRecord || !processor.writeRecord(
+            std::span<const std::int16_t>(words,6),std::span<std::uint8_t>(destination,12))) {
         std::memcpy(destination,words,12);
     }
 }

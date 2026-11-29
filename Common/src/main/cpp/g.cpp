@@ -322,13 +322,13 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
       pthread_sigmask(SIG_SETMASK, &previous, nullptr);
       return succeeded;
     };
-    if (callback.writeHistory) {
-      numericProcessor.writeHistory = [&callback](std::span<const std::int16_t,6> words,std::span<std::uint8_t,12> destination) {
+    if (callback.writeRecord) {
+      numericProcessor.writeRecord = [&callback](std::span<const std::int16_t> words,std::span<std::uint8_t> destination) {
         sigset_t blocked, previous;
         sigemptyset(&blocked);
         sigaddset(&blocked,usesig);
         if (pthread_sigmask(SIG_BLOCK,&blocked,&previous)) return false;
-        const bool saved=callback.writeHistory(words,destination);
+        const bool saved=callback.writeRecord(words,destination);
         pthread_sigmask(SIG_SETMASK,&previous,nullptr);
         return saved;
       };
@@ -2863,7 +2863,7 @@ static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merg
     return {};
   }
   const auto accept = env->GetMethodID(type, "accept", "(Ljava/lang/Object;)V");
-  const auto write = accept ? env->GetMethodID(type,"writeHistory","([SLjava/nio/ByteBuffer;)Z") : nullptr;
+  const auto write = accept ? env->GetMethodID(type,"writeRecord","([SLjava/nio/ByteBuffer;)Z") : nullptr;
   if (!write && env->ExceptionCheck() && accept) env->ExceptionClear();
   env->DeleteLocalRef(type);
   if (!accept) {
@@ -2887,7 +2887,7 @@ static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merg
     return false;
   };
   if (write) {
-    processor.writeHistory = [env,merger,write](std::span<const std::int16_t,6> words,std::span<std::uint8_t,12> destination) {
+    processor.writeRecord = [env,merger,write](std::span<const std::int16_t> words,std::span<std::uint8_t> destination) {
       const auto input=env->NewShortArray(words.size());
       const auto view=env->ExceptionCheck() ? nullptr : env->NewDirectByteBuffer(destination.data(),destination.size());
       if (input && view) env->SetShortArrayRegion(input,0,words.size(),words.data());

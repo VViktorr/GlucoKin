@@ -422,7 +422,24 @@ extern bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, Sens
 
 static bool saveGen1Poll(SensorGlucoseData &history,std::uint32_t time,int id,int glucose,int trend,
         float rate,const libre2_imp::BleWindowMerger *processor) {
-    const auto *last=processor ? history.lastpoll() : nullptr;
+    if (!processor || !processor->writeRecord) return history.savepoll(time,id,glucose,trend,rate);
+    const std::lock_guard lock(SensorGlucoseData::pollWriteMutex());
+    const auto append=[&] {
+        std::array<std::int16_t,10> record{};
+        const auto store=[&](unsigned slot,std::uint32_t value) {
+            record[slot]=std::int16_t(value);
+            record[slot+1]=std::int16_t(value>>16);
+        };
+        store(0,time);
+        store(2,id);
+        store(4,glucose);
+        store(6,trend);
+        store(8,std::bit_cast<std::uint32_t>(rate));
+        return history.appendGen1Poll(time,id,glucose,trend,rate,[&](auto destination) {
+            return processor->writeRecord(record,destination);
+        });
+    };
+    const auto *last=history.lastpoll();
     if (last) {
         std::array<std::int16_t,16> words{};
         const auto store=[&](unsigned slot,std::uint32_t value) {
@@ -443,8 +460,10 @@ static bool saveGen1Poll(SensorGlucoseData &history,std::uint32_t time,int id,in
                 for(unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[8+i]))<<(16*i);
                 history.getinfo()->pollinterval=std::bit_cast<double>(bits);
             }
-            return history.savestreamonly(time,id,glucose,trend,rate);
+            return append();
         }
+    } else {
+        return append();
     }
     return history.savepoll(time,id,glucose,trend,rate);
 }

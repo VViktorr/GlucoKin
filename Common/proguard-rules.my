@@ -122,5 +122,5 @@
 }
 
 -keepclassmembers class tk.glucodata.drivers.libre2.Libre2Gen1Samples$Processor {
-    public boolean writeHistory(short[], java.nio.ByteBuffer);
+    public boolean writeRecord(short[], java.nio.ByteBuffer);
 }
