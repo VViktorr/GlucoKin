@@ -14,6 +14,31 @@ internal object Libre2Gen1StreamHistory {
         words[9] = 1
     }
 
+    const val POLL_SAVE_MESSAGE_WORDS = 16
+
+    fun planPollSave(words: ShortArray) {
+        val id = dword(words, 0)
+        val previousId = dword(words, 2)
+        val now = dword(words, 4).toUInt().toLong()
+        val previousTime = dword(words, 6).toUInt().toLong()
+        val previousInterval = Double.fromBits(
+            dword(words, 8).toUInt().toLong() or (dword(words, 10).toLong() shl 32),
+        )
+        words[14] = 1
+        val gap = id - previousId
+        if (gap <= 0) {
+            words[15] = 0
+            return
+        }
+        words[15] = 1
+        val predicted = (previousTime + gap * previousInterval).toLong()
+        if ((now - predicted).toInt() > 180) return
+        val observed = (now - previousTime).toDouble() / gap
+        val updated = (0.9 * previousInterval + (1.0 - 0.9) * observed).toRawBits()
+        for (i in 0 until 4) words[8 + i] = (updated ushr (16 * i)).toShort()
+        words[15] = 2
+    }
+
     fun apply(words: ShortArray) {
         val id = dword(words, 0)
         val quality = dword(words, 2)

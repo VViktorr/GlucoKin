@@ -1,3 +1,4 @@
+#include <bit>
 #include <memory>
 // Built by tools/test-libre2-processing.py: the production frame path from the JNI call down to
 // the backend's verdict, with a scripted backend.
@@ -82,8 +83,8 @@ template <class B, class M, class... Ts> B *locknew(M &mu, Ts &&...args) {
     return new B(std::forward<Ts>(args)...);
 }
 
-struct Info { int warmup = 60, wearduration = 14 * 24 * 60; };
-struct ScanData { uint32_t t = 0; };
+struct Info { int warmup = 60, wearduration = 14 * 24 * 60; double pollinterval = 60; };
+struct ScanData { uint32_t t = 0; int id = 0; };
 struct SensorGlucoseData {
     ScanData latest;
     const ScanData *lastpoll() const { return latest.t ? &latest : nullptr; }
@@ -96,7 +97,10 @@ struct SensorGlucoseData {
     uint32_t getstarttime() const { return 100000; }
     int getWarmupSEC() const { return 60 * 60; }
     bool isDexcom() const { return false; }
-    bool savepoll(uint32_t time, int, int, int, float) { latest.t = time; ++polls; return true; }
+    bool savepoll(uint32_t time, int id, int, int, float) { latest = {time,id}; ++polls; return true; }
+    bool savestreamonly(uint32_t time, int id, int glucose, int trend, float rate) {
+        return savepoll(time,id,glucose,trend,rate);
+    }
 /* SENSOR_METHODS */
 };
 static std::pair<int, int> patchtimevalues(const data_t *) { return {60, 14 * 24 * 60}; }

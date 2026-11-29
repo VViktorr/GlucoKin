@@ -37,6 +37,7 @@ methods = '\n'.join(extract(s) for s in [
 sensor = '\n'.join([fields, constants, methods])
 # From the JNI call down to the backend's verdict on the frame.
 frames = '\n'.join([
+    extract('static bool saveGen1Poll(', (cpp / 'libre2.cpp').read_text()),
     extract('const AlgorithmResults *  libre2stream::processTooth(', (cpp / 'libre2.cpp').read_text()),
     extract('extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(', (cpp / 'g.cpp').read_text()),
 ])

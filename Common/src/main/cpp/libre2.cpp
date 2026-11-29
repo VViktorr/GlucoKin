@@ -420,6 +420,35 @@ scanstate *newstate,uint32_t startsincebase,uint32_t nutime,int warmup,int wear,
 
 extern bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGlucoseData &save, const libre2_imp::BleWindowMerger *processor) ;
 
+static bool saveGen1Poll(SensorGlucoseData &history,std::uint32_t time,int id,int glucose,int trend,
+        float rate,const libre2_imp::BleWindowMerger *processor) {
+    const auto *last=processor ? history.lastpoll() : nullptr;
+    if (last) {
+        std::array<std::int16_t,16> words{};
+        const auto store=[&](unsigned slot,std::uint32_t value) {
+            words[slot]=std::int16_t(value);
+            words[slot+1]=std::int16_t(value>>16);
+        };
+        store(0,id);
+        store(2,last->id);
+        store(4,time);
+        store(6,last->t);
+        const auto interval=std::bit_cast<std::uint64_t>(history.getinfo()->pollinterval);
+        store(8,std::uint32_t(interval));
+        store(10,std::uint32_t(interval>>32));
+        if ((*processor)(words) && words[14]==1) {
+            if (words[15]==0) return false;
+            if (words[15]==2) {
+                std::uint64_t bits=0;
+                for(unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[8+i]))<<(16*i);
+                history.getinfo()->pollinterval=std::bit_cast<double>(bits);
+            }
+            return history.savestreamonly(time,id,glucose,trend,rate);
+        }
+    }
+    return history.savepoll(time,id,glucose,trend,rate);
+}
+
 const AlgorithmResults *  libre2stream::processTooth(data_t * bluedata, scanstate *newstate,uint32_t nutime, bool &historySaved, bool plaintext, const int *gen1Samples,const libre2_imp::BleWindowMerger *gen1Merger) {
 hist->lastPacketTime = nutime;
 const data_t *ident=getident();
@@ -507,7 +536,8 @@ if(alg) {
             const bool firstPoll = hist->pollcount() == 0;
             const auto previousStart = hist->getstarttime();
 #endif
-            const bool saved = hist->savepoll(nutime,gid,gluc,gl.trend(),gl.rate());
+            const bool saved = saveGen1Poll(*hist,nutime,gid,gluc,gl.trend(),gl.rate(),
+                gen1Samples ? gen1Merger : nullptr);
 #ifndef NOLOG
             if (firstPoll) {
                 LOGGER("LIBRE2_EXPIRY stage=first-ble received=%u readingId=%d previousStart=%u estimatedStart=%lld storedStart=%u saved=%d\n",
