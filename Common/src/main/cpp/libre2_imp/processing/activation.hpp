@@ -53,16 +53,16 @@ inline std::uint32_t sensor_elapsed_seconds_eu(std::uint16_t minute,std::uint16_
 inline std::uint32_t estimate_activation_start_eu(std::span<const std::uint8_t,344>fram,std::uint32_t now,
         const libre2_imp::BleWindowMerger *processor=nullptr){
     // The footer carries the factory type used by the native clock conversion.
-    const auto wear=nominal_wear_minutes(fram[0x142]);
     if (processor) {
-        std::array<std::int16_t,3> words{std::int16_t(read_state_u16(fram.data()+0x13c)),
-            std::int16_t(read_state_u16(fram.data()+0x146)),std::int16_t(wear)};
-        if ((*processor)(words)) {
-            const auto elapsed=std::uint32_t(std::uint16_t(words[0])) |
-                (std::uint32_t(std::uint16_t(words[1]))<<16);
-            return now-elapsed;
+        std::array<std::int16_t,36> words{std::int16_t(read_state_u16(fram.data()+0x13c)),
+            std::int16_t(read_state_u16(fram.data()+0x146)),std::int16_t(fram[0x142]),
+            std::int16_t(now),std::int16_t(now>>16)};
+        if ((*processor)(words) && words[7]==1) {
+            return std::uint32_t(std::uint16_t(words[5])) |
+                (std::uint32_t(std::uint16_t(words[6]))<<16);
         }
     }
+    const auto wear=nominal_wear_minutes(fram[0x142]);
     return now-sensor_elapsed_seconds_eu(read_state_u16(fram.data()+0x13c),read_state_u16(fram.data()+0x146),wear);
 }
 // Current EU profile, including Juggluco's disabled non-actionable checks.

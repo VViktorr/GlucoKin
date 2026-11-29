@@ -119,6 +119,7 @@ internal object Libre2Gen1Samples {
     private fun processNumericMessage(state: ShortArray): Boolean {
         when (state.size) {
             3 -> Libre2Gen1ActivationState.elapsedSeconds(state)
+            Libre2Gen1ActivationState.ACTIVATION_START_WORDS -> Libre2Gen1ActivationState.estimateActivationStart(state)
             4 -> Libre2Gen1RecordLifecycle.selectScanAction(state)
             5 -> Libre2Gen1RecordLifecycle.selectFinishedScan(state)
             8 -> Libre2Gen1NumericInputs.qualifyCurrent(state)

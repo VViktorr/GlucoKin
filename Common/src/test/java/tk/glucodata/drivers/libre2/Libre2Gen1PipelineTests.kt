@@ -305,6 +305,33 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun factoryClockActivationStartPreservesUnsignedNativeArithmetic() {
+        val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
+        val profiles = mapOf(0x30 to 20160, 0x31 to 21600, 0x32 to 30240,
+            0x33 to 43200, 0x34 to 14400, 4 to 21600, 6 to 30240, 5 to 14400,
+            0x3a to 21600, 0x74 to 14400, 0xff to 20160)
+        fun read(words: ShortArray, slot: Int) =
+            (words[slot].toInt() and 0xffff) or (words[slot + 1].toInt() shl 16)
+        for ((type, wear) in profiles) {
+            for (now in listOf(100, 1000000, 0xf0000010.toInt())) {
+                for (clock in listOf(0, 20880, 65535)) {
+                    val elapsed = shortArrayOf(1234, clock.toShort(), wear.toShort())
+                    Libre2Gen1ActivationState.elapsedSeconds(elapsed)
+                    val words = ShortArray(Libre2Gen1ActivationState.ACTIVATION_START_WORDS)
+                    words[0] = 1234
+                    words[1] = clock.toShort()
+                    words[2] = type.toShort()
+                    words[3] = now.toShort()
+                    words[4] = (now ushr 16).toShort()
+                    processor.accept(words)
+                    assertEquals(1, words[7].toInt())
+                    assertEquals(now - read(elapsed, 0), read(words, 5))
+                }
+            }
+        }
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130

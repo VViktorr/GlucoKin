@@ -38,6 +38,13 @@ View bytes(const data_t *a){
     if(!a||a->size()<=0)return {};
     return {reinterpret_cast<const std::uint8_t*>(a->data()),std::size_t(a->size())};
 }
+unsigned managed_nominal_wear(std::span<const std::uint8_t,6> patch,const BleWindowMerger *processor) {
+    if (processor && ar::libre_security_generation(patch[2])==1) {
+        std::array<std::int16_t,32> words{std::int16_t(patch[2])};
+        if ((*processor)(words) && words[3]==1) return std::uint16_t(words[2]);
+    }
+    return ar::patch_metadata(patch).wear_minutes;
+}
 bool compatible_state(View state,unsigned nominal_wear,const BleWindowMerger *processor=nullptr){
     if(!ar::has_state_header(state))return false;
     const auto *config=state.data()+ar::state_header_size;
@@ -191,7 +198,7 @@ bool needs_activation(const data_t *fram){
 bool usable_state(scanstate *state,const data_t *info,const BleWindowMerger *gen1_processor){
     const auto patch=bytes(info);
     return state&&bluetooth_supported(info)&&
-        compatible_state(bytes(state->get(MESS)),ar::patch_metadata(patch.first<6>()).wear_minutes,gen1_processor);
+        compatible_state(bytes(state->get(MESS)),managed_nominal_wear(patch.first<6>(),gen1_processor),gen1_processor);
 }
 AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanstate *previous,scanstate *next,unsigned now,outobj *start,outobj *end,int warmup,unsigned known_start,const data_t *decoded_fram,const std::int16_t *gen1_records,std::span<const float> gen1_divisors,const BleWindowMerger *gen1_processor){
     if(!identity(uid,info)||bytes(data).size()!=344||!next)return nullptr;
@@ -221,7 +228,7 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
     const auto old=bytes(previous?previous->get(MESS):nullptr);
     ar::ActivationOptions options{};
     options.warmup_minutes=std::uint16_t(warmup);
-    options.wear_minutes=std::uint16_t(ar::patch_metadata(p).wear_minutes);
+    options.wear_minutes=std::uint16_t(managed_nominal_wear(p,gen1_processor));
     const auto action=select_nfc_state_action(old.empty(),
         compatible_state(old,options.wear_minutes,gen1_processor),
         previous && previous->datpos(FAKE)==1,known_start,now,gen1_processor);
@@ -262,7 +269,7 @@ AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *pack
     const auto patch=bytes(info).first<6>();
     const bool gen1 = ar::libre_security_generation(patch[2]) == 1;
     const auto *verified_samples = plaintext && gen1 ? gen1_samples : nullptr;
-    auto old=bytes(previous->get(MESS));if(!compatible_state(old,ar::patch_metadata(patch).wear_minutes,
+    auto old=bytes(previous->get(MESS));if(!compatible_state(old,managed_nominal_wear(patch,verified_samples ? gen1_merger : nullptr),
         verified_samples ? gen1_merger : nullptr))return refuse("saved state does not fit this sensor");
     std::unique_ptr<ar::PersistentState> migrated;
     if(previous->datpos(FAKE)==1){

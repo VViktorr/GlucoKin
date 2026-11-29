@@ -126,10 +126,34 @@ internal object Libre2Gen1ActivationState {
         words[628] = 1
     }
 
+    const val ACTIVATION_START_WORDS = 36
+
+    /** Factory footer type and clock determine the initial activation timestamp. */
+    fun estimateActivationStart(words: ShortArray) {
+        val type = words[2].toInt() and 0xffff
+        val wear = Libre2Gen1RecordLifecycle.nominalWearMinutes(type) ?: when (type) {
+            4, 0x3a, 0x7a -> 21600
+            6, 0x3b, 0x7b -> 30240
+            5, 0x3c, 0x74, 0x7c -> 14400
+            else -> 20160
+        }
+        val elapsed = elapsedSecondsValue(words[0].toInt() and 0xffff,
+            words[1].toInt() and 0xffff, wear)
+        val start = readDword(words, 3) - elapsed
+        words[5] = start.toShort()
+        words[6] = (start ushr 16).toShort()
+        words[7] = 1
+    }
+
     fun elapsedSeconds(words: ShortArray) {
-        val minute = words[0].toInt() and 0xffff
-        val clock = words[1].toInt() and 0xffff
-        val days = when (words[2].toInt() and 0xffff) {
+        val elapsed = elapsedSecondsValue(words[0].toInt() and 0xffff,
+            words[1].toInt() and 0xffff, words[2].toInt() and 0xffff)
+        words[0] = elapsed.toShort()
+        words[1] = (elapsed ushr 16).toShort()
+    }
+
+    private fun elapsedSecondsValue(minute: Int, clock: Int, wear: Int): Int {
+        val days = when (wear) {
             14400 -> 10.36
             21600 -> 15.54
             30240 -> 21.75
@@ -137,9 +161,7 @@ internal object Libre2Gen1ActivationState {
             else -> 14.5
         }
         val scale = if (clock != 0) days * 24.0 * 60.0 / clock else 0.0
-        val elapsed = floor(minute * scale * 1.0075 * 60.0 + 0.5).toLong().toInt()
-        words[0] = elapsed.toShort()
-        words[1] = (elapsed ushr 16).toShort()
+        return floor(minute * scale * 1.0075 * 60.0 + 0.5).toLong().toInt()
     }
 
     private fun finish(bytes: ByteArray, words: ShortArray) {
