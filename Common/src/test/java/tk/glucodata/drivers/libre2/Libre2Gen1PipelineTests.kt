@@ -36,6 +36,26 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun activeConfigurationChecksumRejectsCorruptStateOnBleAndNfc() {
+        val initial = ShortArray(626)
+        Libre2Gen1ActivationState.initialize(initial)
+        val processors = listOf(
+            Libre2Gen1Samples.windowMerger(IntArray(45)),
+            Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1)),
+        )
+        for (processor in processors) {
+            val words = initial.copyOf(Libre2Gen1ActivationState.CHECKSUM_MESSAGE_WORDS)
+            processor.accept(words)
+            assertEquals(1, words[624].toInt())
+            assertEquals(1, words[625].toInt())
+            words[40] = (words[40].toInt() xor 1).toShort()
+            processor.accept(words)
+            assertEquals(0, words[624].toInt())
+            assertEquals(1, words[625].toInt())
+        }
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130

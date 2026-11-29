@@ -81,15 +81,28 @@ internal object Libre2Gen1ActivationState {
     fun validateSavedConfiguration(words: ShortArray) {
         val storedWear = words[0x14 / 2].toInt() and 0xffff
         val nominalWear = words[624].toInt() and 0xffff
+        words[625] = if (readDword(words, 0) != 0 && storedWear == nominalWear &&
+            configurationChecksumValid(words)
+        ) 1 else 0
+        words[626] = 1
+    }
+
+    // Separate from the saved-sensor compatibility check: an active frame only
+    // needs the configuration checksum, not a second check of the sensor profile.
+    const val CHECKSUM_MESSAGE_WORDS = 632
+
+    fun validateConfigurationChecksum(words: ShortArray) {
+        words[624] = if (configurationChecksumValid(words)) 1 else 0
+        words[625] = 1
+    }
+
+    private fun configurationChecksumValid(words: ShortArray): Boolean {
         val checksumOffset = 0x4de
         val bytes = ByteArray(checksumOffset) { index ->
             (words[index / 2].toInt() ushr (8 * (index and 1))).toByte()
         }
         val checksum = words[checksumOffset / 2].toInt() and 0xffff
-        words[625] = if (readDword(words, 0) != 0 && storedWear == nominalWear &&
-            Libre2Gen2Crypto.crc16(bytes, 0, bytes.size) == checksum
-        ) 1 else 0
-        words[626] = 1
+        return Libre2Gen2Crypto.crc16(bytes, 0, bytes.size) == checksum
     }
 
     const val RESTORE_MESSAGE_WORDS = 629

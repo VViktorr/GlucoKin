@@ -29,6 +29,18 @@ inline void write_processing_float(std::uint8_t*p,float value){write_processing_
 inline Configuration configuration_from_state(std::span<const std::uint8_t,state_size>state){
     Configuration c;std::copy_n(state.begin()+state_header_size,configuration_size,c.begin());return c;
 }
+// Gen1 owns the configuration checksum decision; keep native validation for
+// Libre 1/Gen2 and when the JNI callback cannot complete.
+inline bool valid_active_configuration(std::span<const std::uint8_t,configuration_size> c,
+        const libre2_imp::BleWindowMerger *processor) {
+    if (processor) {
+        static_assert(configuration_size == 1248);
+        std::array<std::int16_t,632> words{};
+        for (unsigned i=0;i<624;++i) words[i]=std::int16_t(read_state_u16(c.data()+2*i));
+        if ((*processor)(words) && words[625]==1) return words[624]==1;
+    }
+    return valid_configuration(c);
+}
 inline bool apply_gen1_nfc_configuration(Configuration &c, std::uint32_t timestamp,
         const libre2_imp::BleWindowMerger &processor) {
     static_assert(configuration_size == 1248);
@@ -169,7 +181,10 @@ struct NfcProcessingResult {
 inline NfcProcessingResult process_active_nfc(std::span<const std::uint8_t,344>fram,
         std::span<const std::uint8_t,state_size>previous,std::uint32_t algorithm_timestamp,NfcRecordFormat format=NfcRecordFormat::libre2, const std::int16_t *gen1_records=nullptr, std::span<const float> gen1_divisors={}, const libre2_imp::BleWindowMerger *processor=nullptr){
     NfcProcessingResult out{};const auto payload=decode_nfc_payload(fram,format,gen1_records);
-    if(!valid_state(previous)||!payload.checksums_valid||!payload.pointers_valid||!payload.readable())return out;
+    if(!has_state_header(previous) ||
+        !valid_active_configuration(previous.subspan<state_header_size,configuration_size>(),
+            payload.prepared_cache ? processor : nullptr) ||
+        !payload.checksums_valid||!payload.pointers_valid||!payload.readable())return out;
     auto c=configuration_from_state(previous);
     if (!payload.prepared_cache || !processor || gen1_divisors.empty() ||
             !apply_gen1_nfc_configuration(c,algorithm_timestamp,*processor)) {

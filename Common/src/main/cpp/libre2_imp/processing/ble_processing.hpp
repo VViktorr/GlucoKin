@@ -100,7 +100,7 @@ inline bool calibrate_ble_payload(Configuration &configuration,
         NumericResult &numeric, bool *past_wear = nullptr, const int *gen1_samples = nullptr,
         const libre2_imp::BleWindowMerger *gen1_merger=nullptr) {
     // The Gen1 Kotlin decoder supplies samples only after verifying the frame CRC.
-    if (!valid_configuration(configuration) ||
+    if (!valid_active_configuration(configuration, gen1_samples ? gen1_merger : nullptr) ||
         (!gen1_samples && state_crc(plain.first(42)) != read_state_u16(plain.data() + 42))) {
         return false;
     }

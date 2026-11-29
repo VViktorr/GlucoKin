@@ -393,7 +393,7 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
     const std::lock_guard lock(libre2HistoryWriteMutex);
     const int end=save.getAllendhistory();
     const int interval=save.getmininterval();
-    const GlucoseValue point=hist.get(len-2);
+    GlucoseValue point=hist.get(len-2);
     const int id=point.getId();
     if (interval<=0 || id<0 || id>UINT16_MAX || save.glucosebytes()<12) return false;
 

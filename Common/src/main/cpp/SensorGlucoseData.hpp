@@ -1467,6 +1467,7 @@ static int getgeneration(const char *info) {
     }
     return false;
   }
+  bool isNfcLibre2() const { return isLibre2() && !isAiDex() && hasLibrePatchInfo(); }
   // The plain record a watch builds for a phone's sensor from mirrored
   // readings alone: no driver of its own and nothing but polls. Anything with
   // a driver flag, patch info, scans or history belongs to a sensor this
