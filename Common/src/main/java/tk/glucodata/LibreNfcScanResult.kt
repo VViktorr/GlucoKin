@@ -39,13 +39,13 @@ internal object LibreNfcScanResult {
 
         when (displayStatus and 0xff) {
             8 -> {
-                ScanNfcV.mayEnablestreaming(tag, uid, info)
+                enableStreaming(tag, uid, info)
                 displayStatus = 0
             }
             9 -> {
                 val currentSerial = Natives.getserial(uid, info)
                 if (Log.doLog) Log.d(TAG, "Streaming enabled, resetDevice $currentSerial")
-                ScanNfcV.requestBleResetAfterNfc(currentSerial)
+                resetBle(currentSerial)
                 displayStatus = 0
             }
             4 -> SensorBluetooth.sensorEnded(Natives.getserial(uid, info))
@@ -55,7 +55,7 @@ internal object LibreNfcScanResult {
             }
             0x85, 5 -> {
                 if ((displayStatus and 0xff) == 0x85) {
-                    ScanNfcV.mayEnablestreaming(tag, uid, info)
+                    enableStreaming(tag, uid, info)
                     displayStatus = displayStatus and 0x80.inv()
                 }
                 vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(50, 300, 100, 10), -1))
@@ -63,7 +63,7 @@ internal object LibreNfcScanResult {
             }
             0x87, 7 -> {
                 if ((displayStatus and 0xff) == 0x87) {
-                    ScanNfcV.mayEnablestreaming(tag, uid, info)
+                    enableStreaming(tag, uid, info)
                     displayStatus = displayStatus and 0x80.inv()
                 }
                 vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(50, 150, 50, 50, 12, 8, 15, 73), -1))
@@ -77,13 +77,13 @@ internal object LibreNfcScanResult {
         val result = status and ScanNfcV.RESTART_BLE_FLAG.inv()
         if (result != status) {
             if (Log.doLog) Log.d(TAG, "State rebuilt, resetDevice $serial")
-            ScanNfcV.requestBleResetAfterNfc(serial)
+            resetBle(serial)
         }
         if (ScanNfcV.shouldSyncDecodedHistory(result, glucose)) {
             HistorySyncAccess.mergeFullSyncForSensor(serial)
         }
         if (Libre2Gen1Nfc.shouldResetAfterActivation(uid, result, glucose)) {
-            ScanNfcV.requestBleResetAfterNfc(serial)
+            resetBle(serial)
             Libre2Gen1Nfc.clearPendingActivation()
         }
         return result
@@ -100,6 +100,27 @@ internal object LibreNfcScanResult {
             ScanNfcV.failure(vibrator)
         }
         activity.runOnUiThread { activity.activateresult(success) }
+    }
+
+    @JvmStatic
+    fun enableStreaming(tag: Tag, uid: ByteArray, info: ByteArray): Boolean {
+        if (!Natives.streamingAllowed()) {
+            if (Log.doLog) Log.d(TAG, "!Natives.streamingAllowed()")
+            return false
+        }
+        if (!AlgNfcV.enableStreaming(tag, info)) {
+            if (Log.doLog) Log.d(TAG, "Enable streaming failed")
+            return false
+        }
+        val serial = Natives.getserial(uid, info)
+        if (Log.doLog) Log.d(TAG, "Streaming enabled, resetDevice $serial")
+        resetBle(serial)
+        return true
+    }
+
+    @JvmStatic
+    fun resetBle(serial: String?) {
+        if (SensorBluetooth.resetDevice(serial)) LibreNfcScanner.requestBluetoothPermission()
     }
 
     private const val TAG = "ScanNfcV"
