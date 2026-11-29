@@ -104,7 +104,7 @@ internal object Libre2Gen1ReadingResult {
         words[17] = if (inRange) 1 else 0
     }
 
-    private fun curve(input: Float): Float {
+    fun curve(input: Float): Float {
         val sixth = Math.pow((input / 37.5f).toDouble(), 6.0).toFloat()
         val fraction = (1f - sixth) / (sixth + 1f)
         val slope = (fraction + 1f) * 0.49f + 1.02f

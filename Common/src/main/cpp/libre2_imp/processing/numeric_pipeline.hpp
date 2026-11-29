@@ -323,7 +323,7 @@ inline NumericResult evaluate_numeric(std::span<const std::uint16_t,80>trend,
     const unsigned first=reported_index>31?reported_index-31:1;
     const auto clock=p.elapsed_minutes==0xffffffffu?p.age:p.elapsed_minutes;
     const HistoryReportLimits limits{true,std::int64_t(clock)-p.age+15*first,std::uint16_t(settle_minutes),p.wear_minutes,p.warmup_minutes};
-    if(r.history_count)r.state.history=merge_reported_history(previous.history,r.filtered_history.data(),r.history_correction.data(),p.history_first_index,first,p.maximum,p.minimum,p.is_scan,r.history_count,limits);
+    if(r.history_count)r.state.history=merge_reported_history(previous.history,r.filtered_history.data(),r.history_correction.data(),p.history_first_index,first,p.maximum,p.minimum,p.is_scan,r.history_count,limits,processor);
     return r;
 }
 } // namespace libre2_processing

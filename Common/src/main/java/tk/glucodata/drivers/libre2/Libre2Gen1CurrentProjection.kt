@@ -116,7 +116,7 @@ internal object Libre2Gen1CurrentProjection {
         words[15] = ((if (!any) 0x8000 else 0) or if (requireHistory) status[3] else 0).toShort()
     }
 
-    private fun project(current: Float, a: Float, b: Float, lagA: Int, lagB: Int, c1: Float, c2: Float): Float {
+    fun project(current: Float, a: Float, b: Float, lagA: Int, lagB: Int, c1: Float, c2: Float): Float {
         var correction = 0f
         if (current >= 18f && current < 500f) {
             val delta = (current - b) * (c2 / lagB) + (current - a) * (c1 / lagA)

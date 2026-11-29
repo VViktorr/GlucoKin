@@ -33,6 +33,7 @@
 #include <jni.h>
 #include <map>
 #include <signal.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string>
@@ -220,24 +221,27 @@ extern void wakeaftermin(const int waitmin);
 // Added to a status without glucose (warm-up, reading error): the scan saved a rebuilt state,
 // and no BLE stream exists for the sensor yet, so restart Bluetooth. ScanNfcV strips it.
 constexpr const int restartBleFlag = 0x40 << 16;
+static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merger);
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
-                           jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors);
+                           jbyteArray data, jbyteArray decodedFram, jshortArray records,
+                           jfloatArray divisors, jobject processor);
 
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
                                                     jbyteArray uid,
                                                     jbyteArray info,
                                                     jbyteArray data) {
-  return processNfcData(env, uid, info, data, nullptr, nullptr, nullptr);
+  return processNfcData(env, uid, info, data, nullptr, nullptr, nullptr, nullptr);
 }
 
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdataGen1)(
     JNIEnv *env, jclass, jbyteArray uid, jbyteArray info, jbyteArray rawFram,
-    jbyteArray decodedFram, jshortArray records, jfloatArray divisors) {
-  return processNfcData(env, uid, info, rawFram, decodedFram, records, divisors);
+    jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor) {
+  return processNfcData(env, uid, info, rawFram, decodedFram, records, divisors, processor);
 }
 
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
-                           jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors) {
+                           jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor) {
+  const auto callback = makeBleWindowMerger(env, processor);
   nfcdatatid = syscall(SYS_gettid);
   LOGGER("nfcdata %d\n", nfcdatatid);
   setthreadname("NFC");
@@ -295,6 +299,20 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
       if (env->ExceptionCheck()) return 2 << 16;
       datptr->gen1NfcDivisors = {decodedDivisors.data(), static_cast<std::size_t>(count)};
     }
+  }
+  libre2_imp::BleWindowMerger numericProcessor;
+  if (datptr->gen1NfcRecords && callback) {
+    numericProcessor = [&callback](std::span<std::int16_t> words) {
+      sigset_t blocked, previous;
+      sigemptyset(&blocked);
+      sigaddset(&blocked, usesig);
+      // The NFC timeout uses longjmp. Defer its signal until the Java call has returned.
+      if (pthread_sigmask(SIG_BLOCK, &blocked, &previous)) return false;
+      const bool succeeded = callback(words);
+      pthread_sigmask(SIG_SETMASK, &previous, nullptr);
+      return succeeded;
+    };
+    datptr->gen1NfcProcessor = &numericProcessor;
   }
   auto [alg, scanda] = ab.ProcessOne(datptr);
   // Abbott::scanresult_t

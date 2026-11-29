@@ -62,6 +62,7 @@ struct scandata: public nfcdata {
   const data_t *decodedFram = nullptr;
   const int16_t *gen1NfcRecords = nullptr;
   std::span<const float> gen1NfcDivisors;
+  const libre2_imp::BleWindowMerger *gen1NfcProcessor = nullptr;
   scandata( JNIEnv *env,jbyteArray info,jbyteArray dat,time_t tim=time(nullptr));
   ~scandata(); 
 	};

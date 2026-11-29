@@ -140,7 +140,8 @@ internal object Libre2Gen1Nfc {
         val nativeStartedAt = SystemClock.elapsedRealtime()
         val records = decoded?.let(Libre2Gen1Samples::prepareFram)
         val divisors = records?.let(Libre2Gen1Samples::factoryDivisors)
-        val result = Natives.nfcdataGen1(uid, info, fram, decoded, records, divisors)
+        val processor = if (records != null) Libre2Gen1Samples.nfcProcessor() else null
+        val result = Natives.nfcdataGen1(uid, info, fram, decoded, records, divisors, processor)
         if (sample != null) {
             val serial = Natives.getserial(uid, info)
             if (!serial.isNullOrEmpty()) Libre2WearEstimates.recordScan(Applic.app, serial, sample)

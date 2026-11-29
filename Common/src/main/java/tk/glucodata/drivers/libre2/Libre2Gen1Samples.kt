@@ -40,22 +40,7 @@ internal object Libre2Gen1Samples {
     }
 
     fun windowMerger(samples: IntArray): Consumer<ShortArray> = Consumer { state ->
-        if (state.size == 24) {
-            Libre2Gen1ReadingResult.apply(state)
-            return@Consumer
-        }
-        if (state.size == 156) {
-            Libre2Gen1CurrentProjection.apply(state)
-            return@Consumer
-        }
-        if (state.size == 96) {
-            Libre2Gen1HistoryFilter.apply(state)
-            return@Consumer
-        }
-        if (state.size == 552) {
-            Libre2Gen1RawCalibration.apply(state)
-            return@Consumer
-        }
+        if (processNumericMessage(state)) return@Consumer
         val oldMinute = state[240].toInt() and 0xffff
         val thermistor = state[241].toInt() and 0xffff
         val reuse = state[242].toInt() != 0
@@ -85,6 +70,22 @@ internal object Libre2Gen1Samples {
             }
         }
         merged.copyInto(state)
+    }
+
+    fun nfcProcessor(): Consumer<ShortArray> = Consumer { state ->
+        check(processNumericMessage(state)) { "Unexpected Gen1 NFC processing message" }
+    }
+
+    private fun processNumericMessage(state: ShortArray): Boolean {
+        when (state.size) {
+            24 -> Libre2Gen1ReadingResult.apply(state)
+            96 -> Libre2Gen1HistoryFilter.apply(state)
+            156 -> Libre2Gen1CurrentProjection.apply(state)
+            158 -> Libre2Gen1ReportedHistory.apply(state)
+            552 -> Libre2Gen1RawCalibration.apply(state)
+            else -> return false
+        }
+        return true
     }
 
     private fun mergeWindow(

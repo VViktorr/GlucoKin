@@ -107,7 +107,7 @@ struct NfcProcessingResult {
 // Active EU decrypted NFC path with an initialized state for this same sensor.
 // Timestamp is the native algorithm's seconds since 2010-01-01.
 inline NfcProcessingResult process_active_nfc(std::span<const std::uint8_t,344>fram,
-        std::span<const std::uint8_t,state_size>previous,std::uint32_t algorithm_timestamp,NfcRecordFormat format=NfcRecordFormat::libre2, const std::int16_t *gen1_records=nullptr, std::span<const float> gen1_divisors={}){
+        std::span<const std::uint8_t,state_size>previous,std::uint32_t algorithm_timestamp,NfcRecordFormat format=NfcRecordFormat::libre2, const std::int16_t *gen1_records=nullptr, std::span<const float> gen1_divisors={}, const libre2_imp::BleWindowMerger *processor=nullptr){
     NfcProcessingResult out{};const auto payload=decode_nfc_payload(fram,format,gen1_records);
     if(!valid_state(previous)||!payload.checksums_valid||!payload.pointers_valid||!payload.readable())return out;
     auto c=configuration_from_state(previous);
@@ -115,7 +115,7 @@ inline NfcProcessingResult process_active_nfc(std::span<const std::uint8_t,344>f
     const auto inputs=prepare_decoded_inputs(c,true);
     if(inputs.parameters.age<inputs.previous.minute||
        inputs.parameters.elapsed_minutes>inputs.parameters.wear_minutes)return out;
-    out.numeric=evaluate_numeric(inputs.trend,inputs.history,inputs.parameters,inputs.previous);
+    out.numeric=evaluate_numeric(inputs.trend,inputs.history,inputs.parameters,inputs.previous,payload.prepared_cache ? processor : nullptr);
     write_numeric_configuration(c, inputs.parameters, out.numeric);
     out.state = replace_configuration(previous, c);
     out.accepted = true;
