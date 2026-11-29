@@ -1423,20 +1423,25 @@ extern "C" JNIEXPORT jboolean JNICALL fromjava(readLibre2Gen1Unlock)(
 
 extern "C" JNIEXPORT jboolean JNICALL fromjava(commitLibre2Gen1Unlock)(
     JNIEnv *env, jclass, jlong dataptr, jlong enabledAt, jbyteArray expectedPatch,
-    jint counter, jint nextCounter) {
-  if (!expectedPatch || env->GetArrayLength(expectedPatch)!=6 ||
-      std::uint32_t(nextCounter)!=std::uint32_t(counter)+1u) return false;
-  std::array<jbyte,6> snapshot{};
-  env->GetByteArrayRegion(expectedPatch,0,snapshot.size(),snapshot.data());
-  if (env->ExceptionCheck()) return false;
+    jint counter, jint nextCounter,jclass policy) {
+  if (!policy || !expectedPatch || env->GetArrayLength(expectedPatch)!=6) return false;
+  const auto validate=env->GetStaticMethodID(policy,"canCommitCounter","(JJ[B[BIII)Z");
+  if (!validate) return false;
   std::lock_guard lock(libre2StreamingRecordMutex);
   const auto *stream = reinterpret_cast<streamdata *>(dataptr);
   if (!stream || stream->libreversion != 2 || !stream->hist ||
       stream->hist->getsensorgen() != 1) return false;
-  const auto [currentStart,currentPatch]=stream->hist->getbluedata();
-  if (currentStart!=enabledAt || !currentPatch || currentPatch->size()!=snapshot.size() ||
-      std::memcmp(currentPatch->data(),snapshot.data(),snapshot.size())!=0) return false;
-  return stream->hist->commitGen1UnlockCounter(std::uint32_t(counter),std::uint32_t(nextCounter));
+  auto *history=stream->hist;
+  const auto [currentStart,currentPatch]=history->getbluedata();
+  if (!currentPatch || currentPatch->size()!=6) return false;
+  const auto patch=env->NewByteArray(6);
+  if (!patch) return false;
+  env->SetByteArrayRegion(patch,0,6,currentPatch->data());
+  const bool approved=!env->ExceptionCheck() && env->CallStaticBooleanMethod(policy,validate,
+      enabledAt,jlong(currentStart),expectedPatch,patch,counter,nextCounter,jint(history->currentGen1UnlockCounter()));
+  env->DeleteLocalRef(patch);
+  if (!approved || env->ExceptionCheck()) return false;
+  return history->commitGen1UnlockCounter(std::uint32_t(counter),std::uint32_t(nextCounter));
 }
 
 extern "C" JNIEXPORT jbyteArray JNICALL

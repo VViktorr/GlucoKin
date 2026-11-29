@@ -116,3 +116,7 @@
     public static boolean updateBluetoothRecord(byte[], java.nio.ByteBuffer, java.nio.ByteBuffer, long, byte[]);
     public static boolean restoreBluetoothRecord(byte[], java.nio.ByteBuffer, java.nio.ByteBuffer, long);
 }
+
+-keepclassmembers class tk.glucodata.drivers.libre2.Libre2Gen1Login {
+    public static boolean canCommitCounter(long, long, byte[], byte[], int, int, int);
+}

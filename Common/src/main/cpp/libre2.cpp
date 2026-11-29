@@ -378,7 +378,10 @@ bool streamHistory() {
 
 //info and startsincebase should be the same as used by getEnableStreamingPayload
 #define MODTIME
+std::mutex libre2StreamingRecordMutex;
+
 data_t * unlockKeySensor( SensorGlucoseData *usedhist,scanstate *stateptr) {
+    std::lock_guard guard(libre2StreamingRecordMutex);
     jbyte person=0;
 const auto [bluestart,info]= usedhist->getbluedata();
 
@@ -556,7 +559,6 @@ JNIEnv *hiersubenv=(JNIEnv *) &hierjnidata;
     LOGSTRING(" end getStreamingPayload\n");
     return pay;
     }
-std::mutex libre2StreamingRecordMutex;
 
 static bool createBluetoothRecord(const string &serial, const data_t *uid,
                                    const data_t *info, time_t starttime, timevalues times) {

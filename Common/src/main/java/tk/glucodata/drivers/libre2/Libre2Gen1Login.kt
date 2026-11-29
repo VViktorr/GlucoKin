@@ -2,6 +2,18 @@ package tk.glucodata.drivers.libre2
 
 /** Builds a BLE login and releases it only after reserving its counter in the shared record. */
 internal object Libre2Gen1Login {
+    @JvmStatic
+    fun canCommitCounter(
+        expectedStart: Long,
+        currentStart: Long,
+        expectedPatch: ByteArray,
+        currentPatch: ByteArray,
+        counter: Int,
+        nextCounter: Int,
+        currentCounter: Int,
+    ): Boolean = expectedStart == currentStart && expectedPatch.contentEquals(currentPatch) &&
+        counter == currentCounter && nextCounter == counter + 1
+
     fun create(
         uid: ByteArray,
         patch: ByteArray,
