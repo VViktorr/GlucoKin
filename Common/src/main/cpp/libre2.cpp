@@ -177,8 +177,12 @@ extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlu
             auto last= hist->getScandata();
 //            lastscan=&last.back();
 
-            newstate->makelink();
-            if(state) state->removefile();
+            if (data->gen1NfcCheckpoint) {
+                (*data->gen1NfcCheckpoint)(newstate->filename, *hist);
+            } else {
+                newstate->makelink();
+                if(state) state->removefile();
+            }
             delete state;
             state=newstate;
             hist->awaitsScan=false;
@@ -282,8 +286,12 @@ extern bool streamHistory() ;
         memcpy(messuit->data(),messwas->data(),messwas->length());
         }
     delete alg;
-    newstateptr->makelink();
     newstateptr->setpos(MESS,messuit);
+    if (data->gen1NfcCheckpoint) {
+        (*data->gen1NfcCheckpoint)(newstateptr->filename, *hist);
+    } else {
+        newstateptr->makelink();
+    }
     return newstateptr;
     }
 

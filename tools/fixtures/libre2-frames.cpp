@@ -130,7 +130,7 @@ static AlgorithmResults *processBlue(data_t *, jbyte, const data_t *, const data
 struct sensor { bool finished = false; bool reactivateFromData() { return true; } };
 struct Sensors { sensor one; sensor *getsensor(int) { return &one; } } sensors_, *sensors = &sensors_;
 struct Backup { enum { wakestream }; void wakebackup(int) {} void resensordata(int) {} } backup_, *backup = &backup_;
-static void savestate(libre2stream *) {}
+static bool savestate(libre2stream *, JNIEnv *, jobject) { return true; }
 static void wakewithcurrent() {}
 static jlong glucoseback(uint32_t, uint32_t value, float, SensorGlucoseData *) { return jlong(value) * 10; }
 
@@ -142,7 +142,7 @@ static jlong frame(libre2stream &s, Verdict v, jlongArray stats = nullptr, jbyte
     clock_now += 60;
     verdict = v;
     JNIEnv env;
-    return processTooth(&env, nullptr, reinterpret_cast<jlong>(&s), nullptr, decoded, stats, samples, nullptr);
+    return processTooth(&env, nullptr, reinterpret_cast<jlong>(&s), nullptr, decoded, stats, samples, nullptr, nullptr);
 }
 static int kotlin_samples_are_forwarded() {
     clock_now = 100000 + 24 * 3600;

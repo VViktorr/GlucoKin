@@ -27,6 +27,7 @@
 #include <stdio.h>
 #include <jni.h>
 #include <filesystem>
+#include <functional>
 #include <span>
 #include <vector>
 #include "logs.hpp"
@@ -63,6 +64,7 @@ struct scandata: public nfcdata {
   const int16_t *gen1NfcRecords = nullptr;
   std::span<const float> gen1NfcDivisors;
   const libre2_imp::BleWindowMerger *gen1NfcProcessor = nullptr;
+  const std::function<bool(std::string_view, SensorGlucoseData &)> *gen1NfcCheckpoint = nullptr;
   scandata( JNIEnv *env,jbyteArray info,jbyteArray dat,time_t tim=time(nullptr));
   ~scandata(); 
 	};

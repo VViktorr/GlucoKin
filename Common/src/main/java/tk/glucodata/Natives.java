@@ -53,7 +53,8 @@ public class Natives {
 
         public static native int nfcdata(byte[] uid, byte[] info, byte[] dat);
 
-        public static native int nfcdataGen1(byte[] uid, byte[] info, byte[] rawFram, byte[] decodedFram, short[] records, float[] divisors, java.util.function.Consumer<short[]> processor);
+        public static native int nfcdataGen1(byte[] uid, byte[] info, byte[] rawFram, byte[] decodedFram, short[] records, float[] divisors, java.util.function.Consumer<short[]> processor,
+                java.util.function.BiPredicate<byte[], byte[]> checkpoint);
 
         // public stratic native boolean shouldenableStreaming(byte[] uid);
         // public static native void enabledStreaming(byte[] uid,byte[] info,boolean
@@ -164,7 +165,8 @@ public class Natives {
         // public static native void saveState(long dataptr);
 
         public static native long processTooth(long dataptr, byte[] bluetoothdata, byte[] decodedFrame, long[] frameStats, int[] gen1Samples,
-                java.util.function.Consumer<short[]> gen1WindowMerger);
+                java.util.function.Consumer<short[]> gen1WindowMerger,
+                java.util.function.BiPredicate<byte[], byte[]> gen1Checkpoint);
 
         // public static native boolean iswaiting(long dataptr);
         // public static native void setwaiting(long dataptr,boolean val);

@@ -222,25 +222,27 @@ extern void wakeaftermin(const int waitmin);
 // and no BLE stream exists for the sensor yet, so restart Bluetooth. ScanNfcV strips it.
 constexpr const int restartBleFlag = 0x40 << 16;
 static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merger);
+static bool writeGen1Checkpoint(JNIEnv *env, jobject checkpoint, std::string_view path,
+                                const void *state, std::size_t size);
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
                            jbyteArray data, jbyteArray decodedFram, jshortArray records,
-                           jfloatArray divisors, jobject processor);
+                           jfloatArray divisors, jobject processor, jobject checkpoint);
 
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
                                                     jbyteArray uid,
                                                     jbyteArray info,
                                                     jbyteArray data) {
-  return processNfcData(env, uid, info, data, nullptr, nullptr, nullptr, nullptr);
+  return processNfcData(env, uid, info, data, nullptr, nullptr, nullptr, nullptr, nullptr);
 }
 
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdataGen1)(
     JNIEnv *env, jclass, jbyteArray uid, jbyteArray info, jbyteArray rawFram,
-    jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor) {
-  return processNfcData(env, uid, info, rawFram, decodedFram, records, divisors, processor);
+    jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint) {
+  return processNfcData(env, uid, info, rawFram, decodedFram, records, divisors, processor, checkpoint);
 }
 
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
-                           jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor) {
+                           jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint) {
   const auto callback = makeBleWindowMerger(env, processor);
   nfcdatatid = syscall(SYS_gettid);
   LOGGER("nfcdata %d\n", nfcdatatid);
@@ -313,6 +315,26 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
       return succeeded;
     };
     datptr->gen1NfcProcessor = &numericProcessor;
+  }
+  std::function<bool(std::string_view, SensorGlucoseData &)> publishCheckpoint;
+  if (datptr->gen1NfcRecords && checkpoint) {
+    publishCheckpoint = [env, checkpoint](std::string_view filename, SensorGlucoseData &history) {
+      sigset_t blocked, previous;
+      sigemptyset(&blocked);
+      sigaddset(&blocked, usesig);
+      if (pthread_sigmask(SIG_BLOCK, &blocked, &previous)) return false;
+      bool saved;
+      {
+        std::lock_guard<std::mutex> lock(history.mutex);
+        const auto old = getpreviousstate(history.getsensordir());
+        const std::unique_ptr<const char[]> oldFilename(old.data());
+        saved = writeGen1Checkpoint(env, checkpoint, filename, "", 0);
+        if (saved && old.data() && old != filename) unlink(old.data());
+      }
+      pthread_sigmask(SIG_SETMASK, &previous, nullptr);
+      return saved;
+    };
+    datptr->gen1NfcCheckpoint = &publishCheckpoint;
   }
   auto [alg, scanda] = ab.ProcessOne(datptr);
   // Abbott::scanresult_t
@@ -1381,25 +1403,56 @@ constexpr const jlong isPreLow = 19LL << 48;
 #include "gluconfig.hpp"
 extern void setbuffer(char *);
 
-static void savestate(libre2stream *sdata) {
-  if (sdata->state->map.size() < 4 * 4096)
-    return;
-  string_view sensordir = sdata->hist->getsensordir();
-  const auto *lastpo = sdata->hist->lastpoll();
-  auto name = scanstate::makefilename(sensordir, lastpo->gettime());
-  auto *state = sdata->state->map.data();
-  writeall(name.data(), state, sdata->state->map.size() * sizeof(state[0]));
-
-  const char *old;
-  {
-    std::lock_guard<std::mutex> lock(sdata->hist->mutex);
-
-    old = getpreviousstate(sensordir).data();
-    scanstate::makelink(name);
+static bool writeGen1Checkpoint(JNIEnv *env, jobject checkpoint, std::string_view path,
+                                const void *state, std::size_t size) {
+  const auto type = env->GetObjectClass(checkpoint);
+  if (!type) {
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    return false;
   }
-  delete[] name.data();
-  unlink(old);
-  delete[] old;
+  const auto test = env->GetMethodID(type, "test", "(Ljava/lang/Object;Ljava/lang/Object;)Z");
+  env->DeleteLocalRef(type);
+  if (!test) {
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    return false;
+  }
+  const auto copy = [env](const void *data, std::size_t length) -> jbyteArray {
+    const auto count = static_cast<jsize>(length);
+    auto bytes = env->NewByteArray(count);
+    if (bytes && count) env->SetByteArrayRegion(bytes, 0, count, static_cast<const jbyte *>(data));
+    return bytes;
+  };
+  const auto pathBytes = copy(path.data(), path.size());
+  const auto stateBytes = env->ExceptionCheck() ? nullptr : copy(state, size);
+  const bool saved = pathBytes && stateBytes && !env->ExceptionCheck() &&
+      env->CallBooleanMethod(checkpoint, test, pathBytes, stateBytes);
+  if (stateBytes) env->DeleteLocalRef(stateBytes);
+  if (pathBytes) env->DeleteLocalRef(pathBytes);
+  if (env->ExceptionCheck()) {
+    env->ExceptionClear();
+    return false;
+  }
+  return saved;
+}
+
+static bool savestate(libre2stream *sdata, JNIEnv *env, jobject checkpoint) {
+  if (sdata->state->map.size() < 4 * 4096)
+    return false;
+  const string_view sensordir = sdata->hist->getsensordir();
+  const auto *lastpo = sdata->hist->lastpoll();
+  if (!lastpo) return false;
+  const auto name = scanstate::makefilename(sensordir, lastpo->gettime());
+  const std::unique_ptr<const char[]> filename(name.data());
+  const auto *state = sdata->state->map.data();
+  const auto size = sdata->state->map.size() * sizeof(state[0]);
+
+  std::lock_guard<std::mutex> lock(sdata->hist->mutex);
+  const auto old = getpreviousstate(sensordir);
+  const std::unique_ptr<const char[]> oldFilename(old.data());
+  const bool saved = checkpoint ? writeGen1Checkpoint(env, checkpoint, name, state, size) :
+      writeall(name.data(), state, size) && scanstate::makelink(name);
+  if (saved && old.data() && old != name) unlink(old.data());
+  return saved;
 }
 
 static jlong getalarmonly(const uint32_t mgL, float drate,
@@ -2665,7 +2718,7 @@ static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merg
   };
 }
 extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
-    JNIEnv *envin, jclass cl, jlong dataptr, jbyteArray bluetoothdata, jbyteArray decodedFrame, jlongArray frameStats, jintArray gen1Samples, jobject gen1WindowMerger) {
+    JNIEnv *envin, jclass cl, jlong dataptr, jbyteArray bluetoothdata, jbyteArray decodedFrame, jlongArray frameStats, jintArray gen1Samples, jobject gen1WindowMerger, jobject gen1Checkpoint) {
   //    setbuffer(mystatus);
   setthreadname("processTooth");
   LOGGER("processTooth %ld\n", syscall(SYS_gettid));
@@ -2722,8 +2775,8 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
     static time_t savetime = nu + waittime;
     sdata->setstate(newstate);
     if (nu > savetime) {
-      savestate(sdata);
-      savetime = nu + waittime;
+      const bool saved = savestate(sdata, envin, gen1Checkpoint);
+      savetime = nu + (saved || !gen1Checkpoint ? waittime : 60);
     }
     decltype(auto) gluc = algres->currentglucose();
     const uint32_t glval = gluc.getValue();
