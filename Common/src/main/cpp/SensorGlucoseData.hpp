@@ -1700,10 +1700,13 @@ bool bluetoothfirst() const {
     if (write(file, &getinfo()->bluestart, 4) != 4 ||
         write(file, getinfo()->blueinfo.data, 6) != 6)
       return false;
+    setBluetoothFields(start, infoin);
+    return true;
+  }
+  void setBluetoothFields(uint32_t start, const signed char *infoin) {
     getinfo()->bluestart = start;
     getinfo()->blueinfo.len = 6;
     memcpy(getinfo()->blueinfo.data, infoin, 6);
-    return true;
   }
   bool bluetoothback() {
     Readall all(blueback);

@@ -70,7 +70,7 @@ internal object Libre2Gen1Nfc {
         }
         val enabledAt = System.currentTimeMillis() / 1000
         val prepared = Libre2Gen1RecordLifecycle.prepareStreaming(uid, info, enabledAt) { serial, wearMinutes, create ->
-            Natives.writeLibre2Gen1StreamingRecord(uid, info, enabledAt, serial, wearMinutes, create)
+            Natives.writeLibre2Gen1StreamingRecord(uid, info, enabledAt, serial, wearMinutes, create, Libre2Gen1Checkpoint.bluetoothBackupWriter)
         }
         if (!prepared) {
             Natives.enabledStreaming(uid, info, 2, null)

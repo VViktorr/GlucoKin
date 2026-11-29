@@ -577,9 +577,21 @@ static bool reserveBluetoothEnable(const string &serial, const data_t *uid,
     return createBluetoothRecord(serial,uid,info,starttime,patchtimevalues(info));
 }
 
+extern bool writeGen1File(JNIEnv *,jobject,std::string_view,const void *,std::size_t);
+
+static bool writeGen1BluetoothBackup(JNIEnv *env,jobject writer,SensorGlucoseData &history) {
+    const auto *info=history.getinfo();
+    const auto start=info->bluestart;
+    const pathconcat path(history.getsensordir(),SensorGlucoseData::blueback);
+    std::array<jbyte,10> bytes{};
+    for(unsigned i=0;i<4;++i) bytes[i]=jbyte(start>>(8*i));
+    std::memcpy(bytes.data()+4,info->blueinfo.data,6);
+    return writeGen1File(env,writer,{path.data(),std::size_t(path.size())},bytes.data(),bytes.size());
+}
+
 extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
         JNIEnv *env, jclass, jbyteArray sensorident, jbyteArray patchinfo,
-        jlong enabledAt, jstring serialName, jint wearMinutes, jboolean create) {
+        jlong enabledAt, jstring serialName, jint wearMinutes, jboolean create,jobject backupWriter) {
     if (!serialName || !sensorident || !patchinfo || env->GetArrayLength(sensorident) != 8 ||
             env->GetArrayLength(patchinfo) != 6 || enabledAt < 0 || std::uint64_t(enabledAt) > UINT32_MAX ||
             wearMinutes <= 0 || wearMinutes > UINT16_MAX)
@@ -601,9 +613,10 @@ extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
     std::lock_guard lock(libre2StreamingRecordMutex);
     auto *hist=sensors->getSensorData(serial.data());
     if (bool(hist)==bool(create)) return 1;
-    const bool saved=create ? createBluetoothRecord(serial,uid,info,starttime,{60, static_cast<uint16_t>(wearMinutes)}) :
-        hist->setbluetooth(starttime,info->data());
-    return saved ? 0 : -1;
+    if (create) return createBluetoothRecord(serial,uid,info,starttime,{60, static_cast<uint16_t>(wearMinutes)}) ? 0 : -1;
+    if (!backupWriter || !writeGen1BluetoothBackup(env,backupWriter,*hist)) return -1;
+    hist->setBluetoothFields(starttime,info->data());
+    return 0;
 }
 
 extern "C" JNIEXPORT jbyteArray  JNICALL fromjava(bluetoothOnKey)(JNIEnv *envin, jclass cl,jbyteArray sensorident, jbyteArray patchinfo) {

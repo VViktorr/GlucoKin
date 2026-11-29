@@ -222,7 +222,7 @@ extern void wakeaftermin(const int waitmin);
 // and no BLE stream exists for the sensor yet, so restart Bluetooth. ScanNfcV strips it.
 constexpr const int restartBleFlag = 0x40 << 16;
 static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merger);
-static bool writeGen1Checkpoint(JNIEnv *env, jobject checkpoint, std::string_view path,
+bool writeGen1File(JNIEnv *env, jobject checkpoint, std::string_view path,
                                 const void *state, std::size_t size);
 static NfcRawHistory::Result writeGen1RawHistory(JNIEnv *env, jobject writer, const std::string &path,
                                                const std::vector<NfcRawSample> &rows) {
@@ -363,7 +363,7 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
         std::lock_guard<std::mutex> lock(history.mutex);
         const auto old = getpreviousstate(history.getsensordir());
         const std::unique_ptr<const char[]> oldFilename(old.data());
-        saved = writeGen1Checkpoint(env, checkpoint, filename, state.data(), state.size());
+        saved = writeGen1File(env, checkpoint, filename, state.data(), state.size());
         if (saved && old.data() && old != filename) unlink(old.data());
       }
       pthread_sigmask(SIG_SETMASK, &previous, nullptr);
@@ -1503,7 +1503,7 @@ constexpr const jlong isPreLow = 19LL << 48;
 #include "gluconfig.hpp"
 extern void setbuffer(char *);
 
-static bool writeGen1Checkpoint(JNIEnv *env, jobject checkpoint, std::string_view path,
+bool writeGen1File(JNIEnv *env, jobject checkpoint, std::string_view path,
                                 const void *state, std::size_t size) {
   const auto type = env->GetObjectClass(checkpoint);
   if (!type) {
@@ -1549,7 +1549,7 @@ static bool savestate(libre2stream *sdata, JNIEnv *env, jobject checkpoint) {
   std::lock_guard<std::mutex> lock(sdata->hist->mutex);
   const auto old = getpreviousstate(sensordir);
   const std::unique_ptr<const char[]> oldFilename(old.data());
-  const bool saved = checkpoint ? writeGen1Checkpoint(env, checkpoint, name, state, size) :
+  const bool saved = checkpoint ? writeGen1File(env, checkpoint, name, state, size) :
       writeall(name.data(), state, size) && scanstate::makelink(name);
   if (saved && old.data() && old != name) unlink(old.data());
   return saved;
