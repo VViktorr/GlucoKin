@@ -1302,7 +1302,7 @@ static int getgeneration(const char *info) {
     return 0;
   }
 
-  using InfoFileWriter=std::function<bool(std::string_view,const void *,std::size_t)>;
+  using InfoFileWriter=std::function<bool(std::string_view,const void *,std::size_t,std::span<const std::int32_t>)>;
 
   static bool mkdatabase(string_view sensordir, time_t start, const char *uid,
                          const char *infodat, const timevalues *timesptr,
@@ -1328,6 +1328,24 @@ static int getgeneration(const char *info) {
           return writer != nullptr;
         }
       }
+    }
+    if (writer && gen == 1) {
+      // C++ owns the target ABI and initializes the bitfields. Kotlin fills the scalar and byte fields.
+      Info seed{.dupl=dupl,.days=days};
+      std::array<std::int32_t,34> fields{
+          offsetof(Info,starttime),offsetof(Info,lastscantime),offsetof(Info,interval),
+          offsetof(Info,warmup),offsetof(Info,wearduration),offsetof(Info,bluestart),
+          offsetof(Info,ident),offsetof(Info,info),offsetof(Info,blueinfo),
+          std::int32_t(start),secinterval,timesptr->warmup,wear,std::int32_t(bluestart ? bluestart : start),
+      };
+      for(unsigned i=0;i<8;++i) fields[14+i]=std::uint8_t(uid[i]);
+      for(unsigned i=0;i<6;++i) {
+        fields[22+i]=std::uint8_t(infodat[i]);
+        fields[28+i]=blueinfo ? std::uint8_t(blueinfo[i]) : (i<4 ? std::uint8_t(infodat[i]) : 0);
+      }
+      if (!(*writer)({infoname.data(),std::size_t(infoname.size())},&seed,sizeof(seed),fields)) return false;
+      settings->data()->haslibre2 = true;
+      return true;
     }
     Info inf{.starttime = (uint32_t)start,
              .lastscantime = inf.starttime,
@@ -1362,7 +1380,7 @@ static int getgeneration(const char *info) {
       }
     }
     if (writer) {
-      if (!(*writer)({infoname.data(),std::size_t(infoname.size())},&inf,sizeof(inf))) return false;
+      if (!(*writer)({infoname.data(),std::size_t(infoname.size())},&inf,sizeof(inf),{})) return false;
     } else {
       writeall(infoname,&inf,sizeof(inf));
     }

@@ -167,12 +167,31 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         return start
     }
 
-    val infoWriter: BiPredicate<ByteArray, ByteArray> = BiPredicate { encodedPath, record ->
-        try {
-            if (record.isEmpty()) false else {
-                writeAtomically(Path.of(encodedPath.toString(Charsets.UTF_8)), record)
-                true
+    @JvmStatic
+    fun writeInfoRecord(encodedPath: ByteArray, record: ByteArray, fields: IntArray): Boolean {
+        if (record.isEmpty()) return false
+        if (fields.isNotEmpty()) {
+            if (fields.size != 34) return false
+            val widths = intArrayOf(4, 4, 2, 2, 2, 4, 12, 10, 10)
+            if (widths.indices.any { fields[it] !in 0..record.size - widths[it] }) return false
+            val info = ByteBuffer.wrap(record).order(ByteOrder.nativeOrder())
+            info.putInt(fields[0], fields[9])
+            info.putInt(fields[1], fields[9])
+            info.putShort(fields[2], fields[10].toShort())
+            info.putShort(fields[3], fields[11].toShort())
+            info.putShort(fields[4], fields[12].toShort())
+            info.putInt(fields[5], fields[13])
+            fun putBlob(offset: Int, source: Int, count: Int) {
+                info.putInt(offset, count)
+                for (i in 0 until count) info.put(offset + 4 + i, fields[source + i].toByte())
             }
+            putBlob(fields[6], 14, 8)
+            putBlob(fields[7], 22, 6)
+            putBlob(fields[8], 28, 6)
+        }
+        return try {
+            writeAtomically(Path.of(encodedPath.toString(Charsets.UTF_8)), record)
+            true
         } catch (_: IOException) {
             false
         } catch (_: SecurityException) {

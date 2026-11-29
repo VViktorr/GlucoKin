@@ -251,9 +251,37 @@ static NfcRawHistory::Result writeGen1RawHistory(JNIEnv *env, jobject writer, co
   return {static_cast<std::size_t>(std::max(0,counts[0])),static_cast<std::size_t>(std::max(0,counts[1])),counts[2]==1};
 }
 
+bool writeGen1Info(JNIEnv *env,jclass codec,std::string_view path,const void *record,
+        std::size_t size,std::span<const std::int32_t> fields) {
+  const auto write=env->GetStaticMethodID(codec,"writeInfoRecord","([B[B[I)Z");
+  if (!write) {
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    return false;
+  }
+  const auto name=env->NewByteArray(path.size());
+  const auto bytes=env->ExceptionCheck() ? nullptr : env->NewByteArray(size);
+  const auto metadata=env->ExceptionCheck() ? nullptr : env->NewIntArray(fields.size());
+  const destruct locals([&] {
+    env->DeleteLocalRef(name);
+    env->DeleteLocalRef(bytes);
+    env->DeleteLocalRef(metadata);
+  });
+  if (name && bytes && metadata && !env->ExceptionCheck()) {
+    env->SetByteArrayRegion(name,0,path.size(),reinterpret_cast<const jbyte *>(path.data()));
+    if (!env->ExceptionCheck()) env->SetByteArrayRegion(bytes,0,size,static_cast<const jbyte *>(record));
+    if (!env->ExceptionCheck() && !fields.empty()) env->SetIntArrayRegion(metadata,0,fields.size(),fields.data());
+    if (!env->ExceptionCheck()) {
+      const bool saved=env->CallStaticBooleanMethod(codec,write,name,bytes,metadata);
+      if (!env->ExceptionCheck()) return saved;
+    }
+  }
+  if (env->ExceptionCheck()) env->ExceptionClear();
+  return false;
+}
+
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
                            jbyteArray data, jbyteArray decodedFram, jshortArray records,
-                           jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jobject infoWriter);
+                           jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jclass infoWriter);
 
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
                                                     jbyteArray uid,
@@ -264,12 +292,12 @@ extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
 
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdataGen1)(
     JNIEnv *env, jclass, jbyteArray uid, jbyteArray info, jbyteArray rawFram,
-    jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jobject infoWriter) {
+    jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jclass infoWriter) {
   return processNfcData(env, uid, info, rawFram, decodedFram, records, divisors, processor, checkpoint, rawHistoryWriter,infoWriter);
 }
 
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
-                           jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jobject infoWriter) {
+                           jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jclass infoWriter) {
   const auto callback = makeBleWindowMerger(env, processor);
   nfcdatatid = syscall(SYS_gettid);
   LOGGER("nfcdata %d\n", nfcdatatid);
@@ -400,12 +428,12 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
   }
   SensorGlucoseData::InfoFileWriter writeInfo;
   if (datptr->gen1NfcRecords && infoWriter) {
-    writeInfo=[env,infoWriter](std::string_view path,const void *record,std::size_t size) {
+    writeInfo=[env,infoWriter](std::string_view path,const void *record,std::size_t size,std::span<const std::int32_t> fields) {
       sigset_t blocked, previous;
       sigemptyset(&blocked);
       sigaddset(&blocked,usesig);
       if (pthread_sigmask(SIG_BLOCK,&blocked,&previous)) return false;
-      const bool saved=writeGen1File(env,infoWriter,path,record,size);
+      const bool saved=writeGen1Info(env,infoWriter,path,record,size,fields);
       pthread_sigmask(SIG_SETMASK,&previous,nullptr);
       return saved;
     };

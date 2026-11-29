@@ -663,11 +663,11 @@ static bool updateGen1BluetoothRecord(JNIEnv *env,jclass codec,SensorGlucoseData
     return env->CallStaticBooleanMethod(codec,method,path,clock,data,start);
 }
 
-extern bool writeGen1File(JNIEnv *,jobject,std::string_view,const void *,std::size_t);
+extern bool writeGen1Info(JNIEnv *,jclass,std::string_view,const void *,std::size_t,std::span<const std::int32_t>);
 
 extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
         JNIEnv *env, jclass, jbyteArray sensorident, jbyteArray patchinfo,
-        jlong enabledAt, jstring serialName, jint wearMinutes, jboolean create,jclass backupCodec,jobject infoWriter) {
+        jlong enabledAt, jstring serialName, jint wearMinutes, jboolean create,jclass backupCodec) {
     if (!serialName || !sensorident || !patchinfo || env->GetArrayLength(sensorident) != 8 ||
             env->GetArrayLength(patchinfo) != 6 || enabledAt < 0 || std::uint64_t(enabledAt) > UINT32_MAX ||
             wearMinutes <= 0 || wearMinutes > UINT16_MAX)
@@ -690,10 +690,10 @@ extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
     auto *hist=sensors->getSensorData(serial.data());
     if (bool(hist)==bool(create)) return 1;
     if (create) {
-        if (!infoWriter) return -1;
-        const SensorGlucoseData::InfoFileWriter writer=[env,infoWriter](
-                std::string_view path,const void *record,std::size_t size) {
-            return writeGen1File(env,infoWriter,path,record,size);
+        if (!backupCodec) return -1;
+        const SensorGlucoseData::InfoFileWriter writer=[env,backupCodec](
+                std::string_view path,const void *record,std::size_t size,std::span<const std::int32_t> fields) {
+            return writeGen1Info(env,backupCodec,path,record,size,fields);
         };
         return createBluetoothRecord(serial,uid,info,starttime,{60,static_cast<uint16_t>(wearMinutes)},&writer) ? 0 : -1;
     }
