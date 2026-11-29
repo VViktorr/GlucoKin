@@ -129,6 +129,19 @@ static void publishGen1NfcState(const scandata &scan, scanstate &state, SensorGl
     }
 }
 
+// Gen1 owns the patch timing profile. Keep the shared native profile for
+// other sensor generations and when the managed callback is unavailable.
+static timevalues gen1PatchTiming(const data_t *info,const libre2_imp::BleWindowMerger *processor) {
+    if (processor && info && info->size()==6) {
+        std::array<std::int16_t,32> words{};
+        words[0]=static_cast<unsigned char>(info->data()[2]);
+        if ((*processor)(words) && words[3]==1) {
+            return {std::uint16_t(words[1]),std::uint16_t(words[2])};
+        }
+    }
+    return patchtimevalues(info);
+}
+
 Abbott::scanresult_t Abbott::callAbbottAlg(scandata *data) {
 //    const int sensorindex=sensors->sensorindex(serial.data());
     if(sensorindex<0)
@@ -272,7 +285,7 @@ scanstate *Abbott::initnewsensor( scandata *data) {
     jint startminbase=starttime.toint();
     time_t start=basesecs+startminbase;
 
-    timevalues times= patchtimevalues(data->info) ;
+    timevalues times=gen1PatchTiming(data->info,data->gen1NfcProcessor);
 
     const auto registerSensor=[&]() {
         int index=sensors->sensorindex(serial.data());
@@ -574,7 +587,7 @@ if(!state||!state->good()||!libre2_imp::usable_state(state,info,gen1Merger)) {
     }
 hist->awaitsScan=false;
 if(hist->getinfo()->wearduration<(7*24*60)) {
-     auto [warmup,wear]= patchtimevalues(info) ;
+     auto [warmup,wear]=gen1PatchTiming(info,gen1Samples ? gen1Merger : nullptr);
    hist->getinfo()->warmup=warmup;
    hist->getinfo()->wearduration=wear;
    }

@@ -51,15 +51,7 @@ internal object Libre2Gen1RecordLifecycle {
     ): Boolean {
         if (enabledAt !in 0L..0xffffffffL) return false
         val serial = sensorSerial(uid, patch) ?: return false
-        val type = patch[2].toInt() and 0xff
-        val wearDays = when (type) {
-            0x31, 0x36, 0x71 -> 15
-            0x32, 0x37, 0x72 -> 21
-            0x33 -> 30
-            0x34, 0x38 -> 10
-            else -> 14
-        }
-        val wearMinutes = wearDays * 24 * 60
+        val wearMinutes = nominalWearMinutes(patch[2].toInt() and 0xff) ?: return false
 
         return when (prepare(serial, wearMinutes, false)) {
             SAVED -> true
@@ -72,10 +64,35 @@ internal object Libre2Gen1RecordLifecycle {
         }
     }
 
+    private fun isGen1Type(type: Int): Boolean = type in 0x30..0x38 || type in 0x70..0x73
+
+    fun nominalWearMinutes(type: Int): Int? {
+        if (!isGen1Type(type)) return null
+        val days = when (type) {
+            0x31, 0x36, 0x71 -> 15
+            0x32, 0x37, 0x72 -> 21
+            0x33 -> 30
+            0x34, 0x38 -> 10
+            else -> 14
+        }
+        return days * 24 * 60
+    }
+
+    const val PATCH_TIMING_MESSAGE_WORDS = 32
+
+    /** Supplies the same Gen1 timing profile to NFC registration and BLE metadata repair. */
+    fun planPatchTiming(words: ShortArray) {
+        words[3] = 0
+        val wear = nominalWearMinutes(words[0].toInt() and 0xffff) ?: return
+        words[1] = 60
+        words[2] = wear.toShort()
+        words[3] = 1
+    }
+
     fun sensorSerial(uid: ByteArray, patch: ByteArray): String? {
         if (uid.size != 8 || patch.size != 6) return null
         val type = patch[2].toInt() and 0xff
-        if (type !in 0x30..0x38 && type !in 0x70..0x73) return null
+        if (!isGen1Type(type)) return null
         return serial(uid, type ushr 4)
     }
 

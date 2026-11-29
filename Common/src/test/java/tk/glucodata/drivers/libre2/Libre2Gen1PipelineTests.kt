@@ -225,6 +225,29 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun gen1PatchTimingUsesExistingProfilesAndRejectsOtherGenerations() {
+        val processor = Libre2Gen1Samples.windowMerger(IntArray(45))
+        val expected = mapOf(
+            0x30 to 14, 0x31 to 15, 0x32 to 21, 0x33 to 30,
+            0x34 to 10, 0x35 to 14, 0x36 to 15, 0x37 to 21, 0x38 to 10,
+            0x70 to 14, 0x71 to 15, 0x72 to 21, 0x73 to 14,
+        )
+        val words = ShortArray(Libre2Gen1RecordLifecycle.PATCH_TIMING_MESSAGE_WORDS)
+        for ((type, days) in expected) {
+            words[0] = type.toShort()
+            processor.accept(words)
+            assertEquals(1, words[3].toInt())
+            assertEquals(60, words[1].toInt())
+            assertEquals(days * 1440, words[2].toInt() and 0xffff)
+        }
+        for (type in listOf(0x39, 0x3a, 0x74, 0x7b, 0x01)) {
+            words[0] = type.toShort()
+            processor.accept(words)
+            assertEquals(0, words[3].toInt())
+        }
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130
