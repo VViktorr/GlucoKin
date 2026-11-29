@@ -625,8 +625,9 @@ public:
 
   inline static const int blocksize = sysconf(_SC_PAGESIZE);
 
-private:
   static constexpr uint16_t defaultinterval = 15 * 60;
+
+private:
   // pathconcat sensordir;
   // pathconcat scanfile;
   Mmap<unsigned char> meminfo;
@@ -1301,11 +1302,14 @@ static int getgeneration(const char *info) {
     return 0;
   }
 
+  using InfoFileWriter=std::function<bool(std::string_view,const void *,std::size_t)>;
+
   static bool mkdatabase(string_view sensordir, time_t start, const char *uid,
                          const char *infodat, const timevalues *timesptr,
                          uint8_t dupl = 3, uint32_t bluestart = 0,
                          const char *blueinfo = nullptr,
-                         uint16_t secinterval = defaultinterval) {
+                         uint16_t secinterval = defaultinterval,
+                         const InfoFileWriter *writer = nullptr) {
     const uint16_t wear = timesptr->wear;
     const uint8_t days = wear / (60 * 24) + 1;
 
@@ -1319,8 +1323,10 @@ static int getgeneration(const char *info) {
       Readall<uint8_t> inf(infoname);
       if (inf.data() && inf.size() >= sizeof(Info)) {
         const Info *in = reinterpret_cast<const Info *>(inf.data());
-        if (in->starttime > 1590000000 && in->dupl > 0 && in->info.len == 6)
-          return false;
+        if (in->starttime > 1590000000 && in->dupl > 0 && in->info.len == 6) {
+          if (writer) settings->data()->haslibre2 = true;
+          return writer != nullptr;
+        }
       }
     }
     Info inf{.starttime = (uint32_t)start,
@@ -1355,7 +1361,11 @@ static int getgeneration(const char *info) {
         inf.blueinfo.data[5] = 0;
       }
     }
-    writeall(infoname, &inf, sizeof(inf));
+    if (writer) {
+      if (!(*writer)({infoname.data(),std::size_t(infoname.size())},&inf,sizeof(inf))) return false;
+    } else {
+      writeall(infoname,&inf,sizeof(inf));
+    }
     settings->data()->haslibre2 = true;
     return true;
   }

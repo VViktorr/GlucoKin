@@ -55,7 +55,8 @@ public class Natives {
 
         public static native int nfcdataGen1(byte[] uid, byte[] info, byte[] rawFram, byte[] decodedFram, short[] records, float[] divisors, java.util.function.Consumer<short[]> processor,
                 java.util.function.BiPredicate<byte[], byte[]> checkpoint,
-                java.util.function.BiFunction<byte[], byte[], int[]> rawHistoryWriter);
+                java.util.function.BiFunction<byte[], byte[], int[]> rawHistoryWriter,
+                java.util.function.BiPredicate<byte[], byte[]> infoWriter);
 
         // public stratic native boolean shouldenableStreaming(byte[] uid);
         // public static native void enabledStreaming(byte[] uid,byte[] info,boolean
@@ -197,7 +198,7 @@ public class Natives {
 
         /** Reserves the timestamp used by both the NFC command and subsequent Gen1 BLE logins. */
         public static native int writeLibre2Gen1StreamingRecord(byte[] uid, byte[] patchInfo, long enabledAt,
-                String serial, int wearMinutes, boolean create, Class<?> backupCodec);
+                String serial, int wearMinutes, boolean create, Class<?> backupCodec, java.util.function.BiPredicate<byte[], byte[]> infoWriter);
 
         public static native boolean finishLibre2Gen1StreamingRecord(String serial, long enabledAt, boolean enabled, String address);
 

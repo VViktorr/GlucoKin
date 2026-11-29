@@ -167,6 +167,19 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         return start
     }
 
+    val infoWriter: BiPredicate<ByteArray, ByteArray> = BiPredicate { encodedPath, record ->
+        try {
+            if (record.isEmpty()) false else {
+                writeAtomically(Path.of(encodedPath.toString(Charsets.UTF_8)), record)
+                true
+            }
+        } catch (_: IOException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
     override fun test(encodedPath: ByteArray, state: ByteArray): Boolean {
         return try {
             val destination = Path.of(encodedPath.toString(Charsets.UTF_8))

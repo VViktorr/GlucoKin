@@ -281,7 +281,12 @@ scanstate *Abbott::initnewsensor( scandata *data) {
         const char *infodata=(const char *)data->info->data();
         // Gen2 has no first-generation enable payload, so ask the backend directly.
         const uint32_t bluestart=libre2_imp::bluetooth_supported(data->info)?0:SensorGlucoseData:: bluestartunknown;
-        SensorGlucoseData::mkdatabase(sensordir,start,(const char *)uid->data(),infodata,&times,3,bluestart,nullptr) ;
+        const bool prepared=SensorGlucoseData::mkdatabase(sensordir,start,(const char *)uid->data(),
+            infodata,&times,3,bluestart,nullptr,SensorGlucoseData::defaultinterval,data->gen1InfoWriter);
+        if (data->gen1InfoWriter && !prepared) {
+            delete alg;
+            return nullptr;
+        }
         int ind=sensors->addsensor(serial.data());
 
         hist=sensors->getSensorData(ind);
@@ -608,11 +613,13 @@ JNIEnv *hiersubenv=(JNIEnv *) &hierjnidata;
     }
 
 static bool createBluetoothRecord(const string &serial, const data_t *uid,
-                                   const data_t *info, time_t starttime, timevalues times) {
-    SensorGlucoseData::mkdatabase(pathconcat(sensorbasedir, serial), starttime,
+                                   const data_t *info, time_t starttime, timevalues times,
+                                   const SensorGlucoseData::InfoFileWriter *writer=nullptr) {
+    const bool prepared=SensorGlucoseData::mkdatabase(pathconcat(sensorbasedir, serial), starttime,
             reinterpret_cast<const char *>(uid->data()),
             reinterpret_cast<const char *>(info->data()), &times, 3, starttime,
-            reinterpret_cast<const char *>(info->data()));
+            reinterpret_cast<const char *>(info->data()),SensorGlucoseData::defaultinterval,writer);
+    if (writer && !prepared) return false;
     const int index = sensors->addsensor(serial.data());
     sensors->getsensor(index)->halfdays = times.wear / (30 * 24) + 1;
     return true;
@@ -656,9 +663,11 @@ static bool updateGen1BluetoothRecord(JNIEnv *env,jclass codec,SensorGlucoseData
     return env->CallStaticBooleanMethod(codec,method,path,clock,data,start);
 }
 
+extern bool writeGen1File(JNIEnv *,jobject,std::string_view,const void *,std::size_t);
+
 extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
         JNIEnv *env, jclass, jbyteArray sensorident, jbyteArray patchinfo,
-        jlong enabledAt, jstring serialName, jint wearMinutes, jboolean create,jclass backupCodec) {
+        jlong enabledAt, jstring serialName, jint wearMinutes, jboolean create,jclass backupCodec,jobject infoWriter) {
     if (!serialName || !sensorident || !patchinfo || env->GetArrayLength(sensorident) != 8 ||
             env->GetArrayLength(patchinfo) != 6 || enabledAt < 0 || std::uint64_t(enabledAt) > UINT32_MAX ||
             wearMinutes <= 0 || wearMinutes > UINT16_MAX)
@@ -680,7 +689,14 @@ extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
     std::lock_guard lock(libre2StreamingRecordMutex);
     auto *hist=sensors->getSensorData(serial.data());
     if (bool(hist)==bool(create)) return 1;
-    if (create) return createBluetoothRecord(serial,uid,info,starttime,{60, static_cast<uint16_t>(wearMinutes)}) ? 0 : -1;
+    if (create) {
+        if (!infoWriter) return -1;
+        const SensorGlucoseData::InfoFileWriter writer=[env,infoWriter](
+                std::string_view path,const void *record,std::size_t size) {
+            return writeGen1File(env,infoWriter,path,record,size);
+        };
+        return createBluetoothRecord(serial,uid,info,starttime,{60,static_cast<uint16_t>(wearMinutes)},&writer) ? 0 : -1;
+    }
     if (!backupCodec || !updateGen1BluetoothRecord(env,backupCodec,*hist,enabledAt,patchinfo) || env->ExceptionCheck()) {
         if (env->ExceptionCheck()) env->ExceptionClear();
         return -1;

@@ -222,7 +222,7 @@ extern void wakeaftermin(const int waitmin);
 // and no BLE stream exists for the sensor yet, so restart Bluetooth. ScanNfcV strips it.
 constexpr const int restartBleFlag = 0x40 << 16;
 static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merger);
-static bool writeGen1File(JNIEnv *env, jobject checkpoint, std::string_view path,
+bool writeGen1File(JNIEnv *env, jobject checkpoint, std::string_view path,
                                 const void *state, std::size_t size);
 static NfcRawHistory::Result writeGen1RawHistory(JNIEnv *env, jobject writer, const std::string &path,
                                                const std::vector<NfcRawSample> &rows) {
@@ -253,23 +253,23 @@ static NfcRawHistory::Result writeGen1RawHistory(JNIEnv *env, jobject writer, co
 
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
                            jbyteArray data, jbyteArray decodedFram, jshortArray records,
-                           jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter);
+                           jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jobject infoWriter);
 
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
                                                     jbyteArray uid,
                                                     jbyteArray info,
                                                     jbyteArray data) {
-  return processNfcData(env, uid, info, data, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  return processNfcData(env, uid, info, data, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,nullptr);
 }
 
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdataGen1)(
     JNIEnv *env, jclass, jbyteArray uid, jbyteArray info, jbyteArray rawFram,
-    jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter) {
-  return processNfcData(env, uid, info, rawFram, decodedFram, records, divisors, processor, checkpoint, rawHistoryWriter);
+    jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jobject infoWriter) {
+  return processNfcData(env, uid, info, rawFram, decodedFram, records, divisors, processor, checkpoint, rawHistoryWriter,infoWriter);
 }
 
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
-                           jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter) {
+                           jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jobject infoWriter) {
   const auto callback = makeBleWindowMerger(env, processor);
   nfcdatatid = syscall(SYS_gettid);
   LOGGER("nfcdata %d\n", nfcdatatid);
@@ -397,6 +397,19 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
       return result;
     };
     datptr->gen1RawHistoryWriter = &persistRawHistory;
+  }
+  SensorGlucoseData::InfoFileWriter writeInfo;
+  if (datptr->gen1NfcRecords && infoWriter) {
+    writeInfo=[env,infoWriter](std::string_view path,const void *record,std::size_t size) {
+      sigset_t blocked, previous;
+      sigemptyset(&blocked);
+      sigaddset(&blocked,usesig);
+      if (pthread_sigmask(SIG_BLOCK,&blocked,&previous)) return false;
+      const bool saved=writeGen1File(env,infoWriter,path,record,size);
+      pthread_sigmask(SIG_SETMASK,&previous,nullptr);
+      return saved;
+    };
+    datptr->gen1InfoWriter=&writeInfo;
   }
   auto [alg, scanda] = ab.ProcessOne(datptr);
   // Abbott::scanresult_t
@@ -1530,7 +1543,7 @@ constexpr const jlong isPreLow = 19LL << 48;
 #include "gluconfig.hpp"
 extern void setbuffer(char *);
 
-static bool writeGen1File(JNIEnv *env,jobject checkpoint,std::string_view path,
+bool writeGen1File(JNIEnv *env,jobject checkpoint,std::string_view path,
         const void *state,std::size_t size) {
   const auto type = env->GetObjectClass(checkpoint);
   if (!type) {

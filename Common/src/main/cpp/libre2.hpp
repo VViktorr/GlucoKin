@@ -65,6 +65,7 @@ struct scandata: public nfcdata {
   std::span<const float> gen1NfcDivisors;
   const libre2_imp::BleWindowMerger *gen1NfcProcessor = nullptr;
   const std::function<bool(std::string_view, std::span<const unsigned char>, SensorGlucoseData &)> *gen1NfcCheckpoint = nullptr;
+  const SensorGlucoseData::InfoFileWriter *gen1InfoWriter = nullptr;
   const NfcRawHistoryPersist *gen1RawHistoryWriter = nullptr;
   scandata( JNIEnv *env,jbyteArray info,jbyteArray dat,time_t tim=time(nullptr));
   ~scandata(); 
