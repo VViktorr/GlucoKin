@@ -18,9 +18,13 @@
 #define LOGSTRING(...) ((void)0)
 #define setthreadname(x) ((void)0)
 #define NORAWSTREAM
-using jlong = int64_t; using jbyte = int8_t; using jlongArray = jlong *;
+using jlong = int64_t; using jbyte = int8_t; using jlongArray = jlong *; using jint = int; using jintArray = jint *;
 struct JNIEnv {
     int GetArrayLength(jlongArray) { return 2; }
+    int GetArrayLength(jintArray) { return 30; }
+    void GetIntArrayRegion(jintArray src, int pos, int count, jint *out) {
+        for (int i = 0; i < count; ++i) out[i] = src[pos + i];
+    }
     void SetLongArrayRegion(jlongArray out, int pos, int count, const jlong *values) {
         for (int i = 0; i < count; ++i) out[pos + i] = values[i];
     }
@@ -105,16 +109,18 @@ struct libre2stream {
     const data_t *getident() const { return nullptr; }
     const data_t *getinfo() const { return nullptr; }
     void setstate(scanstate *next) { delete state; state = next; }
-    const AlgorithmResults *processTooth(data_t *, scanstate *, uint32_t, bool &, bool);
+    const AlgorithmResults *processTooth(data_t *, scanstate *, uint32_t, bool &, bool, const int *);
 };
 enum Verdict { Refused, PastWear, NoValue, Reading };
 static Verdict verdict;
 static int backend_calls;
 static bool backend_plaintext;
+static int backend_first_sample;
 static AlgorithmResults *processBlue(data_t *, jbyte, const data_t *, const data_t *, scanstate *, scanstate *,
-        uint32_t, uint32_t, int, int, bool &pastWear, bool plaintext) {
+        uint32_t, uint32_t, int, int, bool &pastWear, bool plaintext, const int *samples) {
     ++backend_calls;
     backend_plaintext = plaintext;
+    backend_first_sample = samples ? samples[0] : -1;
     pastWear = verdict == PastWear;
     if(verdict == Refused || pastWear) return nullptr;
     return new AlgorithmResults{verdict == Reading ? GlucoseNow{100, 0} : GlucoseNow{0, 0x8000}, {}};
@@ -129,11 +135,23 @@ static jlong glucoseback(uint32_t, uint32_t value, float, SensorGlucoseData *) {
 
 /* FRAME_METHODS */
 
-static jlong frame(libre2stream &s, Verdict v, jlongArray stats = nullptr, jbyteArray decoded = nullptr) {
+static jlong frame(libre2stream &s, Verdict v, jlongArray stats = nullptr, jbyteArray decoded = nullptr, jintArray samples = nullptr) {
     clock_now += 60;
     verdict = v;
     JNIEnv env;
-    return processTooth(&env, nullptr, reinterpret_cast<jlong>(&s), nullptr, decoded, stats);
+    return processTooth(&env, nullptr, reinterpret_cast<jlong>(&s), nullptr, decoded, stats, samples);
+}
+static int kotlin_samples_are_forwarded() {
+    clock_now = 100000 + 24 * 3600;
+    disk = Usable;
+    SensorGlucoseData h;
+    libre2stream s(&h);
+    int samples[30]{0x1234};
+    frame(s, Refused, nullptr, samples, samples);
+    CHECK(backend_plaintext && backend_first_sample == 0x1234, "decoded Gen1 samples not forwarded");
+    frame(s, Refused, nullptr, nullptr, samples);
+    CHECK(!backend_plaintext && backend_first_sample == -1, "raw frame used Gen1 samples");
+    return 0;
 }
 static int refused_frames() {
     // A frame the backend refuses says nothing about the sensor, in the warm-up or after it.
@@ -231,6 +249,7 @@ static int frame_statistics() {
     return 0;
 }
 int main() {
+    if (kotlin_samples_are_forwarded()) return 1;
     if(refused_frames() || unusable_state() || past_wear() || frame_statistics()) return 1;
     std::puts("PASS: Libre 2 refused frames, state rebuilt under a running stream, frames past the wear");
 }

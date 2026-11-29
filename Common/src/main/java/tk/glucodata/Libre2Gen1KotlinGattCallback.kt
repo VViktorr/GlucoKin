@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.TimeUnit
 import tk.glucodata.SuperGattCallback.LifecycleReason
 import tk.glucodata.drivers.libre2.Libre2Gen1Crypto
+import tk.glucodata.drivers.libre2.Libre2Gen1Samples
 
 /** Owns the Gen1 BLE lifecycle on the shared Android GATT transport. */
 @SuppressLint("MissingPermission")
@@ -319,7 +320,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
             }
         }.getOrNull()
 
-    private fun processFrame(gatt: BluetoothGatt, frame: ByteArray, decodedFrame: ByteArray) {
+    private fun processFrame(gatt: BluetoothGatt, frame: ByteArray, decodedFrame: ByteArray, samples: IntArray) {
         lastFrameAt = SystemClock.elapsedRealtime()
         packetGapAt = lastFrameAt
         packets++
@@ -335,7 +336,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         val now = System.currentTimeMillis()
         val lock = if (Natives.hasRootcheck()) acquireWakeLock("Libre2Frame", Applic.GLUCOSE_WAKELOCK_TIMEOUT_MS) else null
         try {
-            val result = Natives.processTooth(dataptr, frame, decodedFrame, if (firstReadingPending) frameStats else null)
+            val result = Natives.processTooth(dataptr, frame, decodedFrame, if (firstReadingPending) frameStats else null, samples)
             if (firstReadingPending) historyRows += frameStats[1]
             val outcome = when (result) {
                 0L -> "no-result"
@@ -477,7 +478,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         plaintext.copyInto(decodedFrame, destinationOffset = 2)
         // Some Android stacks deliver the first notification before the descriptor callback.
         streamingGatt = gatt
-        processFrame(gatt, frame, decodedFrame)
+        processFrame(gatt, frame, decodedFrame, Libre2Gen1Samples.decode(plaintext))
     }
 
     override fun isRssiLinkConnected(gatt: BluetoothGatt): Boolean =

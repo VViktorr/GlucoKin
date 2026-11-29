@@ -191,7 +191,7 @@ void renewstate() {
 	delete tmpstate;
 	}
 
-const AlgorithmResults *  processTooth(data_t * bluedata, scanstate *newstate,uint32_t nutime, bool &historySaved, bool plaintext) ;
+const AlgorithmResults *  processTooth(data_t * bluedata, scanstate *newstate,uint32_t nutime, bool &historySaved, bool plaintext, const int *gen1Samples) ;
 };
 extern pathconcat sensorbasedir;
 inline  static  const AlgorithmResults  __attribute__((unused)) *Initialized=reinterpret_cast<const AlgorithmResults *>(1ul);

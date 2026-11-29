@@ -36,7 +36,7 @@ inline std::array<std::uint16_t,5> unpack_ble_record(std::uint32_t bits,std::uin
 // minute. Preserve the prior cache's unused tail, including its initial 8000
 // records; an NFC-filled young cache may instead have zero-filled tails.
 inline Configuration apply_ble_payload(Configuration c,std::span<const std::uint8_t,44>plain,
-        std::uint32_t algorithm_timestamp){
+        std::uint32_t algorithm_timestamp,const int *gen1_samples=nullptr){
     const unsigned minute=read_state_u16(plain.data()+40),old_minute=read_state_u16(c.data()+0x10);
     const unsigned nt=std::min(minute,16u);
     const int tf=minute<16?1:int(minute)-15,old_tf=old_minute<16?1:int(old_minute)-15;
@@ -55,7 +55,15 @@ inline Configuration apply_ble_payload(Configuration c,std::span<const std::uint
     merge(trend,16,16,tf,old_tf,0x194);merge(history,32,32,hf,old_hf,0x234);
     constexpr int lags[]{0,2,4,6,7,12,15};const auto thermistor=read_state_u16(c.data()+0x186);
     for(unsigned i=0;i<10;++i){
-        const auto record=unpack_ble_record(read_state_u32(plain.data()+4*i),thermistor);
+        auto record = std::array<std::uint16_t,5>{};
+        if (gen1_samples) {
+            const auto *sample = gen1_samples + 3*i;
+            const auto adc = std::uint16_t(sample[0]), temperature = std::uint16_t(sample[1]);
+            if (adc) record = {adc, temperature, 0, std::uint16_t(int(thermistor)+sample[2]), 0};
+            else record[4] = std::uint16_t(0x8000|temperature);
+        } else {
+            record = unpack_ble_record(read_state_u32(plain.data()+4*i),thermistor);
+        }
         const int index=i<7?int(minute)-lags[i]-tf:int(last)-int(i-7)-hf;
         if(index>=0&&unsigned(index)<(i<7?nt:nh)){
             if(i<7)std::copy(record.begin(),record.end(),trend.begin()+5*index);
@@ -69,12 +77,12 @@ inline Configuration apply_ble_payload(Configuration c,std::span<const std::uint
 // Advance the portable calibration block. Invalid input leaves it unchanged.
 inline bool calibrate_ble_payload(Configuration &configuration,
         std::span<const std::uint8_t,44> plain, std::uint32_t algorithm_timestamp,
-        NumericResult &numeric, bool *past_wear = nullptr) {
+        NumericResult &numeric, bool *past_wear = nullptr, const int *gen1_samples = nullptr) {
     if (!valid_configuration(configuration) ||
         state_crc(plain.first(42)) != read_state_u16(plain.data() + 42)) {
         return false;
     }
-    auto next = apply_ble_payload(configuration, plain, algorithm_timestamp);
+    auto next = apply_ble_payload(configuration, plain, algorithm_timestamp, gen1_samples);
     next[processing_flags_offset] |= delayed_history;
     const auto inputs = prepare_decoded_inputs(next, false);
     if (inputs.parameters.age < inputs.previous.minute) return false;
@@ -94,18 +102,18 @@ inline bool calibrate_plain_ble_frame(Configuration &configuration,
     return calibrate_ble_payload(configuration, packet.subspan<2,44>(), algorithm_timestamp, numeric);
 }
 inline NfcProcessingResult process_active_ble_payload(std::span<const std::uint8_t,44> plain,
-        std::span<const std::uint8_t,state_size> previous, std::uint32_t algorithm_timestamp) {
+        std::span<const std::uint8_t,state_size> previous, std::uint32_t algorithm_timestamp, const int *gen1_samples = nullptr) {
     NfcProcessingResult out{};
     if (!has_state_header(previous)) return out;
     auto configuration = configuration_from_state(previous);
-    if (!calibrate_ble_payload(configuration, plain, algorithm_timestamp, out.numeric, &out.past_wear)) return out;
+    if (!calibrate_ble_payload(configuration, plain, algorithm_timestamp, out.numeric, &out.past_wear, gen1_samples)) return out;
     out.state = replace_configuration(previous, configuration);
     out.accepted = true;
     return out;
 }
 inline NfcProcessingResult process_active_ble_plain(std::span<const std::uint8_t,46>packet,
-        std::span<const std::uint8_t,state_size>previous,std::uint32_t algorithm_timestamp){
-    return process_active_ble_payload(std::span<const std::uint8_t,44>(packet.data()+2,44),previous,algorithm_timestamp);
+        std::span<const std::uint8_t,state_size>previous,std::uint32_t algorithm_timestamp,const int *gen1_samples=nullptr){
+    return process_active_ble_payload(std::span<const std::uint8_t,44>(packet.data()+2,44),previous,algorithm_timestamp,gen1_samples);
 }
 inline NfcProcessingResult process_active_ble_eu(std::span<const std::uint8_t,8>uid,
         std::span<const std::uint8_t,6>info,std::span<const std::uint8_t,46>packet,

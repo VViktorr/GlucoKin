@@ -2602,7 +2602,7 @@ void wakewithcurrent() {
 #endif
 }
 extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
-    JNIEnv *envin, jclass cl, jlong dataptr, jbyteArray bluetoothdata, jbyteArray decodedFrame, jlongArray frameStats) {
+    JNIEnv *envin, jclass cl, jlong dataptr, jbyteArray bluetoothdata, jbyteArray decodedFrame, jlongArray frameStats, jintArray gen1Samples) {
   //    setbuffer(mystatus);
   setthreadname("processTooth");
   LOGGER("processTooth %ld\n", syscall(SYS_gettid));
@@ -2628,8 +2628,12 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
   // Keep the on-air bytes in the existing raw capture. Kotlin provides a
   // separate frame with the decrypted payload and the original two-byte prefix.
   data_t *decoded = decodedFrame ? fromjbyteArray(envin, decodedFrame) : nullptr;
+  jint decodedSamples[30];
+  const bool hasSamples = decoded && gen1Samples && envin->GetArrayLength(gen1Samples) == 30;
+  if (hasSamples) envin->GetIntArrayRegion(gen1Samples, 0, 30, decodedSamples);
   const AlgorithmResults *algres = sdata->processTooth(
-      decoded ? decoded : bluedata, newstate, nu, historySaved, decoded != nullptr);
+      decoded ? decoded : bluedata, newstate, nu, historySaved, decoded != nullptr,
+      hasSamples ? decodedSamples : nullptr);
   if (decoded) data_t::deleteex(decoded);
   if (frameStats && envin->GetArrayLength(frameStats) >= 2) {
     const jlong stats[] = {previousPollTime, historySaved ? 1 : 0};

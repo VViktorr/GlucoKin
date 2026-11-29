@@ -163,7 +163,7 @@ public class Natives {
         public static native void resetbluetooth(long dataptr);
         // public static native void saveState(long dataptr);
 
-        public static native long processTooth(long dataptr, byte[] bluetoothdata, byte[] decodedFrame, long[] frameStats);
+        public static native long processTooth(long dataptr, byte[] bluetoothdata, byte[] decodedFrame, long[] frameStats, int[] gen1Samples);
 
         // public static native boolean iswaiting(long dataptr);
         // public static native void setwaiting(long dataptr,boolean val);

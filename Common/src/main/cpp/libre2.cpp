@@ -303,7 +303,7 @@ const data_t *ident,
 const data_t *info,
 #endif
 scanstate *state,
-scanstate *newstate,uint32_t startsincebase,uint32_t nutime,int warmup,int wearduration,bool &pastWear,bool plaintext) ;
+scanstate *newstate,uint32_t startsincebase,uint32_t nutime,int warmup,int wearduration,bool &pastWear,bool plaintext,const int *gen1Samples) ;
 
 
 timevalues     patchtimevalues(const data_t *info) {
@@ -365,7 +365,7 @@ const data_t *ident,
 const data_t *info,
 #endif
 scanstate *state,
-scanstate *newstate,uint32_t startsincebase,uint32_t nutime,int warmup,int wear,bool &pastWear,bool plaintext) {
+scanstate *newstate,uint32_t startsincebase,uint32_t nutime,int warmup,int wear,bool &pastWear,bool plaintext,const int *gen1Samples) {
     const char *why="unknown";
     AlgorithmResults *alg=libre2_imp::stream(ident,
 #ifdef HASP1
@@ -373,7 +373,7 @@ scanstate *newstate,uint32_t startsincebase,uint32_t nutime,int warmup,int wear,
 #else
         nullptr,
 #endif
-        bluedata,state,newstate,unsigned(nutime-basesecs),startsincebase,plaintext,&why,&pastWear);
+        bluedata,state,newstate,unsigned(nutime-basesecs),startsincebase,plaintext,&why,&pastWear,gen1Samples);
     if(!alg)
         LOGGER("LIBRE2_DIAG stage=native-frame result=refused reason=%s\n",why);
     return alg;
@@ -384,7 +384,7 @@ scanstate *newstate,uint32_t startsincebase,uint32_t nutime,int warmup,int wear,
 
 extern bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGlucoseData &save) ;
 
-const AlgorithmResults *  libre2stream::processTooth(data_t * bluedata, scanstate *newstate,uint32_t nutime, bool &historySaved, bool plaintext) {
+const AlgorithmResults *  libre2stream::processTooth(data_t * bluedata, scanstate *newstate,uint32_t nutime, bool &historySaved, bool plaintext, const int *gen1Samples) {
 hist->lastPacketTime = nutime;
 const data_t *ident=getident();
 #ifdef HASP1
@@ -419,7 +419,7 @@ ident,
 info,
 #endif
 state,
-newstate, startsincebase,nutime,hist->getinfo()->warmup,hist->getinfo()->wearduration,pastWear,plaintext);
+newstate, startsincebase,nutime,hist->getinfo()->warmup,hist->getinfo()->wearduration,pastWear,plaintext,gen1Samples);
 if(!alg&&pastWear) {
     // Not a fault of ours or of the link: the sensor is over.
     hist->setSensorError(nutime);
