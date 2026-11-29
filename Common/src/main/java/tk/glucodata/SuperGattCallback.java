@@ -555,79 +555,6 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
         return (Float.isFinite(auto) && auto > 0.1f) ? auto : reading.getStockRaw();
     }
 
-    private static long[] loadRecentSensorHistory(String sensorSerial, long startTimeSec) {
-        long[] history = null;
-        if (sensorSerial != null && !sensorSerial.isEmpty()
-                && !SensorIdentity.shouldUseNativeHistorySync(sensorSerial)) {
-            return null;
-        }
-        if (sensorSerial != null && !sensorSerial.isEmpty()) {
-            try {
-                history = Natives.getGlucoseHistoryForSensor(sensorSerial, startTimeSec);
-            } catch (Throwable ignored) {
-                history = null;
-            }
-            if ((history == null || history.length == 0) && sensorSerial.startsWith("X-") && sensorSerial.length() > 2) {
-                try {
-                    history = Natives.getGlucoseHistoryForSensor(sensorSerial.substring(2), startTimeSec);
-                } catch (Throwable ignored) {
-                    history = null;
-                }
-            }
-        }
-        if (history == null || history.length == 0) {
-            final String current = SensorIdentity.resolveMainSensor();
-            if (current != null && !current.isEmpty() && !SensorIdentity.shouldUseNativeHistorySync(current)) {
-                return null;
-            }
-            try {
-                history = Natives.getGlucoseHistory(startTimeSec);
-            } catch (Throwable ignored) {
-                history = null;
-            }
-        }
-        return history;
-    }
-
-    private static final class SensorHistoryMatch {
-        final long timestampMs;
-        final float rawMgdl;
-
-        SensorHistoryMatch(long timestampMs, float rawMgdl) {
-            this.timestampMs = timestampMs;
-            this.rawMgdl = rawMgdl;
-        }
-    }
-
-    private static final long LIVE_HISTORY_MATCH_WINDOW_SEC = 60L;
-
-    private static SensorHistoryMatch findSensorHistoryMatchNear(String sensorSerial, long timeSec) {
-        long[] history = loadRecentSensorHistory(sensorSerial, timeSec - (LIVE_HISTORY_MATCH_WINDOW_SEC + 30L));
-        if (history == null) {
-            return null;
-        }
-        SensorHistoryMatch bestMatch = null;
-        long bestDelta = Long.MAX_VALUE;
-        for (int i = 0; i < history.length; i += 3) {
-            if (i + 2 >= history.length)
-                break;
-            long hTime = history[i];
-            long delta = Math.abs(hTime - timeSec);
-            if (delta <= LIVE_HISTORY_MATCH_WINDOW_SEC && delta < bestDelta) {
-                long rawVal = history[i + 2];
-                float rawMgdl = rawVal > 0 ? (float) rawVal / 10.0f : Float.NaN;
-                bestMatch = new SensorHistoryMatch(hTime * 1000L, rawMgdl);
-                bestDelta = delta;
-            }
-        }
-        return bestMatch;
-    }
-
-    private static float findRawMgdlNear(String sensorSerial, long timeSec) {
-        final SensorHistoryMatch match = findSensorHistoryMatchNear(sensorSerial, timeSec);
-        return match != null ? match.rawMgdl : Float.NaN;
-    }
-
     private static boolean shouldUseRawAsPrimary(int viewMode) {
         // Mode 2 is Auto+Raw, not Raw-primary. Live publishing must only
         // substitute the primary value when raw is actually the primary lane.
@@ -636,42 +563,6 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
 
     private static boolean shouldStoreRawLane(int viewMode) {
         return viewMode == 1 || viewMode == 2 || viewMode == 3;
-    }
-
-    private static final long ROOM_MINUTE_BUCKET_MS = 60_000L;
-
-    private static void storeLiveReadingInRoom(String sensorSerial, long timmsec, float autoMgdl, float rawMgdl,
-            float rate) {
-        if (sensorSerial == null || sensorSerial.isEmpty() || timmsec <= 0L) {
-            return;
-        }
-        if ((!Float.isFinite(autoMgdl) || autoMgdl <= 0f) && (!Float.isFinite(rawMgdl) || rawMgdl <= 0f)) {
-            return;
-        }
-        final SensorHistoryMatch match = findSensorHistoryMatchNear(sensorSerial, timmsec / 1000L);
-        long storedTimestamp = match != null && match.timestampMs > 0L
-                ? match.timestampMs
-                : (timmsec / 1000L) * 1000L;
-        if (match == null || match.timestampMs <= 0L) {
-            final long latestRoomTimestamp = HistorySyncAccess.getLatestTimestampForSensor(sensorSerial);
-            if (latestRoomTimestamp > 0L
-                    && (latestRoomTimestamp / ROOM_MINUTE_BUCKET_MS) == (storedTimestamp / ROOM_MINUTE_BUCKET_MS)) {
-                storedTimestamp = latestRoomTimestamp;
-            }
-        }
-        final float storedAuto = (Float.isFinite(autoMgdl) && autoMgdl > 0f) ? autoMgdl : 0f;
-        final float matchedRaw = match != null ? match.rawMgdl : Float.NaN;
-        final float storedRaw = (Float.isFinite(rawMgdl) && rawMgdl > 0f)
-                ? rawMgdl
-                : ((Float.isFinite(matchedRaw) && matchedRaw > 0f) ? matchedRaw : 0f);
-        HistorySyncAccess.storeCurrentReadingAsync(storedTimestamp, storedAuto, storedRaw, rate, sensorSerial);
-    }
-
-    private static void syncLegacyRoomHistoryAfterLive(String sensorSerial, long timmsec) {
-        if (sensorSerial == null || sensorSerial.isEmpty() || timmsec <= 0L) {
-            return;
-        }
-        HistorySyncAccess.syncRecentSensorFromNative(sensorSerial, timmsec);
     }
 
     static void dowithglucose(String SerialNumber, int mgdl, float gl, float rate, int alarm, long timmsec,
@@ -1099,7 +990,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
             long timeSec = timmsec / 1000L;
             final float rawMgdl = (Float.isFinite(preferredRawMgdl) && preferredRawMgdl > 0f)
                     ? preferredRawMgdl
-                    : findRawMgdlNear(SerialNumber, timeSec);
+                    : LiveReadingHistory.findRawMgdlNear(SerialNumber, timeSec);
             if (Float.isFinite(rawMgdl) && rawMgdl > 0f) {
                 // Found raw value - use it even though calibrated is 0
                 int mgdlToUse = (int) Math.round(rawMgdl);
@@ -1108,9 +999,9 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
                     glucoseToUse = glucoseToUse / (float) mgdLmult;
                 }
                 if (liveRoomStorage) {
-                    storeLiveReadingInRoom(SerialNumber, timmsec, 0f, rawMgdl, rate);
+                    LiveReadingHistory.storeInRoom(SerialNumber, timmsec, 0f, rawMgdl, rate);
                 } else {
-                    syncLegacyRoomHistoryAfterLive(SerialNumber, timmsec);
+                    LiveReadingHistory.syncLegacyRoomHistory(SerialNumber, timmsec);
                 }
                 final LiveReadingLanes reading = LiveReadingLanes.stock(Float.NaN, glucoseToUse);
                 if (shouldApplyGenericLiveCalibration) {
@@ -1162,7 +1053,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
                 long timeSec = timmsec / 1000L;
                 rawMgdl = (Float.isFinite(preferredRawMgdl) && preferredRawMgdl > 0f)
                         ? preferredRawMgdl
-                        : findRawMgdlNear(SerialNumber, timeSec);
+                        : LiveReadingHistory.findRawMgdlNear(SerialNumber, timeSec);
                 boolean found = Float.isFinite(rawMgdl) && rawMgdl > 0f;
                 if (shouldUseRawAsPrimary && found) {
                     mgdlToUse = (int) Math.round(rawMgdl);
@@ -1186,9 +1077,9 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
             }
 
             if (liveRoomStorage) {
-                storeLiveReadingInRoom(SerialNumber, timmsec, autoMgdl, rawMgdl, rate);
+                LiveReadingHistory.storeInRoom(SerialNumber, timmsec, autoMgdl, rawMgdl, rate);
             } else {
-                syncLegacyRoomHistoryAfterLive(SerialNumber, timmsec);
+                LiveReadingHistory.syncLegacyRoomHistory(SerialNumber, timmsec);
             }
 
             final LiveReadingLanes reading = LiveReadingLanes.stock(gl, Float.isFinite(rawMgdl) && rawMgdl > 0f
