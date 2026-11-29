@@ -211,10 +211,6 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
         signalState.noteLoss(now);
     }
 
-    private static void clearCallbackLossState(String serial) {
-        GattSignalState.clearCallbackLossState(serial);
-    }
-
     protected final synchronized void clearLossOfSignalState() {
         signalState.clearLoss();
     }
@@ -503,73 +499,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
         // Non-main sensors still store data (already done before this call), but should
         // NOT trigger notifications, alarms, broadcasts, or exchange data — those should
         // only reflect the main sensor's values to avoid confusing switching behavior.
-        boolean isMainSensor = true;
-        // Only a resolver that named this sensor may make it the selection; the fail-open
-        // defaults below let a reading through, they do not prove it is the main sensor.
-        boolean resolvedAsMain = false;
-        String resolvedMainName = null;
-        try {
-            resolvedMainName = SensorIdentity.resolveLiveMainSensor(SerialNumber);
-            if (resolvedMainName != null && !resolvedMainName.isEmpty() && SerialNumber != null) {
-                isMainSensor = SensorIdentity.matches(SerialNumber, resolvedMainName);
-                resolvedAsMain = isMainSensor;
-            }
-        } catch (Throwable t) {
-            // If we can't determine main sensor, default to allowing (safety)
-            isMainSensor = true;
-        }
-        if (!isMainSensor && SensorIdentity.isGhostMainSensor(resolvedMainName)) {
-            // The main sensor was removed but its callback lingered. Rebuild the roster and
-            // resolve again regardless of the return value: it reports whether a connection
-            // was started, not whether the roster changed.
-            SensorBluetooth.reconcileGhostMainSensor();
-            try {
-                resolvedMainName = SensorIdentity.resolveLiveMainSensor(SerialNumber);
-                resolvedAsMain = resolvedMainName != null && !resolvedMainName.isEmpty()
-                        && SensorIdentity.matches(SerialNumber, resolvedMainName);
-                isMainSensor = resolvedMainName == null || resolvedMainName.isEmpty() || resolvedAsMain;
-            } catch (Throwable t) {
-                resolvedAsMain = false;
-                isMainSensor = true;
-            }
-        }
-        if (!isMainSensor) {
-            if (doLog) {
-                // Reuse the resolution above. Re-calling resolveLiveMainSensor here
-                // just to build the message doubled a per-reading JNI sweep
-                // (Natives.activeSensors + mygatts) for every non-main reading.
-                Log.i(LOG_ID, "Multi-sensor: Skipping notifications/broadcasts for non-main sensor "
-                        + SerialNumber + " (liveMain=" + resolvedMainName
-                        + ", selectedMain=" + Natives.lastsensorname() + ")");
-            }
-            // Still update the screen so charts/history reflect all sensors
-            Applic.updatescreen();
-            UiRefreshBus.requestDataRefresh();
-            return;
-        }
-        // History/replay rows are already persisted before this method. They must not
-        // move notifications, glucose alerts, or the signal-loss deadline backwards.
-        if (!RealtimeReadingOrder.accept(SerialNumber, timmsec)) {
-            Applic.updatescreen();
-            UiRefreshBus.requestDataRefresh();
-            return;
-        }
-        // Only an accepted main-sensor reading ends a loss warning. A historical or
-        // out-of-order sample was rejected above and must not hide an active outage.
-        clearCallbackLossState(SerialNumber);
-        Notify.clearSignalLoss();
-
-        // A managed main sensor's native mirror may only now exist (first reading after
-        // selection), and a main re-added after removal has no selection at all. Native
-        // current must follow it for the web server and watch value. Only after the
-        // reading is accepted: a delayed or replayed callback must not pick the selection.
-        try {
-            if (CurrentSensorSelection.followMainReading(SerialNumber, resolvedAsMain) && doLog) {
-                Log.i(LOG_ID, "No sensor selected; main reading adopted " + SerialNumber);
-            }
-        } catch (Throwable t) {
-            Log.stack(LOG_ID, "followMainReading", t);
-        }
+        if (!MainGlucoseReading.accept(SerialNumber, timmsec)) return;
 
         glucosealarms.setagealarm(timmsec, showtime);
         GlucoseUpdateBroadcaster.armFreshnessDeadline(timmsec);
