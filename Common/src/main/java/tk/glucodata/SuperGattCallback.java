@@ -449,11 +449,6 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
         }
     }
 
-    private static boolean isStandardGlucoseAlertCode(int alarm) {
-        return alarm == 4 || alarm == 5 || alarm == 6 || alarm == 7 || alarm == 16 || alarm == 17 || alarm == 18
-                || alarm == 19;
-    }
-
     /**
      * Publish without storing: stock lanes need display resolution; resolved values are final.
      *
@@ -501,57 +496,13 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
         // only reflect the main sensor's values to avoid confusing switching behavior.
         if (!MainGlucoseReading.accept(SerialNumber, timmsec)) return;
 
-        glucosealarms.setagealarm(timmsec, showtime);
-        GlucoseUpdateBroadcaster.armFreshnessDeadline(timmsec);
-        final var alertEvaluation = tk.glucodata.alerts.AlertRuntimeManager.INSTANCE.onNewReading(SerialNumber,
-                reading, rate, timmsec, sensorgen);
-        final boolean runtimeHandledStandardGlucoseAlert = alertEvaluation.getStandardGlucoseAlertHandled();
-        final boolean glucoseAlertStarted = alertEvaluation.getStandardGlucoseAlertStarted();
+        final var notification = LiveGlucoseNotification.publish(
+                SerialNumber, reading, gl, rate, alarm, timmsec, showtime, sensorgen);
+        final var sglucose = notification.getReading();
+        final boolean alarmSpeechStarted = notification.getAlarmSpeechStarted();
+        alarm = notification.getExchangeAlarm();
         final long tim = timmsec / 1000L;
-        boolean waiting = false;
-        var sglucose = new notGlucose(timmsec, String.format(Applic.usedlocale, Notify.pureglucoseformat, gl), rate,
-                sensorgen);
-        previousglucose = sglucose;
-        previousglucosereading = reading;
-        previousglucosevalue = gl;
-        previousglucosesensorid = SerialNumber;
-        final var fview = Floating.floatview;
-        // MainActivity.showmessage=null;
-        final boolean alarmSpeechStarted = glucoseAlertStarted && !DontTalk && Natives.speakalarms();
-        if (alarmSpeechStarted)
-            Talker.nexttime = 0L;
-        if (fview != null)
-            fview.postInvalidate();
 
-        try {
-
-            if (runtimeHandledStandardGlucoseAlert) {
-                if (isStandardGlucoseAlertCode(alarm)) {
-                    if (doLog) {
-                        Log.i(LOG_ID, "Ignoring native standard glucose alarm code " + alarm
-                                + "; AlertRuntimeManager owns glucose alert decisions");
-                    }
-                    alarm = 0;
-                }
-            } else if (isStandardGlucoseAlertCode(alarm)) {
-                if (doLog) {
-                    Log.i(LOG_ID, "Ignoring native standard glucose alarm code " + alarm
-                            + "; AlertRuntimeManager owns glucose alert decisions");
-                }
-                alarm = 0;
-                Notify.onenot.normalglucose(sglucose, gl, rate, false);
-            } else {
-                switch (alarm) {
-                    case 3:
-                        waiting = true;
-                    default:
-                        Notify.onenot.normalglucose(sglucose, gl, rate, waiting);
-                }
-            }
-            ;
-        } catch (Throwable e) {
-            Log.stack(LOG_ID, SerialNumber, e);
-        }
         CustomAlertAccess.checkAndTrigger(Applic.app, reading, rate, timmsec, SerialNumber, sensorgen);
         // Opt-in forecast recording; returns at once and records off this thread.
         PredictionAnalysisAccess.onRealtimeReading(SerialNumber, timmsec);
