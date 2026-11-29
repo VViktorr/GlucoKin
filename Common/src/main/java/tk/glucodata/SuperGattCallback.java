@@ -44,8 +44,6 @@ import tk.glucodata.share.DexcomShareUploader;
 import static android.bluetooth.BluetoothDevice.BOND_BONDED;
 import static android.bluetooth.BluetoothDevice.BOND_BONDING;
 import static android.bluetooth.BluetoothDevice.BOND_NONE;
-import static android.bluetooth.BluetoothGatt.CONNECTION_PRIORITY_BALANCED;
-import static android.bluetooth.BluetoothGatt.CONNECTION_PRIORITY_HIGH;
 import static android.bluetooth.BluetoothGatt.GATT_SUCCESS;
 import static android.bluetooth.BluetoothGattDescriptor.ENABLE_INDICATION_VALUE;
 import static android.bluetooth.BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE;
@@ -64,7 +62,6 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     public static boolean doWearInt = false;
     public static boolean doGadgetbridge = false;
     private static final String LOG_ID = "SuperGattCallback";
-    static final private int use_priority = CONNECTION_PRIORITY_HIGH;
     static boolean autoconnect = false;
     volatile String mDeviceName = null;
 
@@ -1513,39 +1510,10 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
         return connectionQueue.enqueue(delayMillis);
     }
 
-    private boolean used_priority = false;
+    private final GattTelemetry telemetry = new GattTelemetry(this);
 
-    @SuppressLint("MissingPermission")
-    void setpriority(BluetoothGatt bluegatt) {
-        if (bluegatt != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                if (Natives.getpriority()) {
-                    bluegatt.requestConnectionPriority(use_priority);
-                    {
-                        if (doLog) {
-                            Log.i(LOG_ID, "requestConnectionPriority HIGH");
-                        }
-                        ;
-                    }
-                    ;
-                    used_priority = true;
-                } else {
-                    if (used_priority) {
-                        bluegatt.requestConnectionPriority(CONNECTION_PRIORITY_BALANCED);
-                        {
-                            if (doLog) {
-                                Log.i(LOG_ID, "requestConnectionPriority LOW");
-                            }
-                            ;
-                        }
-                        ;
-                        used_priority = false;
-                    }
-                }
-            }
-        } else {
-            Log.e(LOG_ID, SerialNumber + " " + "setpriority BluetoothGatt==null");
-        }
+    void setpriority(BluetoothGatt gatt) {
+        telemetry.setPriority(gatt);
     }
 
     /**
@@ -1720,11 +1688,6 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
         ;
     }
 
-    private static final long RSSI_CALLBACK_TIMEOUT_MS = 5_000L;
-    private static final RssiReadQueue<BluetoothGatt> rssiReads = new RssiReadQueue<>(
-            work -> Applic.scheduler.execute(work),
-            timeout -> Applic.scheduler.schedule(timeout, RSSI_CALLBACK_TIMEOUT_MS, TimeUnit.MILLISECONDS));
-
     /** The Sensors screen requests optional telemetry. Drivers with their own cadence can opt out. */
     public void requestRssi() {
         queueRssiRead(mBluetoothGatt);
@@ -1735,34 +1698,14 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
         return gattLink.isLocallyConnected(gatt);
     }
 
-    private boolean canReadRssi(BluetoothGatt gatt) {
-        return gatt != null && !stop && mBluetoothGatt == gatt && isRssiLinkConnected(gatt);
-    }
-
     protected final void queueRssiRead(BluetoothGatt gatt) {
-        if (!canReadRssi(gatt)) return;
-        rssiReads.request(gatt, () -> {
-            // The link may have turned over while another sensor was being sampled.
-            if (!canReadRssi(gatt)) return false;
-            try {
-                if (gatt.readRemoteRssi()) return true;
-                if (doLog) Log.i(LOG_ID, SerialNumber + " RSSI read rejected by Android");
-            } catch (RuntimeException error) {
-                if (doLog) Log.stack(LOG_ID, SerialNumber + " RSSI request failed", error);
-            }
-            return false;
-        }, () -> {
-            if (doLog && canReadRssi(gatt)) Log.i(LOG_ID, SerialNumber + " RSSI callback timed out");
-        });
+        telemetry.requestRssi(gatt);
     }
 
     /** The phone's RSSI sample is telemetry and does not establish sensor liveness. */
     @Override
     public void onReadRemoteRssi(BluetoothGatt gatt, int rssi, int status) {
-        rssiReads.onResult(gatt);
-        if (!canReadRssi(gatt)) return;
-        if (status == GATT_SUCCESS) readrssi = rssi;
-        if (doLog) Log.i(LOG_ID, SerialNumber + " onReadRemoteRssi rssi=" + rssi + " status=" + status);
+        telemetry.onRssiResult(gatt, rssi, status);
     }
 
     static public String bondString(int bonded) {
