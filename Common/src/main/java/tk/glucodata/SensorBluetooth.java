@@ -123,7 +123,7 @@ public class SensorBluetooth {
         }
     }
 
-    private boolean connectToAllActiveDevices(long delayMillis) {
+    boolean connectToAllActiveDevices(long delayMillis) {
         if (doLog) {
             Log.i(LOG_ID, "connectToAllActiveDevices(" + delayMillis + ")");
         }
@@ -388,147 +388,20 @@ public class SensorBluetooth {
         }
     }
 
-    private static void addReplacementCandidate(
-            List<String> candidates,
-            Set<String> seen,
-            String serial,
-            String removedSerial) {
-        if (!isValidShortSensorName(serial) || SensorIdentity.matches(serial, removedSerial)) {
-            return;
-        }
-        if (seen.add(serial)) {
-            candidates.add(serial);
-        }
-    }
-
-    private static String resolveReplacementSensorSerial(String removedSerial, Iterable<String> preferredCandidates) {
-        final ArrayList<String> candidates = new ArrayList<>();
-        final HashSet<String> seen = new HashSet<>();
-        if (preferredCandidates != null) {
-            for (String serial : preferredCandidates) {
-                addReplacementCandidate(candidates, seen, serial, removedSerial);
-            }
-        }
-        try {
-            final String[] activeSensors = Natives.activeSensors();
-            if (activeSensors != null) {
-                for (String serial : activeSensors) {
-                    addReplacementCandidate(candidates, seen, serial, removedSerial);
-                }
-            }
-        } catch (Throwable t) {
-            Log.e(LOG_ID, "resolveReplacementSensorSerial activeSensors failed: " + t.getMessage());
-        }
-
-        final SensorBluetooth currentBlue = blueone;
-        if (currentBlue != null) {
-            for (SuperGattCallback cb : currentBlue.gattcallbacks) {
-                addReplacementCandidate(candidates, seen, cb.SerialNumber, removedSerial);
-            }
-        }
-        String resolvedMain = null;
-        try {
-            resolvedMain = SensorIdentity.resolveMainSensor();
-        } catch (Throwable t) {
-            Log.e(LOG_ID, "resolveReplacementSensorSerial resolveMainSensor failed: " + t.getMessage());
-        }
-        return SensorIdentity.pickReplacementSensor(candidates, resolvedMain, removedSerial);
-    }
-
     public static String resolveReplacementSensorSerial(String removedSerial) {
-        return resolveReplacementSensorSerial(removedSerial, null);
+        return SensorGattCallbacks.resolveReplacement(removedSerial, null);
     }
 
-    private void rehomeCurrentSensorAfterRemoval(String removedSerial) {
-        rehomeCurrentSensorAfterRemoval(removedSerial, null);
+    void rehomeCurrentSensorAfterRemoval(String removedSerial) {
+        SensorGattCallbacks.rehomeAfterRemoval(removedSerial, null);
     }
 
     private void rehomeCurrentSensorAfterRemoval(String removedSerial, Iterable<String> preferredCandidates) {
-        if (removedSerial == null || removedSerial.isEmpty()) {
-            return;
-        }
-        if (!SensorIdentity.lostMainRole(removedSerial)) {
-            return;
-        }
-        final String replacement = resolveReplacementSensorSerial(removedSerial, preferredCandidates);
-        setCurrentSensorSelection(replacement != null ? replacement : "");
-        if (doLog) {
-            Log.i(LOG_ID, "rehomeCurrentSensorAfterRemoval " + removedSerial + " -> "
-                    + (replacement != null ? replacement : "<cleared>"));
-        }
+        SensorGattCallbacks.rehomeAfterRemoval(removedSerial, preferredCandidates);
     }
 
-    private synchronized void removeDevice(String str) {
-        // Use SensorIdentity.matches() instead of strict String.equals so that
-        // disconnect/forget works regardless of which form of the serial the UI
-        // passes in: provisional ICN- alias, 11-char short tail, 16-char
-        // canonical, or 24-char vendor-padded form. Strict equality previously
-        // logged "didn't remove" whenever any of those forms didn't byte-match
-        // the live gattcallbacks SerialNumber, leaving stale gatts in the list.
-        final int target = findGattCallbackIndex(str);
-        for (int i = 0; i < gattcallbacks.size(); i++) {
-            var gatt = gattcallbacks.get(i);
-            if (i == target) {
-                final String removedSerial = gatt.SerialNumber;
-                {
-                    if (doLog) {
-                        Log.i(LOG_ID, "removeDevice " + removedSerial);
-                    }
-                    ;
-                }
-                ;
-                gatt.free(SuperGattCallback.LifecycleReason.SENSOR_REMOVAL);
-                gattcallbacks.remove(i);
-                rehomeCurrentSensorAfterRemoval(str);
-                if (removedSerial != null && !removedSerial.equals(str)) {
-                    rehomeCurrentSensorAfterRemoval(removedSerial);
-                }
-                Natives.setmaxsensors(gattcallbacks.size());
-                removePersistedManagedSensor(str);
-                if (removedSerial != null && !removedSerial.equals(str)) {
-                    removePersistedManagedSensor(removedSerial);
-                }
-                for (; i < gattcallbacks.size(); ++i) {
-                    gatt = gattcallbacks.get(i);
-                    gatt.stopHealth = false;
-                }
-                // Only now does the roster stop naming it. A redraw before this could still
-                // resolve the removed sensor, and a replacement has no reading to trigger one.
-                GlucoseUpdateBroadcaster.sendNow();
-                return;
-            } else {
-                gatt.stopHealth = false;
-            }
-        }
-        {
-            if (doLog) {
-                Log.i(LOG_ID, "removeDevice: didn't remove" + str);
-            }
-            ;
-        }
-        ;
-    }
-
-    private static void removePersistedManagedSensor(String serial) {
-        if (Applic.app == null || serial == null || serial.isEmpty()) {
-            return;
-        }
-        try {
-            ManagedSensorIdentityRegistry.INSTANCE.removePersistedSensor(Applic.app, serial);
-        } catch (Throwable t) {
-            Log.e(LOG_ID, "removePersistedManagedSensor failed: " + t.getMessage());
-        }
-        // Also drop the ambient managed-current-sensor SharedPrefs slot if it was
-        // pointing at this serial. Without this clear, after app restart the
-        // dashboard's _currentSerial init resolves through ManagedCurrentSensor
-        // → returns the deleted serial → Natives.getSensorStatusByName fires
-        // "ERROR: <name> unknown sensor" on every refresh tick (and the same
-        // ghost id surfaces in CSV export / "sensor not found" UI fallbacks).
-        try {
-            ManagedCurrentSensor.clearIfMatches(serial);
-        } catch (Throwable t) {
-            Log.e(LOG_ID, "ManagedCurrentSensor.clearIfMatches failed: " + t.getMessage());
-        }
+    private synchronized void removeDevice(String serial) {
+        SensorGattCallbacks.remove(this, serial);
     }
 
     private void removeDevices() {
@@ -959,7 +832,7 @@ public class SensorBluetooth {
         return consumed;
     }
 
-    private static boolean isValidShortSensorName(String name) {
+    static boolean isValidShortSensorName(String name) {
         // Accept any non-null, non-blank name. Sensor name formats vary by vendor:
         //   Libre: 11 alphanumeric chars
         //   AiDex/LinX: "X-" prefix
@@ -1569,7 +1442,7 @@ public class SensorBluetooth {
         }
     }
 
-    private void addReceivers() {
+    void addReceivers() {
         addBluetoothStateReceiver();
         addBondStateReceiver();
         addPairingRequestReceiver();
@@ -1692,62 +1565,14 @@ public class SensorBluetooth {
     }
 
     private boolean initializeBluetooth() {
-        {
-            if (doLog) {
-                Log.v(LOG_ID, "initializeBluetooth");
-            }
-            ;
-        }
-        ;
-        if (!Applic.canBluetooth()) {
-            Applic.missingScanPermission();
-            Log.e(LOG_ID, "No Blueotooth permission");
-            return false;
-        }
-        // mBluetoothManager = (BluetoothManager)
-        // Applic.app.getSystemService("bluetooth");
-        mBluetoothManager = (BluetoothManager) Applic.app.getSystemService(Context.BLUETOOTH_SERVICE);
-        if (mBluetoothManager == null) {
-            {
-                if (doLog) {
-                    Log.i(LOG_ID, "getSystemService(\"BLUETOOTH_SERVICE\")==null");
-                }
-                ;
-            }
-            ;
-        } else {
-            mBluetoothAdapter = mBluetoothManager.getAdapter();
-            if (mBluetoothAdapter == null) {
-                if (doLog) {
-                    Log.i(LOG_ID, "bluetoothManager.getAdapter()==null");
-                }
-                ;
-            } else {
-                if (gattcallbacks.size() != 0) {
-                    if (doLog) {
-                        Log.i(LOG_ID, "initializeBluetooth gattcallbacks");
-                    }
-                    ;
-                    for (SuperGattCallback cb : gattcallbacks) {
-                        if (cb.mActiveDeviceAddress != null) {
-                            if (BluetoothAdapter.checkBluetoothAddress(cb.mActiveDeviceAddress)) {
-                                Log.i(LOG_ID, "checkBluetoothAddress(" + cb.mActiveDeviceAddress + ") succeeded");
-                                cb.mActiveBluetoothDevice = mBluetoothAdapter.getRemoteDevice(cb.mActiveDeviceAddress);
-                            } else {
-                                Log.i(LOG_ID, "checkBluetoothAddress(" + cb.mActiveDeviceAddress + ") failed");
-                                cb.setDeviceAddress(null);
-                            }
-                        }
-                    }
-                    addReceivers();
-                    return connectToAllActiveDevices(0);
-                } else if (doLog) {
-                    Log.i(LOG_ID, "initializeBluetooth no gattcallbacks");
-                }
-                ;
-            }
-        }
+        return SensorBluetoothSetup.initialize(this);
+    }
 
-        return false;
+    static void setBluetoothManager(BluetoothManager manager) {
+        mBluetoothManager = manager;
+    }
+
+    static void setBluetoothAdapter(BluetoothAdapter adapter) {
+        mBluetoothAdapter = adapter;
     }
 }

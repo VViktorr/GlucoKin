@@ -7,6 +7,7 @@ import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.bluetooth.le.ScanResult
 import android.os.Build
+import tk.glucodata.drivers.ManagedSensorIdentityRegistry
 import tk.glucodata.drivers.aidex.AiDexNativeFactory
 
 internal object SensorGattCallbacks {
@@ -69,6 +70,89 @@ internal object SensorGattCallbacks {
         bluetooth.adoptCurrentSensorIfBlank(serial)
         Natives.setmaxsensors(callbacks.size)
         return bluetooth.connectRegisteredSensor(callback)
+    }
+
+    @JvmStatic
+    fun resolveReplacement(removedSerial: String?, preferredCandidates: Iterable<String?>?): String? {
+        val candidates = linkedSetOf<String>()
+        fun addCandidate(serial: String?) {
+            if (serial != null && SensorBluetooth.isValidShortSensorName(serial) &&
+                !SensorIdentity.matches(serial, removedSerial)
+            ) {
+                candidates.add(serial)
+            }
+        }
+
+        preferredCandidates?.forEach(::addCandidate)
+        try {
+            Natives.activeSensors()?.forEach(::addCandidate)
+        } catch (error: Throwable) {
+            Log.e("SensorBluetooth", "resolveReplacementSensorSerial activeSensors failed: ${error.message}")
+        }
+        if (SensorBluetooth.blueone != null) {
+            SensorBluetooth.gattcallbacks.forEach { addCandidate(it.SerialNumber) }
+        }
+        val resolvedMain = try {
+            SensorIdentity.resolveMainSensor()
+        } catch (error: Throwable) {
+            Log.e("SensorBluetooth", "resolveReplacementSensorSerial resolveMainSensor failed: ${error.message}")
+            null
+        }
+        return SensorIdentity.pickReplacementSensor(candidates.toList(), resolvedMain, removedSerial)
+    }
+
+    @JvmStatic
+    fun rehomeAfterRemoval(removedSerial: String?, preferredCandidates: Iterable<String?>?) {
+        if (removedSerial.isNullOrEmpty() || !SensorIdentity.lostMainRole(removedSerial)) return
+        val replacement = resolveReplacement(removedSerial, preferredCandidates)
+        SensorBluetooth.setCurrentSensorSelection(replacement ?: "")
+        if (Log.doLog) {
+            Log.i("SensorBluetooth", "rehomeCurrentSensorAfterRemoval $removedSerial -> ${replacement ?: "<cleared>"}")
+        }
+    }
+
+    @JvmStatic
+    fun remove(bluetooth: SensorBluetooth, serial: String?) {
+        val callbacks = SensorBluetooth.gattcallbacks
+        val target = findIndex(serial)
+        for (index in callbacks.indices) {
+            val callback = callbacks[index]
+            if (index != target) {
+                callback.stopHealth = false
+                continue
+            }
+
+            val removedSerial = callback.SerialNumber
+            if (Log.doLog) Log.i("SensorBluetooth", "removeDevice $removedSerial")
+            callback.free(SuperGattCallback.LifecycleReason.SENSOR_REMOVAL)
+            callbacks.removeAt(index)
+            bluetooth.rehomeCurrentSensorAfterRemoval(serial)
+            if (removedSerial != null && removedSerial != serial) {
+                bluetooth.rehomeCurrentSensorAfterRemoval(removedSerial)
+            }
+            Natives.setmaxsensors(callbacks.size)
+            removePersistedSensor(serial)
+            if (removedSerial != null && removedSerial != serial) removePersistedSensor(removedSerial)
+            for (remaining in index until callbacks.size) callbacks[remaining].stopHealth = false
+            GlucoseUpdateBroadcaster.sendNow()
+            return
+        }
+        if (Log.doLog) Log.i("SensorBluetooth", "removeDevice: didn't remove$serial")
+    }
+
+    private fun removePersistedSensor(serial: String?) {
+        val app = Applic.app ?: return
+        if (serial.isNullOrEmpty()) return
+        try {
+            ManagedSensorIdentityRegistry.removePersistedSensor(app, serial)
+        } catch (error: Throwable) {
+            Log.e("SensorBluetooth", "removePersistedManagedSensor failed: ${error.message}")
+        }
+        try {
+            ManagedCurrentSensor.clearIfMatches(serial)
+        } catch (error: Throwable) {
+            Log.e("SensorBluetooth", "ManagedCurrentSensor.clearIfMatches failed: ${error.message}")
+        }
     }
 
     @JvmStatic
