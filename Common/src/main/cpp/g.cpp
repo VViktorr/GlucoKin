@@ -2629,7 +2629,7 @@ static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merg
     if (env->ExceptionCheck()) env->ExceptionClear();
     return {};
   }
-  return [env, merger, accept](libre2_imp::BleWindow &words) {
+  return [env, merger, accept](std::span<std::int16_t> words) {
     const auto size = static_cast<jsize>(words.size());
     const auto input = env->NewShortArray(size);
     if (!input) {

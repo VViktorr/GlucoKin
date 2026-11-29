@@ -113,7 +113,7 @@ inline bool calibrate_ble_payload(Configuration &configuration,
         if (past_wear) *past_wear = inputs.parameters.age > read_state_u16(configuration.data() + 0x14);
         return false;
     }
-    numeric = evaluate_numeric(inputs.trend, inputs.history, inputs.parameters, inputs.previous);
+    numeric = evaluate_numeric(inputs.trend, inputs.history, inputs.parameters, inputs.previous, gen1_merger);
     write_numeric_configuration(next, inputs.parameters, numeric);
     configuration = next;
     return true;

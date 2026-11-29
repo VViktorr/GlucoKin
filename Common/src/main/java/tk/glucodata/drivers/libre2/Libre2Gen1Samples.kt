@@ -40,6 +40,18 @@ internal object Libre2Gen1Samples {
     }
 
     fun windowMerger(samples: IntArray): Consumer<ShortArray> = Consumer { state ->
+        if (state.size == 156) {
+            Libre2Gen1CurrentProjection.apply(state)
+            return@Consumer
+        }
+        if (state.size == 96) {
+            Libre2Gen1HistoryFilter.apply(state)
+            return@Consumer
+        }
+        if (state.size == 552) {
+            Libre2Gen1RawCalibration.apply(state)
+            return@Consumer
+        }
         val oldMinute = state[240].toInt() and 0xffff
         val thermistor = state[241].toInt() and 0xffff
         val reuse = state[242].toInt() != 0

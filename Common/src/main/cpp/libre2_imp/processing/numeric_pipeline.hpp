@@ -25,6 +25,7 @@
 #include "temporal_history.hpp"
 #include "reference_cache.hpp"
 #include "input_window.hpp"
+#include "../ble_window_merger.hpp"
 namespace libre2_processing {
 // Inputs are unpacked/decrypted native records. nfc_payload.hpp unpacks a
 // decrypted NFC ring; decoded_inputs.hpp supplies the recovered input windows.
@@ -78,8 +79,110 @@ struct NumericResult {
     std::int16_t rate_hundredths{};
     NumericState state;
 };
+inline void calibrate_gen1_ble_records(unsigned count, unsigned radius, float *output,
+        std::uint16_t *raw, float *glucose, const CalibrationParameters &p,
+        const libre2_imp::BleWindowMerger *processor) {
+    if (processor) {
+        // Raw words, temperature outputs, glucose outputs, then calibration parameters.
+        std::array<std::int16_t,552> words{};
+        std::copy_n(raw,count*5,words.begin());
+        words[544]=count;
+        words[545]=p.adc_upper;
+        words[546]=p.adc_lower;
+        words[547]=std::int16_t(p.temperature_coefficient_milli);
+        const auto store=[&](unsigned index,float value) {
+            const auto bits=std::bit_cast<std::uint32_t>(value);
+            words[index]=std::int16_t(bits);
+            words[index+1]=std::int16_t(bits>>16);
+        };
+        store(548,p.glucose.divisor);
+        store(550,p.glucose.offset);
+        if ((*processor)(words)) {
+            const auto load=[&](unsigned index) {
+                const auto low=std::uint32_t(std::uint16_t(words[index]));
+                const auto high=std::uint32_t(std::uint16_t(words[index+1]));
+                return std::bit_cast<float>(low | (high<<16));
+            };
+            for (unsigned i=0;i<count*5;++i) {
+                raw[i]=std::uint16_t(words[i]);
+                output[i]=load(160+2*i);
+            }
+            for (unsigned i=0;i<count;++i) glucose[i]=load(480+2*i);
+            return;
+        }
+    }
+    calibrate_raw_records(count,radius,output,raw,glucose,p);
+}
+inline std::array<TemporalSample,32> filter_gen1_ble_history(const float *glucose,
+        const std::uint16_t *status, const libre2_imp::BleWindowMerger *processor) {
+    if (processor) {
+        std::array<std::int16_t,96> words;
+        for (unsigned i=0;i<32;++i) {
+            const auto bits = std::bit_cast<std::uint32_t>(glucose[i]);
+            words[3*i] = std::int16_t(bits);
+            words[3*i+1] = std::int16_t(bits >> 16);
+            words[3*i+2] = std::int16_t(status[i]);
+        }
+        if ((*processor)(words)) {
+            std::array<TemporalSample,32> result{};
+            for (unsigned i=0;i<32;++i) {
+                const auto low = std::uint32_t(std::uint16_t(words[3*i]));
+                const auto high = std::uint32_t(std::uint16_t(words[3*i+1]));
+                result[i] = {std::bit_cast<float>(low | (high << 16)), std::uint16_t(words[3*i+2]), 0};
+            }
+            return result;
+        }
+    }
+    return filter_calibrated_history(glucose,status);
+}
+inline std::pair<CurrentEstimates,CurrentQuality> project_gen1_ble_current(const float *trend,
+        const std::uint16_t *status, const TemporalSample *history, unsigned age,
+        unsigned ti, unsigned hi, float previous_glucose, float previous_rate, std::uint16_t gap,
+        float correction, std::uint16_t previous_quality, bool require_history,
+        const libre2_imp::BleWindowMerger *processor) {
+    if (processor) {
+        std::array<std::int16_t,156> words;
+        const auto store=[&](unsigned index,float value) {
+            const auto bits = std::bit_cast<std::uint32_t>(value);
+            words[index]=std::int16_t(bits);
+            words[index+1]=std::int16_t(bits>>16);
+        };
+        for (unsigned i=0;i<16;++i) {
+            store(3*i,trend[i]);
+            words[3*i+2]=std::int16_t(status[i]);
+        }
+        for (unsigned i=0;i<32;++i) {
+            store(48+3*i,history[i].glucose);
+            words[50+3*i]=std::int16_t(history[i].status);
+        }
+        words[144]=std::int16_t(age);
+        words[145]=std::int16_t(ti);
+        words[146]=std::int16_t(hi);
+        words[147]=std::int16_t(gap);
+        words[148]=std::int16_t(previous_quality);
+        words[149]=require_history;
+        store(150,previous_glucose);
+        store(152,previous_rate);
+        store(154,correction);
+        if ((*processor)(words)) {
+            const auto load=[&](unsigned index) {
+                return std::bit_cast<float>(std::uint32_t(std::uint16_t(words[index])) |
+                    (std::uint32_t(std::uint16_t(words[index+1]))<<16));
+            };
+            CurrentQuality quality{};
+            for(unsigned i=0;i<4;++i) quality.rate_status[i]=std::uint16_t(words[10+i]);
+            quality.rate_disagreement=std::uint16_t(words[14]);
+            quality.context_status=std::uint16_t(words[15]);
+            return {{load(0),load(2),load(4),load(6),load(8)},quality};
+        }
+    }
+    return {combine_current_projections(trend,status,history,age,ti,hi,previous_glucose,
+                previous_rate,gap,correction,previous_quality),
+        current_quality(trend,status,history,age,ti,hi,require_history)};
+}
 inline NumericResult evaluate_numeric(std::span<const std::uint16_t,80>trend,
-        std::span<const std::uint16_t,160>history,const NumericParameters&p,const NumericState&previous){
+        std::span<const std::uint16_t,160>history,const NumericParameters&p,const NumericState&previous,
+        const libre2_imp::BleWindowMerger *processor=nullptr){
     NumericResult r{};r.reference=p.reference;std::copy(trend.begin(),trend.end(),r.trend_raw.begin());
     // The trend preprocessor fills a flagged record from its neighbours' mean. The newest record
     // keeps its own flags: a minute without a usable measurement is not shown.
@@ -90,8 +193,8 @@ inline NumericResult evaluate_numeric(std::span<const std::uint16_t,80>trend,
         current_record_status|=0x8000;
     r.history_count=std::uint16_t(std::min(31u,p.history_last_valid_index>1?unsigned(p.history_last_valid_index-1):0u));
     std::copy(history.begin(),history.end(),r.history_raw.begin());
-    calibrate_raw_records(16,3,r.trend_temperature.data(),r.trend_raw.data(),r.trend_glucose.data(),p.calibration);
-    calibrate_raw_records(32,1,r.history_temperature.data(),r.history_raw.data(),r.history_glucose.data(),p.calibration);
+    calibrate_gen1_ble_records(16,3,r.trend_temperature.data(),r.trend_raw.data(),r.trend_glucose.data(),p.calibration,processor);
+    calibrate_gen1_ble_records(32,1,r.history_temperature.data(),r.history_raw.data(),r.history_glucose.data(),p.calibration,processor);
     std::array<std::uint16_t,16>tq{};std::array<std::uint16_t,32>hq{};
     for(int i=0;i<16;++i)tq[i]=r.trend_raw[5*i+4];
     for(int i=0;i<32;++i)hq[i]=r.history_source_status[i]=r.history_raw[5*i+4];
@@ -111,7 +214,7 @@ inline NumericResult evaluate_numeric(std::span<const std::uint16_t,80>trend,
     float correction=0.f;
     if(latest<32&&!hq[latest])correction=early_signal_correction(p.history_last_valid_index,reference,r.history_glucose[latest],early);
     correction=age_correction(p.age,early)+correction;r.current_correction=late_age_correction(p.age,late)+correction;
-    r.filtered_history=filter_calibrated_history(r.history_glucose.data(),hq.data());
+    r.filtered_history=filter_gen1_ble_history(r.history_glucose.data(),hq.data(),processor);
     for(unsigned i=p.current_history_index+1;i<32;++i)r.filtered_history[i]={0.f,0x8000,0};
     // A successful historical fit consumes the temporary raw-record error.
     for(unsigned i=0;i<=p.current_history_index&&i<32;++i){
@@ -119,13 +222,12 @@ inline NumericResult evaluate_numeric(std::span<const std::uint16_t,80>trend,
         else r.history_raw[5*i+4]|=r.filtered_history[i].status;
     }
     const std::uint16_t gap=previous.minute?std::uint16_t(p.age-previous.minute):0xffff;
-    r.current=combine_current_projections(r.trend_glucose.data(),tq.data(),r.filtered_history.data(),
-        p.age,p.current_trend_index,p.current_history_index,p.blend_previous_current?previous.filtered_glucose:0.f,
-        previous.filtered_rate,gap,r.current_correction,previous.rate_quality);
     const auto eligible=eligible_input_window(true,p.current_history_index,p.age,
         p.elapsed_minutes==0xffffffffu?p.age:p.elapsed_minutes,p.wear_minutes);
-    const auto quality=current_quality(r.trend_glucose.data(),tq.data(),r.filtered_history.data(),
-        p.age,p.current_trend_index,p.current_history_index,eligible.last>eligible.first);
+    const auto [current, quality]=project_gen1_ble_current(r.trend_glucose.data(),tq.data(),r.filtered_history.data(),
+        p.age,p.current_trend_index,p.current_history_index,p.blend_previous_current?previous.filtered_glucose:0.f,
+        previous.filtered_rate,gap,r.current_correction,previous.rate_quality,eligible.last>eligible.first,processor);
+    r.current=current;
     r.quality=0;
     if(!(r.current.filtered_glucose>0.f))r.quality|=0x8000;
     r.quality|=tq[p.current_trend_index]|current_record_status;
