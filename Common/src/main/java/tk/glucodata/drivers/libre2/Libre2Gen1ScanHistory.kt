@@ -2,6 +2,25 @@ package tk.glucodata.drivers.libre2
 
 /** Selects and serializes the NFC points that can fill or refresh history slots. */
 internal object Libre2Gen1ScanHistory {
+    const val POSITION_MESSAGE_WORDS = 68
+
+    /** Round NFC history minutes to their database slots, without floating-point arithmetic. */
+    fun planPositions(words: ShortArray) {
+        val count = word(words, 0)
+        val interval = dword(words, 1)
+        words[3] = 0
+        if (count !in 1..32 || interval <= 0) return
+        for (i in 0 until count) {
+            val slot = 4 + 2 * i
+            val id = dword(words, slot)
+            if (id !in 0..65535) return
+            val position = (2L * id + interval) / (2L * interval)
+            words[slot] = position.toShort()
+            words[slot + 1] = (position ushr 16).toShort()
+        }
+        words[3] = 1
+    }
+
     const val MESSAGE_WORDS = 266
 
     fun apply(words: ShortArray) {

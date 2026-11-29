@@ -74,9 +74,36 @@ static void finishGen1ScanHistory(SensorGlucoseData &save,int end,int firstChang
     pending=std::min(pending,std::uint16_t(words[5]));
 }
 
+static bool gen1ScanPositions(const jniHistory &hist,int interval,int count,
+        std::array<int,32> &positions,const libre2_imp::BleWindowMerger &processor) {
+    if (count<1 || count>32 || interval<=0) return false;
+    std::array<std::int16_t,68> words{};
+    const auto store=[&](unsigned at,std::uint32_t value) {
+        words[at]=std::int16_t(value);
+        words[at+1]=std::int16_t(value>>16);
+    };
+    words[0]=count;
+    store(1,interval);
+    for(int i=0;i<count;++i) {
+        const int id=hist.get(i).getId();
+        if(id<0 || id>UINT16_MAX) return false;
+        store(4+2*i,id);
+    }
+    if (!processor(words) || words[3]!=1) return false;
+    for(int i=0;i<count;++i) {
+        const auto slot=4+2*i;
+        const auto position=std::uint32_t(std::uint16_t(words[slot])) |
+            (std::uint32_t(std::uint16_t(words[slot+1]))<<16);
+        if (position>UINT16_MAX) return false;
+        positions[i]=int(position);
+    }
+    return true;
+}
+
 static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentId,
         const nfcdata *nfc, SensorGlucoseData &save, int minInterval, int count,
-        int first, int previousEnd, const libre2_imp::BleWindowMerger &processor) {
+        int first, int previousEnd, const libre2_imp::BleWindowMerger &processor,
+        const std::array<int,32> *positions) {
     constexpr int header=10, stride=8, capacity=32;
     const auto maximum=save.maxpos();
     if (count>capacity || first<0 || first>65535 || previousEnd<0 || previousEnd>65535 || maximum>65535 || save.glucosebytes()<12) return false;
@@ -95,7 +122,7 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
         const auto point=hist.get(i);
         const auto id=point.getId(), quality=point.getQuality(), value=point.getValue();
         if(id<0 || id>65535 || quality<0 || quality>65535 || value<0 || value>65535) return false;
-        const int position=int(round(id/double(minInterval)));
+        const int position=positions ? (*positions)[i] : int(round(id/double(minInterval)));
         const int slot=header+stride*i;
         words[slot]=std::int16_t(id);
         words[slot+1]=std::int16_t(position);
@@ -151,14 +178,17 @@ if(mininterval<=0) {
 	}
 decltype(auto)  first=hist.get(0);
     int fid=first.getId();
-    int pos=int(round(fid/(double)mininterval));
+    const int uselen=std::min(history::num,len);
+    std::array<int,32> positions{};
+    const bool plannedPositions=processor && gen1ScanPositions(hist,mininterval,uselen,positions,*processor);
+    int pos=plannedPositions ? positions[0] : int(round(fid/(double)mininterval));
 /* Side effect: pulls starthistory down to the oldest scanned position. */
     const int prevend=save.getlastpos(pos);
     if(pos>=prevend&&save.getstarthistory()<=0) {
 	save.setstarthistory(pos);
 	}
-const int uselen=std::min(history::num,len);
-if (processor && planGen1ScanHistory(hist,nutime,nuid,nfcptr,save,mininterval,uselen,pos,prevend,*processor)) return true;
+if (processor && planGen1ScanHistory(hist,nutime,nuid,nfcptr,save,mininterval,uselen,pos,prevend,*processor,
+        plannedPositions ? &positions : nullptr)) return true;
 const int histmaxpos=save.maxpos();
 int lastgood=std::max(prevend,pos)-1;
 int firstchanged=-1;
@@ -399,9 +429,7 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
 
     const int maximum=save.maxpos();
     const int position=id/interval;
-    // saveel() accepts the rounded slot. A mismatch must never advance the index.
-    if (position<end || position>=maximum || id%interval>=interval/2+interval%2) return false;
-
+    // Gen1 plans the slot; native storage still validates mapped bounds.
     if (processor && end>=0 && end<=UINT16_MAX && maximum<=UINT16_MAX && interval<=INT16_MAX) {
         std::array<std::int16_t,14> words{};
         const auto store=[&](unsigned slot,std::uint32_t value) {
@@ -418,7 +446,8 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
         store(11,std::uint32_t(nutime));
         words[13]=!save.getstarthistory();
         if ((*processor)(words)) {
-            if (!words[0] || std::uint16_t(words[1])!=position ||
+            // Keep the native bounds check before touching a mapped slot.
+            if (position<end || position>=maximum || !words[0] || std::uint16_t(words[1])!=position ||
                     std::uint16_t(words[5])!=position+1) return false;
             writeGen1HistorySlot(save,position,words.data()+6,*processor);
             libre2_imp::writeRecordIndex(*processor,save.getinfo()->endStreamhistory,std::uint16_t(position+1));
@@ -427,6 +456,7 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
         }
     }
 
+    if (position<end || position>=maximum || id%interval>=interval/2+interval%2) return false;
     if (!point.valid()) return false;
     const std::uint16_t glucose=10*point.getValue();
     const time_t measured=nutime-(nuid-id)*60;

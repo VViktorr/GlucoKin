@@ -132,6 +132,7 @@ internal object Libre2Gen1Samples {
             14 -> Libre2Gen1StreamHistory.apply(state)
             Libre2Gen1ScanHistory.SYNC_MESSAGE_WORDS -> Libre2Gen1ScanHistory.planSync(state)
             Libre2Gen1ScanHistory.MESSAGE_WORDS -> Libre2Gen1ScanHistory.apply(state)
+            Libre2Gen1ScanHistory.POSITION_MESSAGE_WORDS -> Libre2Gen1ScanHistory.planPositions(state)
             406 -> Libre2Gen1RawTrend.apply(state)
             24 -> Libre2Gen1ReadingResult.apply(state)
             Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS -> Libre2Gen1ReadingResult.projectPersisted(state)

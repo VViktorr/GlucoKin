@@ -52,7 +52,7 @@ internal object Libre2Gen1StreamHistory {
         words[0] = 0
         if (interval <= 0 || id % 15 != 0 || quality != 0 || glucose !in 39..501) return
         val position = id / interval
-        if (position < end || position >= limit) return
+        if (position < end || position >= limit || id % interval >= interval / 2 + interval % 2) return
 
         val timestamp = now - (currentId - id) * 60
         words[0] = 1

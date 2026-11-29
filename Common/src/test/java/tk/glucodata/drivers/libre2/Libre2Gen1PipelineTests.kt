@@ -113,6 +113,32 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun gen1NfcRoundsHistorySlotsAndBleRejectsMisalignedSlots() {
+        val words = ShortArray(Libre2Gen1ScanHistory.POSITION_MESSAGE_WORDS)
+        words[0] = 4
+        words[1] = 15
+        words[4] = 7
+        words[6] = 8
+        words[8] = 15
+        words[10] = 65535.toShort()
+        Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1)).accept(words)
+        assertEquals(1, words[3].toInt())
+        assertEquals(0, words[4].toInt())
+        assertEquals(1, words[6].toInt())
+        assertEquals(1, words[8].toInt())
+        assertEquals(4369, words[10].toInt())
+
+        val stream = ShortArray(14)
+        stream[0] = 15
+        stream[4] = 100
+        stream[6] = 30
+        stream[8] = 10
+        stream[10] = 10
+        Libre2Gen1StreamHistory.apply(stream)
+        assertEquals(0, stream[0].toInt())
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130
