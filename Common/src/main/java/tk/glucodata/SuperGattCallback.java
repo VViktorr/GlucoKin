@@ -34,7 +34,6 @@ import androidx.annotation.Keep;
 
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
 
 import tk.glucodata.drivers.ManagedBluetoothSensorDriver;
 
@@ -551,16 +550,6 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
         return (Float.isFinite(auto) && auto > 0.1f) ? auto : reading.getStockRaw();
     }
 
-    private static boolean shouldUseRawAsPrimary(int viewMode) {
-        // Mode 2 is Auto+Raw, not Raw-primary. Live publishing must only
-        // substitute the primary value when raw is actually the primary lane.
-        return viewMode == 1 || viewMode == 3;
-    }
-
-    private static boolean shouldStoreRawLane(int viewMode) {
-        return viewMode == 1 || viewMode == 2 || viewMode == 3;
-    }
-
     static void dowithglucose(String SerialNumber, int mgdl, float gl, float rate, int alarm, long timmsec,
             long sensorstartmsec, long showtime, int sensorgen) {
         dowithglucose(SerialNumber, mgdl, gl, rate, alarm, timmsec, sensorstartmsec, showtime, sensorgen,
@@ -817,7 +806,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
         return Natives.getsensorptr(dataptr);
     }
 
-    private void exportToHealthConnect() {
+    void exportToHealthConnect() {
         if (isWearable || !Natives.gethealthConnect() || Build.VERSION.SDK_INT < 28) {
             return;
         }
@@ -840,7 +829,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     }
 
     protected void handleGlucoseResult(long res, long timmsec) {
-        handleGlucoseResultInternal(res, timmsec, 0, Float.NaN);
+        NativeGlucoseReading.handle(this, res, timmsec, Float.NaN);
     }
 
     /** Rate (mg/dL per minute) packed by native glucoselong; NaN when the sensor gave none. */
@@ -850,155 +839,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     }
 
     protected void handleGlucoseResult(long res, long timmsec, float preferredRawMgdl) {
-        handleGlucoseResultInternal(res, timmsec, 0, preferredRawMgdl);
-    }
-
-    private void handleGlucoseResultInternal(long res, long timmsec, int retryCount, float preferredRawMgdl) {
-        // int glumgdl = (int) (res & 0xFFFFFFFFL);
-        int glumgL = (int) (res & 0xFFFFFFFFL);
-        int alarm = (int) ((res >> 48) & 0xFFL);
-        float rate = packedRate(res);
-        final boolean liveRoomStorage = this instanceof ManagedBluetoothSensorDriver managed
-                && managed.managesLiveRoomStorage()
-                && SerialNumber != null
-                && !SerialNumber.isEmpty();
-
-        // Check viewMode early - RAW modes may have data even when calibrated glucose is 0
-        int viewMode = Natives.getViewMode(dataptr);
-        boolean isRawMode = (viewMode == 1 || viewMode == 3);
-        // Applied unless the driver has already folded the user's calibration
-        // into the value itself — see LiveCalibrationPolicy. Managing its own
-        // Room rows is not the same thing.
-        final boolean shouldApplyGenericLiveCalibration = LiveCalibrationPolicy.appliesGenericCalibration(
-                this instanceof ManagedBluetoothSensorDriver managed && managed.integratesUserCalibration(isRawMode));
-        boolean shouldUseRawAsPrimary = shouldUseRawAsPrimary(viewMode);
-        boolean hasPreferredRawLane = Float.isFinite(preferredRawMgdl) && preferredRawMgdl > 0f;
-        boolean shouldStoreRawLane = hasPreferredRawLane || shouldStoreRawLane(viewMode);
-
-        // In RAW mode with zero calibrated glucose, try to get raw from history
-        // This handles warmup period where algorithm returns 0 but raw data exists
-        if (glumgL == 0 && isRawMode) {
-            long timeSec = timmsec / 1000L;
-            final float rawMgdl = (Float.isFinite(preferredRawMgdl) && preferredRawMgdl > 0f)
-                    ? preferredRawMgdl
-                    : LiveReadingHistory.findRawMgdlNear(SerialNumber, timeSec);
-            if (Float.isFinite(rawMgdl) && rawMgdl > 0f) {
-                // Found raw value - use it even though calibrated is 0
-                int mgdlToUse = (int) Math.round(rawMgdl);
-                float glucoseToUse = rawMgdl;
-                if (Applic.unit == 1) {
-                    glucoseToUse = glucoseToUse / (float) mgdLmult;
-                }
-                if (liveRoomStorage) {
-                    LiveReadingHistory.storeInRoom(SerialNumber, timmsec, 0f, rawMgdl, rate);
-                } else {
-                    LiveReadingHistory.syncLegacyRoomHistory(SerialNumber, timmsec);
-                }
-                final LiveReadingLanes reading = LiveReadingLanes.stock(Float.NaN, glucoseToUse);
-                if (shouldApplyGenericLiveCalibration) {
-                    glucoseToUse = CalibrationAccess.getCalibratedValue(glucoseToUse, timmsec, true, false, SerialNumber);
-                    mgdlToUse = (int) Math.round(glucoseToUse * (Applic.unit == 1 ? mgdLmult : 1.0f));
-                }
-
-                if (doLog) {
-                    Log.i(LOG_ID, "RAW mode during warmup: using raw=" + glucoseToUse + " mgdl=" + mgdlToUse);
-                }
-
-                markLocalReadingAccepted(timmsec);
-                dowithglucose(SerialNumber, mgdlToUse, glucoseToUse, rate, alarm, timmsec, sensorstartmsec, showtime,
-                        sensorgen, reading);
-                charcha[0] = timmsec;
-
-                exportToHealthConnect();
-                SensorBluetooth.othersworking(this, timmsec);
-                return;
-            }
-            // No raw found yet - retry if possible
-            if (retryCount < 3) {
-                if (doLog) {
-                    Log.i(LOG_ID, "RAW mode: no raw value found, retrying (" + (retryCount + 1) + "/3)...");
-                }
-                Applic.scheduler.schedule(
-                        () -> handleGlucoseResultInternal(res, timmsec, retryCount + 1, preferredRawMgdl),
-                        200,
-                        TimeUnit.MILLISECONDS);
-                return;
-            }
-        }
-
-        if (glumgL != 0) {
-            if (doLog) {
-                Log.i(LOG_ID, SerialNumber + " alarm=" + alarm);
-            }
-            ;
-
-            final float gl = Applic.unit == 1 ? glumgL / (mgdLmult * 10.0f) : glumgL / 10.0f;
-
-            // LOGIC TO USE RAW VALUE IF VIEWMODE SPECIES SO
-            float glucoseToUse = gl;
-            int mgdlToUse = (int) Math.round(glumgL / 10.0f);
-            final float autoMgdl = glumgL / 10.0f;
-            float rawMgdl = Float.NaN;
-
-            if (shouldStoreRawLane) {
-                long timeSec = timmsec / 1000L;
-                rawMgdl = (Float.isFinite(preferredRawMgdl) && preferredRawMgdl > 0f)
-                        ? preferredRawMgdl
-                        : LiveReadingHistory.findRawMgdlNear(SerialNumber, timeSec);
-                boolean found = Float.isFinite(rawMgdl) && rawMgdl > 0f;
-                if (shouldUseRawAsPrimary && found) {
-                    mgdlToUse = (int) Math.round(rawMgdl);
-                    float glVal = rawMgdl;
-                    if (Applic.unit == 1) {
-                        glVal = glVal / (float) mgdLmult;
-                    }
-                    glucoseToUse = glVal;
-                    if (doLog) {
-                        Log.i(LOG_ID, "Using RAW value: " + glucoseToUse + " (mgdl: " + mgdlToUse + ")");
-                    }
-                }
-                if (shouldUseRawAsPrimary && !found && retryCount < 3) {
-                    if (doLog) {
-                        Log.i(LOG_ID, "History lookup failed, retrying (" + (retryCount + 1) + "/3)...");
-                    }
-                    Applic.scheduler.schedule(() -> handleGlucoseResultInternal(res, timmsec, retryCount + 1, preferredRawMgdl), 200,
-                            TimeUnit.MILLISECONDS);
-                    return;
-                }
-            }
-
-            if (liveRoomStorage) {
-                LiveReadingHistory.storeInRoom(SerialNumber, timmsec, autoMgdl, rawMgdl, rate);
-            } else {
-                LiveReadingHistory.syncLegacyRoomHistory(SerialNumber, timmsec);
-            }
-
-            final LiveReadingLanes reading = LiveReadingLanes.stock(gl, Float.isFinite(rawMgdl) && rawMgdl > 0f
-                    ? (Applic.unit == 1 ? rawMgdl / (float) mgdLmult : rawMgdl)
-                    : Float.NaN);
-            if (shouldApplyGenericLiveCalibration) {
-                glucoseToUse = CalibrationAccess.getCalibratedValue(glucoseToUse, timmsec, isRawMode, false, SerialNumber);
-                mgdlToUse = (int) Math.round(glucoseToUse * (Applic.unit == 1 ? mgdLmult : 1.0f));
-            }
-
-            markLocalReadingAccepted(timmsec);
-            dowithglucose(SerialNumber, mgdlToUse, glucoseToUse, rate, alarm, timmsec, sensorstartmsec, showtime,
-                    sensorgen, reading);
-
-            charcha[0] = timmsec;
-
-            exportToHealthConnect();
-            SensorBluetooth.othersworking(this, timmsec);
-        } else {
-            {
-                if (doLog) {
-                    Log.i(LOG_ID, SerialNumber + " onCharacteristicChanged: Glucose failed");
-                }
-                ;
-            }
-            ;
-            charcha[1] = timmsec;
-        }
+        NativeGlucoseReading.handle(this, res, timmsec, preferredRawMgdl);
     }
 
     public void searchforDeviceAddress() {
