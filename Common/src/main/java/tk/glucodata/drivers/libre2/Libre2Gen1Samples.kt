@@ -85,6 +85,7 @@ internal object Libre2Gen1Samples {
             158 -> Libre2Gen1ReportedHistory.apply(state)
             262 -> Libre2Gen1HistoryMerge.apply(state)
             552 -> Libre2Gen1RawCalibration.apply(state)
+            625 -> Libre2Gen1NumericInputs.apply(state)
             899 -> Libre2Gen1StateWriter.apply(state)
             else -> return false
         }

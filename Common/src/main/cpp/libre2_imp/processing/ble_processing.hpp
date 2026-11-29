@@ -106,7 +106,7 @@ inline bool calibrate_ble_payload(Configuration &configuration,
     }
     auto next = apply_ble_payload(configuration, plain, algorithm_timestamp, gen1_samples,gen1_merger);
     next[processing_flags_offset] |= delayed_history;
-    const auto inputs = prepare_decoded_inputs(next, false);
+    const auto inputs = prepare_decoded_inputs(next, false, gen1_merger);
     if (inputs.parameters.age < inputs.previous.minute) return false;
     if (inputs.parameters.elapsed_minutes > inputs.parameters.wear_minutes) {
         // Elapsed is the phone's clock, which can be wrong; the sensor's own counter must agree.

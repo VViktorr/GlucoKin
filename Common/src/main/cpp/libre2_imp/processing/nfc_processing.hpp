@@ -160,7 +160,7 @@ inline NfcProcessingResult process_active_nfc(std::span<const std::uint8_t,344>f
     if(!valid_state(previous)||!payload.checksums_valid||!payload.pointers_valid||!payload.readable())return out;
     auto c=configuration_from_state(previous);
     c=apply_nfc_payload(c,payload,algorithm_timestamp,gen1_divisors);
-    const auto inputs=prepare_decoded_inputs(c,true);
+    const auto inputs=prepare_decoded_inputs(c,true,payload.prepared_cache ? processor : nullptr);
     if(inputs.parameters.age<inputs.previous.minute||
        inputs.parameters.elapsed_minutes>inputs.parameters.wear_minutes)return out;
     out.numeric=evaluate_numeric(inputs.trend,inputs.history,inputs.parameters,inputs.previous,payload.prepared_cache ? processor : nullptr);
