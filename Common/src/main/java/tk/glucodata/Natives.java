@@ -53,7 +53,7 @@ public class Natives {
 
         public static native int nfcdata(byte[] uid, byte[] info, byte[] dat);
 
-        public static native int nfcdataGen1(byte[] uid, byte[] info, byte[] rawFram, byte[] decodedFram);
+        public static native int nfcdataGen1(byte[] uid, byte[] info, byte[] rawFram, byte[] decodedFram, short[] records);
 
         // public stratic native boolean shouldenableStreaming(byte[] uid);
         // public static native void enabledStreaming(byte[] uid,byte[] info,boolean

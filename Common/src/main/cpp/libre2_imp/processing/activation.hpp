@@ -58,8 +58,8 @@ inline std::uint32_t estimate_activation_start_eu(std::span<const std::uint8_t,3
 // Current EU profile, including Juggluco's disabled non-actionable checks.
 // No prior MESS, coefficients or expected glucose are inputs.
 inline InitialStateResult make_initial_state_eu(std::span<const std::uint8_t,344>fram,
-        const ActivationOptions&options={}){
-    InitialStateResult out{};const auto p=decode_nfc_payload(fram);
+        const ActivationOptions&options={}, const std::int16_t *gen1_records=nullptr){
+    InitialStateResult out{};const auto p=decode_nfc_payload(fram,NfcRecordFormat::libre2,gen1_records);
     if(!p.checksums_valid||!p.pointers_valid)return out;
     auto& s=out.state;std::copy(state_header.begin(),state_header.end(),s.begin());auto*c=s.data()+state_header_size;
     auto word=[&](unsigned offset,std::uint16_t v){write_state_u16(c+offset,v);};

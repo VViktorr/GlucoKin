@@ -221,23 +221,23 @@ extern void wakeaftermin(const int waitmin);
 // and no BLE stream exists for the sensor yet, so restart Bluetooth. ScanNfcV strips it.
 constexpr const int restartBleFlag = 0x40 << 16;
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
-                           jbyteArray data, jbyteArray decodedFram);
+                           jbyteArray data, jbyteArray decodedFram, jshortArray records);
 
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
                                                     jbyteArray uid,
                                                     jbyteArray info,
                                                     jbyteArray data) {
-  return processNfcData(env, uid, info, data, nullptr);
+  return processNfcData(env, uid, info, data, nullptr, nullptr);
 }
 
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdataGen1)(
     JNIEnv *env, jclass, jbyteArray uid, jbyteArray info, jbyteArray rawFram,
-    jbyteArray decodedFram) {
-  return processNfcData(env, uid, info, rawFram, decodedFram);
+    jbyteArray decodedFram, jshortArray records) {
+  return processNfcData(env, uid, info, rawFram, decodedFram, records);
 }
 
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
-                           jbyteArray data, jbyteArray decodedFram) {
+                           jbyteArray data, jbyteArray decodedFram, jshortArray records) {
   nfcdatatid = syscall(SYS_gettid);
   LOGGER("nfcdata %d\n", nfcdatatid);
   setthreadname("NFC");
@@ -282,6 +282,11 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
   const data_t *plain = decodedFram ? fromjbyteArray(env, decodedFram) : nullptr;
   destruct freePlain([plain] { if (plain) data_t::deleteex(plain); });
   datptr->decodedFram = plain;
+  jshort decodedRecords[240];
+  if (plain && records && env->GetArrayLength(records) == 240) {
+    env->GetShortArrayRegion(records, 0, 240, decodedRecords);
+    if (!env->ExceptionCheck()) datptr->gen1NfcRecords = decodedRecords;
+  }
   auto [alg, scanda] = ab.ProcessOne(datptr);
   // Abbott::scanresult_t
   //     const AlgorithmResults *alg; const ScanData *scanda;

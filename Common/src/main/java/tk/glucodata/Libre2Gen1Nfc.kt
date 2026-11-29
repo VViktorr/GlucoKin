@@ -27,6 +27,7 @@ import android.os.Build
 import android.os.SystemClock
 import java.io.IOException
 import tk.glucodata.drivers.libre2.Libre2Gen1Crypto
+import tk.glucodata.drivers.libre2.Libre2Gen1Samples
 import tk.glucodata.drivers.libre2.Libre2WearEstimates
 import tk.glucodata.drivers.libre2.Libre2WearSample
 
@@ -136,7 +137,7 @@ internal object Libre2Gen1Nfc {
         val decoded = Libre2Gen1Crypto.decryptFram(uid, info, fram)
         val sample = decoded?.let { Libre2WearSample.fromFram(it, scannedAt) }
         val nativeStartedAt = SystemClock.elapsedRealtime()
-        val result = Natives.nfcdataGen1(uid, info, fram, decoded)
+        val result = Natives.nfcdataGen1(uid, info, fram, decoded, decoded?.let(Libre2Gen1Samples::decodeFram))
         if (sample != null) {
             val serial = Natives.getserial(uid, info)
             if (!serial.isNullOrEmpty()) Libre2WearEstimates.recordScan(Applic.app, serial, sample)

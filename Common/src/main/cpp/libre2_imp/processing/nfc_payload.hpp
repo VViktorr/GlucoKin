@@ -72,7 +72,7 @@ inline std::array<std::uint16_t,5> unpack_nfc_record(
         std::uint16_t(legacy?(high?high:low):high),std::uint16_t(denominator),
         std::uint16_t(legacy?(high?low&0x1ff:0):low)};
 }
-inline NfcPayload decode_nfc_payload(std::span<const std::uint8_t,344> fram,NfcRecordFormat format=NfcRecordFormat::libre2){
+inline NfcPayload decode_nfc_payload(std::span<const std::uint8_t,344> fram,NfcRecordFormat format=NfcRecordFormat::libre2, const std::int16_t *gen1_records=nullptr){
     NfcPayload out{};out.factory=decode_factory_metadata(fram);
     out.fram_age=read_state_u16(fram.data()+316);
     out.footer_age=read_state_u16(fram.data()+0x146);
@@ -88,6 +88,11 @@ inline NfcPayload decode_nfc_payload(std::span<const std::uint8_t,344> fram,NfcR
     for(unsigned i=0;i<3;++i)out.checksums_valid&=
         state_crc(fram.subspan(starts[i]+2,ends[i]-starts[i]-2))==read_state_u16(fram.data()+starts[i]);
     if(!out.pointers_valid)return out;
+    if (gen1_records && format == NfcRecordFormat::libre2) {
+        std::copy_n(gen1_records, out.trend.size(), out.trend.begin());
+        std::copy_n(gen1_records + out.trend.size(), out.history.size(), out.history.begin());
+        return out;
+    }
     auto unpack=[&](unsigned start,unsigned count,unsigned pointer,auto& records){
         for(unsigned i=0;i<count;++i){
             const auto offset=start+6*((pointer+i)%count);

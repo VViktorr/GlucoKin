@@ -108,7 +108,7 @@ bool usable_state(scanstate *state,const data_t *info){
     return state&&bluetooth_supported(info)&&
         compatible_state(bytes(state->get(MESS)),ar::patch_metadata(patch.first<6>()).wear_minutes);
 }
-AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanstate *previous,scanstate *next,unsigned now,outobj *start,outobj *end,int warmup,unsigned known_start,const data_t *decoded_fram){
+AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanstate *previous,scanstate *next,unsigned now,outobj *start,outobj *end,int warmup,unsigned known_start,const data_t *decoded_fram,const std::int16_t *gen1_records){
     if(!identity(uid,info)||bytes(data).size()!=344||!next)return nullptr;
     const auto u=std::span<const std::uint8_t,8>(bytes(uid).data(),8);
     const auto p=std::span<const std::uint8_t,6>(bytes(info).data(),6);
@@ -129,7 +129,7 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
         decrypted=ar::crypt_nfc(u,p,plain,ar::NfcCipher::libre_us14day);
         plain=decrypted;
     }
-    const auto decoded=ar::decode_nfc_payload(plain,format);
+    const auto decoded=ar::decode_nfc_payload(plain,format,decoded_fram ? gen1_records : nullptr);
     if(!decoded.checksums_valid||!decoded.pointers_valid)return nullptr;
     if(plain.data()!=bytes(data).data())std::memcpy(data->data(),plain.data(),plain.size());
     if(!decoded.readable())return nullptr;
@@ -138,7 +138,7 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
     options.warmup_minutes=std::uint16_t(warmup);
     options.wear_minutes=std::uint16_t(ar::patch_metadata(p).wear_minutes);
     if(old.empty()&&!known_start){
-        const auto initial=ar::make_initial_state_eu(plain,options);if(!initial.accepted)return nullptr;
+        const auto initial=ar::make_initial_state_eu(plain,options,gen1_records);if(!initial.accepted)return nullptr;
         start->ptr=reinterpret_cast<void*>(std::uintptr_t(ar::estimate_activation_start_eu(plain,now)));
         end->ptr=reinterpret_cast<void*>(std::uintptr_t(decoded.reading_time(now)));save(next,initial.state);return results(initial.state,ResultKind::initial);
     }
@@ -148,7 +148,7 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
         // Rebuild an unknown old state only from verified NFC factory data and
         // the sensor start already saved by Juggluco; never interpret its bytes.
         if(!known_start||now<known_start)return nullptr;
-        const auto initial=ar::make_initial_state_eu(plain,options);
+        const auto initial=ar::make_initial_state_eu(plain,options,gen1_records);
         if(!initial.accepted)return nullptr;
         const auto active=ar::activation_complete_eu(initial.state,ar::activation_day_from_start(known_start),known_start);
         if(!active.accepted)return nullptr;
@@ -160,7 +160,7 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
         active_state=migrated;
     }
     const auto state=std::span<const std::uint8_t,ar::state_size>(active_state.data(),ar::state_size);
-    const auto processed=ar::process_active_nfc(plain,state,now,format);if(!processed.accepted)return nullptr;
+    const auto processed=ar::process_active_nfc(plain,state,now,format,gen1_records);if(!processed.accepted)return nullptr;
     start->ptr=reinterpret_cast<void*>(std::uintptr_t(ar::read_state_u32(processed.state.data()+ar::state_header_size)));
     end->ptr=reinterpret_cast<void*>(std::uintptr_t(decoded.reading_time(now)));
     save(next,processed.state);
