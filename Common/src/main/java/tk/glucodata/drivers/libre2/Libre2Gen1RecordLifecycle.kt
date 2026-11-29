@@ -11,11 +11,9 @@ internal object Libre2Gen1RecordLifecycle {
         enabledAt: Long,
         prepare: (serial: String, wearMinutes: Int, create: Boolean) -> Int,
     ): Boolean {
-        if (uid.size != 8 || patch.size != 6 || enabledAt !in 0L..0xffffffffL) return false
+        if (enabledAt !in 0L..0xffffffffL) return false
+        val serial = sensorSerial(uid, patch) ?: return false
         val type = patch[2].toInt() and 0xff
-        if (type !in 0x30..0x38 && type !in 0x70..0x73) return false
-
-        val serial = serial(uid, type ushr 4)
         val wearDays = when (type) {
             0x31, 0x36, 0x71 -> 15
             0x32, 0x37, 0x72 -> 21
@@ -36,7 +34,14 @@ internal object Libre2Gen1RecordLifecycle {
         }
     }
 
-    internal fun serial(uid: ByteArray, family: Int): String {
+    fun sensorSerial(uid: ByteArray, patch: ByteArray): String? {
+        if (uid.size != 8 || patch.size != 6) return null
+        val type = patch[2].toInt() and 0xff
+        if (type !in 0x30..0x38 && type !in 0x70..0x73) return null
+        return serial(uid, type ushr 4)
+    }
+
+    private fun serial(uid: ByteArray, family: Int): String {
         val hex = "0123456789ABCDEF"
         val alphabet = "0123456789ACDEFGHJKLMNPQRTUVWXYZ"
         var bits = 0L

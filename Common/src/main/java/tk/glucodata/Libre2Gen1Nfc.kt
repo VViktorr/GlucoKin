@@ -149,8 +149,8 @@ internal object Libre2Gen1Nfc {
         val processor = if (records != null && divisors != null) Libre2Gen1Samples.nfcProcessor(records, divisors) else null
         val result = Natives.nfcdataGen1(uid, info, fram, decoded, records, divisors, processor, Libre2Gen1Checkpoint, Libre2Gen1RawHistoryFile)
         if (sample != null) {
-            val serial = Natives.getserial(uid, info)
-            if (!serial.isNullOrEmpty()) Libre2WearEstimates.recordScan(Applic.app, serial, sample)
+            val serial = Libre2Gen1RecordLifecycle.sensorSerial(uid, info)
+            if (serial != null) Libre2WearEstimates.recordScan(Applic.app, serial, sample)
         }
         logStage(SCAN, "native-scan", if ((result and 0xffff) != 0) "reading" else "no-reading", scanStartedAt) {
             val status = result ushr 16
@@ -235,8 +235,8 @@ internal object Libre2Gen1Nfc {
     }
 
     private fun sensorDetails(uid: ByteArray, info: ByteArray): String {
-        if (uid.size != 8 || info.size != 6) return ""
-        val alias = LogPrivacy.sensorAlias(Natives.getserial(uid, info))
+        val serial = Libre2Gen1RecordLifecycle.sensorSerial(uid, info) ?: return ""
+        val alias = LogPrivacy.sensorAlias(serial)
         return " sensor=$alias"
     }
 
