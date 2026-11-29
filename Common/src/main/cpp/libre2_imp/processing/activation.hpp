@@ -117,24 +117,27 @@ struct ActivationCompletion {bool accepted{};PersistentState state{};};
 inline ActivationCompletion activation_complete_eu(std::span<const std::uint8_t,state_size>initial,
         std::int32_t day,std::uint32_t start, const libre2_imp::BleWindowMerger *processor=nullptr){
     ActivationCompletion out{};
-    if(!valid_state(initial))return out;
+    if(!has_state_header(initial))return out;
     std::copy_n(initial.begin(),state_header_size+0x520,out.state.begin());
     auto*c=out.state.data()+state_header_size;
     if (processor) {
-        std::array<std::int16_t,628> words;
+        std::array<std::int16_t,634> words{};
         for(unsigned i=0;i<624;++i) words[i]=std::int16_t(read_state_u16(c+2*i));
         const auto day_bits=std::uint32_t(day);
         words[624]=std::int16_t(day_bits);
         words[625]=std::int16_t(day_bits>>16);
         words[626]=std::int16_t(start);
         words[627]=std::int16_t(start>>16);
-        if ((*processor)(words)) {
+        if ((*processor)(words) && words[629]==1) {
+            if (words[628]!=1) return out;
             for(unsigned i=0;i<624;++i) write_state_u16(c+2*i,std::uint16_t(words[i]));
             std::copy(state_header.begin(),state_header.end(),out.state.begin());
             out.accepted=true;
             return out;
         }
     }
+    // Shared fallback (including non-Gen1 sensors) retains native CRC validation.
+    if(!valid_state(initial))return out;
     if(day!=0&&start){
         FactoryMetadata m{};m.index=read_state_u16(c+0x188);m.factory_day=read_state_u16(c+12);m.correction_code=c[0x190];
         const auto unix_day_seconds=std::uint32_t(std::uint32_t(day)*86400u+1356998400u);

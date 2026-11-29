@@ -76,6 +76,17 @@ internal object Libre2Gen1ActivationState {
         finish(bytes, words)
     }
 
+    const val CHECKED_COMPLETION_WORDS = 634
+
+    /** Validate the incoming configuration and complete activation in one managed call. */
+    fun completeChecked(words: ShortArray) {
+        words[628] = 0
+        words[629] = 1
+        if (!configurationChecksumValid(words)) return
+        complete(words)
+        words[628] = 1
+    }
+
     const val VALIDATE_MESSAGE_WORDS = 630
 
     fun validateSavedConfiguration(words: ShortArray) {

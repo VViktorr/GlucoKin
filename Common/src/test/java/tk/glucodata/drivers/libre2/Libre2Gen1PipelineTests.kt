@@ -274,6 +274,37 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun checkedGen1ActivationMatchesExistingCompletionAndRejectsBadChecksum() {
+        val initial = ShortArray(626)
+        initial[1] = 60
+        initial[2] = 20160
+        initial[3] = 70
+        initial[4] = 240
+        initial[10] = 1
+        Libre2Gen1ActivationState.initialize(initial)
+        val expected = initial.copyOf(628)
+        expected[624] = 100
+        expected[626] = 12345
+        Libre2Gen1ActivationState.complete(expected)
+        val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
+        val checked = initial.copyOf(Libre2Gen1ActivationState.CHECKED_COMPLETION_WORDS)
+        checked[624] = 100
+        checked[626] = 12345
+        processor.accept(checked)
+        assertEquals(1, checked[628].toInt())
+        assertEquals(1, checked[629].toInt())
+        assertEquals(expected.take(624), checked.take(624))
+
+        val corrupt = initial.copyOf(Libre2Gen1ActivationState.CHECKED_COMPLETION_WORDS)
+        corrupt[40] = (corrupt[40].toInt() xor 1).toShort()
+        val before = corrupt.take(624)
+        processor.accept(corrupt)
+        assertEquals(0, corrupt[628].toInt())
+        assertEquals(1, corrupt[629].toInt())
+        assertEquals(before, corrupt.take(624))
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130
