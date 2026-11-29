@@ -322,6 +322,17 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
       pthread_sigmask(SIG_SETMASK, &previous, nullptr);
       return succeeded;
     };
+    if (callback.writeHistory) {
+      numericProcessor.writeHistory = [&callback](std::span<const std::int16_t,6> words,std::span<std::uint8_t,12> destination) {
+        sigset_t blocked, previous;
+        sigemptyset(&blocked);
+        sigaddset(&blocked,usesig);
+        if (pthread_sigmask(SIG_BLOCK,&blocked,&previous)) return false;
+        const bool saved=callback.writeHistory(words,destination);
+        pthread_sigmask(SIG_SETMASK,&previous,nullptr);
+        return saved;
+      };
+    }
     datptr->gen1NfcProcessor = &numericProcessor;
   }
   sigset_t stateBlocked, statePrevious;
@@ -2852,12 +2863,14 @@ static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merg
     return {};
   }
   const auto accept = env->GetMethodID(type, "accept", "(Ljava/lang/Object;)V");
+  const auto write = accept ? env->GetMethodID(type,"writeHistory","([SLjava/nio/ByteBuffer;)Z") : nullptr;
+  if (!write && env->ExceptionCheck() && accept) env->ExceptionClear();
   env->DeleteLocalRef(type);
   if (!accept) {
     if (env->ExceptionCheck()) env->ExceptionClear();
     return {};
   }
-  return [env, merger, accept](std::span<std::int16_t> words) {
+  libre2_imp::BleWindowMerger processor = [env, merger, accept](std::span<std::int16_t> words) {
     const auto size = static_cast<jsize>(words.size());
     const auto input = env->NewShortArray(size);
     if (!input) {
@@ -2873,6 +2886,21 @@ static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merg
     LOGSTRING("Gen1 Kotlin BLE window merge failed, using native merge\n");
     return false;
   };
+  if (write) {
+    processor.writeHistory = [env,merger,write](std::span<const std::int16_t,6> words,std::span<std::uint8_t,12> destination) {
+      const auto input=env->NewShortArray(words.size());
+      const auto view=env->ExceptionCheck() ? nullptr : env->NewDirectByteBuffer(destination.data(),destination.size());
+      if (input && view) env->SetShortArrayRegion(input,0,words.size(),words.data());
+      const bool saved=input && view && !env->ExceptionCheck() &&
+          env->CallBooleanMethod(merger,write,input,view);
+      env->DeleteLocalRef(input);
+      env->DeleteLocalRef(view);
+      if (!env->ExceptionCheck()) return saved;
+      env->ExceptionClear();
+      return false;
+    };
+  }
+  return processor;
 }
 extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
     JNIEnv *envin, jclass cl, jlong dataptr, jbyteArray bluetoothdata, jbyteArray decodedFrame, jlongArray frameStats, jintArray gen1Samples, jobject gen1WindowMerger, jobject gen1Checkpoint) {

@@ -120,3 +120,7 @@
 -keepclassmembers class tk.glucodata.drivers.libre2.Libre2Gen1Login {
     public static boolean commitCounter(long, long, byte[], byte[], int, java.nio.ByteBuffer);
 }
+
+-keepclassmembers class tk.glucodata.drivers.libre2.Libre2Gen1Samples$Processor {
+    public boolean writeHistory(short[], java.nio.ByteBuffer);
+}

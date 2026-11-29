@@ -40,6 +40,16 @@ if(save.getStreamendhistory()) {
 
 }
 
+static void writeGen1HistorySlot(SensorGlucoseData &save,int position,
+        const std::int16_t *words,const libre2_imp::BleWindowMerger &processor) {
+    static_assert(offsetof(Glucose,time)==0 && offsetof(Glucose,id)==4 && offsetof(Glucose,glu)==6);
+    auto *destination=save.elstart(position);
+    if (!processor.writeHistory || !processor.writeHistory(
+            std::span<const std::int16_t,6>(words,6),std::span<std::uint8_t,12>(destination,12))) {
+        std::memcpy(destination,words,12);
+    }
+}
+
 static void finishGen1ScanHistory(SensorGlucoseData &save,int end,int firstChanged,
         const libre2_imp::BleWindowMerger &processor) {
     if (firstChanged<0 || !save.getStreamendhistory()) {
@@ -104,8 +114,7 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
         auto *item=save.getglucose(position);
         // The live BLE writer may have filled a slot while Kotlin prepared the batch.
         if(item->valid() && (item->isStreamed() || position<previousEnd)) continue;
-        static_assert(offsetof(Glucose,time)==0 && offsetof(Glucose,id)==4 && offsetof(Glucose,glu)==6);
-        std::memcpy(save.elstart(position),words.data()+slot+2,12);
+        writeGen1HistorySlot(save,position,words.data()+slot+2,processor);
         if(firstChanged<0 || position<firstChanged) firstChanged=position;
     }
     finishGen1ScanHistory(save,std::uint16_t(words[8]),firstChanged,processor);
@@ -405,9 +414,8 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
             nextEnd=std::uint16_t(words[5]);
             if (pos<endhist || pos>=save.maxpos() || nextEnd!=pos+1) return false;
             // The mapped history uses the Android little-endian Glucose layout.
-            static_assert(offsetof(Glucose,time)==0 && offsetof(Glucose,id)==4 && offsetof(Glucose,glu)==6);
             if (pos==int(round(std::uint16_t(id)/double(save.getmininterval())))) {
-                std::memcpy(save.elstart(pos),words.data()+6,12);
+                writeGen1HistorySlot(save,pos,words.data()+6,*processor);
             }
             save.setendStreamhistory(nextEnd);
             if (words[12]) save.setstarthistory(pos);

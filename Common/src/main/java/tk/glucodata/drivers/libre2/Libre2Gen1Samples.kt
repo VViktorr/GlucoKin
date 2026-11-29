@@ -1,5 +1,7 @@
 package tk.glucodata.drivers.libre2
 
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.function.Consumer
 
 /** Prepares sample data for the shared Libre 2 processing pipeline. */
@@ -39,8 +41,20 @@ internal object Libre2Gen1Samples {
         }
     }
 
-    fun windowMerger(samples: IntArray): Consumer<ShortArray> = Consumer { state ->
-        if (processNumericMessage(state)) return@Consumer
+    private class Processor(private val merge: (ShortArray) -> Unit) : Consumer<ShortArray> {
+        override fun accept(words: ShortArray) = merge(words)
+
+        // The buffer is a single mapped history slot and must never escape this call.
+        fun writeHistory(words: ShortArray, destination: ByteBuffer): Boolean {
+            if (words.size != 6 || destination.capacity() != 12 || destination.isReadOnly) return false
+            destination.order(ByteOrder.LITTLE_ENDIAN)
+            for (index in words.indices) destination.putShort(2 * index, words[index])
+            return true
+        }
+    }
+
+    fun windowMerger(samples: IntArray): Consumer<ShortArray> = Processor { state ->
+        if (processNumericMessage(state)) return@Processor
         val oldMinute = state[240].toInt() and 0xffff
         val thermistor = state[241].toInt() and 0xffff
         val reuse = state[242].toInt() != 0
@@ -73,7 +87,7 @@ internal object Libre2Gen1Samples {
     }
 
     fun nfcProcessor(records: ShortArray, divisors: FloatArray): Consumer<ShortArray> =
-        Consumer { state ->
+        Processor { state ->
             if (state.size == Libre2Gen1NfcConfiguration.MESSAGE_WORDS) {
                 Libre2Gen1NfcConfiguration.apply(state, records, divisors)
             } else {
