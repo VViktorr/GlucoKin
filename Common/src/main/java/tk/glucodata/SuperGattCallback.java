@@ -517,39 +517,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
         Applic.updatescreen();
         UiRefreshBus.requestDataRefresh();
 
-        if (!DontTalk) {
-            if (dotalk && !alarmSpeechStarted) {
-                // `talker` is a plain static field that endtalk() can null from another thread
-                // between the dotalk check and the deref - read it into a local once.
-                final Talker currentTalker = talker;
-                if (currentTalker == null) {
-                    Log.e(LOG_ID, "periodic-speak-gate: dotalk set but no talker - creating");
-                    newtalker(null);
-                } else if (recreateForHealth(currentTalker)) {
-                    // Heal a talker that is non-null but actually dead (e.g. the shared
-                    // TextToSpeech got unbound by a com.google.android.tts update and never
-                    // reconnected) here, on the normal announce cadence, rather than waiting on
-                    // the much rarer LossOfSensorAlarm watchdog in initAlarmTalk() to notice.
-                    //
-                    // Skip speaking this cycle: the replacement's TextToSpeech binds
-                    // asynchronously (onInit), so speaking immediately would very likely fail
-                    // while it is still initializing. The next reading (normally ~1 minute
-                    // later) finds a bound engine and speaks normally. If the recreate floor
-                    // blocked the recreate we fall through and keep trying to speak: a refused
-                    // utterance costs nothing, and a success resets the health counter.
-                    Log.e(LOG_ID, "periodic-speak-gate: talker needsReinit, recreated"
-                            + " and skipping speak this cycle");
-                } else {
-                    // Speak the calibrated display value (same source as the display,
-                    // notifications, and alarm speech) rather than the raw native value.
-                    final CurrentDisplaySource.Snapshot speakcurrent =
-                            CurrentDisplaySource.resolveCurrent(Notify.glucosetimeout);
-                    currentTalker.selspeak(speakcurrent != null
-                            ? GlucoseSpeech.format(Applic.app,speakcurrent)
-                            : GlucoseSpeech.format(Applic.app,sglucose.value,sglucose.rate));
-                }
-            }
-        }
+        LiveGlucoseSpeech.announce(sglucose, alarmSpeechStarted);
         if (isWearable) {
             var refresh = GlucoseValueRefreshAccess.get();
             if (refresh != null) refresh.updateAll();
