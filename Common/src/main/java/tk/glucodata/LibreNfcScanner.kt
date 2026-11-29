@@ -48,9 +48,9 @@ internal object LibreNfcScanner {
                 }
                 info?.size != 6 -> {
                     if (libre3) {
-                        val result = ScanNfcV.libre3scan(curve, activity, vibrator, tag)
-                        glucose = result[1]
-                        result[0]
+                        val result = Libre3NfcScan.scan(curve, activity, vibrator, tag)
+                        glucose = result.glucose
+                        result.status
                     } else {
                         if (Log.doLog) Log.i(TAG, "Read Tag Info Error")
                         vibrator.cancel()
