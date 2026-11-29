@@ -584,16 +584,27 @@ static jbyteArray gen1BackupPath(JNIEnv *env,SensorGlucoseData &history) {
     return bytes;
 }
 
-static bool writeGen1BluetoothBackup(JNIEnv *env,jclass codec,SensorGlucoseData &history) {
-    const auto write=env->GetStaticMethodID(codec,"writeBluetoothBackup","([BJ[B)Z");
-    if (!write) return false;
+// The two views expose only BLE fields during this synchronous, locked call.
+static bool updateGen1BluetoothRecord(JNIEnv *env,jclass codec,SensorGlucoseData &history,
+        jlong start,jbyteArray patch) {
+    const auto method=patch
+        ? env->GetStaticMethodID(codec,"updateBluetoothRecord","([BLjava/nio/ByteBuffer;Ljava/nio/ByteBuffer;J[B)Z")
+        : env->GetStaticMethodID(codec,"restoreBluetoothRecord","([BLjava/nio/ByteBuffer;Ljava/nio/ByteBuffer;J)Z");
+    if (!method) return false;
+    auto *info=history.getinfo();
+    static_assert(sizeof(info->bluestart)==4 && sizeof(info->blueinfo.len)==4);
+    static_assert(offsetof(decltype(info->blueinfo), data)==4);
     const auto path=gen1BackupPath(env,history);
-    const auto patch=env->ExceptionCheck() ? nullptr : env->NewByteArray(6);
-    const destruct locals([&] { env->DeleteLocalRef(path); env->DeleteLocalRef(patch); });
-    if (!path || !patch) return false;
-    const auto *info=history.getinfo();
-    env->SetByteArrayRegion(patch,0,6,info->blueinfo.data);
-    return !env->ExceptionCheck() && env->CallStaticBooleanMethod(codec,write,path,jlong(info->bluestart),patch);
+    const auto clock=env->ExceptionCheck() ? nullptr : env->NewDirectByteBuffer(&info->bluestart,4);
+    const auto data=env->ExceptionCheck() ? nullptr : env->NewDirectByteBuffer(&info->blueinfo,10);
+    const destruct locals([&] {
+        env->DeleteLocalRef(path);
+        env->DeleteLocalRef(clock);
+        env->DeleteLocalRef(data);
+    });
+    if (!path || !clock || !data || env->ExceptionCheck()) return false;
+    if (patch) return env->CallStaticBooleanMethod(codec,method,path,clock,data,start,patch);
+    return env->CallStaticBooleanMethod(codec,method,path,clock,data,start);
 }
 
 extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
@@ -621,11 +632,10 @@ extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
     auto *hist=sensors->getSensorData(serial.data());
     if (bool(hist)==bool(create)) return 1;
     if (create) return createBluetoothRecord(serial,uid,info,starttime,{60, static_cast<uint16_t>(wearMinutes)}) ? 0 : -1;
-    if (!backupCodec || !writeGen1BluetoothBackup(env,backupCodec,*hist)) {
+    if (!backupCodec || !updateGen1BluetoothRecord(env,backupCodec,*hist,enabledAt,patchinfo) || env->ExceptionCheck()) {
         if (env->ExceptionCheck()) env->ExceptionClear();
         return -1;
     }
-    hist->setBluetoothFields(starttime,info->data());
     return 0;
 }
 
@@ -701,20 +711,9 @@ extern "C" JNIEXPORT void JNICALL fromjava(rollbackLibre2Gen1StreamingRecord)(
     if (serial.size()!=16) return;
     std::lock_guard lock(libre2StreamingRecordMutex);
     auto *history=sensors->getSensorData(serial.c_str());
-    if (!history || history->getinfo()->bluestart!=std::uint32_t(enabledAt)) return;
-    const auto read=env->GetStaticMethodID(codec,"consumeBluetoothBackup","([B[B)J");
-    if (!read) return;
-    const auto path=gen1BackupPath(env,*history);
-    const auto patch=env->ExceptionCheck() ? nullptr : env->NewByteArray(6);
-    const destruct locals([&] { env->DeleteLocalRef(path); env->DeleteLocalRef(patch); });
-    if (!path || !patch) return;
-    const auto start=env->CallStaticLongMethod(codec,read,path,patch);
-    if (env->ExceptionCheck() || start<0 || std::uint64_t(start)>UINT32_MAX) return;
-    std::array<jbyte,6> bytes{};
-    env->GetByteArrayRegion(patch,0,bytes.size(),bytes.data());
-    if (env->ExceptionCheck()) return;
-    history->getinfo()->bluestart=std::uint32_t(start);
-    std::memcpy(history->getinfo()->blueinfo.data,bytes.data(),bytes.size());
+    if (!history) return;
+    updateGen1BluetoothRecord(env,codec,*history,enabledAt,nullptr);
+    if (env->ExceptionCheck()) env->ExceptionClear();
 }
 
 //extern "C" JNIEXPORT jbyteArray  JNICALL fromjava(hasBluetooth)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo,jlong tim) {

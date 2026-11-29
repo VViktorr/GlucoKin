@@ -113,6 +113,6 @@
 
 # Gen1 streaming record callbacks looked up by name from JNI.
 -keepclassmembers class tk.glucodata.drivers.libre2.Libre2Gen1Checkpoint {
-    public static boolean writeBluetoothBackup(byte[], long, byte[]);
-    public static long consumeBluetoothBackup(byte[], byte[]);
+    public static boolean updateBluetoothRecord(byte[], java.nio.ByteBuffer, java.nio.ByteBuffer, long, byte[]);
+    public static boolean restoreBluetoothRecord(byte[], java.nio.ByteBuffer, java.nio.ByteBuffer, long);
 }

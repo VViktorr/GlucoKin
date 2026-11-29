@@ -104,6 +104,33 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         null
     }
 
+    // These views belong to the native record and are valid only inside the locked JNI call.
+    @JvmStatic
+    fun updateBluetoothRecord(path: ByteArray, clock: ByteBuffer, info: ByteBuffer, start: Long, patch: ByteArray): Boolean {
+        if (clock.capacity() != 4 || info.capacity() != 10 || patch.size != 6 || start !in 0L..0xffffffffL) return false
+        clock.order(ByteOrder.nativeOrder())
+        info.order(ByteOrder.nativeOrder())
+        val previousPatch = ByteArray(6) { info.get(4 + it) }
+        if (!writeBluetoothBackup(path, clock.getInt(0).toUInt().toLong(), previousPatch)) return false
+        patch.forEachIndexed { i, value -> info.put(4 + i, value) }
+        info.putInt(0, 6)
+        clock.putInt(0, start.toInt())
+        return true
+    }
+
+    @JvmStatic
+    fun restoreBluetoothRecord(path: ByteArray, clock: ByteBuffer, info: ByteBuffer, expectedStart: Long): Boolean {
+        if (clock.capacity() != 4 || info.capacity() != 10) return false
+        clock.order(ByteOrder.nativeOrder())
+        if (clock.getInt(0).toUInt().toLong() != expectedStart) return false
+        val patch = ByteArray(6)
+        val start = consumeBluetoothBackup(path, patch)
+        if (start < 0) return false
+        patch.forEachIndexed { i, value -> info.put(4 + i, value) }
+        clock.putInt(0, start.toInt())
+        return true
+    }
+
     @JvmStatic
     fun writeBluetoothBackup(encodedPath: ByteArray, start: Long, patch: ByteArray): Boolean = try {
         if (patch.size != 6 || start !in 0L..0xffffffffL) {
