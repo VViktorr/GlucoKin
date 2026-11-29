@@ -204,6 +204,27 @@ inline bool process_gen1_numeric_configuration(Configuration &configuration,Nume
     }
     return true;
 }
+// Verified Gen1 samples are already owned by the managed callback. No partial
+// update is published when the checksum or numeric input window is rejected.
+inline ManagedConfigurationUpdate process_gen1_frame(Configuration &configuration,NumericResult &numeric,
+        std::uint32_t timestamp,bool is_scan,bool final_scan,InputDisposition &disposition,
+        const libre2_imp::BleWindowMerger *processor) {
+    if (!processor) return ManagedConfigurationUpdate::unavailable;
+    std::array<std::int16_t,1840> words{};
+    for (unsigned i=0;i<624;++i) words[i]=std::int16_t(read_state_u16(configuration.data()+2*i));
+    words[624]=std::int16_t(timestamp);
+    words[625]=std::int16_t(timestamp>>16);
+    words[626]=std::int16_t((unsigned(final_scan)<<1)|unsigned(is_scan));
+    if (!(*processor)(words) || words[1825]!=1 || words[1824]<0 || words[1824]>4)
+        return ManagedConfigurationUpdate::unavailable;
+    if (words[1824]==4) return ManagedConfigurationUpdate::rejected;
+    disposition=static_cast<InputDisposition>(words[1824]);
+    if (disposition!=InputDisposition::accepted) return ManagedConfigurationUpdate::rejected;
+    read_gen1_numeric_result(numeric,std::span<const std::int16_t,1200>(words.data()+624,1200),
+        std::uint16_t(words[1826]));
+    for (unsigned i=0;i<624;++i) write_state_u16(configuration.data()+2*i,std::uint16_t(words[i]));
+    return ManagedConfigurationUpdate::applied;
+}
 struct NfcProcessingResult {
     bool accepted{};
     // JugglucoNG: a BLE frame refused because the sensor is past its wear and the grace.
@@ -219,6 +240,17 @@ inline NfcProcessingResult process_active_nfc(std::span<const std::uint8_t,344>f
     if(!has_state_header(previous) ||
         !payload.checksums_valid||!payload.pointers_valid||!payload.readable())return out;
     auto c=configuration_from_state(previous);
+    InputDisposition frame_disposition{};
+    if (payload.prepared_cache && processor && !gen1_divisors.empty()) {
+        const auto frame=process_gen1_frame(c,out.numeric,algorithm_timestamp,true,
+            payload.final_readings(),frame_disposition,processor);
+        if (frame==ManagedConfigurationUpdate::rejected) return out;
+        if (frame==ManagedConfigurationUpdate::applied) {
+            out.state=replace_configuration(previous,c);
+            out.accepted=true;
+            return out;
+        }
+    }
     const auto managed=payload.prepared_cache && processor && !gen1_divisors.empty() ?
         checked_gen1_configuration<640>(c,algorithm_timestamp,*processor) :
         ManagedConfigurationUpdate::unavailable;

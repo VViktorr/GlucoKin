@@ -467,6 +467,70 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun fullFramePipelineMatchesSeparateCacheAndNumericStages() {
+        val initial = ShortArray(626)
+        initial[1] = 60
+        initial[2] = 20160
+        initial[3] = 70
+        initial[4] = 240
+        initial[10] = 1
+        Libre2Gen1ActivationState.initialize(initial)
+        val active = initial.copyOf(629)
+        active[624] = 1000
+        Libre2Gen1ActivationState.restoreStart(active)
+        val payload = ByteArray(44)
+        payload[40] = 90
+        val records = ShortArray(258)
+        records[240] = 90
+        records[254] = 90
+        val cases = listOf(
+            Triple(Libre2Gen1Samples.windowMerger(Libre2Gen1Samples.decode(payload)),
+                Libre2Gen1Samples.CHECKED_BLE_CONFIGURATION_WORDS, 0),
+            Triple(Libre2Gen1Samples.nfcProcessor(records, floatArrayOf(1f)),
+                Libre2Gen1NfcConfiguration.CHECKED_MESSAGE_WORDS, 1),
+        )
+        for ((processor, cacheSize, flags) in cases) {
+            val cache = active.copyOf(cacheSize)
+            cache[624] = 6400
+            processor.accept(cache)
+            assertEquals(1, cache[626].toInt())
+            val sequential = cache.copyOf(Libre2Gen1NumericPipeline.CONFIGURATION_PIPELINE_WORDS)
+            sequential[624] = flags.toShort()
+            processor.accept(sequential)
+            assertEquals(0, sequential[1824].toInt())
+            assertEquals(1, sequential[1825].toInt())
+
+            val frame = active.copyOf(Libre2Gen1NumericPipeline.FRAME_PIPELINE_WORDS)
+            frame[624] = 6400
+            frame[626] = flags.toShort()
+            processor.accept(frame)
+            assertEquals(sequential.take(1827), frame.take(1827))
+            assertTrue(Libre2Gen1ActivationState.configurationChecksumValid(frame))
+
+            val corrupt = active.copyOf(Libre2Gen1NumericPipeline.FRAME_PIPELINE_WORDS)
+            corrupt[40] = (corrupt[40].toInt() xor 1).toShort()
+            val original = corrupt.take(624)
+            processor.accept(corrupt)
+            assertEquals(4, corrupt[1824].toInt())
+            assertEquals(1, corrupt[1825].toInt())
+            assertEquals(original, corrupt.take(624))
+
+            val old = active.copyOf(629)
+            old[0x374 / 2] = 91
+            old[624] = 1000
+            Libre2Gen1ActivationState.restoreStart(old)
+            val rejected = old.copyOf(Libre2Gen1NumericPipeline.FRAME_PIPELINE_WORDS)
+            rejected[624] = 6400
+            rejected[626] = flags.toShort()
+            val previous = rejected.take(624)
+            processor.accept(rejected)
+            assertEquals(1, rejected[1824].toInt())
+            assertEquals(1, rejected[1825].toInt())
+            assertEquals(previous, rejected.take(624))
+        }
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130

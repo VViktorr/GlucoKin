@@ -4,6 +4,33 @@ package tk.glucodata.drivers.libre2
 internal object Libre2Gen1NumericPipeline {
     const val MESSAGE_WORDS = 1200
     const val CONFIGURATION_PIPELINE_WORDS = 1830
+    const val FRAME_PIPELINE_WORDS = 1840
+
+    /** Validate and update the decoded cache, then evaluate and persist the frame.
+     * A rejected frame leaves the original configuration untouched.
+     * Disposition 4 is a rejected configuration checksum (not a sensor error).
+     */
+    fun processFrame(words: ShortArray, update: (ShortArray) -> Unit) {
+        words[1825] = 0
+        if (!Libre2Gen1ActivationState.configurationChecksumValid(words)) {
+            words[1824] = 4
+            words[1825] = 1
+            return
+        }
+        val scanFlags = words[626]
+        val working = words.copyOf(CONFIGURATION_PIPELINE_WORDS)
+        update(working)
+        if (working[626].toInt() != 1) return
+        working[624] = scanFlags
+        processConfiguration(working)
+        if (working[1825].toInt() != 1) return
+        words[1824] = working[1824]
+        if (working[1824].toInt() == 0) {
+            working.copyInto(words, 0, 0, 1824)
+            words[1826] = working[1826]
+        }
+        words[1825] = 1
+    }
 
     /** Run the existing three managed stages without round trips through native structs.
      * Output: configuration [0,624), numeric result [624,1824), disposition and marker.

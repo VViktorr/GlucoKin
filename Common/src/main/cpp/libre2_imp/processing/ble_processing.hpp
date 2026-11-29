@@ -101,6 +101,19 @@ inline bool calibrate_ble_payload(Configuration &configuration,
         const libre2_imp::BleWindowMerger *gen1_merger=nullptr) {
     // The Gen1 Kotlin decoder supplies samples only after verifying the frame CRC.
     auto next=configuration;
+    if (gen1_samples && gen1_merger) {
+        InputDisposition frame_disposition{};
+        const auto frame=process_gen1_frame(next,numeric,algorithm_timestamp,false,false,
+            frame_disposition,gen1_merger);
+        if (frame==ManagedConfigurationUpdate::rejected) {
+            if (past_wear && frame_disposition==InputDisposition::sensor_past_wear) *past_wear=true;
+            return false;
+        }
+        if (frame==ManagedConfigurationUpdate::applied) {
+            configuration=next;
+            return true;
+        }
+    }
     const auto managed=gen1_samples && gen1_merger ?
         checked_gen1_configuration<638>(next,algorithm_timestamp,*gen1_merger) :
         ManagedConfigurationUpdate::unavailable;
