@@ -76,6 +76,46 @@ inline std::array<PersistedHistory,31> merge_reported_history(
         const libre2_imp::BleWindowMerger *processor=nullptr){
     const auto projected=project_reported_history(history,correction,processor);
     std::array<PersistedHistory,31>out{};
+    if (processor) {
+        // Prior reported slots, new projected samples, then selection and time bounds.
+        std::array<std::int16_t,262> words;
+        const auto store=[&](unsigned index,float value) {
+            const auto bits=std::bit_cast<std::uint32_t>(value);
+            words[index]=std::int16_t(bits);
+            words[index+1]=std::int16_t(bits>>16);
+        };
+        for (unsigned i=0;i<31;++i) {
+            const auto &entry=previous[i];
+            words[5*i]=std::int16_t(entry.glucose);
+            words[5*i+1]=std::int16_t(entry.quality);
+            words[5*i+2]=std::int16_t(entry.minute);
+            store(5*i+3,entry.filtered_glucose);
+            store(155+3*i,projected[i].glucose);
+            words[157+3*i]=std::int16_t(projected[i].status);
+        }
+        words[248]=std::int16_t(raw_first_index);
+        words[249]=std::int16_t(output_first_index);
+        words[250]=std::int16_t(maximum);
+        words[251]=std::int16_t(minimum);
+        words[252]=is_scan;
+        words[253]=std::int16_t(output_count);
+        words[254]=limits.enabled;
+        const auto elapsed=static_cast<std::uint64_t>(limits.first_elapsed);
+        for(unsigned i=0;i<4;++i) words[255+i]=std::int16_t(elapsed>>(16*i));
+        words[259]=std::int16_t(limits.warmup);
+        words[260]=std::int16_t(limits.wear);
+        words[261]=std::int16_t(limits.plausible_until);
+        if ((*processor)(words)) {
+            for(unsigned i=0;i<31;++i) {
+                const unsigned slot=5*i;
+                const auto bits=std::uint32_t(std::uint16_t(words[slot+3])) |
+                    (std::uint32_t(std::uint16_t(words[slot+4]))<<16);
+                out[i]={std::uint16_t(words[slot]),std::uint16_t(words[slot+1]),
+                    std::uint16_t(words[slot+2]),std::bit_cast<float>(bits)};
+            }
+            return out;
+        }
+    }
     for(unsigned i=0;i<31;++i){
         const unsigned index=output_first_index+i;const auto minute=static_cast<std::uint16_t>(15*index);
         out[i]={0,0xffff,minute,0.f};
