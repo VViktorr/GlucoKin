@@ -6,8 +6,10 @@ internal object Libre2Gen1NumericInputs {
         val configuration = words.copyOf(624)
         val age = word(configuration, 0x10)
         val elapsed = ((dword(configuration, 4) - dword(configuration, 0)) and 0xffffffffL) / 60L
-        val scanAndGrace = words[624].toInt() and 0xffff
-        val wear = minOf(word(configuration, 0x14) + (scanAndGrace ushr 1), 65535)
+        val scanFlags = words[624].toInt() and 0xffff
+        val isFinalScan = (scanFlags and 2) != 0
+        val graceMinutes = if (isFinalScan) 24 * 60 else 12 * 60
+        val wear = minOf(word(configuration, 0x14) + graceMinutes, 65535)
         val previousMinute = word(configuration, 0x374)
         val previousHistory = completedHistory(previousMinute)
         val lastHistory = completedHistory(age)
@@ -54,7 +56,7 @@ internal object Libre2Gen1NumericInputs {
         configuration.copyInto(words, 250, 0x188 / 2, 0x188 / 2 + 2)
         words[252] = byte(configuration, 0x191).toShort()
         words[253] = byte(configuration, 0x192).toShort()
-        words[254] = (scanAndGrace and 1).toShort()
+        words[254] = (scanFlags and 1).toShort()
         words[255] = byte(configuration, 0x30).toShort()
         words[256] = configuration[0x16 / 2]
         words[257] = configuration[0x18 / 2]

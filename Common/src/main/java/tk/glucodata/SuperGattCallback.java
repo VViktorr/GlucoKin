@@ -48,7 +48,6 @@ import static tk.glucodata.Log.doLog;
 
 public abstract class SuperGattCallback extends BluetoothGattCallback {
     volatile protected boolean stop = false;
-    private volatile boolean retired;
     public static boolean doWearInt = false;
     public static boolean doGadgetbridge = false;
     private static final String LOG_ID = "SuperGattCallback";
@@ -192,24 +191,18 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     }
 
     public synchronized void setPause(boolean pause) {
-        if (!pause && retired) return;
-        this.stop = pause;
-        if (pause) {
-            gattLink.cancelAttempts();
-        }
+        if (!gattLink.setPaused(pause)) return;
         if (doLog)
             Log.i(LOG_ID, "setPause " + pause);
     }
 
     protected final boolean isRetired() {
-        return retired;
+        return gattLink.isRetired();
     }
 
     /** Permanently stops this callback instance before its transport or native data is released. */
     protected final synchronized void retireCallback() {
-        retired = true;
-        stop = true;
-        gattLink.cancelAttempts();
+        gattLink.retire();
     }
 
     /**

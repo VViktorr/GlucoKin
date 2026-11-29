@@ -15,6 +15,10 @@ internal class GattLinkLifecycle(
     @Volatile
     private var localGatt: BluetoothGatt? = null
 
+    @Volatile
+    var isRetired = false
+        private set
+
     private val deadline = GattConnectDeadline<BluetoothGatt>(
         callback,
         { task, delay ->
@@ -52,6 +56,21 @@ internal class GattLinkLifecycle(
     }
 
     fun isLocallyConnected(gatt: BluetoothGatt?): Boolean = localGatt === gatt
+
+    fun setPaused(pause: Boolean): Boolean = synchronized(callback) {
+        if (!pause && isRetired) return@synchronized false
+        callback.stop = pause
+        if (pause) cancelAttempts()
+        true
+    }
+
+    fun retire() {
+        synchronized(callback) {
+            isRetired = true
+            callback.stop = true
+            cancelAttempts()
+        }
+    }
 
     fun cancelAttempts() {
         deadline.cancel()
