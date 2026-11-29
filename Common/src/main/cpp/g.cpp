@@ -1397,7 +1397,7 @@ fromjava(sensorUnlockKey)(JNIEnv *envin, jclass cl, jlong dataptr) {
 }
 extern std::mutex libre2StreamingRecordMutex;
 
-// Snapshot the credentials and shared counter. Kotlin reserves the counter with a separate CAS.
+// Snapshot the credentials and shared counter. Kotlin commits the counter under the same record lock.
 extern "C" JNIEXPORT jboolean JNICALL fromjava(readLibre2Gen1Unlock)(
     JNIEnv *env, jclass, jlong dataptr, jbyteArray uidOut, jbyteArray patchOut, jlongArray parametersOut) {
   const auto *stream = reinterpret_cast<streamdata *>(dataptr);
@@ -1423,10 +1423,10 @@ extern "C" JNIEXPORT jboolean JNICALL fromjava(readLibre2Gen1Unlock)(
 
 extern "C" JNIEXPORT jboolean JNICALL fromjava(commitLibre2Gen1Unlock)(
     JNIEnv *env, jclass, jlong dataptr, jlong enabledAt, jbyteArray expectedPatch,
-    jint counter, jint nextCounter,jclass policy) {
+    jint counter,jclass policy) {
   if (!policy || !expectedPatch || env->GetArrayLength(expectedPatch)!=6) return false;
-  const auto validate=env->GetStaticMethodID(policy,"canCommitCounter","(JJ[B[BIII)Z");
-  if (!validate) return false;
+  const auto commit=env->GetStaticMethodID(policy,"commitCounter","(JJ[B[BILjava/nio/ByteBuffer;)Z");
+  if (!commit) return false;
   std::lock_guard lock(libre2StreamingRecordMutex);
   const auto *stream = reinterpret_cast<streamdata *>(dataptr);
   if (!stream || stream->libreversion != 2 || !stream->hist ||
@@ -1436,12 +1436,16 @@ extern "C" JNIEXPORT jboolean JNICALL fromjava(commitLibre2Gen1Unlock)(
   if (!currentPatch || currentPatch->size()!=6) return false;
   const auto patch=env->NewByteArray(6);
   if (!patch) return false;
+  auto &stored=history->getinfo()->lockcount;
+  const auto view=env->NewDirectByteBuffer(&stored,sizeof(stored));
+  const destruct locals([&] {
+    env->DeleteLocalRef(patch);
+    env->DeleteLocalRef(view);
+  });
+  if (!view || env->ExceptionCheck()) return false;
   env->SetByteArrayRegion(patch,0,6,currentPatch->data());
-  const bool approved=!env->ExceptionCheck() && env->CallStaticBooleanMethod(policy,validate,
-      enabledAt,jlong(currentStart),expectedPatch,patch,counter,nextCounter,jint(history->currentGen1UnlockCounter()));
-  env->DeleteLocalRef(patch);
-  if (!approved || env->ExceptionCheck()) return false;
-  return history->commitGen1UnlockCounter(std::uint32_t(counter),std::uint32_t(nextCounter));
+  return !env->ExceptionCheck() && env->CallStaticBooleanMethod(policy,commit,
+      enabledAt,jlong(currentStart),expectedPatch,patch,counter,view);
 }
 
 extern "C" JNIEXPORT jbyteArray JNICALL

@@ -118,5 +118,5 @@
 }
 
 -keepclassmembers class tk.glucodata.drivers.libre2.Libre2Gen1Login {
-    public static boolean canCommitCounter(long, long, byte[], byte[], int, int, int);
+    public static boolean commitCounter(long, long, byte[], byte[], int, java.nio.ByteBuffer);
 }
