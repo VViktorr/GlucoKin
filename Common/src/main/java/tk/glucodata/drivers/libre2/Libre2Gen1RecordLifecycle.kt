@@ -113,6 +113,16 @@ internal object Libre2Gen1RecordLifecycle {
         }
     }
 
+    const val ROSTER_METADATA_WORDS = 11
+
+    fun planRosterMetadata(words: ShortArray) {
+        val wearMinutes = words[0].toInt() and 0xffff
+        val historyEnd = (words[1].toInt() and 0xffff) or (words[2].toInt() shl 16)
+        words[3] = Libre2Gen1Checkpoint.rosterHalfDays(wearMinutes).toShort()
+        words[4] = maxOf(historyEnd, 1).toShort()
+        words[5] = 1
+    }
+
     fun selectScanAction(words: ShortArray) {
         val hadState = words[0].toInt() != 0
         val knownStart = words[1].toInt() != 0

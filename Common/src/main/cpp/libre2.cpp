@@ -298,7 +298,12 @@ extern bool streamHistory() ;
             setstartedwithStreamhistory();
         }
    sensor *sen=sensors->getsensor(sensorindex);
-   sen->halfdays=times.wear/(30*24)+1;
+   std::array<std::int16_t,11> metadata{std::int16_t(times.wear)};
+   if (data->gen1NfcProcessor && (*data->gen1NfcProcessor)(metadata) && metadata[5]==1) {
+       sen->halfdays=std::uint8_t(metadata[3]);
+   } else {
+       sen->halfdays=times.wear/(30*24)+1;
+   }
 
     constexpr const int    threeyear=94694400 ;//2013
     constexpr const int sec_per_day=60*60*24;
@@ -614,14 +619,14 @@ JNIEnv *hiersubenv=(JNIEnv *) &hierjnidata;
 
 static bool createBluetoothRecord(const string &serial, const data_t *uid,
                                    const data_t *info, time_t starttime, timevalues times,
-                                   const SensorGlucoseData::InfoFileWriter *writer=nullptr) {
+                                   const SensorGlucoseData::InfoFileWriter *writer=nullptr,int halfdays=-1) {
     const bool prepared=SensorGlucoseData::mkdatabase(pathconcat(sensorbasedir, serial), starttime,
             reinterpret_cast<const char *>(uid->data()),
             reinterpret_cast<const char *>(info->data()), &times, 3, starttime,
             reinterpret_cast<const char *>(info->data()),SensorGlucoseData::defaultinterval,writer);
     if (writer && !prepared) return false;
     const int index = sensors->addsensor(serial.data());
-    sensors->getsensor(index)->halfdays = times.wear / (30 * 24) + 1;
+    sensors->getsensor(index)->halfdays = halfdays>=0 ? halfdays : times.wear / (30 * 24) + 1;
     return true;
 }
 
@@ -695,7 +700,12 @@ extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
                 std::string_view path,const void *record,std::size_t size,std::span<const std::int32_t> fields) {
             return writeGen1Info(env,backupCodec,path,record,size,fields);
         };
-        return createBluetoothRecord(serial,uid,info,starttime,{60,static_cast<uint16_t>(wearMinutes)},&writer) ? 0 : -1;
+        const auto duration=env->GetStaticMethodID(backupCodec,"rosterHalfDays","(I)I");
+        if (!duration) return -1;
+        const auto halfdays=env->CallStaticIntMethod(backupCodec,duration,wearMinutes);
+        if (env->ExceptionCheck() || halfdays<1 || halfdays>255) return -1;
+        return createBluetoothRecord(serial,uid,info,starttime,{60,static_cast<uint16_t>(wearMinutes)},
+            &writer,halfdays) ? 0 : -1;
     }
     if (!backupCodec || !updateGen1BluetoothRecord(env,backupCodec,*hist,enabledAt,patchinfo) || env->ExceptionCheck()) {
         if (env->ExceptionCheck()) env->ExceptionClear();
