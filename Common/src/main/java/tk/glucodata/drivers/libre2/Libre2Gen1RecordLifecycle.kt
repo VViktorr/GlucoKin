@@ -41,6 +41,9 @@ internal object Libre2Gen1RecordLifecycle {
         return serial(uid, type ushr 4)
     }
 
+    // Wear estimates and diagnostics use the public serial without the database prefix.
+    fun shortSensorSerial(uid: ByteArray, patch: ByteArray): String? = sensorSerial(uid, patch)?.substring(5)
+
     private fun serial(uid: ByteArray, family: Int): String {
         val hex = "0123456789ABCDEF"
         val alphabet = "0123456789ACDEFGHJKLMNPQRTUVWXYZ"

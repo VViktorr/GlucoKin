@@ -199,6 +199,8 @@ public class Natives {
         public static native int writeLibre2Gen1StreamingRecord(byte[] uid, byte[] patchInfo, long enabledAt,
                 String serial, int wearMinutes, boolean create);
 
+        public static native void rollbackLibre2Gen1StreamingRecord(String serial);
+
         public static native void bluetoothback(byte[] sensorident, byte[] info);
 
         // public static native void setglucose(long time,float glu,String sensor,int

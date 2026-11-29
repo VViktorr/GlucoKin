@@ -82,7 +82,7 @@ internal object Libre2Gen1Nfc {
         val payload = Libre2Gen1Crypto.enableStreamingPayload(uid, info, protocolTime)
         val address = payload?.let { signedCommand(tag, it) }
         if (address == null) {
-            Natives.bluetoothback(uid, info)
+            Libre2Gen1RecordLifecycle.sensorSerial(uid, info)?.let(Natives::rollbackLibre2Gen1StreamingRecord)
             logStage(ENABLE, "command", "failed", startedAt) {
                 "${sensorDetails(uid, info)} rollbackRequested=true"
             }
@@ -149,7 +149,7 @@ internal object Libre2Gen1Nfc {
         val processor = if (records != null && divisors != null) Libre2Gen1Samples.nfcProcessor(records, divisors) else null
         val result = Natives.nfcdataGen1(uid, info, fram, decoded, records, divisors, processor, Libre2Gen1Checkpoint, Libre2Gen1RawHistoryFile)
         if (sample != null) {
-            val serial = Libre2Gen1RecordLifecycle.sensorSerial(uid, info)
+            val serial = Libre2Gen1RecordLifecycle.shortSensorSerial(uid, info)
             if (serial != null) Libre2WearEstimates.recordScan(Applic.app, serial, sample)
         }
         logStage(SCAN, "native-scan", if ((result and 0xffff) != 0) "reading" else "no-reading", scanStartedAt) {
@@ -235,7 +235,7 @@ internal object Libre2Gen1Nfc {
     }
 
     private fun sensorDetails(uid: ByteArray, info: ByteArray): String {
-        val serial = Libre2Gen1RecordLifecycle.sensorSerial(uid, info) ?: return ""
+        val serial = Libre2Gen1RecordLifecycle.shortSensorSerial(uid, info) ?: return ""
         val alias = LogPrivacy.sensorAlias(serial)
         return " sensor=$alias"
     }

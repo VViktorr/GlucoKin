@@ -658,13 +658,25 @@ extern "C" JNIEXPORT jstring  JNICALL fromjava(getserial)(JNIEnv *envin, jclass 
     LOGAR("jgetserial");
     return envin->NewStringUTF(getserial(envin,cl,sensorident,patchinfo).data()+5);
     }
-extern "C" JNIEXPORT void  JNICALL fromjava(bluetoothback)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo) {
-    string serial=getserial(envin,cl,sensorident,patchinfo);
+static void rollbackBluetoothRecord(const string &serial) {
     std::lock_guard lock(libre2StreamingRecordMutex);
-    if(SensorGlucoseData *hist=sensors->getSensorData(serial.data())) {
-        hist->bluetoothback();
-        }
-    }
+    if (auto *history=sensors->getSensorData(serial.c_str())) history->bluetoothback();
+}
+
+extern "C" JNIEXPORT void JNICALL fromjava(bluetoothback)(JNIEnv *env, jclass cls,
+        jbyteArray uid,jbyteArray info) {
+    rollbackBluetoothRecord(getserial(env,cls,uid,info));
+}
+
+extern "C" JNIEXPORT void JNICALL fromjava(rollbackLibre2Gen1StreamingRecord)(
+        JNIEnv *env,jclass,jstring recordName) {
+    if (!recordName) return;
+    const char *name=env->GetStringUTFChars(recordName,nullptr);
+    if (!name) return;
+    const string serial(name);
+    env->ReleaseStringUTFChars(recordName,name);
+    if (serial.size()==16) rollbackBluetoothRecord(serial);
+}
 
 //extern "C" JNIEXPORT jbyteArray  JNICALL fromjava(hasBluetooth)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo,jlong tim) {
 extern "C" JNIEXPORT jboolean  JNICALL fromjava(hasBluetooth)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo) {
