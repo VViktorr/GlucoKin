@@ -9,10 +9,15 @@ internal object Libre2Gen1Samples {
         val completedHistory = (minute - 2).coerceAtLeast(0) / 15
         val firstTrendMinute = maxOf(1, minute - 15)
         val firstHistoryIndex = maxOf(1, completedHistory - 31)
-        // JNI layout: ten sample triples, minute, completed history index, ten window positions.
-        return IntArray(42).also { samples ->
+        val trendCount = minOf(minute, 16)
+        val historyCount = minOf(completedHistory, 32)
+        // JNI layout: ten sample triples, minute, four window fields, ten sample positions.
+        return IntArray(45).also { samples ->
             samples[30] = minute
-            samples[31] = completedHistory
+            samples[31] = firstTrendMinute
+            samples[32] = trendCount
+            samples[33] = firstHistoryIndex
+            samples[34] = historyCount
             for (index in 0 until 10) {
                 val offset = index * 4
                 val bits = (payload[offset].toInt() and 0xff) or
@@ -23,7 +28,7 @@ internal object Libre2Gen1Samples {
                 samples[index * 3] = bits and 0x3fff
                 samples[index * 3 + 1] = (bits ushr 14) and 0xfff
                 samples[index * 3 + 2] = if (bits < 0) -delta else delta
-                samples[32 + index] = if (index < trendLags.size) {
+                samples[35 + index] = if (index < trendLags.size) {
                     minute - trendLags[index] - firstTrendMinute
                 } else {
                     completedHistory - (index - trendLags.size) - firstHistoryIndex

@@ -21,7 +21,7 @@
 using jlong = int64_t; using jbyte = int8_t; using jlongArray = jlong *; using jint = int; using jintArray = jint *;
 struct JNIEnv {
     int GetArrayLength(jlongArray) { return 2; }
-    int GetArrayLength(jintArray) { return 42; }
+    int GetArrayLength(jintArray) { return 45; }
     void GetIntArrayRegion(jintArray src, int pos, int count, jint *out) {
         for (int i = 0; i < count; ++i) out[i] = src[pos + i];
     }
@@ -146,7 +146,7 @@ static int kotlin_samples_are_forwarded() {
     disk = Usable;
     SensorGlucoseData h;
     libre2stream s(&h);
-    int samples[42]{0x1234};
+    int samples[45]{0x1234};
     frame(s, Refused, nullptr, samples, samples);
     CHECK(backend_plaintext && backend_first_sample == 0x1234, "decoded Gen1 samples not forwarded");
     frame(s, Refused, nullptr, nullptr, samples);

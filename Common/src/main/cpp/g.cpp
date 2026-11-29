@@ -2643,9 +2643,9 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
   // Keep the on-air bytes in the existing raw capture. Kotlin provides a
   // separate frame with the decrypted payload and the original two-byte prefix.
   data_t *decoded = decodedFrame ? fromjbyteArray(envin, decodedFrame) : nullptr;
-  jint decodedSamples[42];
-  const bool hasSamples = decoded && gen1Samples && envin->GetArrayLength(gen1Samples) == 42;
-  if (hasSamples) envin->GetIntArrayRegion(gen1Samples, 0, 42, decodedSamples);
+  jint decodedSamples[45];
+  const bool hasSamples = decoded && gen1Samples && envin->GetArrayLength(gen1Samples) == 45;
+  if (hasSamples) envin->GetIntArrayRegion(gen1Samples, 0, 45, decodedSamples);
   const AlgorithmResults *algres = sdata->processTooth(
       decoded ? decoded : bluedata, newstate, nu, historySaved, decoded != nullptr,
       hasSamples ? decodedSamples : nullptr);
