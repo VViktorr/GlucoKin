@@ -103,7 +103,7 @@ struct SensorGlucoseData {
         return mutex;
     }
     template <typename Writer>
-    bool appendGen1Poll(uint32_t time, int id, int glucose, int trend, float rate,Writer write) {
+    bool appendGen1Poll(uint32_t time, int id, int glucose, int trend, float rate,Writer write,const libre2_imp::BleWindowMerger &) {
         std::array<std::uint8_t,20> record{};
         write(std::span<std::uint8_t>(record));
         return savepoll(time,id,glucose,trend,rate);

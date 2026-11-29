@@ -195,7 +195,7 @@ extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlu
             if (processor && processor->writeRecord) {
                 const auto record=libre2_imp::readingWords(newnu,gid,gl.getValue(),res->trend(),res->RateOfChange());
                 hist->appendGen1Scan(data,newnu,gid,gl.getValue(),res->trend(),res->RateOfChange(),
-                    [&](auto destination) { return processor->writeRecord(record,destination); });
+                    [&](auto destination) { return processor->writeRecord(record,destination); },*processor);
             } else {
                 hist->saveglucose(data,newnu,gid,gl.getValue(),res->trend(),res->RateOfChange());
             }
@@ -435,7 +435,7 @@ static bool saveGen1Poll(SensorGlucoseData &history,std::uint32_t time,int id,in
         const auto record=libre2_imp::readingWords(time,id,glucose,trend,rate);
         return history.appendGen1Poll(time,id,glucose,trend,rate,[&](auto destination) {
             return processor->writeRecord(record,destination);
-        });
+        },*processor);
     };
     const auto *last=history.lastpoll();
     if (last) {

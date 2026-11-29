@@ -46,9 +46,14 @@ internal object Libre2Gen1Samples {
 
         // The buffer is a single mapped database record and must never escape this call.
         fun writeRecord(words: ShortArray, destination: ByteBuffer): Boolean {
-            if ((words.size != 6 && words.size != 10) || destination.capacity() != words.size * Short.SIZE_BYTES || destination.isReadOnly) return false
+            if (destination.capacity() != words.size * Short.SIZE_BYTES || destination.isReadOnly) return false
             destination.order(ByteOrder.LITTLE_ENDIAN)
-            for (index in words.indices) destination.putShort(2 * index, words[index])
+            when (words.size) {
+                1 -> destination.putShort(0, words[0])
+                2 -> destination.putInt(0, (words[0].toInt() and 0xffff) or (words[1].toInt() shl 16))
+                6, 10 -> for (index in words.indices) destination.putShort(2 * index, words[index])
+                else -> return false
+            }
             return true
         }
     }

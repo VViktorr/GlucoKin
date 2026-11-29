@@ -22,6 +22,7 @@
 // #define GLUCOSEHISTORY_H
 #pragma once
 #include "NfcRawHistory.hpp"
+#include "libre2_imp/ble_window_merger.hpp"
 // #include <filesystem>
 
 #include <errno.h>
@@ -2087,16 +2088,18 @@ uint32_t getlastpolltime() const {
   }
 
   template <typename Writer>
-  void appendGen1Scan(const nfcdata *nfc,time_t tim,int id,int glu,int trend,float change,Writer write) {
-    auto &count=getinfo()->scancount;
+  void appendGen1Scan(const nfcdata *nfc,time_t tim,int id,int glu,int trend,float change,Writer write,
+      const libre2_imp::BleWindowMerger &processor) {
+    auto *info=getinfo();
+    auto &count=info->scancount;
     if (count>=scans.size() || count>=trends.size()) return;
     static_assert(sizeof(ScanData)==20 && offsetof(ScanData,t)==0 && offsetof(ScanData,id)==4 &&
         offsetof(ScanData,g)==8 && offsetof(ScanData,tr)==12 && offsetof(ScanData,ch)==16);
     savetrend(nfc,gettrendsbuf(count));
     auto slot=std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(&scans[count]),sizeof(ScanData));
     if (write(slot)) {
-      ++count;
-      setlastscantime(tim);
+      libre2_imp::writeRecordIndex(processor,count,count+1);
+      libre2_imp::writeRecordIndex(processor,info->lastscantime,std::uint32_t(tim));
     } else if (saveglucosedata(scans,count,tim,id,glu,trend,change)) {
       setlastscantime(tim);
     }
@@ -2142,7 +2145,8 @@ uint32_t getlastpolltime() const {
   }
 
   template <typename Writer>
-  bool appendGen1Poll(time_t tim,int id,int glu,int trend,float change,Writer write) {
+  bool appendGen1Poll(time_t tim,int id,int glu,int trend,float change,Writer write,
+      const libre2_imp::BleWindowMerger &processor) {
     auto *info=getinfo();
     auto &count=info->pollcount;
     if (count>=pollStorageCapacity()) return false;
@@ -2155,7 +2159,7 @@ uint32_t getlastpolltime() const {
     }
     rawpolls[count]={0};
     temppolls[count]=0;
-    ++count;
+    libre2_imp::writeRecordIndex(processor,count,count+1);
     return true;
   }
 
