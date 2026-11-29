@@ -32,17 +32,21 @@ struct NfcPayload {
     std::array<std::uint16_t,160> history{};
     FactoryMetadata factory{};
     std::uint16_t fram_age{},footer_age{};
-    std::uint8_t phase{},trend_pointer{},history_pointer{};
+    std::uint8_t trend_pointer{},history_pointer{};
+    bool readable_phase{};
     bool checksums_valid{},pointers_valid{};
     bool prepared_cache{};
     std::uint16_t prepared_minute{};
     FactoryCoefficients prepared_coefficients{};
 
-    bool readable() const {return phase>=2&&phase<=4;}
+    std::uint16_t prepared_reading_delay_minutes{};
+
+    bool readable() const {return readable_phase;}
     bool final_readings() const {return footer_age&&fram_age>=footer_age;}
     std::uint16_t reading_age() const {return final_readings()?footer_age:fram_age;}
     std::uint32_t reading_time(std::uint32_t now) const {
-        return now-std::min(now,60u*(fram_age-reading_age()));
+        const unsigned delay = prepared_cache ? prepared_reading_delay_minutes : fram_age-reading_age();
+        return now-std::min(now,60u*delay);
     }
 };
 // The ring points to the next write slot. The age word can lead it by a
@@ -91,9 +95,7 @@ inline NfcPayload decode_nfc_payload(std::span<const std::uint8_t,344> fram,NfcR
     } else {
         out.factory = decode_factory_metadata(fram);
     }
-    out.fram_age=read_state_u16(fram.data()+316);
-    out.footer_age=read_state_u16(fram.data()+0x146);
-    out.phase=fram[4];
+
     out.trend_pointer=fram[26];out.history_pointer=fram[27];
     // The footer caps the age of the records even while the sensor clock
     // continues. Align the trend ring against that cap after wear ends.
@@ -101,7 +103,14 @@ inline NfcPayload decode_nfc_payload(std::span<const std::uint8_t,344> fram,NfcR
         // Kotlin only supplies the prepared window after validating the ring positions.
         out.pointers_valid = true;
         out.checksums_valid = gen1_records[253] == 1;
+        out.fram_age = std::uint16_t(gen1_records[254]);
+        out.footer_age = std::uint16_t(gen1_records[255]);
+        out.readable_phase = gen1_records[256] == 1;
+        out.prepared_reading_delay_minutes = std::uint16_t(gen1_records[257]);
     } else {
+        out.fram_age=read_state_u16(fram.data()+316);
+        out.footer_age=read_state_u16(fram.data()+0x146);
+        out.readable_phase=fram[4]>=2&&fram[4]<=4;
         const unsigned age=out.reading_age();
         const unsigned lag=(age-out.trend_pointer)&15u;
         out.pointers_valid=out.trend_pointer<16&&out.history_pointer<32&&lag<=std::min(age,5u);

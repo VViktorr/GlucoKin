@@ -282,9 +282,9 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
   const data_t *plain = decodedFram ? fromjbyteArray(env, decodedFram) : nullptr;
   destruct freePlain([plain] { if (plain) data_t::deleteex(plain); });
   datptr->decodedFram = plain;
-  jshort decodedRecords[254];
-  if (plain && records && env->GetArrayLength(records) == 254) {
-    env->GetShortArrayRegion(records, 0, 254, decodedRecords);
+  jshort decodedRecords[258];
+  if (plain && records && env->GetArrayLength(records) == 258) {
+    env->GetShortArrayRegion(records, 0, 258, decodedRecords);
     if (!env->ExceptionCheck()) datptr->gen1NfcRecords = decodedRecords;
   }
   auto [alg, scanda] = ab.ProcessOne(datptr);

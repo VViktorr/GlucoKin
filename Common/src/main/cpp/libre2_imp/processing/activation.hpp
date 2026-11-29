@@ -70,7 +70,7 @@ inline InitialStateResult make_initial_state_eu(std::span<const std::uint8_t,344
     for(unsigned i=0;i<3;++i)write_processing_float(c+0x34+4*i,4294967296.f);
     std::fill_n(c+0x40,320,0xff);
     word(0x180,std::uint16_t(p.factory.references.upper));word(0x182,std::uint16_t(p.factory.references.lower));
-    word(0x184,read_state_u16(fram.data()+0x146));word(0x186,p.factory.references.temperature_reference);word(0x188,p.factory.index);
+    word(0x184,p.footer_age);word(0x186,p.factory.references.temperature_reference);word(0x188,p.factory.index);
     c[0x190]=p.factory.correction_code;c[0x191]=p.factory.average_delta;c[0x192]=p.factory.peak_delta;
     c[processing_flags_offset]=delayed_history;
     for(unsigned i=0;i<48;++i)word(0x194+10*i+8,0x8000);
