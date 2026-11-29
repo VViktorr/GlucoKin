@@ -23,6 +23,7 @@ internal object Libre2Gen1StreamHistory {
         val end = words[9].toInt() and 0xffff
         val limit = words[10].toInt() and 0xffff
         val now = dword(words, 11)
+        val initializeStart = words[13].toInt() != 0
         words[0] = 0
         if (interval <= 0 || id % 15 != 0 || quality != 0 || glucose !in 39..501) return
         val position = id / interval
@@ -35,6 +36,14 @@ internal object Libre2Gen1StreamHistory {
         words[3] = timestamp.toShort()
         words[4] = (timestamp ushr 16).toShort()
         words[5] = (position + 1).toShort()
+        // On-disk history slot: timestamp, minute, raw glucose, calibrated glucose and flags.
+        words[6] = timestamp.toShort()
+        words[7] = (timestamp ushr 16).toShort()
+        words[8] = id.toShort()
+        words[9] = 0
+        words[10] = (10 * glucose).toShort()
+        words[11] = 0x4000
+        words[12] = if (initializeStart) 1 else 0
     }
 
     private fun dword(words: ShortArray, offset: Int): Int =
