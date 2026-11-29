@@ -364,6 +364,7 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
     int pos;
     std::uint16_t gv;
     time_t was;
+    int nextEnd;
     bool planned=false;
     if (processor && endhist>=0 && endhist<=65535 && save.maxpos()<=65535 &&
             save.getmininterval()>0 && save.getmininterval()<=32767) {
@@ -385,6 +386,7 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
             pos=std::uint16_t(words[1]);
             gv=std::uint16_t(words[2]);
             was=std::uint32_t(std::uint16_t(words[3])) | (std::uint32_t(std::uint16_t(words[4]))<<16);
+            nextEnd=std::uint16_t(words[5]);
             planned=true;
         }
     }
@@ -394,10 +396,11 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
         if(pos<endhist || pos>=save.maxpos()) return false;
         gv=10*histvalue.getValue();
         was=nutime-(nuid-id)*60;
+        nextEnd=pos+1;
     }
 	LOGGER("glucose id=%d %.1f (%d) %ld %s",id,gv/180.0f,gv,was,ctime(&was));
 	save.saveel(pos,was,id, {0,gv,0x4000});
-	save.setendStreamhistory(pos+1);
+	save.setendStreamhistory(nextEnd);
 	if(!save.getstarthistory()) {
 		save.setstarthistory(pos);
 		}

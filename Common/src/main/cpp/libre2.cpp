@@ -479,7 +479,26 @@ if(alg) {
                "nominalMinutes=%d graceMinutes=%u quality=%d hasValue=%d hasRate=%d\n",
                gid,wearBand,warmupMinutes,nominalMinutes,
                unsigned(libre2_processing::wear_grace_minutes),qual,gluc>0,std::isfinite(gl.rate()));
-        if(!qual&&gluc) {
+        bool saveCurrent=!qual&&gluc;
+        bool flagMissingValue=nutime>=hist->getstarttime()+uint32_t(hist->getWarmupSEC());
+        if (gen1Samples && gen1Merger &&
+                gluc>=0 && gluc<=UINT16_MAX && qual>=0 && qual<=UINT16_MAX) {
+            std::array<std::int16_t,10> words{};
+            const auto store=[&](unsigned slot,std::uint32_t value) {
+                words[slot]=std::int16_t(value);
+                words[slot+1]=std::int16_t(value>>16);
+            };
+            words[0]=std::int16_t(gluc);
+            words[1]=std::int16_t(qual);
+            store(2,nutime);
+            store(4,hist->getstarttime());
+            store(6,hist->getWarmupSEC());
+            if ((*gen1Merger)(words) && words[9]==1) {
+                saveCurrent=words[8]==1;
+                flagMissingValue=words[8]==2;
+            }
+        }
+        if(saveCurrent) {
             hist->clearSensorError();
 #ifndef NOLOG
             const bool firstPoll = hist->pollcount() == 0;
@@ -515,7 +534,7 @@ if(alg) {
             LOGGER("no current value: quality=%d value=%d\n", qual, gluc);
             // Gaps during the warm-up are expected and must not count toward "Sensor error" or
             // "Replace sensor?".
-            if(nutime>=hist->getstarttime()+uint32_t(hist->getWarmupSEC()))
+            if(flagMissingValue)
                 hist->setSensorError(nutime, qual);
             return ALGNO_VALUE;
             }
