@@ -68,12 +68,13 @@ internal object Libre2Gen1Nfc {
             logStage(ENABLE, "reserve", "invalid-tag", startedAt)
             return false
         }
+        val recordName = Libre2Gen1RecordLifecycle.sensorSerial(uid, info) ?: return false
         val enabledAt = System.currentTimeMillis() / 1000
         val prepared = Libre2Gen1RecordLifecycle.prepareStreaming(uid, info, enabledAt) { serial, wearMinutes, create ->
             Natives.writeLibre2Gen1StreamingRecord(uid, info, enabledAt, serial, wearMinutes, create, Libre2Gen1Checkpoint.bluetoothBackupWriter)
         }
         if (!prepared) {
-            Natives.enabledStreaming(uid, info, 2, null)
+            Natives.finishLibre2Gen1StreamingRecord(recordName, false, null)
             logStage(ENABLE, "reserve", "unavailable", startedAt) { sensorDetails(uid, info) }
             return false
         }
@@ -82,17 +83,15 @@ internal object Libre2Gen1Nfc {
         val payload = Libre2Gen1Crypto.enableStreamingPayload(uid, info, protocolTime)
         val address = payload?.let { signedCommand(tag, it) }
         if (address == null) {
-            Libre2Gen1RecordLifecycle.sensorSerial(uid, info)?.let { serial ->
-                Natives.rollbackLibre2Gen1StreamingRecord(serial, enabledAt, Libre2Gen1Checkpoint.bluetoothBackupReader)
-            }
+            Natives.rollbackLibre2Gen1StreamingRecord(recordName, enabledAt, Libre2Gen1Checkpoint.bluetoothBackupReader)
             logStage(ENABLE, "command", "failed", startedAt) {
                 "${sensorDetails(uid, info)} rollbackRequested=true"
             }
             return false
         }
 
-        val savedAddress = if (Build.VERSION.SDK_INT < 26 && Applic.mayscan()) null else address
-        Natives.enabledStreaming(uid, info, 1, savedAddress)
+        val savedAddress = if (Build.VERSION.SDK_INT < 26 && Applic.mayscan()) null else Libre2Gen1RecordLifecycle.bluetoothAddress(address)
+        Natives.finishLibre2Gen1StreamingRecord(recordName, true, savedAddress)
         logStage(ENABLE, "command", "accepted", startedAt) { sensorDetails(uid, info) }
         return true
     }

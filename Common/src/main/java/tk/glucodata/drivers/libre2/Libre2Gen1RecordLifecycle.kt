@@ -44,6 +44,19 @@ internal object Libre2Gen1RecordLifecycle {
     // Wear estimates and diagnostics use the public serial without the database prefix.
     fun shortSensorSerial(uid: ByteArray, patch: ByteArray): String? = sensorSerial(uid, patch)?.substring(5)
 
+    fun bluetoothAddress(bytes: ByteArray): String? {
+        if (bytes.size != 6) return null
+        val hex = "0123456789ABCDEF"
+        return buildString(17) {
+            for (index in bytes.lastIndex downTo 0) {
+                if (index != bytes.lastIndex) append(':')
+                val byte = bytes[index].toInt() and 0xff
+                append(hex[byte ushr 4])
+                append(hex[byte and 15])
+            }
+        }
+    }
+
     private fun serial(uid: ByteArray, family: Int): String {
         val hex = "0123456789ABCDEF"
         val alphabet = "0123456789ACDEFGHJKLMNPQRTUVWXYZ"

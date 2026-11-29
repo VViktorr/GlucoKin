@@ -736,7 +736,27 @@ bool  setDeviceAddressB(JNIEnv *env,SensorGlucoseData *hist,jbyteArray jaddress 
     return true;
     }
 
-//extern "C" JNIEXPORT void JNICALL   fromjava(enabledStreaming)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo,int val) {
+//extern "C" JNIEXPORT void JNICALL fromjava(finishLibre2Gen1StreamingRecord)(
+        JNIEnv *env,jclass,jstring recordName,jboolean enabled,jstring address) {
+    if (!recordName || env->GetStringUTFLength(recordName)!=16) return;
+    const char *name=env->GetStringUTFChars(recordName,nullptr);
+    if (!name) return;
+    auto *history=sensors->getSensorData(name);
+    env->ReleaseStringUTFChars(recordName,name);
+    if (!history) return;
+    history->setbluetoothOn(enabled ? 1 : 2);
+    if (enabled && address && env->GetStringUTFLength(address)==17) {
+        const char *formatted=env->GetStringUTFChars(address,nullptr);
+        if (!formatted) return;
+        std::memcpy(history->deviceaddress(),formatted,18);
+        env->ReleaseStringUTFChars(address,formatted);
+        LOGSTRING("LIBRE2_DIAG stage=ble-address result=stored\n");
+    }
+    setbluetoothon=false;
+    sendstreaming(history);
+}
+
+extern "C" JNIEXPORT void JNICALL   fromjava(enabledStreaming)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo,int val) {
 extern void    sendstreaming(SensorGlucoseData *hist) ;
 extern "C" JNIEXPORT void JNICALL   fromjava(enabledStreaming)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo,jint val,jbyteArray address) {
     LOGGER("enabledStreaming(%d)\n",val);
