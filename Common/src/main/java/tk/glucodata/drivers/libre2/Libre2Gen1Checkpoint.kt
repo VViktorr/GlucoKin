@@ -62,6 +62,14 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         null
     }
 
+    val bluetoothBackupReader: BiPredicate<ByteArray, ByteArray> = BiPredicate { encodedPath, destination ->
+        val backup = readBounded(Path.of(encodedPath.toString(Charsets.UTF_8)), 11)
+        if (destination.size != 10 || backup?.size != 10) false else {
+            backup.copyInto(destination)
+            true
+        }
+    }
+
     val bluetoothBackupWriter: BiPredicate<ByteArray, ByteArray> = BiPredicate { encodedPath, bytes ->
         try {
             if (bytes.size != 10) false else {

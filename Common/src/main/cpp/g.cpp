@@ -1503,8 +1503,8 @@ constexpr const jlong isPreLow = 19LL << 48;
 #include "gluconfig.hpp"
 extern void setbuffer(char *);
 
-bool writeGen1File(JNIEnv *env, jobject checkpoint, std::string_view path,
-                                const void *state, std::size_t size) {
+static bool exchangeGen1File(JNIEnv *env,jobject checkpoint,std::string_view path,
+        const void *state,std::size_t size,void *destination) {
   const auto type = env->GetObjectClass(checkpoint);
   if (!type) {
     if (env->ExceptionCheck()) env->ExceptionClear();
@@ -1526,6 +1526,7 @@ bool writeGen1File(JNIEnv *env, jobject checkpoint, std::string_view path,
   const auto stateBytes = env->ExceptionCheck() ? nullptr : copy(state, size);
   const bool saved = pathBytes && stateBytes && !env->ExceptionCheck() &&
       env->CallBooleanMethod(checkpoint, test, pathBytes, stateBytes);
+  if (saved && destination) env->GetByteArrayRegion(stateBytes,0,static_cast<jsize>(size),static_cast<jbyte *>(destination));
   if (stateBytes) env->DeleteLocalRef(stateBytes);
   if (pathBytes) env->DeleteLocalRef(pathBytes);
   if (env->ExceptionCheck()) {
@@ -1533,6 +1534,14 @@ bool writeGen1File(JNIEnv *env, jobject checkpoint, std::string_view path,
     return false;
   }
   return saved;
+}
+
+bool writeGen1File(JNIEnv *env,jobject writer,std::string_view path,const void *state,std::size_t size) {
+  return exchangeGen1File(env,writer,path,state,size,nullptr);
+}
+
+bool readGen1File(JNIEnv *env,jobject reader,std::string_view path,void *state,std::size_t size) {
+  return exchangeGen1File(env,reader,path,state,size,state);
 }
 
 static bool savestate(libre2stream *sdata, JNIEnv *env, jobject checkpoint) {

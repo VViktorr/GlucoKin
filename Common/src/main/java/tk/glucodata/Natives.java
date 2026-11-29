@@ -199,7 +199,8 @@ public class Natives {
         public static native int writeLibre2Gen1StreamingRecord(byte[] uid, byte[] patchInfo, long enabledAt,
                 String serial, int wearMinutes, boolean create, java.util.function.BiPredicate<byte[], byte[]> backupWriter);
 
-        public static native void rollbackLibre2Gen1StreamingRecord(String serial);
+        public static native void rollbackLibre2Gen1StreamingRecord(String serial, long enabledAt,
+                java.util.function.BiPredicate<byte[], byte[]> backupReader);
 
         public static native void bluetoothback(byte[] sensorident, byte[] info);
 

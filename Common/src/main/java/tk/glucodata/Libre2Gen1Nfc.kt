@@ -82,7 +82,9 @@ internal object Libre2Gen1Nfc {
         val payload = Libre2Gen1Crypto.enableStreamingPayload(uid, info, protocolTime)
         val address = payload?.let { signedCommand(tag, it) }
         if (address == null) {
-            Libre2Gen1RecordLifecycle.sensorSerial(uid, info)?.let(Natives::rollbackLibre2Gen1StreamingRecord)
+            Libre2Gen1RecordLifecycle.sensorSerial(uid, info)?.let { serial ->
+                Natives.rollbackLibre2Gen1StreamingRecord(serial, enabledAt, Libre2Gen1Checkpoint.bluetoothBackupReader)
+            }
             logStage(ENABLE, "command", "failed", startedAt) {
                 "${sensorDetails(uid, info)} rollbackRequested=true"
             }

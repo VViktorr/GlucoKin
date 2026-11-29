@@ -681,14 +681,27 @@ extern "C" JNIEXPORT void JNICALL fromjava(bluetoothback)(JNIEnv *env, jclass cl
     rollbackBluetoothRecord(getserial(env,cls,uid,info));
 }
 
+extern bool readGen1File(JNIEnv *,jobject,std::string_view,void *,std::size_t);
+
 extern "C" JNIEXPORT void JNICALL fromjava(rollbackLibre2Gen1StreamingRecord)(
-        JNIEnv *env,jclass,jstring recordName) {
-    if (!recordName) return;
+        JNIEnv *env,jclass,jstring recordName,jlong enabledAt,jobject reader) {
+    if (!recordName || !reader || enabledAt<0 || std::uint64_t(enabledAt)>UINT32_MAX) return;
     const char *name=env->GetStringUTFChars(recordName,nullptr);
     if (!name) return;
     const string serial(name);
     env->ReleaseStringUTFChars(recordName,name);
-    if (serial.size()==16) rollbackBluetoothRecord(serial);
+    if (serial.size()!=16) return;
+    std::lock_guard lock(libre2StreamingRecordMutex);
+    auto *history=sensors->getSensorData(serial.c_str());
+    if (!history || history->getinfo()->bluestart!=std::uint32_t(enabledAt)) return;
+    const pathconcat path(history->getsensordir(),SensorGlucoseData::blueback);
+    std::array<jbyte,10> bytes{};
+    if (!readGen1File(env,reader,{path.data(),std::size_t(path.size())},bytes.data(),bytes.size())) return;
+    std::uint32_t start=0;
+    for(unsigned i=0;i<4;++i) start|=std::uint32_t(std::uint8_t(bytes[i]))<<(8*i);
+    if (unlink(path.data())!=0) return;
+    history->getinfo()->bluestart=start;
+    std::memcpy(history->getinfo()->blueinfo.data,bytes.data()+4,6);
 }
 
 //extern "C" JNIEXPORT jbyteArray  JNICALL fromjava(hasBluetooth)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo,jlong tim) {
