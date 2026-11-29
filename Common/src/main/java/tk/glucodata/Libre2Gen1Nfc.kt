@@ -143,11 +143,11 @@ internal object Libre2Gen1Nfc {
     }
 
     @JvmStatic
-    fun handleScanResult(uid: ByteArray, info: ByteArray, serial: String?, status: Int, glucose: Int): Int {
+    fun handleScanResult(uid: ByteArray, serial: String?, status: Int, glucose: Int): Int {
         val restartBle = (status and ScanNfcV.RESTART_BLE_FLAG) != 0
         val scanStatus = status and ScanNfcV.RESTART_BLE_FLAG.inv()
         if (restartBle) {
-            ScanNfcV.requestBleResetAfterNfc(serial, info, "state-rebuilt")
+            requestBleReset(serial, "state-rebuilt")
         }
         if (ScanNfcV.shouldSyncDecodedHistory(scanStatus, glucose)) {
             HistorySyncAccess.mergeFullSyncForSensor(serial)
@@ -157,35 +157,49 @@ internal object Libre2Gen1Nfc {
         if (activationRescan && Applic.app.canusebluetooth() &&
             (glucose != 0 || resultCode == 5 || resultCode == 7)
         ) {
-            ScanNfcV.requestBleResetAfterNfc(serial, info, "activation-rescan")
+            requestBleReset(serial, "activation-rescan")
             ScanNfcV.newdevice = null
         }
         return scanStatus
     }
 
     @JvmStatic
-    fun handleStreamingStatus(tag: Tag, uid: ByteArray, info: ByteArray, serial: String?, status: Int): Int =
+    fun handleStreamingStatus(tag: Tag, info: ByteArray, serial: String?, status: Int): Int =
         when (status and 0xff) {
             8 -> {
-                ScanNfcV.mayEnablestreaming(tag, uid, info)
+                enableStreamingAfterScan(tag, info, serial)
                 0
             }
             9 -> {
-                ScanNfcV.requestBleResetAfterNfc(serial, info, "streaming-already-enabled")
+                requestBleReset(serial, "streaming-already-enabled")
                 0
             }
             0x85, 0x87 -> {
-                ScanNfcV.mayEnablestreaming(tag, uid, info)
+                enableStreamingAfterScan(tag, info, serial)
                 status and 0x80.inv()
             }
             else -> status
         }
 
-    @JvmStatic
-    fun logBleResetRequested(sensor: String?, reason: String, permissionNeeded: Boolean) {
-        if (!Log.doLog) return
-        val alias = LogPrivacy.sensorAlias(sensor)
-        Log.i(TAG, "$ENABLE stage=ble-reset-requested sensor=$alias reason=$reason permissionNeeded=$permissionNeeded")
+    private fun enableStreamingAfterScan(tag: Tag, info: ByteArray, serial: String?) {
+        if (!Natives.streamingAllowed()) {
+            if (Log.doLog) Log.d(TAG, "Streaming disabled in settings")
+            return
+        }
+        if (!enableStreaming(tag, info)) {
+            if (Log.doLog) Log.d(TAG, "Enable streaming failed")
+            return
+        }
+        requestBleReset(serial, "streaming-enabled")
+    }
+
+    private fun requestBleReset(serial: String?, reason: String) {
+        val permissionNeeded = SensorBluetooth.resetDevice(serial)
+        if (permissionNeeded) ScanNfcV.requestBluetoothPermissionAfterScan()
+        if (Log.doLog) {
+            val alias = LogPrivacy.sensorAlias(serial)
+            Log.i(TAG, "$ENABLE stage=ble-reset-requested sensor=$alias reason=$reason permissionNeeded=$permissionNeeded")
+        }
     }
 
     private fun sensorDetails(uid: ByteArray, info: ByteArray): String {
