@@ -25,7 +25,6 @@ import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothGatt;
 import android.bluetooth.BluetoothGattCallback;
 import android.bluetooth.BluetoothGattCharacteristic;
-import android.bluetooth.BluetoothGattDescriptor;
 import android.bluetooth.le.ScanResult;
 import android.content.Context;
 import android.content.Intent;
@@ -53,7 +52,6 @@ import static tk.glucodata.Applic.app;
 import static tk.glucodata.Applic.isWearable;
 import static tk.glucodata.Applic.mgdLmult;
 import static tk.glucodata.Log.doLog;
-import static tk.glucodata.Log.showbytes;
 import static tk.glucodata.Natives.thresholdchange;
 import static tk.glucodata.SensorBluetooth.blueone;
 
@@ -1538,14 +1536,8 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     public void onConnectionParamsUpdated(BluetoothGatt gatt, int interval, int latency, int timeout, int status) {
     }
 
-    boolean disableNoCheck(BluetoothGatt gatt, BluetoothGattCharacteristic ch) {
-        gatt.setCharacteristicNotification(ch, false);
-        BluetoothGattDescriptor descriptor = ch.getDescriptor(mCharacteristicConfigDescriptor);
-        if (!descriptor.setValue(BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE)) {
-            Log.e(LOG_ID, SerialNumber + " " + "descriptor.setValue())  failed");
-            return false;
-        }
-        return gatt.writeDescriptor(descriptor);
+    boolean disableNoCheck(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic) {
+        return GattSubscriptions.disable(SerialNumber, gatt, characteristic);
     }
 
     boolean disablenotification(BluetoothGatt gatt, BluetoothGattCharacteristic ch) {
@@ -1587,38 +1579,9 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
         return enableGattDescriptornote(SerialNumber, bluetoothGatt1, bluetoothGattCharacteristic, type);
     }
 
-    @SuppressLint("MissingPermission")
-    static boolean enableGattDescriptornote(String note, BluetoothGatt bluetoothGatt1,
-            BluetoothGattCharacteristic bluetoothGattCharacteristic, byte[] type) {
-        try {
-            BluetoothGattDescriptor descriptor = bluetoothGattCharacteristic
-                    .getDescriptor(mCharacteristicConfigDescriptor);
-            if (!descriptor.setValue(type)) {
-                Log.e(LOG_ID, note + " " + "descriptor.setValue())  failed");
-                return false;
-            }
-            final int originalWriteType = bluetoothGattCharacteristic.getWriteType();
-            bluetoothGattCharacteristic.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
-            var success = bluetoothGatt1.writeDescriptor(descriptor);
-            bluetoothGattCharacteristic.setWriteType(originalWriteType);
-            if (!success) {
-                Log.e(LOG_ID, note + " " + "bluetoothGatt1.writeDescriptor(descriptor))  failed");
-                return success;
-            }
-            if (doLog) {
-                showbytes(LOG_ID + " " + note + " " + "enableNotification ", type);
-            }
-            ;
-            if (!bluetoothGatt1.setCharacteristicNotification(bluetoothGattCharacteristic, type[0] != 0)) {
-                Log.e(LOG_ID, note + " " + "setCharacteristicNotification("
-                        + bluetoothGattCharacteristic.getUuid().toString() + ",true) failed");
-                return false;
-            }
-            return success;
-        } catch (Throwable th) {
-            Log.stack(LOG_ID, "enableGattDescriptor", th);
-            return false;
-        }
+    static boolean enableGattDescriptornote(String note, BluetoothGatt gatt,
+            BluetoothGattCharacteristic characteristic, byte[] type) {
+        return GattSubscriptions.enable(note, gatt, characteristic, type);
     }
 
     protected final boolean asknotification(BluetoothGattCharacteristic charac) {
