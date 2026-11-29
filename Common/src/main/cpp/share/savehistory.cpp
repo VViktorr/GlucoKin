@@ -56,22 +56,54 @@ static void writeGen1HistorySlot(SensorGlucoseData &save,int position,
 
 static void finishGen1ScanHistory(SensorGlucoseData &save,int end,int firstChanged,
         const libre2_imp::BleWindowMerger &processor) {
-    if (firstChanged<0 || !save.getStreamendhistory()) {
-        libre2_imp::writeRecordIndex(processor,save.getinfo()->endhistory,std::int32_t(end));
+    const auto *info=save.getinfo();
+    const bool hasStreamHistory=save.getStreamendhistory()!=0;
+    // Keep large indexes out of the signed 16-bit planning envelope.
+    if (firstChanged>INT16_MAX) {
+        finishScanHistory(save,end,firstChanged);
         return;
     }
-    const auto *info=save.getinfo();
-    std::array<std::int16_t,18> words{std::int16_t(firstChanged),1,
+    std::array<std::int16_t,18> words{std::int16_t(firstChanged),std::int16_t(hasStreamHistory),
         std::int16_t(info->startedwithStreamhistory),std::int16_t(info->libreviewnotsendHistory)};
     if (!processor(words)) {
         finishScanHistory(save,end,firstChanged);
         return;
     }
     libre2_imp::writeRecordIndex(processor,save.getinfo()->endhistory,std::int32_t(end));
-    if (words[4]) save.setstarthistback(backup->getupdatedata()->sendnr,firstChanged);
-    // A concurrent publisher can move its cursor while the Kotlin plan is being computed.
-    auto &pending=save.getinfo()->libreviewnotsendHistory;
-    pending=std::min(pending,std::uint16_t(words[5]));
+    if (words[4]) {
+        save.setstarthistback(backup->getupdatedata()->sendnr,firstChanged);
+        // A concurrent publisher can move its cursor while the Kotlin plan is being computed.
+        auto &pending=save.getinfo()->libreviewnotsendHistory;
+        pending=std::min(pending,std::uint16_t(words[5]));
+    }
+}
+
+static int prepareScanHistoryStart(SensorGlucoseData &save,int first,
+        const libre2_imp::BleWindowMerger *processor) {
+    if (processor) {
+        const auto previousEnd=save.getScanendhistory();
+        const auto previousStart=save.getstarthistory();
+        std::array<std::int16_t,28> words{};
+        const auto store=[&](unsigned at,std::int32_t value) {
+            words[at]=std::int16_t(value);
+            words[at+1]=std::int16_t(std::uint32_t(value)>>16);
+        };
+        store(0,first);
+        store(2,previousEnd);
+        store(4,previousStart);
+        if ((*processor)(words) && words[9]==1) {
+            const auto next=std::int32_t(std::uint32_t(std::uint16_t(words[6])) |
+                (std::uint32_t(std::uint16_t(words[7]))<<16));
+            if (next!=previousStart) {
+                libre2_imp::writeRecordIndex(*processor,save.getinfo()->starthistory,next);
+            }
+            if (words[8]) save.setsendhiststart();
+            return previousEnd;
+        }
+    }
+    const int previousEnd=save.getlastpos(first);
+    if(first>=previousEnd && save.getstarthistory()<=0) save.setstarthistory(first);
+    return previousEnd;
 }
 
 static bool gen1ScanPositions(const jniHistory &hist,int interval,int count,
@@ -182,11 +214,8 @@ decltype(auto)  first=hist.get(0);
     std::array<int,32> positions{};
     const bool plannedPositions=processor && gen1ScanPositions(hist,mininterval,uselen,positions,*processor);
     int pos=plannedPositions ? positions[0] : int(round(fid/(double)mininterval));
-/* Side effect: pulls starthistory down to the oldest scanned position. */
-    const int prevend=save.getlastpos(pos);
-    if(pos>=prevend&&save.getstarthistory()<=0) {
-	save.setstarthistory(pos);
-	}
+/* Gen1 plans the start index; the shared store publishes the change. */
+    const int prevend=prepareScanHistoryStart(save,pos,processor);
 if (processor && planGen1ScanHistory(hist,nutime,nuid,nfcptr,save,mininterval,uselen,pos,prevend,*processor,
         plannedPositions ? &positions : nullptr)) return true;
 const int histmaxpos=save.maxpos();

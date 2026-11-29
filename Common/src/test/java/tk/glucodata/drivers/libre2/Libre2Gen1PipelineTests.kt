@@ -167,6 +167,38 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun gen1HistoryStartAndSyncKeepLegacyNotificationRules() {
+        val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
+        val words = ShortArray(Libre2Gen1ScanHistory.HISTORY_START_MESSAGE_WORDS)
+        fun check(first: Int, end: Int, start: Int, next: Int, notify: Int) {
+            words.fill(0)
+            words[0] = first.toShort()
+            words[2] = end.toShort()
+            words[4] = start.toShort()
+            processor.accept(words)
+            assertEquals(next, words[6].toInt())
+            assertEquals(notify, words[8].toInt())
+            assertEquals(1, words[9].toInt())
+        }
+        check(10, 0, 0, 10, 1)
+        check(10, 30, 20, 10, 0)
+        check(30, 40, 20, 20, 0)
+        check(0, 0, 0, 0, 0)
+
+        val sync = ShortArray(Libre2Gen1ScanHistory.SYNC_MESSAGE_WORDS)
+        sync[0] = 10
+        sync[2] = 15
+        sync[3] = 25
+        processor.accept(sync)
+        assertEquals(0, sync[4].toInt())
+        assertEquals(25, sync[5].toInt())
+        sync[1] = 1
+        processor.accept(sync)
+        assertEquals(1, sync[4].toInt())
+        assertEquals(15, sync[5].toInt())
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130
