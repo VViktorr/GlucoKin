@@ -74,7 +74,7 @@ internal object Libre2Gen1Nfc {
             Natives.writeLibre2Gen1StreamingRecord(uid, info, enabledAt, serial, wearMinutes, create, Libre2Gen1Checkpoint.bluetoothBackupWriter)
         }
         if (!prepared) {
-            Natives.finishLibre2Gen1StreamingRecord(recordName, false, null)
+            Natives.finishLibre2Gen1StreamingRecord(recordName, enabledAt, false, null)
             logStage(ENABLE, "reserve", "unavailable", startedAt) { sensorDetails(uid, info) }
             return false
         }
@@ -91,7 +91,10 @@ internal object Libre2Gen1Nfc {
         }
 
         val savedAddress = if (Build.VERSION.SDK_INT < 26 && Applic.mayscan()) null else Libre2Gen1RecordLifecycle.bluetoothAddress(address)
-        Natives.finishLibre2Gen1StreamingRecord(recordName, true, savedAddress)
+        if (!Natives.finishLibre2Gen1StreamingRecord(recordName, enabledAt, true, savedAddress)) {
+            logStage(ENABLE, "record", "not-saved", startedAt) { sensorDetails(uid, info) }
+            return false
+        }
         logStage(ENABLE, "command", "accepted", startedAt) { sensorDetails(uid, info) }
         return true
     }
