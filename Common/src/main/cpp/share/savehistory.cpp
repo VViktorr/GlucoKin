@@ -221,7 +221,48 @@ static int saveScanTrendToPolls(const nfcdata *nfcptr,time_t nutime,int nuid, Se
 	return added;
 	}
 
-int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlucoseData &save) {
+static bool planGen1RawTrend(const nfcdata &nfc,time_t now,int currentId,SensorGlucoseData &save,
+        std::vector<NfcRawSample> &rows,int &invalid,int &empty,int &anchored,
+        const libre2_imp::BleWindowMerger &processor) {
+    if (now<0 || std::uint64_t(now)>UINT32_MAX) return false;
+    std::array<std::int16_t,406> words{};
+    const auto store=[&](unsigned index,std::uint32_t value) {
+        words[index]=std::int16_t(value);
+        words[index+1]=std::int16_t(value>>16);
+    };
+    store(0,std::uint32_t(currentId));
+    store(2,std::uint32_t(now));
+    store(4,maxminutes);
+    for (unsigned i=0;i<15;++i) words[7+i]=std::int16_t(nfc.gettrendglucose(i));
+    unsigned anchors=0;
+    for (const auto &poll:save.getPolldata()) {
+        // Keep only candidates within 30 minutes of any recovered trend minute.
+        const auto offset=std::int64_t(poll.id)-currentId;
+        if(offset< -45 || offset>29 || !poll.valid(0)) continue;
+        if(anchors==96) return false;
+        const auto at=22+4*anchors++;
+        store(at,std::uint32_t(poll.id));
+        store(at+2,poll.t);
+    }
+    words[6]=std::int16_t(anchors);
+    if (!processor(words)) return false;
+    const auto load=[&](unsigned index) {
+        return std::uint32_t(std::uint16_t(words[index])) |
+            (std::uint32_t(std::uint16_t(words[index+1]))<<16);
+    };
+    for (int i=0;i<words[0];++i) {
+        const auto at=4+5*i;
+        const NfcRawSample row{load(at+2),std::int32_t(load(at)),std::uint16_t(words[at+4])};
+        if(NfcRawHistory::valid(row)) rows.push_back(row);
+    }
+    invalid=words[1];
+    empty=words[2];
+    anchored=words[3];
+    return true;
+}
+
+int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlucoseData &save,
+        const libre2_imp::BleWindowMerger *processor) {
     if(!nfcptr) return 0;
     // Security generations 1/2 identify Libre 2 variants. Other sensors keep the normal writer.
     const int generation = save.getsensorgen();
@@ -231,34 +272,36 @@ int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlucoseDat
     std::vector<NfcRawSample> rows;
     rows.reserve(trend::num-1);
     int invalid=0, empty=0, anchored=0;
-    const auto polls=save.getPolldata();
-    for(int i=0;i<trend::num-1;i++) {
-        const uint16_t raw=nfcptr->gettrendglucose(i);
-        if(!raw) { ++empty; continue; }
-        const int minutesback=trend::num-1-i;
-        const int64_t wideId=static_cast<int64_t>(nuid)-minutesback;
-        if(wideId<0||wideId>=maxminutes) { ++invalid; continue; }
-        const int id=static_cast<int>(wideId);
-        int64_t timestamp=static_cast<int64_t>(nutime)-minutesback*60;
-        // NFC scans and BLE receipt times can differ by most of a minute. A nearby
-        // measured BLE sample anchors this sensor-life minute without moving its cursor.
-        int closest=31;
-        for(const auto &poll:polls) {
-            if(!poll.valid(0)) continue;
-            const int64_t distance=std::abs(static_cast<int64_t>(id)-poll.id);
-            if(distance<closest) {
-                closest=static_cast<int>(distance);
-                timestamp=static_cast<int64_t>(poll.t)+(static_cast<int64_t>(id)-poll.id)*60;
+    if (!processor || generation!=1 || !planGen1RawTrend(*nfcptr,nutime,nuid,save,rows,invalid,empty,anchored,*processor)) {
+        const auto polls=save.getPolldata();
+        for(int i=0;i<trend::num-1;i++) {
+            const uint16_t raw=nfcptr->gettrendglucose(i);
+            if(!raw) { ++empty; continue; }
+            const int minutesback=trend::num-1-i;
+            const int64_t wideId=static_cast<int64_t>(nuid)-minutesback;
+            if(wideId<0||wideId>=maxminutes) { ++invalid; continue; }
+            const int id=static_cast<int>(wideId);
+            int64_t timestamp=static_cast<int64_t>(nutime)-minutesback*60;
+            // NFC scans and BLE receipt times can differ by most of a minute. A nearby
+            // measured BLE sample anchors this sensor-life minute without moving its cursor.
+            int closest=31;
+            for(const auto &poll:polls) {
+                if(!poll.valid(0)) continue;
+                const int64_t distance=std::abs(static_cast<int64_t>(id)-poll.id);
+                if(distance<closest) {
+                    closest=static_cast<int>(distance);
+                    timestamp=static_cast<int64_t>(poll.t)+(static_cast<int64_t>(id)-poll.id)*60;
+                }
             }
+            if(timestamp<=1598911200LL||timestamp>=2145909600LL) {
+                ++invalid;
+                continue;
+            }
+            const NfcRawSample row{static_cast<uint32_t>(timestamp),id,raw};
+            if(!NfcRawHistory::valid(row)) { ++invalid; continue; }
+            if(closest<31) ++anchored;
+            rows.push_back(row);
         }
-        if(timestamp<=1598911200LL||timestamp>=2145909600LL) {
-            ++invalid;
-            continue;
-        }
-        const NfcRawSample row{static_cast<uint32_t>(timestamp),id,raw};
-        if(!NfcRawHistory::valid(row)) { ++invalid; continue; }
-        if(closest<31) ++anchored;
-        rows.push_back(row);
     }
     // Do not use savepoll(): its duplicate guard protects the live BLE/parser cursor.
     // This separate file is keyed by sensor-life minute, not by the last BLE id.
@@ -270,6 +313,10 @@ int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlucoseDat
            generation,firstMinute,lastMinute,rows.size(),anchored,empty,invalid,
            result.added,result.known,result.persisted?1:0);
     return static_cast<int>(result.added);
+}
+
+int saveScanTrend(const nfcdata *nfcptr,time_t now,int currentId,SensorGlucoseData &save) {
+    return saveScanTrend(nfcptr,now,currentId,save,nullptr);
 }
 
 extern std::vector<int> usedsensors;

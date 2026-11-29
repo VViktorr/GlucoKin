@@ -81,6 +81,7 @@ internal object Libre2Gen1Samples {
             3 -> Libre2Gen1ActivationState.elapsedSeconds(state)
             14 -> Libre2Gen1StreamHistory.apply(state)
             234 -> Libre2Gen1ScanHistory.apply(state)
+            406 -> Libre2Gen1RawTrend.apply(state)
             24 -> Libre2Gen1ReadingResult.apply(state)
             96 -> Libre2Gen1HistoryFilter.apply(state)
             108 -> Libre2Gen1SignalCorrection.apply(state)
