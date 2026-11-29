@@ -60,6 +60,39 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun checkpointPublicationRetiresOldStateOnlyAfterSuccess() {
+        val directory = Files.createTempDirectory("gen1-checkpoint")
+        try {
+            val old = directory.resolve("state20261129090000")
+            val next = directory.resolve("state20261129100000")
+            val link = directory.resolve("state.lnk")
+            val first = byteArrayOf(1, 2, 3)
+            val second = byteArrayOf(4, 5, 6)
+            fun save(path: java.nio.file.Path, bytes: ByteArray) =
+                Libre2Gen1Checkpoint.test(path.toString().encodeToByteArray(), bytes)
+
+            assertTrue(save(old, first))
+            assertFalse(save(next, ByteArray(0)))
+            assertTrue(Files.exists(old))
+            assertEquals(old.fileName.toString(), Files.readString(link))
+            assertTrue(save(next, second))
+            assertFalse(Files.exists(old))
+            assertArrayEquals(second, Files.readAllBytes(next))
+            assertEquals(next.fileName.toString(), Files.readString(link))
+            assertTrue(save(next, first))
+            assertArrayEquals(first, Files.readAllBytes(next))
+
+            val unrelated = directory.resolve("info.dat")
+            Files.write(unrelated, second)
+            Files.writeString(link, unrelated.fileName.toString())
+            assertTrue(save(next, first))
+            assertArrayEquals(second, Files.readAllBytes(unrelated))
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
     fun loginCounterRejectsOldCredentialsAndWrapsAt32Bits() {
         val counter = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder()).putInt(0, -1)
         val patch = ByteArray(6)

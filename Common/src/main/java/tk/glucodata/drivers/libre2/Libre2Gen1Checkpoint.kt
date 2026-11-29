@@ -36,10 +36,8 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         val directory = Path.of(ByteArray(length) { words[it + 1].toByte() }.toString(Charsets.UTF_8))
         words[0] = 0
         words[words.lastIndex] = 1
-        val name = readBounded(directory.resolve("state.lnk"), 256) ?: return
-        if (name.size !in 1..255 || name.any { it == 0.toByte() || it == '/'.code.toByte() }) return
-        val basename = name.toString(Charsets.UTF_8)
-        if (basename == "." || basename == ".." || !basename.toByteArray(Charsets.UTF_8).contentEquals(name)) return
+        val basename = linkedStateName(directory) ?: return
+        val name = basename.toByteArray(Charsets.UTF_8)
         val state = try {
             Files.newByteChannel(directory.resolve(basename)).use { channel ->
                 val fileSize = channel.size()
@@ -87,6 +85,14 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
             val value = (state[i].toInt() and 0xff) shl (8 * (i and 1))
             words[slot] = (words[slot].toInt() or value).toShort()
         }
+    }
+
+    private fun linkedStateName(directory: Path): String? {
+        val name = readBounded(directory.resolve("state.lnk"), 256) ?: return null
+        if (name.size !in 1..255 || name.any { it == 0.toByte() || it == '/'.code.toByte() }) return null
+        val basename = name.toString(Charsets.UTF_8)
+        if (basename == "." || basename == ".." || !basename.toByteArray(Charsets.UTF_8).contentEquals(name)) return null
+        return basename
     }
 
     private fun readFully(channel: SeekableByteChannel, buffer: ByteBuffer): Boolean {
@@ -236,8 +242,23 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
             val destination = Path.of(encodedPath.toString(Charsets.UTF_8))
             val directory = destination.parent ?: return false
             if (state.isEmpty()) return false
+            val previous = linkedStateName(directory)
+            val current = destination.fileName.toString()
             writeAtomically(destination, state)
-            writeAtomically(directory.resolve("state.lnk"), destination.fileName.toString().toByteArray(Charsets.UTF_8))
+            writeAtomically(directory.resolve("state.lnk"), current.toByteArray(Charsets.UTF_8))
+            // The new state and its link are already committed. Cleanup is best effort;
+            // it must not report a failed checkpoint after a successful publication.
+            if (previous != null && previous != current && previous.startsWith("state") &&
+                previous != "state.lnk"
+            ) {
+                try {
+                    Files.deleteIfExists(directory.resolve(previous))
+                } catch (_: IOException) {
+                    // A stale checkpoint can be left for later cleanup.
+                } catch (_: SecurityException) {
+                    // The newly committed state remains usable.
+                }
+            }
             true
         } catch (_: IOException) {
             false

@@ -400,10 +400,8 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
       bool saved;
       {
         std::lock_guard<std::mutex> lock(history.mutex);
-        const auto old = getpreviousstate(history.getsensordir());
-        const std::unique_ptr<const char[]> oldFilename(old.data());
+        // Kotlin publishes the link and retires the previous Gen1 checkpoint.
         saved = writeGen1File(env, checkpoint, filename, state.data(), state.size());
-        if (saved && old.data() && old != filename) unlink(old.data());
       }
       pthread_sigmask(SIG_SETMASK, &previous, nullptr);
       return saved;
@@ -1621,10 +1619,10 @@ static bool savestate(libre2stream *sdata, JNIEnv *env, jobject checkpoint) {
   const auto size = sdata->state->map.size() * sizeof(state[0]);
 
   std::lock_guard<std::mutex> lock(sdata->hist->mutex);
+  if (checkpoint) return writeGen1File(env, checkpoint, name, state, size);
   const auto old = getpreviousstate(sensordir);
   const std::unique_ptr<const char[]> oldFilename(old.data());
-  const bool saved = checkpoint ? writeGen1File(env, checkpoint, name, state, size) :
-      writeall(name.data(), state, size) && scanstate::makelink(name);
+  const bool saved = writeall(name.data(), state, size) && scanstate::makelink(name);
   if (saved && old.data() && old != name) unlink(old.data());
   return saved;
 }
