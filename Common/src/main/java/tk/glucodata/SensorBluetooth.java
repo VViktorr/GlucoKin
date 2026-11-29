@@ -32,12 +32,9 @@ import android.os.Build;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 
-import tk.glucodata.drivers.ManagedBluetoothSensorDriver;
 import tk.glucodata.drivers.ManagedSensorIdentityRegistry;
 
 import static tk.glucodata.Log.doLog;
@@ -228,28 +225,8 @@ public class SensorBluetooth {
         return new ArrayList<>(gattcallbacks);
     }
 
-    private static boolean containsMatching(List<String> sensors, String serial) {
-        if (!isValidShortSensorName(serial)) {
-            return false;
-        }
-        for (String candidate : sensors) {
-            if (SensorIdentity.matches(candidate, serial)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private static int indexOfMatching(String[] sensors, String serial) {
-        if (sensors == null || !isValidShortSensorName(serial)) {
-            return -1;
-        }
-        for (int i = 0; i < sensors.length; i++) {
-            if (SensorIdentity.matches(sensors[i], serial)) {
-                return i;
-            }
-        }
-        return -1;
+        return BluetoothSensorIdentity.indexOfMatching(sensors, serial);
     }
 
     public static String resolvePreferredCurrentSensor() {
@@ -291,19 +268,7 @@ public class SensorBluetooth {
     // static boolean nullKAuth=false;
 
     static ArrayList<String> distinctRuntimeSensorIds(Iterable<String> sensorIds) {
-        final ArrayList<String> distinct = new ArrayList<>();
-        if (sensorIds == null) {
-            return distinct;
-        }
-        for (String sensorId : sensorIds) {
-            if (!isValidShortSensorName(sensorId)) {
-                continue;
-            }
-            if (!containsMatching(distinct, sensorId)) {
-                distinct.add(sensorId);
-            }
-        }
-        return distinct;
+        return BluetoothSensorIdentity.distinctRuntimeSensorIds(sensorIds);
     }
 
     private void setDevices(String[] names) {
@@ -487,19 +452,7 @@ public class SensorBluetooth {
     }
 
     static boolean callbackMatchesSensorId(SuperGattCallback callback, String sensorId) {
-        if (callback == null || sensorId == null) {
-            return false;
-        }
-        // SensorIdentity.matches() takes a blank expected id as "any sensor", so a callback
-        // without an identity of its own would match, and be removed or connected for, every id.
-        if (SensorIdentity.isUsableSensorId(callback.SerialNumber)
-                && SensorIdentity.matches(sensorId, callback.SerialNumber)) {
-            return true;
-        }
-        if (callback instanceof ManagedBluetoothSensorDriver managed) {
-            return managed.matchesManagedSensorId(sensorId);
-        }
-        return false;
+        return BluetoothSensorIdentity.callbackMatchesSensorId(callback, sensorId);
     }
 
     /**
@@ -515,71 +468,8 @@ public class SensorBluetooth {
         return SensorIdentity.isUsableSensorId(name);
     }
 
-    private static boolean hasControlCharacter(String name) {
-        if (name == null) {
-            return false;
-        }
-        for (int i = 0; i < name.length(); i++) {
-            if (Character.isISOControl(name.charAt(i))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static void finishCorruptActiveSensorName(String name) {
-        if (!hasControlCharacter(name)) {
-            return;
-        }
-        final String displayName = name.replace("\u001D", "<GS>");
-        try {
-            final long sensorptr = Natives.str2sensorptr(name);
-            if (sensorptr == 0L) {
-                clearCurrentCorruptSensorName(name);
-                Log.w(LOG_ID, "Ignored corrupt active sensor name " + displayName);
-                return;
-            }
-            Natives.finishfromSensorptr(sensorptr);
-            clearCurrentCorruptSensorName(name);
-            Log.w(LOG_ID, "Finished corrupt active sensor name " + displayName);
-        } catch (Throwable t) {
-            Log.e(LOG_ID, "finish corrupt active sensor failed: " + t.getMessage());
-        }
-    }
-
-    private static void clearCurrentCorruptSensorName(String name) {
-        try {
-            final String current = Natives.lastsensorname();
-            if (Objects.equals(name, current) || !SensorIdentity.isUsableSensorId(current)) {
-                setCurrentSensorSelection("");
-            }
-        } catch (Throwable t) {
-            Log.e(LOG_ID, "clear corrupt current sensor failed: " + t.getMessage());
-        }
-    }
-
     static String[] filterActiveSensorNames(String[] names) {
-        if (names == null) {
-            return null;
-        }
-        final ArrayList<String> valid = new ArrayList<>(names.length);
-        for (String name : names) {
-            if (isValidShortSensorName(name)) {
-                valid.add(name);
-            } else {
-                // Control-character names are known malformed native records and can be
-                // resolved safely by their full value. A placeholder such as "?" has no
-                // identity: never pass it to native lookup/finish, as that could resolve
-                // an unrelated sensor.
-                if (hasControlCharacter(name)) {
-                    finishCorruptActiveSensorName(name);
-                } else {
-                    clearCurrentCorruptSensorName(name);
-                    Log.w(LOG_ID, "Ignored invalid active sensor identity " + name);
-                }
-            }
-        }
-        return valid.toArray(new String[0]);
+        return BluetoothSensorIdentity.filterActiveSensorNames(names);
     }
 
     public void connectNamedDevice(String id, long delayMillis) {
