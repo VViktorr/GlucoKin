@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit
 import tk.glucodata.SuperGattCallback.LifecycleReason
 import tk.glucodata.drivers.libre2.Libre2Gen1CheckpointSchedule
 import tk.glucodata.drivers.libre2.Libre2Gen1Crypto
+import tk.glucodata.drivers.libre2.Libre2Gen1Login
 import tk.glucodata.drivers.libre2.Libre2Gen1Samples
 
 /** Owns the Gen1 BLE lifecycle on the shared Android GATT transport. */
@@ -393,13 +394,11 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         }
         val uid = ByteArray(8)
         val patch = ByteArray(6)
-        val parameters = LongArray(2)
-        val unlock = if (Natives.reserveLibre2Gen1Unlock(dataptr, uid, patch, parameters)) {
-            val protocolTime = Libre2Gen1Crypto.protocolSeconds(parameters[0])
-            Libre2Gen1Crypto.streamingUnlockPayload(uid, patch, protocolTime, parameters[1].toInt())
-        } else {
-            null
-        }
+        val unlock = Libre2Gen1Login.create(
+            uid, patch,
+            read = { id, info, parameters -> Natives.readLibre2Gen1Unlock(dataptr, id, info, parameters) },
+            commit = { enabledAt, counter, next -> Natives.commitLibre2Gen1Unlock(dataptr, enabledAt, counter, next) },
+        )
         if (unlock == null) {
             fail(gatt, "unlock-unavailable")
             return

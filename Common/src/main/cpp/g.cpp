@@ -1307,9 +1307,8 @@ fromjava(sensorUnlockKey)(JNIEnv *envin, jclass cl, jlong dataptr) {
   LOGAR("unlockKeySensor==null");
   return nullptr;
 }
-// Reserve the same persisted counter as the legacy Gen1 path. Kotlin only
-// takes over payload generation; switching drivers must never reuse a counter.
-extern "C" JNIEXPORT jboolean JNICALL fromjava(reserveLibre2Gen1Unlock)(
+// Snapshot the credentials and shared counter. Kotlin reserves the counter with a separate CAS.
+extern "C" JNIEXPORT jboolean JNICALL fromjava(readLibre2Gen1Unlock)(
     JNIEnv *env, jclass, jlong dataptr, jbyteArray uidOut, jbyteArray patchOut, jlongArray parametersOut) {
   const auto *stream = reinterpret_cast<streamdata *>(dataptr);
   if (!stream || stream->libreversion != 2 || !stream->hist ||
@@ -1326,10 +1325,19 @@ extern "C" JNIEXPORT jboolean JNICALL fromjava(reserveLibre2Gen1Unlock)(
   env->SetByteArrayRegion(uidOut, 0, 8, uid->data());
   env->SetByteArrayRegion(patchOut, 0, 6, patch->data());
   if (env->ExceptionCheck()) return false;
-  // Return the stored Unix timestamp and the counter reserved for this login.
-  const jlong parameters[] = {enabledAt, history->nextlock()};
+  const jlong parameters[] = {enabledAt, history->currentGen1UnlockCounter()};
   env->SetLongArrayRegion(parametersOut, 0, 2, parameters);
   return !env->ExceptionCheck();
+}
+
+extern "C" JNIEXPORT jboolean JNICALL fromjava(commitLibre2Gen1Unlock)(
+    JNIEnv *, jclass, jlong dataptr, jlong enabledAt, jint counter, jint nextCounter) {
+  const auto *stream = reinterpret_cast<streamdata *>(dataptr);
+  if (!stream || stream->libreversion != 2 || !stream->hist ||
+      stream->hist->getsensorgen() != 1 ||
+      stream->hist->getbluedata().first != enabledAt ||
+      std::uint32_t(nextCounter) != std::uint32_t(counter) + 1u) return false;
+  return stream->hist->commitGen1UnlockCounter(std::uint32_t(counter),std::uint32_t(nextCounter));
 }
 
 extern "C" JNIEXPORT jbyteArray JNICALL

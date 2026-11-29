@@ -2553,7 +2553,15 @@ uint32_t getlastpolltime() const {
   void exportpolls(const char *file) const {
     exportscans(file, pollcount(), polls.data());
   }
-  int nextlock() { return getinfo()->lockcount++; }
+  int nextlock() {
+    return std::atomic_ref(getinfo()->lockcount).fetch_add(1, std::memory_order_relaxed);
+  }
+  uint32_t currentGen1UnlockCounter() {
+    return std::atomic_ref(getinfo()->lockcount).load(std::memory_order_relaxed);
+  }
+  bool commitGen1UnlockCounter(uint32_t counter, uint32_t next) {
+    return std::atomic_ref(getinfo()->lockcount).compare_exchange_strong(counter, next, std::memory_order_relaxed);
+  }
   void setlock(uint32_t lock) { getinfo()->lockcount = lock; }
   const string &getsensordir() const { return sensordir; }
 

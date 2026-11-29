@@ -159,7 +159,8 @@ public class Natives {
         // public static native void backupstream(long dataptr);
 
         public static native byte[] sensorUnlockKey(long dataptr);
-        public static native boolean reserveLibre2Gen1Unlock(long dataptr, byte[] uid, byte[] patch, long[] parameters);
+        public static native boolean readLibre2Gen1Unlock(long dataptr, byte[] uid, byte[] patch, long[] parameters);
+        public static native boolean commitLibre2Gen1Unlock(long dataptr, long enabledAt, int counter, int nextCounter);
 
         public static native void resetbluetooth(long dataptr);
         // public static native void saveState(long dataptr);
