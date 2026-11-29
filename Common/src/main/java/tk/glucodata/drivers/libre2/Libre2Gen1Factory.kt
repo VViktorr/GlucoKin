@@ -86,6 +86,18 @@ internal object Libre2Gen1Factory {
         writeFloat(offset[index], words, start + 2)
     }
 
+    fun divisorByStorageDays(index: Int, correctionCode: Int): FloatArray {
+        val unadjusted = base[index]
+        if (index == 0 || correctionCode == 0) return floatArrayOf(unadjusted)
+        val scale = correctionCode * 2
+        // The correction saturates at 0.1. Slot zero covers all days through 180.
+        val last = (3000 + scale - 1) / scale
+        return FloatArray(last + 1) { days ->
+            val adjustment = minOf((scale * days).toFloat() / 30000f, 0.1f)
+            (1f - adjustment) * unadjusted
+        }
+    }
+
     private fun writeFloat(value: Float, words: ShortArray, start: Int) {
         val bits = value.toRawBits()
         words[start] = bits.toShort()

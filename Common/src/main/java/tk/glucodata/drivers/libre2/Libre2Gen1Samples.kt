@@ -73,6 +73,9 @@ internal object Libre2Gen1Samples {
         return records
     }
 
+    fun factoryDivisors(records: ShortArray): FloatArray =
+        Libre2Gen1Factory.divisorByStorageDays(records[244].toInt(), records[246].toInt())
+
     private fun unpackRing(
         fram: ByteArray, start: Int, size: Int, pointer: Int, count: Int, thermistor: Int,
         records: ShortArray, destination: Int,

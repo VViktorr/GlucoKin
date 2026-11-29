@@ -108,7 +108,7 @@ bool usable_state(scanstate *state,const data_t *info){
     return state&&bluetooth_supported(info)&&
         compatible_state(bytes(state->get(MESS)),ar::patch_metadata(patch.first<6>()).wear_minutes);
 }
-AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanstate *previous,scanstate *next,unsigned now,outobj *start,outobj *end,int warmup,unsigned known_start,const data_t *decoded_fram,const std::int16_t *gen1_records){
+AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanstate *previous,scanstate *next,unsigned now,outobj *start,outobj *end,int warmup,unsigned known_start,const data_t *decoded_fram,const std::int16_t *gen1_records,std::span<const float> gen1_divisors){
     if(!identity(uid,info)||bytes(data).size()!=344||!next)return nullptr;
     const auto u=std::span<const std::uint8_t,8>(bytes(uid).data(),8);
     const auto p=std::span<const std::uint8_t,6>(bytes(info).data(),6);
@@ -160,7 +160,7 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
         active_state=migrated;
     }
     const auto state=std::span<const std::uint8_t,ar::state_size>(active_state.data(),ar::state_size);
-    const auto processed=ar::process_active_nfc(plain,state,now,format,gen1_records);if(!processed.accepted)return nullptr;
+    const auto processed=ar::process_active_nfc(plain,state,now,format,gen1_records,gen1_divisors);if(!processed.accepted)return nullptr;
     start->ptr=reinterpret_cast<void*>(std::uintptr_t(ar::read_state_u32(processed.state.data()+ar::state_header_size)));
     end->ptr=reinterpret_cast<void*>(std::uintptr_t(decoded.reading_time(now)));
     save(next,processed.state);

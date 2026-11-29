@@ -23,6 +23,7 @@
 #pragma once
 #include <jni.h>
 #include <cstdint>
+#include <span>
 #include "inout.hpp"
 #include "scanstate.hpp"
 struct AlgorithmResults;
@@ -35,7 +36,7 @@ bool needs_activation(const data_t *fram);
 bool usable_state(scanstate *state,const data_t *info);
 AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data,
     scanstate *previous,scanstate *next,unsigned now,outobj *start,outobj *end,int warmup,unsigned known_start=0,
-    const data_t *decoded_fram=nullptr,const std::int16_t *gen1_records=nullptr);
+    const data_t *decoded_fram=nullptr,const std::int16_t *gen1_records=nullptr, std::span<const float> gen1_divisors={});
 AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *packet,
     scanstate *previous,scanstate *next,unsigned now,unsigned known_start=0, bool plaintext=false,
     const char **why=nullptr,bool *past_wear=nullptr,const int *gen1_samples=nullptr);

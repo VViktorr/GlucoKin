@@ -221,23 +221,23 @@ extern void wakeaftermin(const int waitmin);
 // and no BLE stream exists for the sensor yet, so restart Bluetooth. ScanNfcV strips it.
 constexpr const int restartBleFlag = 0x40 << 16;
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
-                           jbyteArray data, jbyteArray decodedFram, jshortArray records);
+                           jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors);
 
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
                                                     jbyteArray uid,
                                                     jbyteArray info,
                                                     jbyteArray data) {
-  return processNfcData(env, uid, info, data, nullptr, nullptr);
+  return processNfcData(env, uid, info, data, nullptr, nullptr, nullptr);
 }
 
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdataGen1)(
     JNIEnv *env, jclass, jbyteArray uid, jbyteArray info, jbyteArray rawFram,
-    jbyteArray decodedFram, jshortArray records) {
-  return processNfcData(env, uid, info, rawFram, decodedFram, records);
+    jbyteArray decodedFram, jshortArray records, jfloatArray divisors) {
+  return processNfcData(env, uid, info, rawFram, decodedFram, records, divisors);
 }
 
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
-                           jbyteArray data, jbyteArray decodedFram, jshortArray records) {
+                           jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors) {
   nfcdatatid = syscall(SYS_gettid);
   LOGGER("nfcdata %d\n", nfcdatatid);
   setthreadname("NFC");
@@ -286,6 +286,15 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
   if (plain && records && env->GetArrayLength(records) == 258) {
     env->GetShortArrayRegion(records, 0, 258, decodedRecords);
     if (!env->ExceptionCheck()) datptr->gen1NfcRecords = decodedRecords;
+  }
+  std::array<jfloat, 1501> decodedDivisors;
+  if (datptr->gen1NfcRecords && divisors) {
+    const auto count = env->GetArrayLength(divisors);
+    if (count > 0 && count <= static_cast<jsize>(decodedDivisors.size())) {
+      env->GetFloatArrayRegion(divisors, 0, count, decodedDivisors.data());
+      if (env->ExceptionCheck()) return 2 << 16;
+      datptr->gen1NfcDivisors = {decodedDivisors.data(), static_cast<std::size_t>(count)};
+    }
   }
   auto [alg, scanda] = ab.ProcessOne(datptr);
   // Abbott::scanresult_t

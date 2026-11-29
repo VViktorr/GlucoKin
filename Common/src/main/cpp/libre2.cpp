@@ -102,7 +102,7 @@ Abbott::Abbott(JNIEnv *env,string_view basedir,jbyteArray juid, const data_t *in
 extern jclasser AlarmC, NonActiona, GluRange, attconf;
 AlgorithmResults *callAbbottAlg(data_t *uid,int startsincebase,scanstate *oldstate,scandata *data,scanstate *newstate,outobj *starttime,outobj *endtime,jobject person,int warmup,int wear) {
     const unsigned known_start=startsincebase>0?unsigned(startsincebase):0;
-    return libre2_imp::scan(uid,data->info,data->data,oldstate,newstate,unsigned(data->gettime()-basesecs),starttime,endtime,warmup,known_start,data->decodedFram,data->gen1NfcRecords);
+    return libre2_imp::scan(uid,data->info,data->data,oldstate,newstate,unsigned(data->gettime()-basesecs),starttime,endtime,warmup,known_start,data->decodedFram,data->gen1NfcRecords,data->gen1NfcDivisors);
     }
 
 //AlgorithmResults *callAbbottAlg(data_t *uid,int startsincebase,scanstate *oldstate,scandata *data,scanstate *newstate,outobj *starttime,outobj *endtime,jobject person) {

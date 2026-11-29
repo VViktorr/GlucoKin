@@ -27,6 +27,7 @@
 #include <stdio.h>
 #include <jni.h>
 #include <filesystem>
+#include <span>
 #include <vector>
 #include "logs.hpp"
 #include "inout.hpp"
@@ -59,6 +60,7 @@ struct scandata: public nfcdata {
   // Optional Kotlin-decoded NFC bytes, valid for this scan only.
   const data_t *decodedFram = nullptr;
   const int16_t *gen1NfcRecords = nullptr;
+  std::span<const float> gen1NfcDivisors;
   scandata( JNIEnv *env,jbyteArray info,jbyteArray dat,time_t tim=time(nullptr));
   ~scandata(); 
 	};

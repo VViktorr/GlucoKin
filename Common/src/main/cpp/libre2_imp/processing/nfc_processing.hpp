@@ -29,7 +29,8 @@ inline void write_processing_float(std::uint8_t*p,float value){write_processing_
 inline Configuration configuration_from_state(std::span<const std::uint8_t,state_size>state){
     Configuration c;std::copy_n(state.begin()+state_header_size,configuration_size,c.begin());return c;
 }
-inline Configuration apply_nfc_payload(Configuration c,const NfcPayload& payload,std::uint32_t algorithm_timestamp){
+inline Configuration apply_nfc_payload(Configuration c,const NfcPayload& payload,std::uint32_t algorithm_timestamp,
+        std::span<const float> gen1_divisors={}){
     const auto minute=nfc_payload_minute(payload);const auto raw=nfc_raw_cache(payload);
     write_processing_u32(c.data()+4,algorithm_timestamp);write_state_u16(c.data()+0xe,payload.fram_age);write_state_u16(c.data()+0x10,minute);
     write_state_u16(c.data()+0x180,std::uint16_t(payload.factory.references.upper));write_state_u16(c.data()+0x182,std::uint16_t(payload.factory.references.lower));
@@ -37,7 +38,12 @@ inline Configuration apply_nfc_payload(Configuration c,const NfcPayload& payload
     auto coefficients = payload.prepared_cache ? payload.prepared_coefficients :
         calculate_factory_coefficients(payload.factory.index,adjustment,payload.factory.correction_code);
     if (payload.prepared_cache) {
-        coefficients.divisor = adjust_factory_divisor(coefficients.divisor,adjustment,payload.factory.correction_code);
+        if (gen1_divisors.empty()) {
+            coefficients.divisor = adjust_factory_divisor(coefficients.divisor,adjustment,payload.factory.correction_code);
+        } else {
+            const auto slot = std::size_t(std::max(0, int(adjustment) - 180));
+            coefficients.divisor = gen1_divisors[std::min(slot, gen1_divisors.size() - 1)];
+        }
     }
     write_processing_float(c.data()+0x188,coefficients.offset);write_processing_float(c.data()+0x18c,coefficients.divisor);
     c[0x190]=payload.factory.correction_code;c[0x191]=payload.factory.average_delta;c[0x192]=payload.factory.peak_delta;
@@ -101,11 +107,11 @@ struct NfcProcessingResult {
 // Active EU decrypted NFC path with an initialized state for this same sensor.
 // Timestamp is the native algorithm's seconds since 2010-01-01.
 inline NfcProcessingResult process_active_nfc(std::span<const std::uint8_t,344>fram,
-        std::span<const std::uint8_t,state_size>previous,std::uint32_t algorithm_timestamp,NfcRecordFormat format=NfcRecordFormat::libre2, const std::int16_t *gen1_records=nullptr){
+        std::span<const std::uint8_t,state_size>previous,std::uint32_t algorithm_timestamp,NfcRecordFormat format=NfcRecordFormat::libre2, const std::int16_t *gen1_records=nullptr, std::span<const float> gen1_divisors={}){
     NfcProcessingResult out{};const auto payload=decode_nfc_payload(fram,format,gen1_records);
     if(!valid_state(previous)||!payload.checksums_valid||!payload.pointers_valid||!payload.readable())return out;
     auto c=configuration_from_state(previous);
-    c=apply_nfc_payload(c,payload,algorithm_timestamp);
+    c=apply_nfc_payload(c,payload,algorithm_timestamp,gen1_divisors);
     const auto inputs=prepare_decoded_inputs(c,true);
     if(inputs.parameters.age<inputs.previous.minute||
        inputs.parameters.elapsed_minutes>inputs.parameters.wear_minutes)return out;
