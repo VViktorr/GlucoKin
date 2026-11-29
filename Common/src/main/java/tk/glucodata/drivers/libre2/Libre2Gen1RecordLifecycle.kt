@@ -151,6 +151,22 @@ internal object Libre2Gen1RecordLifecycle {
         words[8] = 1
     }
 
+    const val SCAN_CLOCK_MESSAGE_WORDS = 12
+
+    /** NFC reading timestamp and activation-day conversion, in algorithm seconds. */
+    fun planScanClock(words: ShortArray) {
+        val now = timestamp(words, 0)
+        val start = timestamp(words, 2)
+        val delayMinutes = words[4].toInt() and 0xffff
+        val readingTime = now - minOf(now, delayMinutes * 60L)
+        val activationDay = if (start > 94694400L) (start - 94694400L) / 86400L else 0L
+        words[5] = readingTime.toShort()
+        words[6] = (readingTime ushr 16).toShort()
+        words[7] = activationDay.toShort()
+        words[8] = (activationDay ushr 16).toShort()
+        words[9] = 1
+    }
+
     fun selectFinishedScan(words: ShortArray) {
         val measuredAt = timestamp(words, 0)
         val scannedAt = timestamp(words, 2)

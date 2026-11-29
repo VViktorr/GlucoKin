@@ -56,6 +56,32 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun nfcClockPreservesUnsignedTimeAndClampsReadingDelay() {
+        val words = ShortArray(Libre2Gen1RecordLifecycle.SCAN_CLOCK_MESSAGE_WORDS)
+        fun put(slot: Int, value: Long) {
+            words[slot] = value.toShort()
+            words[slot + 1] = (value ushr 16).toShort()
+        }
+        fun get(slot: Int): Long =
+            (words[slot].toLong() and 0xffff) or ((words[slot + 1].toLong() and 0xffff) shl 16)
+
+        val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
+        put(0, 0xf0000010L)
+        put(2, 94694400L + 86400L * 3)
+        words[4] = 7
+        processor.accept(words)
+        assertEquals(0xf0000010L - 420L, get(5))
+        assertEquals(3L, get(7))
+        assertEquals(1, words[9].toInt())
+
+        put(0, 30)
+        put(2, 1)
+        processor.accept(words)
+        assertEquals(0L, get(5))
+        assertEquals(0L, get(7))
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130

@@ -82,6 +82,24 @@ NfcStateAction select_nfc_state_action(bool empty,bool compatible,bool legacy_st
     if (legacy_start) return saved_start ? NfcStateAction::restore_start : NfcStateAction::reject;
     return NfcStateAction::use_saved;
 }
+struct ScanClock { std::uint32_t reading_time; std::int32_t activation_day; };
+
+ScanClock scan_clock(const ar::NfcPayload &decoded,std::uint32_t now,std::uint32_t start,
+        const BleWindowMerger *processor) {
+    if (decoded.prepared_cache && processor) {
+        std::array<std::int16_t,12> words{std::int16_t(now),std::int16_t(now>>16),
+            std::int16_t(start),std::int16_t(start>>16),
+            std::int16_t(decoded.prepared_reading_delay_minutes)};
+        if ((*processor)(words) && words[9]==1) {
+            const auto load=[&](unsigned slot) {
+                return std::uint32_t(std::uint16_t(words[slot])) |
+                    (std::uint32_t(std::uint16_t(words[slot+1]))<<16);
+            };
+            return {load(5),std::int32_t(load(7))};
+        }
+    }
+    return {decoded.reading_time(now),ar::activation_day_from_start(start)};
+}
 void restore_activation_start(View old,ar::PersistentState &state,unsigned start,
         const BleWindowMerger *processor){
     // Legacy FAKE states can use a start shifted by 24 hours. Keep their
@@ -208,10 +226,11 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
         compatible_state(old,options.wear_minutes,gen1_processor),
         previous && previous->datpos(FAKE)==1,known_start,now,gen1_processor);
     if(action==NfcStateAction::reject)return nullptr;
+    const auto clock=scan_clock(decoded,now,known_start,generation==1 ? gen1_processor : nullptr);
     if(action==NfcStateAction::initialize){
         const auto initial=ar::make_initial_state_eu(plain,options,gen1_records,gen1_processor);if(!initial.accepted)return nullptr;
         start->ptr=reinterpret_cast<void*>(std::uintptr_t(ar::estimate_activation_start_eu(plain,now,gen1_processor)));
-        end->ptr=reinterpret_cast<void*>(std::uintptr_t(decoded.reading_time(now)));save(next,initial.state);return results(initial.state,ResultKind::initial,gen1_processor);
+        end->ptr=reinterpret_cast<void*>(std::uintptr_t(clock.reading_time));save(next,initial.state);return results(initial.state,ResultKind::initial,gen1_processor);
     }
     ar::PersistentState migrated;
     auto active_state=old;
@@ -220,7 +239,7 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
         // the sensor start already saved by Juggluco; never interpret its bytes.
         const auto initial=ar::make_initial_state_eu(plain,options,gen1_records,gen1_processor);
         if(!initial.accepted)return nullptr;
-        const auto active=ar::activation_complete_eu(initial.state,ar::activation_day_from_start(known_start),known_start,gen1_processor);
+        const auto active=ar::activation_complete_eu(initial.state,clock.activation_day,known_start,gen1_processor);
         if(!active.accepted)return nullptr;
         migrated=active.state;
         active_state=migrated;
@@ -231,7 +250,7 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
     const auto state=std::span<const std::uint8_t,ar::state_size>(active_state.data(),ar::state_size);
     const auto processed=ar::process_active_nfc(plain,state,now,format,gen1_records,gen1_divisors,gen1_processor);if(!processed.accepted)return nullptr;
     start->ptr=reinterpret_cast<void*>(std::uintptr_t(ar::read_state_u32(processed.state.data()+ar::state_header_size)));
-    end->ptr=reinterpret_cast<void*>(std::uintptr_t(decoded.reading_time(now)));
+    end->ptr=reinterpret_cast<void*>(std::uintptr_t(clock.reading_time));
     save(next,processed.state);
     // JugglucoNG: upstream also fills AlgorithmResults::scanTrendMgL here, which this fork does not have.
     return results(processed.state,ResultKind::scan,gen1_processor);
@@ -241,7 +260,10 @@ AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *pack
     const auto refuse=[why](const char *reason)->AlgorithmResults*{if(why)*why=reason;return nullptr;};
     if(!identity(uid,info)||!bluetooth_supported(info)||bytes(packet).size()!=46||!previous||!next)return refuse("sensor identity or frame size");
     const auto patch=bytes(info).first<6>();
-    auto old=bytes(previous->get(MESS));if(!compatible_state(old,ar::patch_metadata(patch).wear_minutes))return refuse("saved state does not fit this sensor");
+    const bool gen1 = ar::libre_security_generation(patch[2]) == 1;
+    const auto *verified_samples = plaintext && gen1 ? gen1_samples : nullptr;
+    auto old=bytes(previous->get(MESS));if(!compatible_state(old,ar::patch_metadata(patch).wear_minutes,
+        verified_samples ? gen1_merger : nullptr))return refuse("saved state does not fit this sensor");
     std::unique_ptr<ar::PersistentState> migrated;
     if(previous->datpos(FAKE)==1){
         if(!known_start)return refuse("start time missing for the saved state");
@@ -251,8 +273,6 @@ AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *pack
     }
     const auto frame=bytes(packet).first<46>();
     const auto state=old.first<ar::state_size>();
-    const bool gen1 = ar::libre_security_generation(patch[2]) == 1;
-    const auto *verified_samples = plaintext && gen1 ? gen1_samples : nullptr;
     const bool classic=!plaintext && ar::classic_payload_cipher(patch[2]) &&
         (gen1 ||
          ar::state_crc(frame.subspan<2,42>())!=ar::read_state_u16(frame.data()+44));
