@@ -2771,19 +2771,31 @@ static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGluc
   if (!glucose) return 0;
   history->setbluetoothOn(1);
   const auto mgL=calibratedMgL(now,glucose,history);
-  const auto alarms=alarmMask(mgL,rate,history);
+  const auto *config=settings->data();
+  const bool enabled[]{config->hasveryhighalarm(),config->hashighalarm(),config->hasverylowalarm(),
+      config->haslowalarm(),config->hasprelowalarm(),config->hasprehighalarm(),
+      config->hasavailablealarm() && history->waiting};
+  unsigned flags=0;
+  for(unsigned i=0;i<std::size(enabled);++i) if(enabled[i]) flags|=1u<<i;
   const auto rateBits=std::bit_cast<std::uint32_t>(rate);
-  std::array<std::int16_t,12> words{
+  std::array<std::int16_t,25> words{
       std::int16_t(mgL),std::int16_t(mgL>>16),std::int16_t(rateBits),std::int16_t(rateBits>>16),
-      std::int16_t(alarms),
+      std::int16_t(flags),
   };
+  const std::uint32_t thresholds[]{std::uint32_t(glucoselowestmgL),std::uint32_t(history->getmaxmgdL()*10),
+      config->averyhighget(),config->ahighget(),config->averylowget(),config->alowget(),
+      config->aprelowget(),config->aprehighget()};
+  for(unsigned i=0;i<std::size(thresholds);++i) {
+    words[5+2*i]=std::int16_t(thresholds[i]);
+    words[6+2*i]=std::int16_t(thresholds[i]>>16);
+  }
   jlong result;
   if (pack(words)) {
     std::uint64_t bits=0;
-    for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[8+i]))<<(16*i);
+    for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[21+i]))<<(16*i);
     result=std::bit_cast<jlong>(bits);
   } else {
-    result=packGlucoseResult(mgL,rate,firstAlarm(alarms));
+    result=packGlucoseResult(mgL,rate,getalarmonly(mgL,rate,history));
   }
   history->waiting=false;
   return result;

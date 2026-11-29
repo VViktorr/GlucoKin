@@ -5,16 +5,29 @@ import kotlin.math.ceil
 
 /** Converts the filtered Gen1 BLE estimate into the values and flags stored with a reading. */
 internal object Libre2Gen1ReadingResult {
-    const val PUBLICATION_MESSAGE_WORDS = 12
-
-    private val alarmPriority = intArrayOf(5, 4, 16, 6, 17, 7, 19, 18, 3)
+    const val PUBLICATION_MESSAGE_WORDS = 25
 
     fun packPublication(words: ShortArray) {
-        val milligramsPerLiter = word(words, 0).toLong() or (word(words, 1).toLong() shl 16)
+        fun dword(index: Int): Int = word(words, index) or (word(words, index + 1) shl 16)
+        val glucose = dword(0)
         val rate = getFloat(words, 2)
-        val activeAlarms = word(words, 4)
-        val firstActive = alarmPriority.indices.firstOrNull { activeAlarms and (1 shl it) != 0 }
-        val alarm = (firstActive?.let { alarmPriority[it] } ?: 0).toLong() shl 48
+        val flags = word(words, 4)
+        fun enabled(bit: Int): Boolean = (flags and (1 shl bit)) != 0
+        val projected = glucose.toFloat() + rate * 0.4f * 180f
+        val code = when {
+            glucose.toUInt() < dword(5).toUInt() -> 5
+            glucose.toUInt() > dword(7).toUInt() -> 4
+            enabled(0) && glucose.toUInt() > dword(9).toUInt() -> 16
+            enabled(1) && glucose.toUInt() > dword(11).toUInt() -> 6
+            enabled(2) && glucose.toUInt() < dword(13).toUInt() -> 17
+            enabled(3) && glucose.toUInt() < dword(15).toUInt() -> 7
+            enabled(4) && projected < dword(17).toUInt().toFloat() -> 19
+            enabled(5) && projected > dword(19).toUInt().toFloat() -> 18
+            enabled(6) -> 3
+            else -> 0
+        }
+        val alarm = code.toLong() shl 48
+        val milligramsPerLiter = glucose.toUInt().toLong()
         val scaled = rate.toDouble() * 1000.0
         val encodedRate = when {
             rate.isNaN() -> 0x8000
@@ -22,7 +35,7 @@ internal object Libre2Gen1ReadingResult {
             else -> floor(scaled + 0.5).toInt().coerceAtMost(0x7fff)
         }
         val result = ((encodedRate.toLong() and 0xffff) shl 32) or alarm or milligramsPerLiter
-        for (i in 0 until 4) words[8 + i] = (result ushr (16 * i)).toShort()
+        for (i in 0 until 4) words[21 + i] = (result ushr (16 * i)).toShort()
     }
 
     fun apply(words: ShortArray) {
