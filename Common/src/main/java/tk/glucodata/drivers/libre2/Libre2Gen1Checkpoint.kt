@@ -10,6 +10,35 @@ import java.util.function.BiPredicate
 
 /** Writes Gen1 checkpoints using the same state file and state.lnk as the native reader. */
 internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
+    const val READ_LINK_MESSAGE_WORDS = 1027
+
+    fun readLink(words: ShortArray) {
+        val length = words[0].toInt()
+        require(length in 1..1024)
+        val directory = ByteArray(length) { words[it + 1].toByte() }.toString(Charsets.UTF_8)
+        val name = try {
+            Files.newInputStream(Path.of(directory).resolve("state.lnk")).use { input ->
+                val buffer = ByteArray(256)
+                var count = 0
+                while (count < buffer.size) {
+                    val read = input.read(buffer, count, buffer.size - count)
+                    if (read < 0) break
+                    count += read
+                }
+                buffer.copyOf(count)
+            }
+        } catch (_: IOException) {
+            byteArrayOf()
+        } catch (_: SecurityException) {
+            byteArrayOf()
+        }
+        val valid = name.size in 1..255 && name.none { it == 0.toByte() || it == '/'.code.toByte() } &&
+            !name.contentEquals(byteArrayOf(46)) && !name.contentEquals(byteArrayOf(46, 46))
+        words[0] = if (valid) name.size.toShort() else 0
+        if (valid) name.forEachIndexed { index, byte -> words[index + 1] = byte.toShort() }
+        words[1026] = 1
+    }
+
     override fun test(encodedPath: ByteArray, state: ByteArray): Boolean {
         return try {
             val destination = Path.of(encodedPath.toString(Charsets.UTF_8))

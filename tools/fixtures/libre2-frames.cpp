@@ -1,3 +1,4 @@
+#include <memory>
 // Built by tools/test-libre2-processing.py: the production frame path from the JNI call down to
 // the backend's verdict, with a scripted backend.
 #include <cstdint>
@@ -69,6 +70,9 @@ struct scanstate {
     explicit scanstate(int) : kind(Usable) {}
     explicit scanstate(Directory) : kind(disk) { ++loads; }
     bool good() const { return kind != Missing; }
+    static scanstate *reload(Directory directory, const libre2_imp::BleWindowMerger *) {
+        return new scanstate(directory);
+    }
 };
 namespace libre2_imp {
 static bool usable_state(scanstate *state, const data_t *, const BleWindowMerger *) { return state && state->kind == Usable; }

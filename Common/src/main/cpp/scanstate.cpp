@@ -82,3 +82,21 @@ void scanstate::removefile() {
         lerror(        filename.data());
         };
     };
+
+scanstate *scanstate::reload(string_view directory, const libre2_imp::BleWindowMerger *reader) {
+    std::array<std::int16_t,1027> words{};
+    if (!reader || directory.empty() || directory.size()>1024) return new scanstate(directory);
+    words[0]=std::int16_t(directory.size());
+    for (size_t i=0;i<directory.size();++i) words[i+1]=static_cast<unsigned char>(directory[i]);
+    if (!(*reader)(words) || words[1026]!=1) return new scanstate(directory);
+    const auto size=words[0];
+    if (size<=0 || size>255) return nullptr;
+    const auto prefix=directory.size()+(directory.back()!='/');
+    const auto length=prefix+size;
+    auto path=new char[length+1];
+    memcpy(path,directory.data(),directory.size());
+    if (prefix>directory.size()) path[prefix-1]='/';
+    for (int i=0;i<size;++i) path[prefix+i]=static_cast<char>(words[i+1]);
+    path[length]='\0';
+    return new scanstate(TimeFile{},string_view(path,length));
+}

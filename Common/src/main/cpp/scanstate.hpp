@@ -22,6 +22,7 @@
 #pragma once
 #include <string_view>
 #include "inout.hpp"
+#include "libre2_imp/ble_window_merger.hpp"
 using std::string_view;
 
 
@@ -132,6 +133,8 @@ class scanstate: public multimmap {
     scanstate(int block=1): multimmap(4,block*4096) {}
     scanstate(string_view basedir) : scanstate(TimeFile{}, getpreviousstate(basedir)) { }
     scanstate(string_view prev,SavedApart);
+    // Reopens an existing state by resolving its pointer with the Gen1 reader.
+    static scanstate *reload(string_view directory, const libre2_imp::BleWindowMerger *reader);
 //    using multimmap::multimmap;
     void removefile(); 
 };

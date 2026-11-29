@@ -426,16 +426,19 @@ const data_t *info=getinfo();
 
 // An NFC scan may have rebuilt the saved state since this stream loaded its copy.
 if(!state||!state->good()||!libre2_imp::usable_state(state,info,gen1Merger)) {
-    scanstate *fresh=locknew<scanstate>(hist->mutex,hist->getsensordir());
-    if(!fresh||!fresh->good()||!libre2_imp::usable_state(fresh,info,gen1Merger)) {
+    std::unique_ptr<scanstate> fresh;
+    {
+        std::lock_guard lock(hist->mutex);
+        fresh.reset(scanstate::reload(hist->getsensordir(),gen1Merger));
+    }
+    if(!fresh||!fresh->good()||!libre2_imp::usable_state(fresh.get(),info,gen1Merger)) {
         LOGGER("LIBRE2_DIAG stage=native-frame result=needs-nfc state=%s\n",
             !fresh||!fresh->good()?"missing":"does not fit this sensor");
-        delete fresh;
         hist->awaitsScan=true;
         return nullptr;
         }
     delete state;
-    state=fresh;
+    state=fresh.release();
     LOGSTRING("LIBRE2_DIAG stage=native-state result=reloaded\n");
     }
 hist->awaitsScan=false;

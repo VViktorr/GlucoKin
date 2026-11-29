@@ -104,6 +104,7 @@ internal object Libre2Gen1Samples {
             Libre2Gen1ActivationState.VALIDATE_MESSAGE_WORDS -> Libre2Gen1ActivationState.validateSavedConfiguration(state)
             Libre2Gen1ActivationState.RESTORE_MESSAGE_WORDS -> Libre2Gen1ActivationState.restoreStart(state)
             899 -> Libre2Gen1StateWriter.apply(state)
+            Libre2Gen1Checkpoint.READ_LINK_MESSAGE_WORDS -> Libre2Gen1Checkpoint.readLink(state)
             Libre2Gen1NumericPipeline.MESSAGE_WORDS -> Libre2Gen1NumericPipeline.apply(state)
             else -> return false
         }
