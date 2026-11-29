@@ -501,6 +501,41 @@ static bool saveGen1Poll(SensorGlucoseData &history,std::uint32_t time,int id,in
     return history.savepoll(time,id,glucose,trend,rate);
 }
 
+// The native store owns the shared status fields; Gen1 Kotlin owns the transition.
+static void setGen1FrameError(SensorGlucoseData &history,std::uint32_t now,std::uint32_t code,
+        const libre2_imp::BleWindowMerger *processor) {
+    if (processor) {
+        std::array<std::int16_t,20> words{};
+        const auto store=[&](unsigned slot,std::uint32_t value) {
+            words[slot]=std::int16_t(value);
+            words[slot+1]=std::int16_t(value>>16);
+        };
+        const auto load=[&](unsigned slot) {
+            return std::uint32_t(std::uint16_t(words[slot])) |
+                (std::uint32_t(std::uint16_t(words[slot+1]))<<16);
+        };
+        store(0,now);
+        store(2,code);
+        store(4,history.sensorErrorTime);
+        store(6,history.sensorErrorStart);
+        store(8,history.sensorErrorCode);
+        store(10,history.sensorErrorFrames);
+        words[12]=history.sensorerror;
+        words[13]=history.replacesensor;
+        if ((*processor)(words) && words[14]==1) {
+            history.sensorErrorTime=load(4);
+            history.sensorErrorStart=load(6);
+            history.sensorErrorCode=load(8);
+            history.sensorErrorFrames=load(10);
+            history.sensorerror=true;
+            history.persistentSensorError=true;
+            history.replacesensor=words[13]!=0;
+            return;
+        }
+    }
+    history.setSensorError(now,code);
+}
+
 const AlgorithmResults *  libre2stream::processTooth(data_t * bluedata, scanstate *newstate,uint32_t nutime, bool &historySaved, bool plaintext, const int *gen1Samples,const libre2_imp::BleWindowMerger *gen1Merger) {
 hist->lastPacketTime = nutime;
 const data_t *ident=getident();
@@ -542,7 +577,7 @@ state,
 newstate, startsincebase,nutime,hist->getinfo()->warmup,hist->getinfo()->wearduration,pastWear,plaintext,gen1Samples,gen1Merger);
 if(!alg&&pastWear) {
     // Not a fault of ours or of the link: the sensor is over.
-    hist->setSensorError(nutime);
+    setGen1FrameError(*hist,nutime,0,gen1Samples ? gen1Merger : nullptr);
     hist->replacesensor=true;
     }
 if(alg) {
@@ -620,7 +655,7 @@ if(alg) {
             // Gaps during the warm-up are expected and must not count toward "Sensor error" or
             // "Replace sensor?".
             if(flagMissingValue)
-                hist->setSensorError(nutime, qual);
+                setGen1FrameError(*hist,nutime,qual,gen1Samples ? gen1Merger : nullptr);
             return ALGNO_VALUE;
             }
         }

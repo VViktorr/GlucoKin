@@ -82,6 +82,37 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun gen1ErrorEpisodeCountsFramesAndResetsAfterSilence() {
+        val words = ShortArray(Libre2Gen1RecordLifecycle.ERROR_EPISODE_MESSAGE_WORDS)
+        val processor = Libre2Gen1Samples.windowMerger(IntArray(45))
+        fun frame(now: Int, code: Int) {
+            words[0] = now.toShort()
+            words[1] = (now ushr 16).toShort()
+            words[2] = code.toShort()
+            words[3] = 0
+            words[14] = 0
+            processor.accept(words)
+            assertEquals(1, words[14].toInt())
+        }
+        frame(1000, 0x20)
+        assertEquals(1, words[10].toInt())
+        assertEquals(1000, words[6].toInt())
+        frame(1300, 0)
+        assertEquals(2, words[10].toInt())
+        assertEquals(0x20, words[8].toInt())
+        frame(1600, 0x40)
+        assertEquals(3, words[10].toInt())
+        assertEquals(1, words[13].toInt())
+        frame(2200, 0)
+        assertEquals(1, words[10].toInt())
+        assertEquals(2200, words[6].toInt())
+        assertEquals(0, words[13].toInt())
+        frame(2100, 1)
+        assertEquals(1, words[10].toInt())
+        assertEquals(2100, words[6].toInt())
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130

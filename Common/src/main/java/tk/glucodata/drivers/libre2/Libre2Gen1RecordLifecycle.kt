@@ -167,6 +167,41 @@ internal object Libre2Gen1RecordLifecycle {
         words[9] = 1
     }
 
+    const val ERROR_EPISODE_MESSAGE_WORDS = 20
+
+    /** Plan an accepted Gen1 frame with no current value, preserving native episode semantics. */
+    fun planErrorEpisode(words: ShortArray) {
+        val now = timestamp(words, 0)
+        val code = timestamp(words, 2)
+        val previousTime = timestamp(words, 4)
+        var start = timestamp(words, 6)
+        var storedCode = timestamp(words, 8)
+        var frames = timestamp(words, 10)
+        val active = words[12].toInt() != 0
+        var replace = words[13].toInt() != 0
+        if (!active || now < previousTime || now - previousTime >= 600L) {
+            start = now
+            storedCode = code
+            frames = 0L
+            replace = false
+        } else if (code != 0L) {
+            storedCode = code
+        }
+        frames = (frames + 1L) and 0xffffffffL
+        if (start != 0L && now >= start && now - start >= 600L) replace = true
+        fun store(offset: Int, value: Long) {
+            words[offset] = value.toShort()
+            words[offset + 1] = (value ushr 16).toShort()
+        }
+        store(4, now)
+        store(6, start)
+        store(8, storedCode)
+        store(10, frames)
+        words[12] = 1
+        words[13] = if (replace) 1 else 0
+        words[14] = 1
+    }
+
     fun selectFinishedScan(words: ShortArray) {
         val measuredAt = timestamp(words, 0)
         val scannedAt = timestamp(words, 2)
