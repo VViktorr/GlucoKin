@@ -5,6 +5,33 @@ import kotlin.math.ceil
 
 /** Converts the filtered Gen1 BLE estimate into the values and flags stored with a reading. */
 internal object Libre2Gen1ReadingResult {
+    const val NFC_STATUS_MESSAGE_WORDS = 30
+
+    /** Packs the existing NFC result protocol, without changing readings or alarm thresholds. */
+    fun packNfcStatus(words: ShortArray) {
+        val kind = words[0].toInt()
+        val age = word(words, 1)
+        val glucose = word(words, 2)
+        val enable = words[3].toInt() != 0
+        val rebuilt = words[4].toInt() != 0
+        val finished = words[5].toInt() != 0
+        val warmup = (5 shl 16) or ((60 - age) shl 24)
+        val result = when (kind) {
+            0 -> (if (age < 60) warmup else 7 shl 16) or (if (enable) 0x80 shl 16 else 0)
+            1 -> warmup or (if (enable) 0x80 shl 16 else if (rebuilt) 0x40 shl 16 else 0)
+            2 -> (6 shl 16) or (if (rebuilt) 0x40 shl 16 else 0)
+            3 -> glucose or (when {
+                enable || finished -> 8 shl 16
+                rebuilt -> 9 shl 16
+                else -> 0
+            })
+            else -> return
+        }
+        words[6] = result.toShort()
+        words[7] = (result ushr 16).toShort()
+        words[8] = 1
+    }
+
     const val PUBLICATION_MESSAGE_WORDS = 38
 
     fun packPublication(words: ShortArray) {

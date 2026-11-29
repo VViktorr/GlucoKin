@@ -199,6 +199,32 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun nfcStatusPreservesWarmupAndStreamingPriority() {
+        val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
+        fun status(kind: Int, age: Int = 0, glucose: Int = 0, enable: Boolean = false,
+                   rebuilt: Boolean = false, finished: Boolean = false): Int {
+            val words = ShortArray(Libre2Gen1ReadingResult.NFC_STATUS_MESSAGE_WORDS)
+            words[0] = kind.toShort()
+            words[1] = age.toShort()
+            words[2] = glucose.toShort()
+            words[3] = if (enable) 1 else 0
+            words[4] = if (rebuilt) 1 else 0
+            words[5] = if (finished) 1 else 0
+            processor.accept(words)
+            assertEquals(1, words[8].toInt())
+            return (words[6].toInt() and 0xffff) or (words[7].toInt() shl 16)
+        }
+        assertEquals(0x0f850000, status(0, age = 45, enable = true))
+        assertEquals(0x00070000, status(0, age = 60))
+        assertEquals(0x01450000, status(1, age = 59, rebuilt = true))
+        assertEquals(0x01850000, status(1, age = 59, enable = true, rebuilt = true))
+        assertEquals(0x00460000, status(2, rebuilt = true))
+        assertEquals(0x00080064, status(3, glucose = 100, finished = true, rebuilt = true))
+        assertEquals(0x00090064, status(3, glucose = 100, rebuilt = true))
+        assertEquals(100, status(3, glucose = 100))
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130

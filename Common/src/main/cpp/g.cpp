@@ -221,6 +221,32 @@ extern void wakeaftermin(const int waitmin);
 // Added to a status without glucose (warm-up, reading error): the scan saved a rebuilt state,
 // and no BLE stream exists for the sensor yet, so restart Bluetooth. ScanNfcV strips it.
 constexpr const int restartBleFlag = 0x40 << 16;
+enum class NfcStatusKind : std::int16_t { initialized, warmup, noValue, live };
+
+static jint nfcStatus(NfcStatusKind kind,int age,int glucose,bool enable,bool rebuilt,bool finished,
+                      const libre2_imp::BleWindowMerger *processor) {
+  if (processor && age>=0 && age<=UINT16_MAX && glucose>=0 && glucose<=UINT16_MAX) {
+    std::array<std::int16_t,30> words{static_cast<std::int16_t>(kind),
+      std::int16_t(age),std::int16_t(glucose),std::int16_t(enable),
+      std::int16_t(rebuilt),std::int16_t(finished)};
+    if ((*processor)(words) && words[8]==1) {
+      const auto bits=std::uint32_t(std::uint16_t(words[6])) |
+          (std::uint32_t(std::uint16_t(words[7]))<<16);
+      return std::bit_cast<jint>(bits);
+    }
+  }
+  switch(kind) {
+    case NfcStatusKind::initialized:
+      return (age<60 ? (5<<16 | (60-age)<<24) : 7<<16) | (enable ? 0x80<<16 : 0);
+    case NfcStatusKind::warmup:
+      return (5<<16 | (60-age)<<24) | (enable ? 0x80<<16 : rebuilt ? restartBleFlag : 0);
+    case NfcStatusKind::noValue:
+      return (6<<16) | (rebuilt ? restartBleFlag : 0);
+    case NfcStatusKind::live:
+      return glucose | ((enable || finished) ? 8<<16 : rebuilt ? 9<<16 : 0);
+  }
+  return 2<<16;
+}
 static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merger);
 bool writeGen1File(JNIEnv *env, jobject checkpoint, std::string_view path,
                                 const void *state, std::size_t size);
@@ -452,12 +478,8 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
     const int min = datptr->getSensorAgeInMinutes();
     const bool enablestreaming =
         setbluetoothon || (ab.hist && !ab.hist->streamingIsEnabled());
-    if (min < 60)
-      ret = 5 << 16 | (60 - min) << 24;
-    else
-      ret = 7 << 16;
-    if (enablestreaming)
-      ret |= (0x80 << 16);
+    ret = nfcStatus(NfcStatusKind::initialized,min,0,enablestreaming,false,false,
+                    datptr->gen1NfcProcessor);
 
     sensor *senso = sensors->getsensor(ab.sensorindex);
     senso->initialized = true;
@@ -475,7 +497,7 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
           scantoshow = {ab.sensorindex, scanda, static_cast<uint32_t>(tim)};
           wakeaftermin(0);
           if (setbluetoothon || !ab.hist->streamingIsEnabled()) {
-            return 8 << 16 | gluval;
+            return nfcStatus(NfcStatusKind::live,0,gluval,true,false,false,datptr->gen1NfcProcessor);
             /*
         if(!waitstreaming()|| ((tim-ab.hist->beginscans()->gettime())>120)) {
             return 8<<16|gluval;
@@ -494,15 +516,15 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
             setusedsensors();      // NEEDED
             senso->finished = 0;
             backup->resensordata(ab.sensorindex);
-            return 8 << 16 | gluval;
+            return nfcStatus(NfcStatusKind::live,0,gluval,false,false,true,datptr->gen1NfcProcessor);
           }
           if (ab.missingStateRebuilt) {
             // Without a usable state no BLE stream was created for this sensor; restart it
             // with the saved provisioning now that the scan rebuilt the state.
             LOGAR("state rebuilt, reset BLE");
-            return 9 << 16 | gluval;
           }
-          return gluval;
+          return nfcStatus(NfcStatusKind::live,0,gluval,false,ab.missingStateRebuilt,false,
+                           datptr->gen1NfcProcessor);
         }
         const int min = datptr->getSensorAgeInMinutes();
         if (min < 60) {
@@ -516,12 +538,8 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
           senso->initialized = true;
           const bool enablestreaming =
               setbluetoothon || (ab.hist && !ab.hist->streamingIsEnabled());
-          ret = 5 << 16 | (60 - min) << 24;
-          if (enablestreaming)
-            ret |= (0x80 << 16);
-          else if (ab.missingStateRebuilt)
-            ret |= restartBleFlag;
-          return ret;
+          return nfcStatus(NfcStatusKind::warmup,min,0,enablestreaming,
+                           ab.missingStateRebuilt,false,datptr->gen1NfcProcessor);
         } else {
           sensor *senso = sensors->getsensor(ab.sensorindex);
           jlong ret;
@@ -542,9 +560,8 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
             }
 
           } else {
-            ret = 6 << 16;
-            if (ab.missingStateRebuilt)
-              ret |= restartBleFlag;
+            ret = nfcStatus(NfcStatusKind::noValue,0,0,false,ab.missingStateRebuilt,false,
+                            datptr->gen1NfcProcessor);
           }
           if (senso->finished) {
             LOGSTRING("was finished\n");
