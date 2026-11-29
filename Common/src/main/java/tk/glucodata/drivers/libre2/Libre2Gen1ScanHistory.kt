@@ -42,6 +42,22 @@ internal object Libre2Gen1ScanHistory {
         words[8] = (last + 1).toShort()
     }
 
+    const val SYNC_MESSAGE_WORDS = 18
+
+    /** Uses the oldest row actually written, after native storage rechecks BLE precedence. */
+    fun planSync(words: ShortArray) {
+        val firstChanged = words[0].toInt()
+        val hasBleHistory = word(words, 1) != 0
+        val streamStart = word(words, 2)
+        val pendingLibreview = word(words, 3)
+        words[4] = 0
+        words[5] = words[3]
+        if (firstChanged == -1 || !hasBleHistory) return
+        val changedPosition = word(words, 0)
+        words[4] = 1
+        words[5] = minOf(pendingLibreview, maxOf(changedPosition, streamStart)).toShort()
+    }
+
     private fun word(words: ShortArray, index: Int): Int = words[index].toInt() and 0xffff
     private fun dword(words: ShortArray, index: Int): Int = word(words, index) or (word(words, index + 1) shl 16)
 }

@@ -40,6 +40,26 @@ if(save.getStreamendhistory()) {
 
 }
 
+static void finishGen1ScanHistory(SensorGlucoseData &save,int end,int firstChanged,
+        const libre2_imp::BleWindowMerger &processor) {
+    if (firstChanged<0 || !save.getStreamendhistory()) {
+        save.setendScanhistory(end);
+        return;
+    }
+    const auto *info=save.getinfo();
+    std::array<std::int16_t,18> words{std::int16_t(firstChanged),1,
+        std::int16_t(info->startedwithStreamhistory),std::int16_t(info->libreviewnotsendHistory)};
+    if (!processor(words)) {
+        finishScanHistory(save,end,firstChanged);
+        return;
+    }
+    save.setendScanhistory(end);
+    if (words[4]) save.setstarthistback(backup->getupdatedata()->sendnr,firstChanged);
+    // A concurrent publisher can move its cursor while the Kotlin plan is being computed.
+    auto &pending=save.getinfo()->libreviewnotsendHistory;
+    pending=std::min(pending,std::uint16_t(words[5]));
+}
+
 static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentId,
         const nfcdata *nfc, SensorGlucoseData &save, int minInterval, int count,
         int first, int previousEnd, const libre2_imp::BleWindowMerger &processor) {
@@ -88,7 +108,7 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
         std::memcpy(save.elstart(position),words.data()+slot+2,12);
         if(firstChanged<0 || position<firstChanged) firstChanged=position;
     }
-    finishScanHistory(save,std::uint16_t(words[8]),firstChanged);
+    finishGen1ScanHistory(save,std::uint16_t(words[8]),firstChanged,processor);
     return true;
 }
 
