@@ -1,5 +1,7 @@
 package tk.glucodata
 
+import tk.glucodata.drivers.nightscout.NightscoutFollowerRegistry
+
 internal object SensorBluetoothLifecycle {
     @JvmStatic
     fun start(useBluetooth: Boolean) {
@@ -24,7 +26,37 @@ internal object SensorBluetoothLifecycle {
     }
 
     @JvmStatic
-    fun removeDevices() {
+    fun syncNativeDevicesNoBluetooth(): Boolean {
+        return try {
+            val bluetooth = SensorBluetooth.blueone ?: SensorBluetooth().also { SensorBluetooth.blueone = it }
+            bluetooth.bluetoothStarted = false
+            bluetooth.stopScanBeforeReset()
+            removeDevices()
+            val active = Natives.activeSensors()
+            if (!active.isNullOrEmpty()) SensorGattCallbacks.restore(bluetooth, active)
+            // The follower needs a callback even when no native sensor is active.
+            NightscoutFollowerRegistry.ensureFollowerRunning(Applic.app)
+            true
+        } catch (failure: Throwable) {
+            Log.stack(TAG, "syncNativeDevicesNoBluetooth", failure)
+            false
+        }
+    }
+
+    @JvmStatic
+    fun resetDevices(bluetooth: SensorBluetooth): Boolean {
+        if (!Natives.getusebluetooth()) {
+            if (Log.doLog) Log.d(TAG, "resetDevices !getusebluetooth()")
+            return false
+        }
+        bluetooth.stopScanBeforeReset()
+        removeDevices()
+        SensorGattCallbacks.restore(bluetooth, Natives.activeSensors())
+        bluetooth.updateDevicers()
+        return bluetooth.initializeBluetooth()
+    }
+
+    private fun removeDevices() {
         if (Log.doLog) Log.i(TAG, "removeDevices()")
         val callbacks = SensorBluetooth.gattcallbacks
         var index = 0

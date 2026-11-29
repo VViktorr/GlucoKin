@@ -280,10 +280,6 @@ public class SensorBluetooth {
         SensorGattCallbacks.remove(this, serial);
     }
 
-    private void removeDevices() {
-        SensorBluetoothLifecycle.removeDevices();
-    }
-
     void destruct() {
         SensorBluetoothLifecycle.teardown(this);
     }
@@ -476,47 +472,11 @@ public class SensorBluetooth {
     }
 
     public static boolean syncNativeDevicesNoBluetooth() {
-        try {
-            if (blueone == null) {
-                blueone = new tk.glucodata.SensorBluetooth();
-            }
-            blueone.bluetoothStarted = false;
-            if (blueone.mBluetoothManager != null) {
-                blueone.stopScan(false);
-            }
-            blueone.removeDevices();
-            String[] active = Natives.activeSensors();
-            if (active != null && active.length > 0) {
-                blueone.setDevices(active);
-            }
-            // With no native sensors setDevices() is skipped, and with it the managed
-            // callbacks removeDevices() just freed; a Nightscout follower would stay gone.
-            tk.glucodata.drivers.nightscout.NightscoutFollowerRegistry.INSTANCE
-                    .ensureFollowerRunning(Applic.app);
-            return true;
-        } catch (Throwable t) {
-            Log.stack(LOG_ID, "syncNativeDevicesNoBluetooth", t);
-            return false;
-        }
+        return SensorBluetoothLifecycle.syncNativeDevicesNoBluetooth();
     }
 
     public boolean resetDevices() {
-        if (!Natives.getusebluetooth()) {
-            {
-                if (doLog) {
-                    Log.d(LOG_ID, "resetDevices !getusebluetooth()");
-                }
-                ;
-            }
-            ;
-            return false;
-        }
-        if (mBluetoothManager != null)
-            stopScan(false);
-        removeDevices();
-        setDevices(Natives.activeSensors());
-        updateDevicers();
-        return initializeBluetooth();
+        return SensorBluetoothLifecycle.resetDevices(this);
     }
 
     static <T> int indexOf(final T[] ar, final T el) {
@@ -837,7 +797,7 @@ public class SensorBluetooth {
         receivers.unregister();
     }
 
-    private boolean initializeBluetooth() {
+    boolean initializeBluetooth() {
         return SensorBluetoothSetup.initialize(this);
     }
 
