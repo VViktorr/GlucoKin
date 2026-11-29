@@ -249,6 +249,27 @@ internal object Libre2Gen1RecordLifecycle {
         words[14] = 1
     }
 
+    const val SCAN_LIFECYCLE_WORDS = 26
+
+    /** Plan scan status without owning the shared native sensor record. */
+    fun planScanLifecycle(words: ShortArray) {
+        val measuredAt = timestamp(words, 0)
+        val scannedAt = timestamp(words, 2)
+        val hasGlucose = words[4].toInt() != 0
+        words[5] = if (!hasGlucose) 1 else 0
+        words[6] = if (measuredAt < scannedAt - 180L) 1 else 0
+        words[7] = 1
+    }
+
+    const val REBUILT_STATE_WORDS = 40
+
+    fun planRebuiltState(words: ShortArray) {
+        val hadState = words[0].toInt() != 0
+        val hasState = words[1].toInt() != 0
+        words[2] = if (!hadState && hasState) 1 else 0
+        words[3] = 1
+    }
+
     fun selectFinishedScan(words: ShortArray) {
         val measuredAt = timestamp(words, 0)
         val scannedAt = timestamp(words, 2)

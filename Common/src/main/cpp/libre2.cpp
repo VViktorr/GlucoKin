@@ -197,10 +197,19 @@ LOGGER("timeleft=%d\n",timeleft);
     AlgorithmResults *res=callAbbottAlg(startsincebase,state,data,newstate,&starttime,&endtime,person);
     if(res) {
         time_t newnu=basesecs+reinterpret_cast<intptr_t>(endtime.ptr);
-        if(res->currentglucose().getValue())
-            hist->waiting=false;
-        else
-            hist->waiting=true;
+        const bool hasGlucose=res->currentglucose().getValue()!=0;
+        bool waiting=!hasGlucose;
+        bool finished=newnu<(nutime-60*3);
+        if (data->gen1NfcProcessor && newnu>=0 && nutime>=0 &&
+                std::uint64_t(newnu)<=UINT32_MAX && std::uint64_t(nutime)<=UINT32_MAX) {
+            std::array<std::int16_t,26> words{std::int16_t(newnu),std::int16_t(std::uint64_t(newnu)>>16),
+                std::int16_t(nutime),std::int16_t(std::uint64_t(nutime)>>16),std::int16_t(hasGlucose)};
+            if ((*data->gen1NfcProcessor)(words) && words[7]==1) {
+                waiting=words[5]!=0;
+                finished=words[6]!=0;
+            }
+        }
+        hist->waiting=waiting;
         decltype(auto) gl=res->currentglucose();
         int gid=gl.getId();
         decltype(auto) reshist=res->history();
@@ -212,13 +221,6 @@ extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlu
           the BLE stream missed instead of leaving them in trends.dat.*/
         saveScanTrend(data,newnu,gid, *hist,data->gen1NfcProcessor,data->gen1RawHistoryWriter);
         sensor *senso=sensors->getsensor(sensorindex);
-        bool finished=newnu<(nutime-60*3);
-        if (data->gen1NfcProcessor && newnu>=0 && nutime>=0 &&
-                std::uint64_t(newnu)<=UINT32_MAX && std::uint64_t(nutime)<=UINT32_MAX) {
-            std::array<std::int16_t,5> words{std::int16_t(newnu),std::int16_t(std::uint64_t(newnu)>>16),
-                std::int16_t(nutime),std::int16_t(std::uint64_t(nutime)>>16),0};
-            if ((*data->gen1NfcProcessor)(words)) finished=words[4]!=0;
-        }
         if(finished) {
 //            lastscan=nullptr;
             LOGGER("senso->finished was %d, set to 1. %s: newnu=%zd nutime=%zd\n",senso->finished,serial.data(),newnu,nutime);
@@ -276,7 +278,13 @@ Abbott::scanresult_t Abbott::ProcessOne(scandata *data) {
     }
     if(action==1) {
         const auto res=callAbbottAlg(data);
-        missingStateRebuilt=!hadState&&state&&state->good();
+        const bool hasState=state&&state->good();
+        missingStateRebuilt=!hadState&&hasState;
+        if (data->gen1NfcProcessor) {
+            std::array<std::int16_t,40> words{std::int16_t(hadState),std::int16_t(hasState)};
+            if ((*data->gen1NfcProcessor)(words) && words[3]==1)
+                missingStateRebuilt=words[2]!=0;
+        }
         return res;
         }
     if(action==2) {

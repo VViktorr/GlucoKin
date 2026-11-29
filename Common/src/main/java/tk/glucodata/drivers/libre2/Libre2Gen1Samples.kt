@@ -122,6 +122,8 @@ internal object Libre2Gen1Samples {
             Libre2Gen1ActivationState.ACTIVATION_START_WORDS -> Libre2Gen1ActivationState.estimateActivationStart(state)
             4 -> Libre2Gen1RecordLifecycle.selectScanAction(state)
             5 -> Libre2Gen1RecordLifecycle.selectFinishedScan(state)
+            Libre2Gen1RecordLifecycle.SCAN_LIFECYCLE_WORDS -> Libre2Gen1RecordLifecycle.planScanLifecycle(state)
+            Libre2Gen1RecordLifecycle.REBUILT_STATE_WORDS -> Libre2Gen1RecordLifecycle.planRebuiltState(state)
             8 -> Libre2Gen1NumericInputs.qualifyCurrent(state)
             Libre2Gen1RecordLifecycle.RECOVERY_MESSAGE_WORDS -> Libre2Gen1RecordLifecycle.selectNfcStateRecovery(state)
             Libre2Gen1StreamHistory.FRAME_SAVE_MESSAGE_WORDS -> Libre2Gen1StreamHistory.planFrameSave(state)
