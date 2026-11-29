@@ -39,10 +39,8 @@ internal object Libre2Gen1NumericInputs {
         val trendFirst = maxOf(0L, ti + 10L - elapsed)
         val trendLast = minOf(ti.toLong(), ti + wear.toLong() - elapsed)
         qualify(words, 0, 16, ti, trendFirst, trendLast)
-        val aligned = elapsed - (age + 13) % 15
-        val historyFirst = maxOf(0L, latest - Math.floorDiv(aligned - 10, 15L))
-        val historyLast = latest - maxOf(0L, (aligned - wear + 14) / 15)
-        qualify(words, 80, 32, latest, historyFirst, historyLast)
+        val history = historyWindow(latest, age, elapsed, wear)
+        qualify(words, 80, 32, latest, history.first, history.last)
 
         words[240] = age.toShort()
         words[241] = elapsed.toShort()
@@ -78,6 +76,27 @@ internal object Libre2Gen1NumericInputs {
         words[434] = (lastHistory - newFirst + 1).toShort()
         words[435] = ti.toShort()
         words[436] = hi.toShort()
+    }
+
+    /** Selects the newest record's quality and whether trend estimation needs history. */
+    fun qualifyCurrent(words: ShortArray) {
+        val status = words[0].toInt() and 0xffff
+        val rawAdc = words[1].toInt()
+        val adcLower = words[2].toInt()
+        val latestHistory = words[3].toInt() and 0xffff
+        val age = words[4].toInt() and 0xffff
+        val elapsed = (words[5].toLong() and 0xffff) or ((words[6].toLong() and 0xffff) shl 16)
+        val wear = words[7].toInt() and 0xffff
+        val history = historyWindow(latestHistory, age, elapsed, wear)
+        words[0] = (status or if (rawAdc <= adcLower) 0x8000 else 0).toShort()
+        words[1] = if (history.last > history.first) 1 else 0
+    }
+
+    private fun historyWindow(latest: Int, age: Int, elapsed: Long, wear: Int): LongRange {
+        val aligned = elapsed - (age + 13) % 15
+        val first = maxOf(0L, latest - Math.floorDiv(aligned - 10, 15L))
+        val last = latest - maxOf(0L, (aligned - wear + 14) / 15)
+        return first..last
     }
 
     private fun qualify(words: ShortArray, start: Int, count: Int, latest: Int, first: Long, last: Long) {

@@ -260,6 +260,26 @@ inline bool correct_gen1_signal(NumericResult &result, const NumericParameters &
     result.current_correction=load(70);
     return true;
 }
+struct CurrentInputQuality {
+    std::uint16_t record_status;
+    bool require_history;
+};
+inline CurrentInputQuality qualify_current_input(std::span<const std::uint16_t,80> trend,
+        const NumericParameters &p, const libre2_imp::BleWindowMerger *processor) {
+    const auto offset=5*p.current_trend_index;
+    const auto elapsed=p.elapsed_minutes==0xffffffffu?p.age:p.elapsed_minutes;
+    const auto status=trend[offset+4];
+    const auto adc=std::int16_t(trend[offset]);
+    if (processor) {
+        std::array<std::int16_t,8> words{
+            std::int16_t(status),adc,p.calibration.adc_lower,std::int16_t(p.current_history_index),
+            std::int16_t(p.age),std::int16_t(elapsed),std::int16_t(elapsed>>16),std::int16_t(p.wear_minutes),
+        };
+        if ((*processor)(words)) return {std::uint16_t(words[0]),words[1]!=0};
+    }
+    const auto eligible=eligible_input_window(true,p.current_history_index,p.age,elapsed,p.wear_minutes);
+    return {std::uint16_t(status | (adc<=p.calibration.adc_lower ? 0x8000 : 0)),eligible.last>eligible.first};
+}
 inline NumericResult evaluate_numeric(std::span<const std::uint16_t,80>trend,
         std::span<const std::uint16_t,160>history,const NumericParameters&p,const NumericState&previous,
         const libre2_imp::BleWindowMerger *processor=nullptr){
@@ -268,9 +288,7 @@ inline NumericResult evaluate_numeric(std::span<const std::uint16_t,80>trend,
     // keeps its own flags: a minute without a usable measurement is not shown.
     // Its ADC must also lie above the baseline on its own; the baseline check below runs on the
     // smoothed signal, which neighbours can lift.
-    std::uint16_t current_record_status=trend[5*p.current_trend_index+4];
-    if(!(float(std::int16_t(trend[5*p.current_trend_index]))>float(p.calibration.adc_lower)))
-        current_record_status|=0x8000;
+    const auto [current_record_status, require_history]=qualify_current_input(trend,p,processor);
     r.history_count=std::uint16_t(std::min(31u,p.history_last_valid_index>1?unsigned(p.history_last_valid_index-1):0u));
     std::copy(history.begin(),history.end(),r.history_raw.begin());
     calibrate_gen1_ble_records(16,3,r.trend_temperature.data(),r.trend_raw.data(),r.trend_glucose.data(),p.calibration,processor);
@@ -304,14 +322,12 @@ inline NumericResult evaluate_numeric(std::span<const std::uint16_t,80>trend,
         else r.history_raw[5*i+4]|=r.filtered_history[i].status;
     }
     const std::uint16_t gap=previous.minute?std::uint16_t(p.age-previous.minute):0xffff;
-    const auto eligible=eligible_input_window(true,p.current_history_index,p.age,
-        p.elapsed_minutes==0xffffffffu?p.age:p.elapsed_minutes,p.wear_minutes);
     const auto [current, quality]=project_gen1_ble_current(r.trend_glucose.data(),tq.data(),r.filtered_history.data(),
         p.age,p.current_trend_index,p.current_history_index,p.blend_previous_current?previous.filtered_glucose:0.f,
-        previous.filtered_rate,gap,r.current_correction,previous.rate_quality,eligible.last>eligible.first,processor);
+        previous.filtered_rate,gap,r.current_correction,previous.rate_quality,require_history,processor);
     r.current=current;
     if (!format_gen1_ble_reading(r,p,tq[p.current_trend_index],current_record_status,quality,
-            eligible.last>eligible.first,processor)) {
+            require_history,processor)) {
         r.quality=0;
         if(!(r.current.filtered_glucose>0.f))r.quality|=0x8000;
         r.quality|=tq[p.current_trend_index]|current_record_status;
@@ -322,7 +338,7 @@ inline NumericResult evaluate_numeric(std::span<const std::uint16_t,80>trend,
         // Exactly 8000 means this optional trend estimate is unavailable. Native
         // aggregation skips it; source faults carrying other bits still propagate.
         for(unsigned i=0;i<3;++i)if(quality.rate_status[i]!=0x8000)r.rate_quality|=quality.rate_status[i];
-        if(eligible.last>eligible.first)r.rate_quality|=quality.rate_status[3];
+        if(require_history)r.rate_quality|=quality.rate_status[3];
         if(r.quality||quality.context_status)r.rate_quality=0x8000;
         if(r.rate_quality){r.current.filtered_rate=0.f;r.current.reported_rate=0.f;}
         if(r.quality)r.current.filtered_glucose=0.f;
