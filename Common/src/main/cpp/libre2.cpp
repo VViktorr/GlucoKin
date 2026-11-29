@@ -191,7 +191,14 @@ extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlu
         else {
             LOGGER("senso->finished was %d, set to 0\n",senso->finished);
         //    senso->finished=0;
-            hist->saveglucose(data,newnu,gid,gl.getValue(),res->trend(),res->RateOfChange()); 
+            const auto *processor=data->gen1NfcProcessor;
+            if (processor && processor->writeRecord) {
+                const auto record=libre2_imp::readingWords(newnu,gid,gl.getValue(),res->trend(),res->RateOfChange());
+                hist->appendGen1Scan(data,newnu,gid,gl.getValue(),res->trend(),res->RateOfChange(),
+                    [&](auto destination) { return processor->writeRecord(record,destination); });
+            } else {
+                hist->saveglucose(data,newnu,gid,gl.getValue(),res->trend(),res->RateOfChange());
+            }
             auto last= hist->getScandata();
 //            lastscan=&last.back();
 
@@ -425,16 +432,7 @@ static bool saveGen1Poll(SensorGlucoseData &history,std::uint32_t time,int id,in
     if (!processor || !processor->writeRecord) return history.savepoll(time,id,glucose,trend,rate);
     const std::lock_guard lock(SensorGlucoseData::pollWriteMutex());
     const auto append=[&] {
-        std::array<std::int16_t,10> record{};
-        const auto store=[&](unsigned slot,std::uint32_t value) {
-            record[slot]=std::int16_t(value);
-            record[slot+1]=std::int16_t(value>>16);
-        };
-        store(0,time);
-        store(2,id);
-        store(4,glucose);
-        store(6,trend);
-        store(8,std::bit_cast<std::uint32_t>(rate));
+        const auto record=libre2_imp::readingWords(time,id,glucose,trend,rate);
         return history.appendGen1Poll(time,id,glucose,trend,rate,[&](auto destination) {
             return processor->writeRecord(record,destination);
         });

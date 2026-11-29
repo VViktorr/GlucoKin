@@ -2086,6 +2086,22 @@ uint32_t getlastpolltime() const {
       setlastscantime(tim);
   }
 
+  template <typename Writer>
+  void appendGen1Scan(const nfcdata *nfc,time_t tim,int id,int glu,int trend,float change,Writer write) {
+    auto &count=getinfo()->scancount;
+    if (count>=scans.size() || count>=trends.size()) return;
+    static_assert(sizeof(ScanData)==20 && offsetof(ScanData,t)==0 && offsetof(ScanData,id)==4 &&
+        offsetof(ScanData,g)==8 && offsetof(ScanData,tr)==12 && offsetof(ScanData,ch)==16);
+    savetrend(nfc,gettrendsbuf(count));
+    auto slot=std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(&scans[count]),sizeof(ScanData));
+    if (write(slot)) {
+      ++count;
+      setlastscantime(tim);
+    } else if (saveglucosedata(scans,count,tim,id,glu,trend,change)) {
+      setlastscantime(tim);
+    }
+  }
+
   bool savepoll(time_t tim, int id, int glu, int trend, float change,
                 int raw = 0) {
     if (pollcount()) {
