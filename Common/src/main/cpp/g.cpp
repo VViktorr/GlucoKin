@@ -1555,32 +1555,33 @@ static bool savestate(libre2stream *sdata, JNIEnv *env, jobject checkpoint) {
   return saved;
 }
 
-static jlong getalarmonly(const uint32_t mgL, float drate,
-                          const SensorGlucoseData *hist) {
-  auto res =
-      mgL < glucoselowestmgL
-          ? isLowest
-          : (mgL > (hist->getmaxmgdL() * 10)
-                 ? isHighest
-                 : (settings->veryhighAlarm(mgL)
-                        ? isVeryHigh
-                        : (settings->highAlarm(mgL)
-                               ? isHigh
-                               : (settings->verylowAlarm(mgL)
-                                      ? isVeryLow
-                                      : (settings->lowAlarm(mgL)
-                                             ? isLow
-                                             : (settings->prelowAlarm(mgL,
-                                                                      drate)
-                                                    ? isPreLow
-                                                    : (settings->prehighAlarm(
-                                                           mgL, drate)
-                                                           ? isPreHigh
-                                                           : (settings->availableAlarm() &&
-                                                                      hist->waiting
-                                                                  ? isAgain
-                                                                  : 0))))))));
-  return res;
+// Keep alarm predicates in priority order for the native and Gen1 publishers.
+static constexpr std::array<jlong,9> alarmPriority{
+    isLowest,isHighest,isVeryHigh,isHigh,isVeryLow,isLow,isPreLow,isPreHigh,isAgain,
+};
+static auto alarmConditions(uint32_t mgL,float rate,const SensorGlucoseData *hist) {
+  return std::array{
+      mgL<glucoselowestmgL,mgL>hist->getmaxmgdL()*10,
+      settings->veryhighAlarm(mgL),settings->highAlarm(mgL),
+      settings->verylowAlarm(mgL),settings->lowAlarm(mgL),
+      settings->prelowAlarm(mgL,rate),settings->prehighAlarm(mgL,rate),
+      settings->availableAlarm() && hist->waiting,
+  };
+}
+static jlong firstAlarm(unsigned mask) {
+  for (unsigned i=0;i<alarmPriority.size();++i)
+    if (mask & (1u<<i)) return alarmPriority[i];
+  return 0;
+}
+static unsigned alarmMask(uint32_t mgL,float rate,const SensorGlucoseData *hist) {
+  const auto active=alarmConditions(mgL,rate,hist);
+  unsigned mask=0;
+  for (unsigned i=0;i<active.size();++i)
+    if (active[i]) mask|=1u<<i;
+  return mask;
+}
+static jlong getalarmonly(uint32_t mgL,float rate,const SensorGlucoseData *hist) {
+  return firstAlarm(alarmMask(mgL,rate,hist));
 }
 int getalarmcode(const uint32_t mgL, float drate, SensorGlucoseData *hist) {
   int res = getalarmonly(mgL, drate, hist) >> 48;
@@ -2770,11 +2771,11 @@ static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGluc
   if (!glucose) return 0;
   history->setbluetoothOn(1);
   const auto mgL=calibratedMgL(now,glucose,history);
-  const auto alarm=std::uint64_t(getalarmonly(mgL,rate,history));
+  const auto alarms=alarmMask(mgL,rate,history);
   const auto rateBits=std::bit_cast<std::uint32_t>(rate);
   std::array<std::int16_t,12> words{
       std::int16_t(mgL),std::int16_t(mgL>>16),std::int16_t(rateBits),std::int16_t(rateBits>>16),
-      std::int16_t(alarm),std::int16_t(alarm>>16),std::int16_t(alarm>>32),std::int16_t(alarm>>48),
+      std::int16_t(alarms),
   };
   jlong result;
   if (pack(words)) {
@@ -2782,7 +2783,7 @@ static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGluc
     for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[8+i]))<<(16*i);
     result=std::bit_cast<jlong>(bits);
   } else {
-    result=packGlucoseResult(mgL,rate,std::bit_cast<jlong>(alarm));
+    result=packGlucoseResult(mgL,rate,firstAlarm(alarms));
   }
   history->waiting=false;
   return result;

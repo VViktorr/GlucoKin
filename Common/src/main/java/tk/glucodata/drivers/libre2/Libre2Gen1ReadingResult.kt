@@ -7,11 +7,14 @@ import kotlin.math.ceil
 internal object Libre2Gen1ReadingResult {
     const val PUBLICATION_MESSAGE_WORDS = 12
 
+    private val alarmPriority = intArrayOf(5, 4, 16, 6, 17, 7, 19, 18, 3)
+
     fun packPublication(words: ShortArray) {
         val milligramsPerLiter = word(words, 0).toLong() or (word(words, 1).toLong() shl 16)
         val rate = getFloat(words, 2)
-        var alarm = 0L
-        for (i in 0 until 4) alarm = alarm or (word(words, 4 + i).toLong() shl (16 * i))
+        val activeAlarms = word(words, 4)
+        val firstActive = alarmPriority.indices.firstOrNull { activeAlarms and (1 shl it) != 0 }
+        val alarm = (firstActive?.let { alarmPriority[it] } ?: 0).toLong() shl 48
         val scaled = rate.toDouble() * 1000.0
         val encodedRate = when {
             rate.isNaN() -> 0x8000
