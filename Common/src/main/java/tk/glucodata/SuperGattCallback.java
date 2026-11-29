@@ -37,8 +37,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 import tk.glucodata.drivers.ManagedBluetoothSensorDriver;
-import tk.glucodata.share.DexcomShareSettings;
-import tk.glucodata.share.DexcomShareUploader;
 
 import static android.bluetooth.BluetoothDevice.BOND_BONDED;
 import static android.bluetooth.BluetoothDevice.BOND_BONDING;
@@ -51,7 +49,6 @@ import static tk.glucodata.Applic.app;
 import static tk.glucodata.Applic.isWearable;
 import static tk.glucodata.Applic.mgdLmult;
 import static tk.glucodata.Log.doLog;
-import static tk.glucodata.Natives.thresholdchange;
 import static tk.glucodata.SensorBluetooth.blueone;
 
 public abstract class SuperGattCallback extends BluetoothGattCallback {
@@ -404,7 +401,6 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     /** What {@link #previousglucosevalue} was made of; see {@link LiveReadingLanes}. */
     static volatile LiveReadingLanes previousglucosereading = null;
     public static String previousglucosesensorid = null;
-    private static final ExchangeOutputPolicy exchangeOutputPolicy = new ExchangeOutputPolicy();
 
     static public void initAlarmTalk() {
         if (glucosealarms == null)
@@ -783,115 +779,10 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
      * @param pushToPeer false for a reading that came from the peer, so it is
      *                   not immediately sent back to the device it came from.
      */
-    static void emitExchangeOutputs(String SerialNumber, float gl, float rate, int alarm, long timmsec,
-            long sensorstartmsec, long tim, int sensorgen, String primaryText, boolean pushToPeer) {
-        final Applic app = Applic.app;
-        if (app == null)
-            return;
-        final boolean shouldBroadcastMinuteUpdate = tim > nexttime;
-        final boolean outboundApiEnabled = OutboundApiSettings.isEnabled(app);
-        // Credentials and the pending queue live on the phone, so the watch never sends.
-        final boolean dexcomShareEnabled = !isWearable && DexcomShareSettings.isEnabled(app);
-        final boolean followerFeedEnabled = !isWearable && XdripFollowerSend.isEnabled(app);
-        final boolean loopFeedEnabled = Natives.getxbroadcast() || (!isWearable && Natives.getlibrelinkused());
-        final boolean shouldResolveExchangePayload =
-                Natives.getJugglucobroadcast()
-                || outboundApiEnabled
-                || dexcomShareEnabled
-                || (shouldBroadcastMinuteUpdate && (
-                        loopFeedEnabled
-                        || followerFeedEnabled
-                        || doWearInt
-                        || doGadgetbridge));
-        final ExchangeGlucosePayload exchangePayload = shouldResolveExchangePayload
-                ? ExchangeGlucosePayload.resolve(SerialNumber, gl, rate, timmsec, sensorgen, primaryText)
-                : null;
-        // "Collapse into chunks" thins how often every exchange destination is fed, including the
-        // xDrip/xInfuus loop feed AAPS doses from. The payload is always the newest reading under
-        // its own timestamp, never the last point of a completed chunk (see ExchangeUpdateGate).
-        final int exchangeIntervalMinutes = DataSmoothing.exchangeThrottleIntervalMinutes(app);
-        final ExchangeOutputPolicy.Decision exchangeOutputDecision = exchangeOutputPolicy.decide(
-                exchangePayload != null ? exchangePayload.getSensorId() : null,
-                exchangePayload != null ? exchangePayload.getTimeMillis() : 0L,
-                exchangeIntervalMinutes,
-                shouldBroadcastMinuteUpdate,
-                Natives.getJugglucobroadcast(),
-                outboundApiEnabled,
-                !isWearable && doWearInt,
-                !isWearable && doGadgetbridge,
-                loopFeedEnabled,
-                dexcomShareEnabled,
-                followerFeedEnabled);
-        // The loop feed shares the same payload JUGGLUCO/OUTBOUND_API get: it is resolved from the
-        // same gl/rate/timmsec this call received, so reusing it can never carry a stale timestamp.
-        final ExchangeGlucosePayload loopFeedPayload = exchangeOutputDecision.getSendLoopFeed()
-                ? exchangePayload
-                : null;
-
-        if (exchangeOutputDecision.getSendJuggluco())
-            JugglucoSend.broadcastglucose(SerialNumber, exchangePayload, alarm);
-        if (exchangeOutputDecision.getSendOutboundApi())
-            OutboundApi.enqueueGlucose(
-                    exchangePayload.getSensorId(),
-                    exchangePayload.getPrimaryText(),
-                    exchangePayload.getPrimaryDisplayValue(),
-                    exchangePayload.getPrimaryMgdl(),
-                    exchangePayload.getRate(),
-                    exchangePayload.getTimeMillis(),
-                    exchangePayload.getSensorGen(),
-                    exchangePayload.getAutoValue(),
-                    exchangePayload.getAutoMgdl(),
-                    exchangePayload.getRawValue(),
-                    exchangePayload.getTrendIndex(),
-                    exchangePayload.getTrendName(),
-                    exchangePayload.getTrendRate(),
-                    alarm);
-        // Share wants the mg/dL value, never the display value, which may be mmol/L.
-        if (exchangeOutputDecision.getSendDexcomShare())
-            DexcomShareUploader.onLiveReading(
-                    exchangePayload.getSensorId(),
-                    exchangePayload.getPrimaryMgdl(),
-                    exchangePayload.getTrendIndex(),
-                    exchangePayload.getTimeMillis());
-        // Readings travel to whichever device is not holding the sensor, so the
-        // watch pushes too when it is the one reading. A reading that arrived
-        // from the peer is not sent straight back.
-        if (pushToPeer)
-            WearSync2.pushTail();
-        if (!isWearable) {
-            app.numdata.sendglucose(SerialNumber, tim, gl, thresholdchange(rate), alarm | 0x10);
-            GlucoseWidget.update();
-            // Keep the webserver's /pebble IOB in step with the journal,
-            // independent of whether any broadcast target is configured.
-            JournalIobAccess.pushWatchserver(System.currentTimeMillis());
-        }
-        if (shouldBroadcastMinuteUpdate) {
-            nexttime = tim + mininterval;
-            if (!isWearable) {
-                if (Natives.getlibrelinkused() && loopFeedPayload != null)
-                    XInfuus.sendGlucoseBroadcast(loopFeedPayload.getSensorId(), loopFeedPayload.getPrimaryMgdl(), loopFeedPayload.getRate(), loopFeedPayload.getTimeMillis(), sensorstartmsec);
-                if (exchangeOutputDecision.getSendXdripFollower())
-                    XdripFollowerSend.broadcastGlucose(app, exchangePayload);
-            }
-            if (Natives.getxbroadcast() && loopFeedPayload != null) {
-                if (doLog)
-                    Log.i(LOG_ID, "xdrip send intervalMin=" + DataSmoothing.exchangeThrottleIntervalMinutes(app)
-                            + " smoothMin=" + DataSmoothing.getMinutes(app)
-                            + " targets=" + DataSmoothing.targets(app)
-                            + " payloadAgeMs=" + (System.currentTimeMillis() - loopFeedPayload.getTimeMillis()));
-                SendLikexDrip.broadcastglucose(loopFeedPayload, sensorstartmsec);
-                XdripBackfill.recordLiveSent(loopFeedPayload.getSensorId(), loopFeedPayload.getTimeMillis(),
-                        loopFeedPayload.getSensorGen(), sensorstartmsec);
-            }
-            if (!isWearable) {
-                if (exchangeOutputDecision.getSendWearInt())
-                    tk.glucodata.WearInt.sendglucose(exchangePayload, alarm);
-
-                if (exchangeOutputDecision.getSendGadgetbridge())
-                    Gadgetbridge.sendglucose(exchangePayload);
-            }
-        }
-
+    static void emitExchangeOutputs(String serial, float glucose, float rate, int alarm, long timestampMillis,
+            long sensorStartMillis, long timeSeconds, int sensorGeneration, String primaryText, boolean pushToPeer) {
+        LiveReadingOutputs.emit(serial, glucose, rate, alarm, timestampMillis, sensorStartMillis, timeSeconds,
+                sensorGeneration, primaryText, pushToPeer);
     }
 
     boolean stopHealth = false;
