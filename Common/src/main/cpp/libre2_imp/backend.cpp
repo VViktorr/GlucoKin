@@ -66,6 +66,22 @@ bool classic_ble_identity(JNIEnv *env,jbyteArray uid,jbyteArray patch,ar::Sensor
     return read_array(env,uid,u)&&read_array(env,patch,p)&&ar::classic_ble_patch(p);
 }
 bool identity(const data_t *uid,const data_t *info){return bytes(uid).size()==8&&bytes(info).size()==6;}
+enum class NfcStateAction : std::int16_t { reject, initialize, rebuild, restore_start, use_saved };
+
+NfcStateAction select_nfc_state_action(bool empty,bool compatible,bool legacy_start,
+        std::uint32_t saved_start,std::uint32_t now,const BleWindowMerger *processor) {
+    if (processor) {
+        std::array<std::int16_t,9> words{empty,compatible,legacy_start,
+            std::int16_t(saved_start),std::int16_t(saved_start>>16),
+            std::int16_t(now),std::int16_t(now>>16),0,0};
+        if ((*processor)(words) && words[8]==1 && words[7]>=0 && words[7]<=4)
+            return static_cast<NfcStateAction>(words[7]);
+    }
+    if (empty && !saved_start) return NfcStateAction::initialize;
+    if (!compatible) return saved_start && now>=saved_start ? NfcStateAction::rebuild : NfcStateAction::reject;
+    if (legacy_start) return saved_start ? NfcStateAction::restore_start : NfcStateAction::reject;
+    return NfcStateAction::use_saved;
+}
 void restore_activation_start(View old,ar::PersistentState &state,unsigned start,
         const BleWindowMerger *processor){
     // Legacy FAKE states can use a start shifted by 24 hours. Keep their
@@ -158,25 +174,27 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
     ar::ActivationOptions options{};
     options.warmup_minutes=std::uint16_t(warmup);
     options.wear_minutes=std::uint16_t(ar::patch_metadata(p).wear_minutes);
-    if(old.empty()&&!known_start){
+    const auto action=select_nfc_state_action(old.empty(),
+        compatible_state(old,options.wear_minutes,gen1_processor),
+        previous && previous->datpos(FAKE)==1,known_start,now,gen1_processor);
+    if(action==NfcStateAction::reject)return nullptr;
+    if(action==NfcStateAction::initialize){
         const auto initial=ar::make_initial_state_eu(plain,options,gen1_records,gen1_processor);if(!initial.accepted)return nullptr;
         start->ptr=reinterpret_cast<void*>(std::uintptr_t(ar::estimate_activation_start_eu(plain,now,gen1_processor)));
         end->ptr=reinterpret_cast<void*>(std::uintptr_t(decoded.reading_time(now)));save(next,initial.state);return results(initial.state,ResultKind::initial);
     }
     ar::PersistentState migrated;
     auto active_state=old;
-    if(!compatible_state(old,options.wear_minutes,gen1_processor)){
+    if(action==NfcStateAction::rebuild){
         // Rebuild an unknown old state only from verified NFC factory data and
         // the sensor start already saved by Juggluco; never interpret its bytes.
-        if(!known_start||now<known_start)return nullptr;
         const auto initial=ar::make_initial_state_eu(plain,options,gen1_records,gen1_processor);
         if(!initial.accepted)return nullptr;
         const auto active=ar::activation_complete_eu(initial.state,ar::activation_day_from_start(known_start),known_start,gen1_processor);
         if(!active.accepted)return nullptr;
         migrated=active.state;
         active_state=migrated;
-    }else if(previous->datpos(FAKE)==1){
-        if(!known_start)return nullptr;
+    }else if(action==NfcStateAction::restore_start){
         restore_activation_start(old,migrated,known_start,gen1_processor);
         active_state=migrated;
     }

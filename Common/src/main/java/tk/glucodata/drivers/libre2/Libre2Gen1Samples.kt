@@ -87,6 +87,7 @@ internal object Libre2Gen1Samples {
             4 -> Libre2Gen1RecordLifecycle.selectScanAction(state)
             5 -> Libre2Gen1RecordLifecycle.selectFinishedScan(state)
             8 -> Libre2Gen1NumericInputs.qualifyCurrent(state)
+            Libre2Gen1RecordLifecycle.RECOVERY_MESSAGE_WORDS -> Libre2Gen1RecordLifecycle.selectNfcStateRecovery(state)
             14 -> Libre2Gen1StreamHistory.apply(state)
             234 -> Libre2Gen1ScanHistory.apply(state)
             406 -> Libre2Gen1RawTrend.apply(state)

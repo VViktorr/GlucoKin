@@ -46,6 +46,24 @@ internal object Libre2Gen1RecordLifecycle {
         }
     }
 
+    const val RECOVERY_MESSAGE_WORDS = 9
+
+    fun selectNfcStateRecovery(words: ShortArray) {
+        val empty = words[0].toInt() != 0
+        val compatible = words[1].toInt() != 0
+        val legacyStart = words[2].toInt() != 0
+        val savedStart = timestamp(words, 3)
+        val now = timestamp(words, 5)
+        words[7] = when {
+            empty && savedStart == 0L -> 1 // Initialize from the first scan.
+            !compatible && savedStart != 0L && now >= savedStart -> 2 // Rebuild from NFC.
+            compatible && legacyStart && savedStart != 0L -> 3 // Restore the database start.
+            compatible && !legacyStart -> 4 // Use the current state.
+            else -> 0
+        }
+        words[8] = 1
+    }
+
     fun selectFinishedScan(words: ShortArray) {
         val measuredAt = timestamp(words, 0)
         val scannedAt = timestamp(words, 2)
