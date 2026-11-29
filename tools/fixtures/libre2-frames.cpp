@@ -98,7 +98,7 @@ struct SensorGlucoseData {
 static std::pair<int, int> patchtimevalues(const data_t *) { return {60, 14 * 24 * 60}; }
 static bool streamHistory() { return true; }
 static int histories;
-static bool addStreamHistory(const jniHistory &, time_t, int, SensorGlucoseData &) { ++histories; return true; }
+static bool addStreamHistory(const jniHistory &, time_t, int, SensorGlucoseData &, const libre2_imp::BleWindowMerger *) { ++histories; return true; }
 
 struct libre2stream {
     SensorGlucoseData *hist;

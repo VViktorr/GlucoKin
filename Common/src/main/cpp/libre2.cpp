@@ -156,7 +156,7 @@ LOGGER("timeleft=%d\n",timeleft);
         decltype(auto) reshist=res->history();
 extern bool saveSputnik_PG2(const jniHistory &hist,time_t nutime,int nuid,const nfcdata  *nfcptr, SensorGlucoseData &save) ;
         saveSputnik_PG2(reshist,newnu,gid, data, *hist);
-extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlucoseData &save) ;
+extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlucoseData &save, const libre2_imp::BleWindowMerger *processor) ;
         /*The patch also holds the 16 one-minute samples before the scan; recover the ones
           the BLE stream missed instead of leaving them in trends.dat.*/
         saveScanTrend(data,newnu,gid, *hist);
@@ -390,7 +390,7 @@ scanstate *newstate,uint32_t startsincebase,uint32_t nutime,int warmup,int wear,
 
 //extern std::span<streamdat> laststream;
 
-extern bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGlucoseData &save) ;
+extern bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGlucoseData &save, const libre2_imp::BleWindowMerger *processor) ;
 
 const AlgorithmResults *  libre2stream::processTooth(data_t * bluedata, scanstate *newstate,uint32_t nutime, bool &historySaved, bool plaintext, const int *gen1Samples,const libre2_imp::BleWindowMerger *gen1Merger) {
 hist->lastPacketTime = nutime;
@@ -468,7 +468,7 @@ if(alg) {
 #endif
             if(saved) {
                 if(streamHistory()) {
-                         historySaved = addStreamHistory(alg->history(), nutime,gid, *hist);
+                         historySaved = addStreamHistory(alg->history(), nutime,gid, *hist,gen1Samples ? gen1Merger : nullptr);
                     }
                 return alg;
                 }
@@ -482,7 +482,7 @@ if(alg) {
             // The frame decrypted and passed its checksum; only its newest minute has no value.
             // Keep the history it carries and the state it advanced.
             if(streamHistory())
-                historySaved = addStreamHistory(alg->history(), nutime,gid, *hist);
+                historySaved = addStreamHistory(alg->history(), nutime,gid, *hist,gen1Samples ? gen1Merger : nullptr);
             delete alg;
             LOGGER("no current value: quality=%d value=%d\n", qual, gluc);
             // Gaps during the warm-up are expected and must not count toward "Sensor error" or

@@ -1,0 +1,29 @@
+package tk.glucodata.drivers.libre2
+
+/** Plans the completed BLE history point before the shared sensor store is updated. */
+internal object Libre2Gen1StreamHistory {
+    fun apply(words: ShortArray) {
+        val id = dword(words, 0)
+        val quality = dword(words, 2)
+        val glucose = dword(words, 4)
+        val currentId = dword(words, 6)
+        val interval = words[8].toInt()
+        val end = words[9].toInt() and 0xffff
+        val limit = words[10].toInt() and 0xffff
+        val now = dword(words, 11)
+        words[0] = 0
+        if (interval <= 0 || id % 15 != 0 || quality != 0 || glucose !in 39..501) return
+        val position = id / interval
+        if (position < end || position >= limit) return
+
+        val timestamp = now - (currentId - id) * 60
+        words[0] = 1
+        words[1] = position.toShort()
+        words[2] = (10 * glucose).toShort()
+        words[3] = timestamp.toShort()
+        words[4] = (timestamp ushr 16).toShort()
+    }
+
+    private fun dword(words: ShortArray, offset: Int): Int =
+        (words[offset].toInt() and 0xffff) or (words[offset + 1].toInt() shl 16)
+}

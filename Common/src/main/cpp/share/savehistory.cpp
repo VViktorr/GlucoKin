@@ -23,6 +23,7 @@
 #include "jnihistory.h"
 #include "nfcdata.hpp"
 #include "datbackup.hpp"
+#include "libre2_imp/ble_window_merger.hpp"
 extern bool saveSputnik_PG2(const jniHistory &hist,time_t nutime,int nuid,const nfcdata  *nfcptr, SensorGlucoseData &save) ;
 /* An NFC scan carries the last 32 history records (8 hours at 15 minutes). Every
    one of them is walked, not just the records past the previous scan end: a BLE
@@ -240,8 +241,8 @@ void setendedwithStreamhistory() {
 		}
 	settings->data()->streamHistLib=false;
 	}
-extern bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGlucoseData &save) ;
-bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGlucoseData &save) { 
+bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGlucoseData &save,
+        const libre2_imp::BleWindowMerger *processor) {
 	jint len=hist.size();
 	LOGGER("addStreamHistory size=%d\n",len);
 	if(len<2)  {
@@ -249,22 +250,41 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
 		}
 	int endhist=save.getAllendhistory();
 	GlucoseValue   histvalue=hist.get(len-2);
-	if(!histvalue.valid()) {
-		LOGAR("not valid");
-		return false;
-		}
-	int id=histvalue.getId();
-	int pos=int(round(id/ save.getmininterval()));
-	if(pos<endhist)  {
-		LOGAR("old value");
-		return false;
-		}
-	if(pos>=save.maxpos()) {
-		LOGGER("GLU: addStreamHistory pos %d out of 0..%d\n",pos,save.maxpos());
-		return false;
-		}
-	uint16_t gv=10*histvalue.getValue();//Same unit as raw
-	time_t was=nutime-(nuid-id)*60;
+    const int id=histvalue.getId();
+    int pos;
+    std::uint16_t gv;
+    time_t was;
+    bool planned=false;
+    if (processor && endhist>=0 && endhist<=65535 && save.maxpos()<=65535 &&
+            save.getmininterval()>0 && save.getmininterval()<=32767) {
+        std::array<std::int16_t,14> words{};
+        const auto store=[&](unsigned slot,std::uint32_t value) {
+            words[slot]=std::int16_t(value);
+            words[slot+1]=std::int16_t(value>>16);
+        };
+        store(0,id);
+        store(2,histvalue.getQuality());
+        store(4,histvalue.getValue());
+        store(6,nuid);
+        words[8]=std::int16_t(save.getmininterval());
+        words[9]=std::int16_t(endhist);
+        words[10]=std::int16_t(save.maxpos());
+        store(11,std::uint32_t(nutime));
+        if ((*processor)(words)) {
+            if (!words[0]) return false;
+            pos=std::uint16_t(words[1]);
+            gv=std::uint16_t(words[2]);
+            was=std::uint32_t(std::uint16_t(words[3])) | (std::uint32_t(std::uint16_t(words[4]))<<16);
+            planned=true;
+        }
+    }
+    if (!planned) {
+        if(!histvalue.valid() || save.getmininterval()<=0) return false;
+        pos=id/save.getmininterval();
+        if(pos<endhist || pos>=save.maxpos()) return false;
+        gv=10*histvalue.getValue();
+        was=nutime-(nuid-id)*60;
+    }
 	LOGGER("glucose id=%d %.1f (%d) %ld %s",id,gv/180.0f,gv,was,ctime(&was));
 	save.saveel(pos,was,id, {0,gv,0x4000});
 	save.setendStreamhistory(pos+1);
