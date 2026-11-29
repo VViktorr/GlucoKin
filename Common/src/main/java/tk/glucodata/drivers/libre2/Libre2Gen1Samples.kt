@@ -171,6 +171,7 @@ internal object Libre2Gen1Samples {
             899 -> Libre2Gen1StateWriter.apply(state)
             Libre2Gen1Checkpoint.READ_MESSAGE_WORDS -> Libre2Gen1Checkpoint.readState(state)
             Libre2Gen1NumericPipeline.MESSAGE_WORDS -> Libre2Gen1NumericPipeline.apply(state)
+            Libre2Gen1NumericPipeline.CONFIGURATION_PIPELINE_WORDS -> Libre2Gen1NumericPipeline.processConfiguration(state)
             else -> return false
         }
         return true

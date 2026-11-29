@@ -112,6 +112,15 @@ inline bool calibrate_ble_payload(Configuration &configuration,
         }
         next=apply_ble_payload(configuration,plain,algorithm_timestamp,gen1_samples,gen1_merger);
     }
+    InputDisposition disposition{};
+    if (gen1_samples && process_gen1_numeric_configuration(next,numeric,false,false,disposition,gen1_merger)) {
+        if (disposition!=InputDisposition::accepted) {
+            if (past_wear && disposition==InputDisposition::sensor_past_wear) *past_wear=true;
+            return false;
+        }
+        configuration=next;
+        return true;
+    }
     const auto inputs = prepare_decoded_inputs(next, false, gen1_merger);
     if (inputs.disposition != InputDisposition::accepted) {
         // A wrong phone clock can refuse a frame without finishing the sensor.

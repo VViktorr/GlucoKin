@@ -282,6 +282,47 @@ inline CurrentInputQuality qualify_current_input(std::span<const std::uint16_t,8
 }
 // The Gen1 callback returns a complete NumericResult. This exchange does not change
 // the on-disk configuration or the packed glucose result used by Java.
+inline void read_gen1_numeric_result(NumericResult &r,std::span<const std::int16_t,1200> words,
+        std::uint16_t age) {
+    const auto word=[&](unsigned i) { return std::uint16_t(words[i]); };
+    const auto load=[&](unsigned i) {
+        return std::bit_cast<float>(std::uint32_t(word(i)) | (std::uint32_t(word(i+1))<<16));
+    };
+    std::copy_n(words.begin(),80,r.trend_raw.begin());
+    std::copy_n(words.begin()+80,160,r.history_raw.begin());
+    for(unsigned i=0;i<80;++i) r.trend_temperature[i]=load(240+2*i);
+    for(unsigned i=0;i<160;++i) r.history_temperature[i]=load(400+2*i);
+    for(unsigned i=0;i<16;++i) r.trend_glucose[i]=load(720+2*i);
+    for(unsigned i=0;i<32;++i) {
+        r.history_glucose[i]=load(752+2*i);
+        r.history_correction[i]=load(816+2*i);
+        r.history_source_status[i]=word(880+i);
+        r.filtered_history[i]={load(912+3*i),word(914+3*i),0};
+    }
+    for(unsigned i=0;i<3;++i) r.reference[i]=load(1008+2*i);
+    r.current_correction=load(1014);
+    r.current={load(1016),load(1018),load(1020),load(1022),load(1024)};
+    r.reported_rate=r.current.reported_rate;
+    r.reported_glucose=load(1026);
+    r.quality=word(1028);
+    r.rate_quality=word(1030);
+    r.glucose=word(1031);
+    r.secondary_glucose=word(1032);
+    r.rate_hundredths=words[1033];
+    r.arrow=word(1034);
+    r.range_category=word(1035);
+    r.temperature_tenths=word(1036);
+    r.display_range_valid=words[1037]!=0;
+    r.history_count=word(1038);
+    r.state.minute=age;
+    r.state.filtered_glucose=r.current.filtered_glucose;
+    r.state.filtered_rate=r.current.filtered_rate;
+    r.state.rate_quality=r.rate_quality;
+    for(unsigned i=0;i<31;++i) {
+        const auto offset=1039+5*i;
+        r.state.history[i]={word(offset),word(offset+1),word(offset+2),load(offset+3)};
+    }
+}
 inline bool evaluate_gen1_numeric(NumericResult &r, std::span<const std::uint16_t,80> trend,
         std::span<const std::uint16_t,160> history, const NumericParameters &p,
         const NumericState &previous, const libre2_imp::BleWindowMerger &processor) {
@@ -290,10 +331,6 @@ inline bool evaluate_gen1_numeric(NumericResult &r, std::span<const std::uint16_
         const auto bits=std::bit_cast<std::uint32_t>(value);
         words[i]=std::int16_t(bits);
         words[i+1]=std::int16_t(bits>>16);
-    };
-    const auto word=[&](unsigned i) { return std::uint16_t(words[i]); };
-    const auto load=[&](unsigned i) {
-        return std::bit_cast<float>(std::uint32_t(word(i)) | (std::uint32_t(word(i+1))<<16));
     };
     std::copy(trend.begin(),trend.end(),words.begin());
     std::copy(history.begin(),history.end(),words.begin()+80);
@@ -337,40 +374,7 @@ inline bool evaluate_gen1_numeric(NumericResult &r, std::span<const std::uint16_
     store(432,p.calibration.glucose.offset);
     if (!processor(words)) return false;
 
-    std::copy_n(words.begin(),80,r.trend_raw.begin());
-    std::copy_n(words.begin()+80,160,r.history_raw.begin());
-    for(unsigned i=0;i<80;++i) r.trend_temperature[i]=load(240+2*i);
-    for(unsigned i=0;i<160;++i) r.history_temperature[i]=load(400+2*i);
-    for(unsigned i=0;i<16;++i) r.trend_glucose[i]=load(720+2*i);
-    for(unsigned i=0;i<32;++i) {
-        r.history_glucose[i]=load(752+2*i);
-        r.history_correction[i]=load(816+2*i);
-        r.history_source_status[i]=word(880+i);
-        r.filtered_history[i]={load(912+3*i),word(914+3*i),0};
-    }
-    for(unsigned i=0;i<3;++i) r.reference[i]=load(1008+2*i);
-    r.current_correction=load(1014);
-    r.current={load(1016),load(1018),load(1020),load(1022),load(1024)};
-    r.reported_rate=r.current.reported_rate;
-    r.reported_glucose=load(1026);
-    r.quality=word(1028);
-    r.rate_quality=word(1030);
-    r.glucose=word(1031);
-    r.secondary_glucose=word(1032);
-    r.rate_hundredths=words[1033];
-    r.arrow=word(1034);
-    r.range_category=word(1035);
-    r.temperature_tenths=word(1036);
-    r.display_range_valid=words[1037]!=0;
-    r.history_count=word(1038);
-    r.state.minute=p.age;
-    r.state.filtered_glucose=r.current.filtered_glucose;
-    r.state.filtered_rate=r.current.filtered_rate;
-    r.state.rate_quality=r.rate_quality;
-    for(unsigned i=0;i<31;++i) {
-        const auto offset=1039+5*i;
-        r.state.history[i]={word(offset),word(offset+1),word(offset+2),load(offset+3)};
-    }
+    read_gen1_numeric_result(r,words,p.age);
     return true;
 }
 inline NumericResult evaluate_numeric(std::span<const std::uint16_t,80>trend,

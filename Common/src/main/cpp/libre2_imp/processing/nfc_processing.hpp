@@ -186,6 +186,24 @@ inline void write_numeric_configuration(Configuration &configuration,
     }
     update_configuration_checksum(configuration);
 }
+// The complete managed numeric pipeline prepares, evaluates and serializes the
+// configuration in one exchange; native processing remains the fallback.
+inline bool process_gen1_numeric_configuration(Configuration &configuration,NumericResult &numeric,
+        bool is_scan,bool final_scan,InputDisposition &disposition,
+        const libre2_imp::BleWindowMerger *processor) {
+    if (!processor) return false;
+    std::array<std::int16_t,1830> words{};
+    for (unsigned i=0;i<624;++i) words[i]=std::int16_t(read_state_u16(configuration.data()+2*i));
+    words[624]=std::int16_t((unsigned(final_scan)<<1)|unsigned(is_scan));
+    if (!(*processor)(words) || words[1825]!=1 || words[1824]<0 || words[1824]>3) return false;
+    disposition=static_cast<InputDisposition>(words[1824]);
+    if (disposition==InputDisposition::accepted) {
+        read_gen1_numeric_result(numeric,std::span<const std::int16_t,1200>(words.data()+624,1200),
+            std::uint16_t(words[1826]));
+        for (unsigned i=0;i<624;++i) write_state_u16(configuration.data()+2*i,std::uint16_t(words[i]));
+    }
+    return true;
+}
 struct NfcProcessingResult {
     bool accepted{};
     // JugglucoNG: a BLE frame refused because the sensor is past its wear and the grace.
@@ -212,6 +230,14 @@ inline NfcProcessingResult process_active_nfc(std::span<const std::uint8_t,344>f
                 !apply_gen1_nfc_configuration(c,algorithm_timestamp,*processor)) {
             c=apply_nfc_payload(c,payload,algorithm_timestamp,gen1_divisors);
         }
+    }
+    InputDisposition disposition{};
+    if (payload.prepared_cache && process_gen1_numeric_configuration(c,out.numeric,true,
+            payload.final_readings(),disposition,processor)) {
+        if (disposition!=InputDisposition::accepted) return out;
+        out.state=replace_configuration(previous,c);
+        out.accepted=true;
+        return out;
     }
     const auto inputs=prepare_decoded_inputs(c,true,payload.prepared_cache ? processor : nullptr,
         payload.final_readings());

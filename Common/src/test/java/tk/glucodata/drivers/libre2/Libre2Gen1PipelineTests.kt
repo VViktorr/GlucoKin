@@ -436,6 +436,37 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun combinedNumericConfigurationRejectsOlderStateWithoutWritingAndSerializesAcceptedState() {
+        val processor = Libre2Gen1Samples.windowMerger(IntArray(45))
+        val initial = ShortArray(626)
+        initial[1] = 60
+        initial[2] = 20160
+        initial[3] = 70
+        initial[4] = 240
+        Libre2Gen1ActivationState.initialize(initial)
+        val words = initial.copyOf(Libre2Gen1NumericPipeline.CONFIGURATION_PIPELINE_WORDS)
+        words[0] = 1000
+        words[2] = 1600
+        words[0x10 / 2] = 10
+        words[0x374 / 2] = 11
+        val rejected = words.take(624)
+        processor.accept(words)
+        assertEquals(1, words[1824].toInt())
+        assertEquals(1, words[1825].toInt())
+        assertEquals(rejected, words.take(624))
+
+        words[0x374 / 2] = 0
+        processor.accept(words)
+        assertEquals(0, words[1824].toInt())
+        assertEquals(1, words[1825].toInt())
+        assertEquals(10, words[1826].toInt())
+        assertEquals(10, words[0x374 / 2].toInt())
+        assertTrue(Libre2Gen1ActivationState.configurationChecksumValid(words))
+        assertEquals(words[624 + 1031], words[0x376 / 2])
+        assertEquals(words[624 + 1028], words[0x378 / 2])
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130

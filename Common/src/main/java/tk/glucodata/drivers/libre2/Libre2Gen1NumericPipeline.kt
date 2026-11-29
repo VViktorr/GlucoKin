@@ -3,6 +3,78 @@ package tk.glucodata.drivers.libre2
 /** Runs the complete Gen1 numeric evaluation for BLE and NFC in one JNI call. */
 internal object Libre2Gen1NumericPipeline {
     const val MESSAGE_WORDS = 1200
+    const val CONFIGURATION_PIPELINE_WORDS = 1830
+
+    /** Run the existing three managed stages without round trips through native structs.
+     * Output: configuration [0,624), numeric result [624,1824), disposition and marker.
+     */
+    fun processConfiguration(words: ShortArray) {
+        words[1825] = 0
+        val input = words.copyOf(625)
+        Libre2Gen1NumericInputs.apply(input)
+        val disposition = unsigned(input, 437)
+        words[1824] = disposition.toShort()
+        if (disposition != 0) {
+            words[1825] = 1
+            return
+        }
+        val numeric = ShortArray(MESSAGE_WORDS)
+        input.copyInto(numeric, 0, 0, 240)
+        input.copyInto(numeric, 240, 274, 429)
+        numeric[395] = input[240]
+        input.copyInto(numeric, 396, 241, 243)
+        numeric[398] = input[244]
+        numeric[399] = input[243]
+        numeric[400] = input[435]
+        numeric[401] = input[436]
+        numeric[402] = input[430]
+        numeric[403] = input[429]
+        numeric[404] = input[432]
+        numeric[405] = input[433]
+        numeric[406] = input[255]
+        numeric[407] = input[259]
+        numeric[408] = input[258]
+        numeric[409] = input[256]
+        numeric[410] = input[257]
+        numeric[411] = input[260]
+        input.copyInto(numeric, 412, 245, 248)
+        numeric[416] = input[261]
+        numeric[417] = input[268]
+        numeric[418] = input[273]
+        input.copyInto(numeric, 419, 269, 273)
+        input.copyInto(numeric, 423, 262, 268)
+        numeric[429] = input[254]
+        input.copyInto(numeric, 430, 248, 252)
+        apply(numeric)
+
+        val writer = words.copyOf(899)
+        numeric.copyInto(writer, 624, 1008, 1014)
+        for (i in 0 until 32) {
+            numeric.copyInto(writer, 630 + 3 * i, 752 + 2 * i, 754 + 2 * i)
+            writer[632 + 3 * i] = numeric[880 + i]
+        }
+        numeric.copyInto(writer, 726, 1039, 1194)
+        writer[881] = input[240]
+        writer[882] = numeric[1031]
+        writer[883] = numeric[1028]
+        writer[884] = numeric[1032]
+        writer[885] = numeric[1033]
+        writer[886] = numeric[1038]
+        writer[887] = numeric[1030]
+        writer[888] = numeric[1036]
+        writer[889] = 0 // The existing managed NumericResult initializes input_rejected to false.
+        writer[890] = input[254]
+        writer[891] = input[430]
+        writer[892] = input[429]
+        writer[893] = numeric[1034]
+        writer[894] = numeric[1035]
+        numeric.copyInto(writer, 895, 1020, 1024)
+        Libre2Gen1StateWriter.apply(writer)
+        writer.copyInto(words, 0, 0, 624)
+        numeric.copyInto(words, 624)
+        words[1826] = input[240]
+        words[1825] = 1
+    }
 
     fun apply(words: ShortArray) {
         // Input consists of both raw windows, the prior history and the numeric parameters.
