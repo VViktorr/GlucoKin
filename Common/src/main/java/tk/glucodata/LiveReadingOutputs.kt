@@ -29,7 +29,7 @@ internal object LiveReadingOutputs {
         val resolvePayload = Natives.getJugglucobroadcast() || outboundEnabled || shareEnabled ||
             (minuteUpdate && (loopEnabled || followerEnabled || SuperGattCallback.doWearInt || SuperGattCallback.doGadgetbridge))
         val payload = if (resolvePayload) {
-            ExchangeGlucosePayload.resolve(serial, glucose, rate, timestampMillis, sensorGeneration, primaryText)
+            ExchangeGlucosePayload.resolve(serial, glucose.toDouble(), rate, timestampMillis, sensorGeneration, primaryText)
         } else {
             null
         }
@@ -73,7 +73,7 @@ internal object LiveReadingOutputs {
         if (phone) {
             if (Natives.getlibrelinkused() && loopPayload != null) {
                 XInfuus.sendGlucoseBroadcast(
-                    loopPayload.getSensorId(), loopPayload.getPrimaryMgdl(), loopPayload.getRate(),
+                    loopPayload.getSensorId(), loopPayload.getPrimaryMgdl().toDouble(), loopPayload.getRate(),
                     loopPayload.getTimeMillis(), sensorStartMillis,
                 )
             }
