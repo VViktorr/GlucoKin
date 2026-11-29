@@ -119,6 +119,15 @@ extern void setusedsensors() ;
 
 
 extern     bool    setbluetoothon;
+static void publishGen1NfcState(const scandata &scan, scanstate &state, SensorGlucoseData &history) {
+    const auto name=scanstate::makefilename(history.getsensordir(),scan.gettime());
+    std::unique_ptr<const char[]> filename(name.data());
+    if ((*scan.gen1NfcCheckpoint)(name,{state.map.data(),state.map.size()},history)) {
+        state.filename=name;
+        filename.release();
+    }
+}
+
 Abbott::scanresult_t Abbott::callAbbottAlg(scandata *data) {
 //    const int sensorindex=sensors->sensorindex(serial.data());
     if(sensorindex<0)
@@ -128,7 +137,8 @@ Abbott::scanresult_t Abbott::callAbbottAlg(scandata *data) {
         LOGGER("getSensorData(%s) returns null\n", serial.data());
         return {nullptr,nullptr};
         }
-    scanstate *newstate=new scanstate(sensordir,data->gettime());
+    scanstate *newstate=data->gen1NfcCheckpoint ? new scanstate(defaultscanstate) :
+        new scanstate(sensordir,data->gettime());
 
     time_t nutime=data->gettime();
 
@@ -178,7 +188,7 @@ extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlu
 //            lastscan=&last.back();
 
             if (data->gen1NfcCheckpoint) {
-                (*data->gen1NfcCheckpoint)(newstate->filename, *hist);
+                publishGen1NfcState(*data,*newstate,*hist);
             } else {
                 newstate->makelink();
                 if(state) state->removefile();
@@ -266,7 +276,8 @@ extern bool streamHistory() ;
 
     constexpr const int    threeyear=94694400 ;//2013
     constexpr const int sec_per_day=60*60*24;
-    scanstate *newstateptr=new scanstate(sensordir,data->gettime());
+    scanstate *newstateptr=data->gen1NfcCheckpoint ? new scanstate(defaultscanstate) :
+        new scanstate(sensordir,data->gettime());
     jnidata_t  hierjnidata={&envbuf,newstateptr};
     JNIEnv *hiersubenv=(JNIEnv *) &hierjnidata;
 
@@ -288,7 +299,7 @@ extern bool streamHistory() ;
     delete alg;
     newstateptr->setpos(MESS,messuit);
     if (data->gen1NfcCheckpoint) {
-        (*data->gen1NfcCheckpoint)(newstateptr->filename, *hist);
+        publishGen1NfcState(*data,*newstateptr,*hist);
     } else {
         newstateptr->makelink();
     }

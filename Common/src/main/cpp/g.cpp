@@ -316,9 +316,10 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
     };
     datptr->gen1NfcProcessor = &numericProcessor;
   }
-  std::function<bool(std::string_view, SensorGlucoseData &)> publishCheckpoint;
+  std::function<bool(std::string_view, std::span<const unsigned char>, SensorGlucoseData &)> publishCheckpoint;
   if (datptr->gen1NfcRecords && checkpoint) {
-    publishCheckpoint = [env, checkpoint](std::string_view filename, SensorGlucoseData &history) {
+    publishCheckpoint = [env, checkpoint](std::string_view filename, std::span<const unsigned char> state,
+                                              SensorGlucoseData &history) {
       sigset_t blocked, previous;
       sigemptyset(&blocked);
       sigaddset(&blocked, usesig);
@@ -328,7 +329,7 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
         std::lock_guard<std::mutex> lock(history.mutex);
         const auto old = getpreviousstate(history.getsensordir());
         const std::unique_ptr<const char[]> oldFilename(old.data());
-        saved = writeGen1Checkpoint(env, checkpoint, filename, "", 0);
+        saved = writeGen1Checkpoint(env, checkpoint, filename, state.data(), state.size());
         if (saved && old.data() && old != filename) unlink(old.data());
       }
       pthread_sigmask(SIG_SETMASK, &previous, nullptr);
