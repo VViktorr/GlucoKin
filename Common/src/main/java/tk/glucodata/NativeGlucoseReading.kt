@@ -83,7 +83,7 @@ internal object NativeGlucoseReading {
             callback.sensorstartmsec, callback.showtime, callback.sensorgen, reading,
         )
         callback.charcha[0] = timeMillis
-        callback.exportToHealthConnect()
+        HealthConnectExport.write(callback)
         SensorBluetooth.othersworking(callback, timeMillis)
     }
 

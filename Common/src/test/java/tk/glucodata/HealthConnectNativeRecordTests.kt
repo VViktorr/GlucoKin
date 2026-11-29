@@ -32,9 +32,8 @@ class HealthConnectNativeRecordTests {
     @Test
     fun exportAsksTheCallbackForItsNativeRecord() {
         val callback = flattened("Common/src/main/java/tk/glucodata/SuperGattCallback.java")
-        val export = callback.substring(callback.indexOf("private void exportToHealthConnect()"))
-            .substringBefore("protected void handleGlucoseResult(")
-        assertTrue(export.contains("final long sensorptr = nativeSensorPtr();"))
+        val export = flattened("Common/src/main/java/tk/glucodata/HealthConnectExport.kt")
+        assertTrue(export.contains("val sensorPtr = callback.nativeSensorPtr()"))
         assertFalse(
             "the export must not bypass nativeSensorPtr(), or drivers without a dataptr drop out again",
             export.contains("getsensorptr(dataptr)"),

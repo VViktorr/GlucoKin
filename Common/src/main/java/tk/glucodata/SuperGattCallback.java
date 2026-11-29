@@ -28,7 +28,6 @@ import android.bluetooth.BluetoothGattCharacteristic;
 import android.bluetooth.le.ScanResult;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 
 import androidx.annotation.Keep;
 
@@ -45,10 +44,8 @@ import static android.bluetooth.BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALU
 import static java.util.Objects.isNull;
 import static tk.glucodata.Applic.DontTalk;
 import static tk.glucodata.Applic.app;
-import static tk.glucodata.Applic.isWearable;
 import static tk.glucodata.Applic.mgdLmult;
 import static tk.glucodata.Log.doLog;
-import static tk.glucodata.SensorBluetooth.blueone;
 
 public abstract class SuperGattCallback extends BluetoothGattCallback {
     volatile protected boolean stop = false;
@@ -512,28 +509,6 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
 
     boolean stopHealth = false;
 
-    private boolean dohealth(SuperGattCallback one) {
-        if (!isWearable) {
-            var blue = blueone;
-            if (blue == null)
-                return true; // false?
-            final var gatts = blue.gattcallbacks;
-            boolean other = gatts.size() > 1;
-            if (!other) {
-                return true; // TODO stopHealth=false
-            }
-            if (stopHealth)
-                return false;
-            for (var el : gatts) {
-                if (el != one)
-                    el.stopHealth = true;
-            }
-            return true;
-        } else {
-            return false;
-        }
-    }
-
     /**
      * The native record this callback's readings land in, or 0 if it has none.
      * Drivers that write by name and keep no dataptr (iCan) override this.
@@ -542,25 +517,11 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
         return Natives.getsensorptr(dataptr);
     }
 
-    void exportToHealthConnect() {
-        if (isWearable || !Natives.gethealthConnect() || Build.VERSION.SDK_INT < 28) {
-            return;
-        }
-        final long sensorptr = nativeSensorPtr();
-        // Checked before dohealth(): claiming the export for a sensor with nothing to hand over
-        // would stop every other sensor from exporting.
-        if (sensorptr == 0L || !dohealth(this)) {
-            return;
-        }
-        var health = HealthConnectAccess.get();
-        if (health != null) health.writeAll(sensorptr, SerialNumber);
-    }
-
     /** Finish the accepted live path for a managed driver that publishes explicit lanes. */
     protected final void completeManagedLiveReading(long timestampMs) {
         markLocalReadingAccepted(timestampMs);
         charcha[0] = timestampMs;
-        exportToHealthConnect();
+        HealthConnectExport.write(this);
         SensorBluetooth.othersworking(this, timestampMs);
     }
 
