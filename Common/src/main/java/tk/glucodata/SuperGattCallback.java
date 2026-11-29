@@ -105,12 +105,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     long foundtime = 0L;
     protected volatile BluetoothGatt mBluetoothGatt;
     private volatile BluetoothGatt locallyConnectedGatt;
-    private volatile boolean connectPending = false;
-    private volatile ScheduledFuture<?> pendingConnectFuture = null;
-    /** connectGatt() timestamp of the attempt now in flight, cleared by the first callback the
-     * stack delivers for it. Zero means "already reported", so a live connection pays one
-     * volatile read per callback and nothing else. */
-    private volatile long connectGattAtMs = 0L;
+    private final GattConnectionQueue connectionQueue = new GattConnectionQueue(this);
     private final GattConnectDeadline<BluetoothGatt> connectDeadline = new GattConnectDeadline<>(
             this, (task, delay) -> {
                 final ScheduledFuture<?> future = Applic.scheduler.schedule(task, delay, TimeUnit.MILLISECONDS);
@@ -1598,201 +1593,17 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
         return autoconnect;
     }
 
-    private void armConnectCallbackLatency() {
-        connectGattAtMs = System.currentTimeMillis();
-    }
-
-    /**
-     * Time from connectGatt() to the first callback the stack delivered for that attempt, and the
-     * mode it was asked for. Comparing autoConnect=true against false needs this number and the
-     * app has never recorded it: the 2026-08-01 logs show how long an outage lasted but not how
-     * long a connect took to produce its first sign of life, which is the part the two modes
-     * differ in.
-     * <p>
-     * Subclasses have to call this from their own onConnectionStateChange — that is in practice
-     * the first callback of an attempt, and no driver except AiDex chains to super, so the base
-     * class cannot funnel it. They call it first, above their own staleness guards, so the gatt
-     * is taken here instead: a late callback from a retired GATT belongs to an earlier attempt,
-     * and letting it consume the timestamp would publish its age against the attempt in flight —
-     * corrupting exactly the number this exists to collect, in the drivers with the most
-     * retired-GATT churn. A null mBluetoothGatt is the window between connectGatt() returning and
-     * the driver storing it, and that attempt IS the one being timed.
-     */
+    /** Called by drivers when Android delivers the first connection state callback. */
     protected final void noteFirstGattCallback(String which, BluetoothGatt gatt) {
-        final long started = connectGattAtMs;
-        if (started == 0L)
-            return;
-        final BluetoothGatt current = mBluetoothGatt;
-        if (current != null && gatt != null && gatt != current)
-            return;
-        connectGattAtMs = 0L;
-        if (doLog) {
-            Log.i(LOG_ID, SerialNumber + " first GATT callback " + which + " "
-                    + (System.currentTimeMillis() - started) + "ms after connectGatt autoConnect="
-                    + useAutoConnect());
-        }
+        connectionQueue.noteFirstCallback(which, gatt);
     }
 
-    private Runnable getConnectDevice() {
-        var cb = this;
-        if (cb.mBluetoothGatt != null) {
-            // FIX: mBluetoothGatt != null does NOT mean "connected" - it means
-            // "we have a GATT object reference". After disconnect(), mBluetoothGatt
-            // stays non-null even though the connection is dead. Force close any
-            // stale reference to allow reconnection (fixes Sibionics 1 CN reconnect bug).
-            if (doLog)
-                Log.d(LOG_ID, SerialNumber + " getConnectDevice: clearing stale mBluetoothGatt");
-            closeGattTransport();
-        }
-        if (cb.mActiveDeviceAddress == null || cb.mActiveBluetoothDevice == null) {
-            {
-                if (doLog) {
-                    Log.i(LOG_ID, SerialNumber + " " + "cb.mActiveBluetoothDevice == null");
-                }
-            }
-            if (blueone != null) {
-                blueone.scanStarter(0);
-            }
-            foundtime = 0L;
-            return null;
-        }
-        return () -> {
-            synchronized (cb) {
-            markConnectRunnableStarted();
-            try {
-            {
-                if (doLog) {
-                    Log.i(LOG_ID, "getConnectDevice Runnable " + SerialNumber);
-                }
-                ;
-            }
-            ;
-            if (stop || CloneSensorRegistry.isCloneSensor(SerialNumber)
-                    || SensorOwnershipRuntime.blocksLocalConnection(SerialNumber)
-                    || (dataptr == 0L && !allowConnectWithoutDataptr())) {
-                if (doLog) {
-                    Log.i(LOG_ID, SerialNumber + " getConnectDevice: cancelled (stop=" + stop
-                            + ", clone=" + CloneSensorRegistry.isCloneSensor(SerialNumber)
-                            + ", ownershipReleased=" + SensorOwnershipRuntime.blocksLocalConnection(SerialNumber)
-                            + ", dataptr=" + dataptr + ")");
-                }
-                return;
-            }
-            var device = cb.mActiveBluetoothDevice;
-            var sensorbluetooth = blueone;
-            if (sensorbluetooth == null) {
-                Log.e(LOG_ID, SerialNumber + " " + "sensorbluetooth==null");
-                return;
-            }
-            if (!sensorbluetooth.bluetoothIsEnabled()) {
-                Log.e(LOG_ID, SerialNumber + " " + "!sensorbluetooth.bluetoothIsEnabled()");
-                return;
-            }
-            if (device == null) {
-                Log.e(LOG_ID, SerialNumber + " " + "device==null");
-                return;
-            }
-
-            if (cb.mBluetoothGatt != null) {
-                {
-                    if (doLog) {
-                        Log.d(LOG_ID, SerialNumber + " cb.mBluetoothGatt!=null");
-                    }
-                    ;
-                }
-                ;
-                return;
-            }
-            var devname = device.getName();
-            if (devname != null)
-                mDeviceName = devname;
-            if (doLog) {
-                {
-                    if (doLog) {
-                        Log.d(LOG_ID, SerialNumber + " Try connection to " + device.getAddress() + " " + devname
-                                + " autoconnect=" + cb.useAutoConnect());
-                    }
-                    ;
-                }
-                ;
-            }
-            try {
-                cb.armConnectCallbackLatency();
-                cb.mBluetoothGatt = cb.openGatt(device);
-                if (isWearable) cb.setGattOptions(cb.mBluetoothGatt);
-
-                watchConnectionAttempt(cb.mBluetoothGatt);
-                // requestConnectionPriority() needs an established connection (and registered
-                // clientIf); drivers apply setpriority() once STATE_CONNECTED arrives.
-                {
-                    if (doLog) {
-                        Log.i(LOG_ID, SerialNumber + " after connectGatt =" + cb.mBluetoothGatt);
-                    }
-                    ;
-                }
-                ;
-                // cb.mBluetoothGatt.connect();
-                connectTime = System.currentTimeMillis();
-            } catch (SecurityException se) {
-                var mess = se.getMessage();
-                mess = mess == null ? "" : mess;
-                String uit = ((Build.VERSION.SDK_INT > 30)
-                        ? Applic.getContext().getString(R.string.turn_on_nearby_devices_permission)
-                        : mess);
-                Applic.Toaster(uit);
-
-                Log.stack(LOG_ID, SerialNumber + " " + "connectGatt", se);
-            } catch (Throwable e) {
-                Log.stack(LOG_ID, SerialNumber + " " + "connectGatt", e);
-
-            }
-            } finally {
-                clearPendingConnect();
-            }
-            }
-        };
-    }
-
-    private synchronized void markConnectRunnableStarted() {
-        pendingConnectFuture = null;
-    }
-
-    private synchronized void clearPendingConnect() {
-        connectPending = false;
-        if (pendingConnectFuture != null) {
-            pendingConnectFuture.cancel(false);
-            pendingConnectFuture = null;
-        }
+    private void clearPendingConnect() {
+        connectionQueue.cancel();
     }
 
     public synchronized boolean connectDevice(long delayMillis) {
-        if (doLog) {
-            Log.i(LOG_ID, "connectDevice(" + delayMillis + ") " + SerialNumber);
-        }
-        ;
-        if (stop || CloneSensorRegistry.isCloneSensor(SerialNumber)
-                || SensorOwnershipRuntime.blocksLocalConnection(SerialNumber)
-                || (dataptr == 0L && !allowConnectWithoutDataptr())) {
-            return false;
-        }
-        if (connectPending) {
-            if (doLog) {
-                Log.i(LOG_ID, "connectDevice skipped, connect already pending for " + SerialNumber);
-            }
-            return true;
-        }
-        Runnable connect = getConnectDevice();
-        if (connect == null)
-            return false;
-        connectPending = true;
-        pendingConnectFuture = Applic.scheduler.schedule(connect, delayMillis, TimeUnit.MILLISECONDS);
-        /*
-         * if(delayMillis>0)
-         * Applic.app.getHandler().postDelayed(connect, delayMillis);
-         * else
-         * Applic.app.getHandler().post(connect);
-         */
-        return true;
+        return connectionQueue.enqueue(delayMillis);
     }
 
     private boolean used_priority = false;
