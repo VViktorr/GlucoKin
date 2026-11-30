@@ -2657,7 +2657,7 @@ static jlongArray exportGen1History(JNIEnv *env,jclass codec,const SensorGlucose
   if (!laneOnly) {
     const auto collect=[&](auto readings,unsigned countSlot,bool includeOld) {
       for (const auto &item:readings) {
-        if (!item.valid() || (!includeOld && item.t<=starttime)) continue;
+        if (!item.valid(0) || (!includeOld && item.t<=starttime)) continue;
         append(item.t,item.id,jlong(item.getmgdL())*10,item.hasResolvedGlucose());
         ++input[countSlot];
       }
