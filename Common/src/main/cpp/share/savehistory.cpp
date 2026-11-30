@@ -52,18 +52,6 @@ static bool writeGen1HistorySlot(SensorGlucoseData &save,int position,
         std::span<const std::int16_t>(words,6),std::span<std::uint8_t>(destination,12));
 }
 
-// Only expose the cursor range; Kotlin applies a monotonic rewind to the
-// current mapped values, preserving peers which are already further behind.
-static bool rewindGen1Cursors(const libre2_imp::BleWindowMerger &processor,
-        std::uint8_t *first,unsigned count,unsigned stride,unsigned width,std::uint32_t target) {
-    if (!count) return true;
-    if (!processor.writeRecord || !first || count>UINT16_MAX || stride>UINT16_MAX ||
-        (width!=2 && width!=4) || stride<width || (width==2 && target>UINT16_MAX)) return false;
-    const std::array<std::int16_t,5> plan{std::int16_t(count),std::int16_t(stride),
-        std::int16_t(width),std::int16_t(target),std::int16_t(target>>16)};
-    return processor.writeRecord(plan,{first,std::size_t(count-1)*stride+width});
-}
-
 static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
         std::span<const std::uint16_t> committed,
         const libre2_imp::BleWindowMerger &processor) {
@@ -81,7 +69,7 @@ static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
         std::array<std::int16_t,48> sync{
             std::int16_t(offsetof(Info,endhistory)),std::int16_t(offsetof(Info,endStreamhistory)),
             std::int16_t(offsetof(Info,startedwithStreamhistory)),std::int16_t(offsetof(Info,libreviewnotsendHistory)),
-            std::int16_t(offsetof(Info,update)+offsetof(updatestate,histstart)),
+            std::int16_t(offsetof(Info,update)+offsetof(SensorGlucoseData::updatestate,histstart)),
             std::int16_t(peers),std::int16_t(sizeof(info->update[0])),std::int16_t(committed.size()),
             std::int16_t(end),std::int16_t(std::uint32_t(end)>>16),
             std::int16_t(maximum),std::int16_t(std::uint32_t(maximum)>>16)
@@ -90,62 +78,20 @@ static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
         if (processor.writeRecord(sync,{reinterpret_cast<std::uint8_t *>(info),sizeof(*info)})) return;
         LOGSTRING("GEN1 scan synchronization transaction unavailable; preserving committed history\n");
     }
-    const auto safeEnd=[&] {
-        const auto current=info->endhistory;
-        return current>=end && current<=maximum ? current : end;
-    };
-    const auto fallback=[&] {
-        const int first=committed.empty() ? -1 : int(*std::min_element(committed.begin(),committed.end()));
-        finishScanHistory(save,safeEnd(),first);
-    };
-    if (committed.size()>32) {
-        fallback();
-        return;
-    }
-    std::array<std::int16_t,84> words{};
-    words[0]=std::int16_t(end);
-    words[1]=std::int16_t(std::uint32_t(end)>>16);
-    words[2]=save.getStreamendhistory()!=0;
-    words[3]=std::int16_t(info->startedwithStreamhistory);
-    words[5]=std::int16_t(committed.size());
-    std::copy(committed.begin(),committed.end(),words.begin()+6);
-    if (!processor(words) || words[42]!=1) {
-        fallback();
-        return;
-    }
-    const auto firstChanged=std::int32_t(std::uint32_t(std::uint16_t(words[38])) |
-        (std::uint32_t(std::uint16_t(words[39]))<<16));
-    // Reject invalid bridge results before publishing shared cursors.
-    if (words[40] && (firstChanged<0 ||
-            std::find(committed.begin(),committed.end(),firstChanged)==committed.end())) {
-        fallback();
-        return;
-    }
-    const std::array<std::int16_t,4> advance{
-        std::int16_t(end),std::int16_t(std::uint32_t(end)>>16),
-        std::int16_t(maximum),std::int16_t(std::uint32_t(maximum)>>16)};
-    if (!processor.writeRecord || !processor.writeRecord(advance,
-            {reinterpret_cast<std::uint8_t *>(&info->endhistory),sizeof(info->endhistory)})) {
-        info->endhistory=safeEnd();
-    }
-    if (words[40]) {
-        // Other publishers still own these shared cursors: apply a monotonic rewind
-        // against the current values, not a stale snapshot of the destination list.
-        if (backup) {
-            const auto peers=std::clamp<int>(backup->getupdatedata()->sendnr,0,std::size(info->update));
-            auto *updates=save.getinfo()->update;
-            static_assert(sizeof(updates[0].histstart)==4);
-            if (!rewindGen1Cursors(processor,reinterpret_cast<std::uint8_t *>(&updates[0].histstart),
-                    peers,sizeof(updates[0]),sizeof(updates[0].histstart),std::uint32_t(firstChanged))) {
-                // Rows have already been committed. Preserve their sync notification even if
-                // the bridge refuses the mapped view.
-                save.setstarthistback(peers,firstChanged);
+    // The row bytes are already committed. Do not retry the deprecated
+    // multi-call JNI protocol after a failed transaction. Preserve visibility
+    // and rewind only the affected peers using the shared recovery primitive.
+    const auto current=info->endhistory;
+    if (end>=0 && end<=maximum && (current<end || current>maximum)) info->endhistory=end;
+    if (!committed.empty() && save.getStreamendhistory()) {
+        const auto first=*std::min_element(committed.begin(),committed.end());
+        if (first<maximum) {
+            if (backup) {
+                const auto peers=std::clamp<int>(backup->getupdatedata()->sendnr,0,std::size(info->update));
+                save.setstarthistback(peers,first);
             }
-        }
-        auto &pending=save.getinfo()->libreviewnotsendHistory;
-        if (!rewindGen1Cursors(processor,reinterpret_cast<std::uint8_t *>(&pending),
-                1,sizeof(pending),sizeof(pending),std::uint16_t(words[41]))) {
-            pending=std::min(pending,std::uint16_t(words[41]));
+            auto &pending=info->libreviewnotsendHistory;
+            pending=std::min(pending,std::max(first,info->startedwithStreamhistory));
         }
     }
 }
