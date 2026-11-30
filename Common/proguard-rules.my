@@ -143,3 +143,8 @@
     public static double[] fitReadings(double[], double[], long, int, int, boolean);
     public static int mutateRecords(java.nio.ByteBuffer, int, int, int, long, float, double, double);
 }
+
+# Gen1 LibreView history planner is resolved from JNI_OnLoad.
+-keep class tk.glucodata.drivers.libre2.Libre2Gen1HistoryExport {
+    public static int[] planLibreViewHistory(long[], int, long, long);
+}
