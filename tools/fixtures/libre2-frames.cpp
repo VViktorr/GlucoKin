@@ -443,8 +443,40 @@ static int staged_scalar_writes_are_atomic_on_rejection() {
           "valid main selection refused");
     return 0;
 }
+static int staged_timing_and_record_writes_reject_bad_bytes() {
+    libre2_imp::BleWindowMerger bridge;
+    struct Timing { uint16_t warmup=30, wear=10080; } timing;
+    const auto untouched=timing;
+    bridge.writeRecord=[](auto,auto dest) {
+        std::fill(dest.begin(),dest.end(),0xff);
+        return false;
+    };
+    CHECK(!libre2_imp::writeManagedPatchTiming(bridge,timing.warmup,timing.wear,60,20160) &&
+          timing.warmup==untouched.warmup && timing.wear==untouched.wear,
+          "partial timing write escaped staging");
+    bridge.writeRecord=[](auto,auto dest) {
+        std::fill(dest.begin(),dest.end(),0);
+        return true;
+    };
+    CHECK(!libre2_imp::writeManagedPatchTiming(bridge,timing.warmup,timing.wear,60,20160) &&
+          timing.warmup==untouched.warmup && timing.wear==untouched.wear,
+          "incorrect timing result escaped staging");
+    bridge.writeRecord=[](auto words,auto dest) {
+        if (words.size_bytes()!=dest.size()) return false;
+        std::memcpy(dest.data(),words.data(),dest.size());
+        return true;
+    };
+    CHECK(libre2_imp::writeManagedPatchTiming(bridge,timing.warmup,timing.wear,60,20160) &&
+          timing.warmup==60 && timing.wear==20160, "valid timing was refused");
+    const std::array<int16_t,10> words{1,2,3,4,5,6,7,8,9,10};
+    std::array<uint8_t,20> record{};
+    CHECK(libre2_imp::stageRecordWords(bridge,words,record), "valid scan record refused");
+    CHECK(!libre2_imp::stageRecordWords(bridge,words,std::span(record).first(16)),
+          "mismatched row size was accepted");
+    return 0;
+}
 int main() {
-    if (staged_scalar_writes_are_atomic_on_rejection() || kotlin_samples_are_forwarded() || completion_failure_preserves_committed_frame() || save_plan_failure_keeps_previous_state() || state_plan_failure_does_not_request_nfc() || rejected_timing_write_preserves_sensor_metadata()) return 1;
+    if (staged_timing_and_record_writes_reject_bad_bytes() || staged_scalar_writes_are_atomic_on_rejection() || kotlin_samples_are_forwarded() || completion_failure_preserves_committed_frame() || save_plan_failure_keeps_previous_state() || state_plan_failure_does_not_request_nfc() || rejected_timing_write_preserves_sensor_metadata()) return 1;
     if(refused_frames() || unusable_state() || past_wear() || frame_statistics()) return 1;
     std::puts("PASS: Libre 2 refused frames, state rebuilt under a running stream, frames past the wear");
 }
