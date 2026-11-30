@@ -1103,7 +1103,7 @@ string getserial(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patc
     return getserial(fam,reinterpret_cast<const unsigned char *>(uid->data()));
     }
 
-extern "C" JNIEXPORT jstring  JNICALL fromjava(getserial)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo) {
+extern "C" JNIEXPORT jstring  JNICALL fromjava(getserialLegacy)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo) {
     LOGAR("jgetserial");
     return envin->NewStringUTF(getserial(envin,cl,sensorident,patchinfo).data()+5);
     }
@@ -1114,6 +1114,10 @@ static void rollbackBluetoothRecord(const string &serial) {
 
 extern "C" JNIEXPORT void JNICALL fromjava(bluetoothback)(JNIEnv *env, jclass cls,
         jbyteArray uid,jbyteArray info) {
+    #ifdef __ANDROID__
+    const int generation=streamingPatchGeneration(env,info);
+    if (generation<0 || generation==1 || !uid || env->GetArrayLength(uid)!=8) return;
+    #endif
     rollbackBluetoothRecord(getserial(env,cls,uid,info));
 }
 
@@ -1133,7 +1137,7 @@ extern "C" JNIEXPORT void JNICALL fromjava(rollbackLibre2Gen1StreamingRecord)(
 }
 
 //extern "C" JNIEXPORT jbyteArray  JNICALL fromjava(hasBluetooth)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo,jlong tim) {
-extern "C" JNIEXPORT jboolean  JNICALL fromjava(hasBluetooth)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo) {
+extern "C" JNIEXPORT jboolean  JNICALL fromjava(hasBluetoothLegacy)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo) {
     if(!patchinfo||envin->GetArrayLength(patchinfo)!=6)return JNI_FALSE;
     auto info=fromjbyteArray(envin,patchinfo);const bool capable=libre2_imp::bluetooth_supported(info);
     data_t::deleteex(info);return capable;
