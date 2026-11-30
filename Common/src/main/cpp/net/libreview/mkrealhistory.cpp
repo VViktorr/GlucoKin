@@ -126,7 +126,8 @@ void initGen1LibreViewHistory(JNIEnv *env) {
 
 bool resetGen1LibreViewDate(SensorGlucoseData *sens,uint32_t start) {
     auto *info=sens->getinfo();
-    const auto polls=sens->getPolldata(), scans=sens->getScandata();
+    const auto polls=sens->getPolldata();
+    const auto scans=sens->getScandata();
     const int historyEnd=sens->getAllendhistory();
     if (!gen1HistoryClass || !gen1ResetPlan || polls.size()>INT32_MAX ||
         scans.size()>INT32_MAX || historyEnd<0 || historyEnd>sens->maxpos()) return false;
