@@ -408,6 +408,10 @@ public:
     removeunused();
     int endindex = getendindex();
     if (gen1Writer && (last()>=LISTEND-1 || last()<-1)) return -1;
+    auto stagedCurrent=infoblockptr()->current;
+    const bool chooseMain=gen1Writer && stagedCurrent<0;
+    if (chooseMain && !libre2_imp::writeManagedRecordIndex(*gen1Writer,stagedCurrent,
+            std::int32_t(last()+1))) return -1;
     infoblockptr()->last++;
     sensorlistmap();
     if (last() >= getmaxhistory()) {
@@ -460,10 +464,6 @@ public:
       // Multi-sensor fix: Only auto-set the new sensor as main if there is no current
       // main sensor. This prevents silently overriding the user's selection when a
       // second sensor is added (e.g., adding Sibionics while AiDex is already main).
-      if (infoblockptr()->current < 0) {
-          if (gen1Writer) libre2_imp::writeRecordIndex(*gen1Writer,infoblockptr()->current,lastpos);
-          else infoblockptr()->current = lastpos;
-      }
       bool linked=false;
       if (gen1Writer && lastpos>=0 && lastpos<LISTEND && endindex<LISTEND) {
           static_assert(sizeof(sensor)==32 && offsetof(sensor,next)==28 && offsetof(sensor,prev)==30);
@@ -472,6 +472,11 @@ public:
               std::size_t(lastpos+1)*sizeof(sensor)});
       }
       if (!linked) makelinks(lastpos, endindex);
+      // Publish the prevalidated main selection only after linking the new slot.
+      if (infoblockptr()->current<0) {
+          if (chooseMain) infoblockptr()->current=stagedCurrent;
+          else if (!gen1Writer) infoblockptr()->current=lastpos;
+      }
 #ifndef NOLOG
     time_t tim = sensorlist()[lastpos].starttime;
     LOGGER("add sensor %.16s starttime=%d %s", name.data(), tim, ctime(&tim));
