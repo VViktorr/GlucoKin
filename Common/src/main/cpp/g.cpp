@@ -1765,7 +1765,7 @@ struct Gen1PublicationPlan {
 };
 
 static jlong gen1GlucoseResult(uint32_t now,uint32_t glucose,float rate,const SensorGlucoseData *history,
-        const libre2_imp::BleWindowMerger &pack,const sensor *entry,Gen1PublicationPlan *plan) {
+        const libre2_imp::BleWindowMerger &pack,const sensor *entry,Gen1PublicationPlan *plan,bool resolved=false) {
   const auto *config=settings->data();
   const bool enabled[]{config->hasveryhighalarm(),config->hashighalarm(),config->hasverylowalarm(),
       config->haslowalarm(),config->hasprelowalarm(),config->hasprehighalarm(),
@@ -1802,15 +1802,22 @@ static jlong gen1GlucoseResult(uint32_t now,uint32_t glucose,float rate,const Se
   words[46]=1;
   words[47]=history->waiting;
   words[48]=plan!=nullptr;
+  words[51]=resolved;
   words[38]=entry && entry->finished!=0;
   words[39]=entry && entry->wasRemovedByUser();
   if (!pack(words) || words[43]!=1) {
     LOGSTRING("LIBRE2_DIAG stage=publication result=gen1-bridge-unavailable\n");
     return 0;
   }
-  if (plan) *plan={true,words[40]!=0,words[41]!=0,words[42]!=0,words[49]!=0,words[50]!=0};
+  for (const unsigned flag:{40u,41u,42u,49u,50u})
+    if (words[flag]!=0 && words[flag]!=1) return 0;
   std::uint64_t bits=0;
   for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[21+i]))<<(16*i);
+  const auto alarm=bits>>48;
+  if ((glucose && !std::uint32_t(bits)) ||
+      (alarm!=0 && alarm!=3 && alarm!=4 && alarm!=5 && alarm!=6 && alarm!=7 &&
+       alarm!=16 && alarm!=17 && alarm!=18 && alarm!=19)) return 0;
+  if (plan) *plan={true,words[40]!=0,words[41]!=0,words[42]!=0,words[49]!=0,words[50]!=0};
   return std::bit_cast<jlong>(bits);
 }
 
@@ -1827,7 +1834,7 @@ extern "C" JNIEXPORT jlongArray JNICALL fromjava(getLastGlucoseWithGen1Publicati
       if (hist->isLibre2() && hist->getsensorgen()==1) {
         const auto pack=makeBleWindowMerger(env,processor);
         if (!pack) return nullptr;
-        uit[1]=gen1GlucoseResult(poll->gettime(),poll->getmgdL(),poll->getchange(),hist,pack,nullptr,nullptr);
+        uit[1]=gen1GlucoseResult(poll->gettime(),poll->getmgdL(),poll->getchange(),hist,pack,nullptr,nullptr,poll->hasResolvedGlucose());
         if (!uit[1]) return nullptr;
       } else {
         uit[1]=glucoselong(poll->gettime(),poll->getmgdL(),poll->getchange(),hist);
