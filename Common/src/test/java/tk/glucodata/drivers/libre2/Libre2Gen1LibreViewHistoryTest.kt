@@ -7,6 +7,34 @@ import org.junit.Test
 
 class Libre2Gen1LibreViewHistoryTest {
     @Test
+    fun resetPublicationKeepsAbsoluteCurrentAndRelativeHistoryDistinct() {
+        val model = Libre2Gen1HistoryExport
+        assertArrayEquals(longArrayOf(2, 1, 0, 1002),
+            model.planLibreViewResetPublication(longArrayOf(10, -1, 30),
+                longArrayOf(10, 30), longArrayOf(30), 20, 1920, 1000)!!)
+        assertArrayEquals(longArrayOf(0, 0, 0, 16400),
+            model.planLibreViewResetPublication(LongArray(16400) { it.toLong()+1 },
+                longArrayOf(), longArrayOf(), 20000, 1920, 0)!!)
+        assertNull(model.planLibreViewResetPublication(longArrayOf(1, 2), longArrayOf(),
+            longArrayOf(), 2, 1920, 0xffffffffL))
+        assertNull(model.planLibreViewResetPublication(longArrayOf(), longArrayOf(),
+            longArrayOf(), 2, 1920, -1))
+    }
+
+    @Test
+    fun storedModePlanRejectsUnrepresentableCursors() {
+        val model = Libre2Gen1HistoryExport
+        assertEquals(3, model.planStoredLibreViewMode(intArrayOf(15, 30, -1),
+            intArrayOf(), 3, 0, true, 1920))
+        assertEquals(-1, model.planStoredLibreViewMode(intArrayOf(15, 30, -1),
+            intArrayOf(), 3, 0, true, 2))
+        assertEquals(-1, model.planStoredLibreViewMode(intArrayOf(), intArrayOf(),
+            0x4000, 0, true, 1920))
+        assertEquals(12, model.planStoredLibreViewMode(IntArray(0x3fff),
+            intArrayOf(), 0x3fff, 12, true, 1920))
+    }
+
+    @Test
     fun publicationRejectsStaleCurrentCursorAndUnsentOrOutOfRangeSlots() {
         val expected = longArrayOf(100, 8000)
         fun plan(observed: LongArray = expected, next: Long = 105, rows: IntArray = intArrayOf(104, 100)) =

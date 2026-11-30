@@ -237,6 +237,32 @@ internal object Libre2Gen1HistoryExport {
         return planLibreViewReset(first(polls), first(history), first(scans), flagCount)
     }
 
+    /**
+     * Resolve the complete reset publication, including the absolute current
+     * index. The poll cursor in the legacy history format is relative to the
+     * poll slice. Do not silently narrow either representation.
+     * Output: relative poll, history, scan, absolute current.
+     */
+    @JvmStatic
+    fun planLibreViewResetPublication(polls: LongArray, history: LongArray, scans: LongArray,
+                                     start: Long, flagCount: Int, pollBase: Long): LongArray? {
+        val max = 0xffffffffL
+        if (pollBase !in 0L..max || polls.size.toLong() > max - pollBase) return null
+        val plan = planLibreViewResetRows(polls, history, scans, start, flagCount) ?: return null
+        return longArrayOf(plan[0].toLong(), plan[1].toLong(), plan[2].toLong(),
+            pollBase + plan[3])
+    }
+
+    /** Validate a mode transition against the persisted cursor representations. */
+    @JvmStatic
+    fun planStoredLibreViewMode(polls: IntArray, history: IntArray, pollCursor: Int,
+                               historyCursor: Int, toRealHistory: Boolean, flagCount: Int): Int {
+        if (flagCount !in 1..65535 || pollCursor !in 0..0x3fff ||
+            historyCursor !in 0..flagCount) return -1
+        val next = planLibreViewMode(polls, history, pollCursor, historyCursor, toRealHistory)
+        return next.takeIf { it in 0..(if (toRealHistory) flagCount else 0x3fff) } ?: -1
+    }
+
     /** Select the latest current reading and previously viewed readings.
      * Rows are (timestamp, valid, current) triples relative to the absolute
      * store base. Result: exclusive cursor, latest slot (-1 if absent), then

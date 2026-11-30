@@ -131,11 +131,11 @@ void initGen1LibreViewHistory(JNIEnv *env) {
             return result;
         };
         gen1HistoryPlan=method("planLibreViewHistory","([JIJJ)[I");
-        gen1ModePlan=method("planLibreViewMode","([I[IIIZ)I");
+        gen1ModePlan=method("planStoredLibreViewMode","([I[IIIZI)I");
         gen1PollBuckets=method("planStoredLibreViewBuckets","([JIJJ[B)[I");
         gen1BucketAggregate=method("aggregateLibreViewPollBuckets","([J[I)[J");
         gen1AckPlan=method("planLibreViewAcknowledgement","([ILjava/nio/ByteBuffer;IIII)J");
-        gen1ResetPlan=method("planLibreViewResetRows","([J[J[JJI)[I");
+        gen1ResetPlan=method("planLibreViewResetPublication","([J[J[JJIJ)[J");
         gen1ScanPlan=method("planLibreViewScans","([JIIZJJJ)[I");
         gen1CurrentPlan=method("planLibreViewCurrents","([JIJ[IJJ)[I");
         gen1PublicationPlan=method("planLibreViewPublication","(I[J[J[J[I)J");
@@ -282,7 +282,14 @@ bool resetGen1LibreViewDate(SensorGlucoseData *sens,uint32_t start) {
     auto *info=sens->getinfo();
     const auto polls=sens->getPolldata();
     const auto scans=sens->getScandata();
-    const auto pollBase=std::min<std::size_t>(sens->getinfo()->pollstart,sens->pollcount());
+    const auto pollBase=std::min<std::size_t>(info->pollstart,sens->pollcount());
+    const auto pollCursor=info->libreviewnotsend;
+    const auto historyCursor=info->libreviewnotsendHistory;
+    const auto scanCursor=info->libreviewScan;
+    const auto currentCursor=info->libreCurrentIter;
+    const auto originalDate=info->libreStarttime;
+    const auto originalOffset=info->scanoff;
+    const bool originalMode=info->realHistory,originalNewScan=info->newscan;
     const int historyEnd=sens->getAllendhistory();
     if (!gen1HistoryClass || !gen1ResetPlan || polls.size()>INT32_MAX ||
         scans.size()>INT32_MAX || historyEnd<0 || historyEnd>sens->maxpos()) return false;
@@ -306,11 +313,11 @@ bool resetGen1LibreViewDate(SensorGlucoseData *sens,uint32_t start) {
     };
     const auto p=array(pollTimes),h=array(historyTimes),q=array(scanTimes);
     const auto result=p && h && q && !env->ExceptionCheck() ?
-        static_cast<jintArray>(env->CallStaticObjectMethod(gen1HistoryClass,gen1ResetPlan,
-            p,h,q,jlong(start),jint(std::size(info->sendLibre)))) : nullptr;
-    jint plan[4]{};
+        static_cast<jlongArray>(env->CallStaticObjectMethod(gen1HistoryClass,gen1ResetPlan,
+            p,h,q,jlong(start),jint(std::size(info->sendLibre)),jlong(pollBase))) : nullptr;
+    jlong plan[4]{};
     bool ready=result && !env->ExceptionCheck() && env->GetArrayLength(result)==4;
-    if (ready) env->GetIntArrayRegion(result,0,4,plan);
+    if (ready) env->GetLongArrayRegion(result,0,4,plan);
     env->DeleteLocalRef(p);
     env->DeleteLocalRef(h);
     env->DeleteLocalRef(q);
@@ -319,8 +326,16 @@ bool resetGen1LibreViewDate(SensorGlucoseData *sens,uint32_t start) {
     if (!ready || plan[0]<0 || plan[0]>0x3fff || plan[1]<0 ||
         plan[1]>historyEnd || std::size_t(plan[1])>std::size(info->sendLibre) ||
         plan[2]<0 || plan[2]>UINT16_MAX || std::size_t(plan[2])>scans.size() ||
-        plan[3]<0 || std::size_t(plan[3])>polls.size() ||
-        plan[0]!=(plan[3]>0x3fff?0:plan[3])) return false;
+        plan[3]<0 || uint64_t(plan[3])>UINT32_MAX || uint64_t(plan[3])<pollBase ||
+        uint64_t(plan[3])-pollBase>polls.size() ||
+        plan[0]!=(uint64_t(plan[3])-pollBase>0x3fff?0:jlong(uint64_t(plan[3])-pollBase))) return false;
+    if (info->libreviewnotsend!=pollCursor || info->libreviewnotsendHistory!=historyCursor ||
+        info->libreviewScan!=scanCursor || info->libreCurrentIter!=currentCursor ||
+        info->libreStarttime!=originalDate || info->scanoff!=originalOffset ||
+        bool(info->realHistory)!=originalMode || bool(info->newscan)!=originalNewScan ||
+        std::min<std::size_t>(info->pollstart,sens->pollcount())!=pollBase ||
+        sens->getPolldata().size()!=polls.size() || sens->getScandata().size()!=scans.size() ||
+        sens->getAllendhistory()!=historyEnd) return false;
     // A date reset may intersect a synthetic bucket missing from the real
     // history store. Clear its flags as well; libreStarttime filters replay.
     info->clearLibreSendAll();
@@ -330,7 +345,7 @@ bool resetGen1LibreViewDate(SensorGlucoseData *sens,uint32_t start) {
     info->libreviewScan=plan[2];
     // Current measurements use the absolute mapped index; synthesized
     // history uses the getPolldata() slice relative to pollstart.
-    info->libreCurrentIter=uint32_t(pollBase+std::size_t(plan[3]));
+    info->libreCurrentIter=uint32_t(plan[3]);
     info->scanoff=0;
     info->libreStarttime=start;
     info->newscan=true;
@@ -344,6 +359,8 @@ static bool switchGen1LibreViewMode(SensorGlucoseData *sens,bool torealhistory) 
     const auto stream=sens->getPolldata();
     const unsigned pollCursor=info->libreviewnotsend;
     const unsigned historyCursor=info->libreviewnotsendHistory;
+    const auto originalDate=info->libreStarttime;
+    const bool originalMode=info->realHistory;
     if (stream.size()>INT32_MAX || historyCursor>std::size(info->sendLibre) || (torealhistory && pollCursor>stream.size()) ||
         (!torealhistory && (sens->maxpos()<0 || historyCursor>unsigned(sens->maxpos())))) return false;
     const auto pollCount=torealhistory ? std::size_t(pollCursor) : stream.size();
@@ -368,7 +385,7 @@ static bool switchGen1LibreViewMode(SensorGlucoseData *sens,bool torealhistory) 
     }
     const jint cursor=jp && jh && !env->ExceptionCheck() ?
         env->CallStaticIntMethod(gen1HistoryClass,gen1ModePlan,jp,jh,jint(pollCursor),
-            jint(historyCursor),jboolean(torealhistory)) : -1;
+            jint(historyCursor),jboolean(torealhistory),jint(std::size(info->sendLibre))) : -1;
     env->DeleteLocalRef(jp);
     env->DeleteLocalRef(jh);
     if (env->ExceptionCheck()) {
@@ -376,8 +393,9 @@ static bool switchGen1LibreViewMode(SensorGlucoseData *sens,bool torealhistory) 
         return false;
     }
     if (cursor<0 || (torealhistory ? unsigned(cursor)>std::size(info->sendLibre) : cursor>0x3fff) ||
-        bool(info->realHistory)==torealhistory || info->libreviewnotsend!=pollCursor ||
-        info->libreviewnotsendHistory!=historyCursor) return false;
+        bool(info->realHistory)!=originalMode || info->libreviewnotsend!=pollCursor ||
+        info->libreviewnotsendHistory!=historyCursor || info->libreStarttime!=originalDate ||
+        sens->getPolldata().size()!=stream.size()) return false;
     if (torealhistory) info->libreviewnotsendHistory=cursor;
     else info->libreviewnotsend=cursor;
     info->realHistory=torealhistory;
@@ -579,9 +597,9 @@ bool acknowledgeGen1LibreView(SensorGlucoseData *sens,const LibreHist &hists) {
     for (const auto minute:minutes) expectedFlags[minute/15]=1;
     auto *env=getenv();
     bool planned=false;
+    // Stage only acknowledgement bits, never copy unrelated mapped metadata.
+    auto staged=hists.expectedFlags;
     if (env && !env->ExceptionCheck() && gen1HistoryClass && gen1AckPlan) {
-        // Stage only acknowledgement bits, never copy unrelated mapped metadata.
-        auto staged=hists.expectedFlags;
         const auto input=env->NewIntArray(jsize(minutes.size()));
         const auto view=env->ExceptionCheck()?nullptr:env->NewDirectByteBuffer(staged.data(),staged.size());
         if (input && view && !env->ExceptionCheck())
@@ -595,16 +613,18 @@ bool acknowledgeGen1LibreView(SensorGlucoseData *sens,const LibreHist &hists) {
         env->DeleteLocalRef(view);
         if (env->ExceptionCheck()) env->ExceptionClear();
     }
-    if (!planned) LOGAR("GEN1 acknowledgement planner unavailable; retaining bounded recovery");
+    if (!planned) {
+        LOGAR("GEN1 acknowledgement plan rejected or unavailable; retaining pending history");
+        return false;
+    }
     if (info->libreviewnotsend!=poll || info->libreviewnotsendHistory!=history ||
         bool(info->realHistory)!=realHistory || info->libreviewsendall ||
         info->libreStarttime!=hists.expectedStartDate ||
         !std::equal(hists.expectedFlags.begin(),hists.expectedFlags.end(),std::begin(flags))) return false;
-    // Publication remains in the shared store. An acknowledged batch must not
-    // be lost when the managed bridge itself is unavailable.
-    // A successful HTTP response may use bounded recovery if JNI is unavailable.
-    // In either case publish only the exact expected flag changes.
-    for (const auto minute:minutes) info->setLibreSend(minute/15);
+    // Publish only the validated managed result. A rejected JNI plan must
+    // not silently use a second algorithm after the HTTP response.
+    for (std::size_t i=0;i<staged.size();++i) if (staged[i]!=hists.expectedFlags[i])
+        flags[i]=bool(staged[i]);
     info->libreviewnotsend=nextPoll;
     info->libreviewnotsendHistory=nextHistory;
     return true;

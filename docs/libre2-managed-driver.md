@@ -213,6 +213,18 @@ cases cover stale dates/cursors, empty current batches, invalid slots, signed
 scan offsets and out-of-order scan identifiers. Concurrency and sensor parity
 still require integration/device verification.
 
+**Gen1 reset and history-mode publication:** Kotlin now resolves the absolute
+current replay index together with the legacy relative history cursor, and
+validates mode transitions against the persisted cursor capacities. Native
+publication checks the observed cursor/date/mode and dimensions again before
+writing. The explicit date-reset full replay recovery is retained. History
+acknowledgement now requires a valid staged Kotlin result; it no longer
+advances flags/cursors using the native recovery after a rejected or missing
+plan. If the server already accepted a batch and JNI fails, a later replay is
+possible; this deliberately prefers pending data over an unverified cursor.
+No disk or wire layout changes. Host tests and Android build are triggered by
+this commit; results and device verification remain separate.
+
 **Remaining boundary:** do not count a retained C++ database, memory-map accessor, shared publisher or network transport as a second Gen1 algorithm. The managed entry points still need compilation, host fixture parity and paired-device tests before removing the defensive fallbacks. No percentage of runtime parity is established by these source changes alone.
 
 The host Libre 2 fixtures check processing, history and state recovery. Before removing a fallback,
