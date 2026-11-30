@@ -140,6 +140,7 @@
 # Gen1 calibration worker resolves this class on JNI_OnLoad.
 -keep class tk.glucodata.drivers.libre2.Libre2Gen1UserCalibration {
     public static int referenceEligibility(double[], long, int, int);
+    public static double calibrateAt(double[], long, double, boolean);
     public static double[] fitReadings(double[], double[], long, int, int, boolean);
     public static int mutateRecords(java.nio.ByteBuffer, int, int, int, long, float, double, double);
 }
@@ -148,6 +149,7 @@
 -keep class tk.glucodata.drivers.libre2.Libre2Gen1HistoryExport {
     public static int[] planLibreViewHistory(long[], int, long, long);
     public static int[] planLibreViewPollBuckets(long[], int, long, long);
+    public static long[] aggregateLibreViewPollBuckets(long[], int[]);
     public static boolean markLibreViewSent(int[], java.nio.ByteBuffer);
     public static int planLibreViewMode(int[], int[], int, int, boolean);
 }
