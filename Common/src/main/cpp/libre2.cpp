@@ -352,7 +352,7 @@ scanstate *Abbott::initnewsensor( scandata *data) {
                 reinterpret_cast<const char *>(uid->data()),patch,&times,3,bluetoothStart,
                 nullptr,SensorGlucoseData::defaultinterval,data->gen1InfoWriter);
             if (data->gen1InfoWriter && !prepared) return false;
-            index=sensors->addsensor(serial.data());
+            index=sensors->addsensor(std::string_view(serial),0,data->gen1NfcProcessor);
         }
 
         hist=sensors->getSensorData(index);

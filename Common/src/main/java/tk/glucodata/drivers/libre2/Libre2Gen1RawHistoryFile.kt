@@ -4,6 +4,7 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder.LITTLE_ENDIAN
 import java.nio.file.Files
+import java.nio.file.InvalidPathException
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.util.TreeMap
@@ -28,8 +29,11 @@ internal object Libre2Gen1RawHistoryFile : BiFunction<ByteArray, ByteArray, IntA
     override fun apply(filename: ByteArray, samples: ByteArray): IntArray {
         var known = 0
         return try {
-            if (samples.size % RECORD_BYTES != 0) return intArrayOf(0, 0, 0)
-            val path = Path.of(filename.toString(Charsets.UTF_8))
+            if (samples.size % RECORD_BYTES != 0 || samples.size / RECORD_BYTES > MAX_RECORDS ||
+                filename.isEmpty()) return intArrayOf(0, 0, 0)
+            val decoded = filename.toString(Charsets.UTF_8)
+            if (!decoded.toByteArray(Charsets.UTF_8).contentEquals(filename)) return intArrayOf(0, 0, 0)
+            val path = Path.of(decoded)
             val rows = load(path) ?: return intArrayOf(0, 0, 0)
             val incoming = ByteBuffer.wrap(samples).order(LITTLE_ENDIAN)
             var added = 0
@@ -47,6 +51,8 @@ internal object Libre2Gen1RawHistoryFile : BiFunction<ByteArray, ByteArray, IntA
             for (row in rows.values) row.write(output)
             Libre2Gen1Checkpoint.writeAtomically(path, output.array())
             intArrayOf(added, known, 1)
+        } catch (_: InvalidPathException) {
+            intArrayOf(0, known, 0)
         } catch (_: IOException) {
             intArrayOf(0, known, 0)
         } catch (_: SecurityException) {

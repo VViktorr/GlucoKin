@@ -216,7 +216,7 @@ static bool prepareGen1ScanLayout(const jniHistory &hist,int interval,int count,
 }
 
 static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentId,
-        const nfcdata *nfc, SensorGlucoseData &save, int minInterval, int count,
+        SensorGlucoseData &save, int minInterval, int count,
         int first, int previousEnd, const libre2_imp::BleWindowMerger &processor,
         const std::array<int,32> *positions) {
     constexpr int header=10, stride=8, capacity=32;
@@ -341,7 +341,7 @@ decltype(auto)  first=hist.get(0);
     int pos=plannedPositions ? positions[0] : int(round(fid/(double)mininterval));
 /* Gen1 plans the positions and start index under the shared history lock. */
     if (!combinedLayout) prevend=prepareScanHistoryStart(save,pos,processor);
-if (processor && planGen1ScanHistory(hist,nutime,nuid,nfcptr,save,mininterval,uselen,pos,prevend,*processor,
+if (processor && planGen1ScanHistory(hist,nutime,nuid,save,mininterval,uselen,pos,prevend,*processor,
         plannedPositions ? &positions : nullptr)) return true;
 const int histmaxpos=save.maxpos();
 int lastgood=std::max(prevend,pos)-1;
@@ -438,7 +438,7 @@ static int saveScanTrendToPolls(const nfcdata *nfcptr,time_t nutime,int nuid, Se
 	return added;
 	}
 
-static bool planGen1RawTrend(const nfcdata &nfc,time_t now,int currentId,SensorGlucoseData &save,
+static bool planGen1RawTrend(time_t now,int currentId,SensorGlucoseData &save,
         std::vector<NfcRawSample> &rows,int &invalid,int &empty,int &anchored,
         const libre2_imp::BleWindowMerger &processor) {
     if (now<0 || std::uint64_t(now)>UINT32_MAX) return false;
@@ -489,7 +489,7 @@ int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlucoseDat
     std::vector<NfcRawSample> rows;
     rows.reserve(trend::num-1);
     int invalid=0, empty=0, anchored=0;
-    if (!processor || generation!=1 || !planGen1RawTrend(*nfcptr,nutime,nuid,save,rows,invalid,empty,anchored,*processor)) {
+    if (!processor || generation!=1 || !planGen1RawTrend(nutime,nuid,save,rows,invalid,empty,anchored,*processor)) {
         const auto polls=save.getPolldata();
         for(int i=0;i<trend::num-1;i++) {
             const uint16_t raw=nfcptr->gettrendglucose(i);

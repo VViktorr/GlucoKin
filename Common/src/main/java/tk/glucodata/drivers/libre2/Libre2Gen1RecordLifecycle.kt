@@ -1,5 +1,8 @@
 package tk.glucodata.drivers.libre2
 
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
 /** Chooses when Gen1 should use, create or rebuild its sensor record. */
 internal object Libre2Gen1RecordLifecycle {
     private const val SAVED = 0
@@ -154,6 +157,27 @@ internal object Libre2Gen1RecordLifecycle {
             append(alphabet[family])
             for (shift in 45 downTo 0 step 5) append(alphabet[((bits ushr shift) and 31).toInt()])
         }
+    }
+
+    const val ROSTER_RECORD_WORDS = 18
+
+    /** Initialize the fixed prefix of a Gen1 sensors.dat record. The native
+     * store supplies its bounded view and owns the linked-list fields and flags.
+     */
+    fun writeRosterRecord(words: ShortArray, destination: ByteBuffer): Boolean {
+        if (words.size != ROSTER_RECORD_WORDS || destination.isReadOnly ||
+            destination.capacity() != 26 || destination.limit() != 26) return false
+        val name = words.copyOfRange(2, 18)
+        if (name.any { it.toInt() !in 0..127 }) return false
+        val serial = name.map { it.toInt().toChar() }.joinToString("")
+        if (!serial.matches(Regex("[0-9A-F]{4}-[37][0-9ACDEFGHJKLMNPQRTUVWXYZ]{10}"))) return false
+        val data = destination.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        data.putInt(0, timestamp(words, 0).toInt())
+        data.putInt(4, 0)
+        name.forEachIndexed { index, char -> data.put(8 + index, char.toByte()) }
+        data.put(24, 0)
+        data.put(25, 1)
+        return true
     }
 
     const val ROSTER_METADATA_WORDS = 11

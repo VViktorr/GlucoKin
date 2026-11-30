@@ -385,7 +385,8 @@ public:
   int addsensor(const span<const char> name) {
     return addsensor(std::string_view(name.data(), name.size()));
   }
-  int addsensor(const string_view name, size_t minimumPollRecords = 0) {
+  int addsensor(const string_view name, size_t minimumPollRecords = 0,
+      const libre2_imp::BleWindowMerger *gen1Writer=nullptr) {
     LOGGER("addsensor(%.16s)\n", name.data());
     removeunused();
     int endindex = getendindex();
@@ -416,14 +417,28 @@ public:
     }
     hist[lastpos] = histel;
     LOGGER("hist[%d]=%p\n", lastpos, histel);
-    sensorlist()[lastpos].starttime = histel->getstarttime();
-    auto &sensorname = sensorlist()[lastpos].name;
-    memset(sensorname, 0, sizeof(sensorname));
-    const size_t copylen = min(name.length(), static_cast<size_t>(sensornamelen));
-    memcpy(sensorname, name.data(), copylen);
-    sensorname[copylen] = '\0';
-    sensorlist()[lastpos].present = 1;
-    sensorlist()[lastpos].endtime = 0;
+    auto &entry=sensorlist()[lastpos];
+    bool managed=false;
+    static_assert(offsetof(sensor,starttime)==0 && offsetof(sensor,endtime)==4 &&
+                  offsetof(sensor,name)==8 && offsetof(sensor,present)==25);
+    if (gen1Writer && gen1Writer->writeRecord && name.size()==sensornamelen && !histel->error()) {
+      const auto start=histel->getstarttime();
+      std::array<std::int16_t,18> words{};
+      words[0]=std::int16_t(start);
+      words[1]=std::int16_t(std::uint32_t(start)>>16);
+      for (unsigned i=0;i<name.size();++i) words[2+i]=static_cast<unsigned char>(name[i]);
+      managed=gen1Writer->writeRecord(words,{reinterpret_cast<std::uint8_t *>(&entry),26});
+    }
+    if (!managed) {
+      entry.starttime=histel->getstarttime();
+      auto &sensorname=entry.name;
+      memset(sensorname,0,sizeof(sensorname));
+      const size_t copylen=min(name.length(),static_cast<size_t>(sensornamelen));
+      memcpy(sensorname,name.data(),copylen);
+      sensorname[copylen]='\0';
+      entry.present=1;
+      entry.endtime=0;
+    }
     sensorlist()[lastpos].finished = 0;
     sensorlist()[lastpos].initialized = false;
       // Multi-sensor fix: Only auto-set the new sensor as main if there is no current

@@ -155,6 +155,43 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun gen1RosterWriterInitializesOnlyRecordPrefix() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val store = ByteBuffer.allocateDirect(32).order(ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until 32) store.put(i, 0x55)
+        val view = store.duplicate()
+        view.limit(26)
+        val prefix = view.slice()
+        val name = "E07A-301U8VHM79W"
+        val words = ShortArray(Libre2Gen1RecordLifecycle.ROSTER_RECORD_WORDS)
+        val start = 1700000000
+        words[0] = start.toShort()
+        words[1] = (start ushr 16).toShort()
+        name.forEachIndexed { index, char -> words[2 + index] = char.code.toShort() }
+        val invalid = words.copyOf().also { it[7] = '0'.code.toShort() }
+        assertFalse(processor.writeRecord(invalid, prefix))
+        assertFalse(processor.writeRecord(words, store))
+        assertFalse(processor.writeRecord(words, prefix.asReadOnlyBuffer()))
+        assertEquals(List(32) { 0x55.toByte() }, List(32) { store.get(it) })
+        assertTrue(processor.writeRecord(words, prefix))
+        assertEquals(start, store.getInt(0))
+        assertEquals(0, store.getInt(4))
+        assertEquals(name, ByteArray(16) { store.get(8 + it) }.toString(Charsets.US_ASCII))
+        assertEquals(0.toByte(), store.get(24))
+        assertEquals(1.toByte(), store.get(25))
+        for (i in 26 until 32) assertEquals(0x55.toByte(), store.get(i))
+    }
+
+    @Test
+    fun rawArchiveRejectsInvalidPathsAndOversizedInputs() {
+        for (path in listOf(ByteArray(0), byteArrayOf(0), byteArrayOf(0xff.toByte()))) {
+            assertArrayEquals(intArrayOf(0, 0, 0), Libre2Gen1RawHistoryFile.apply(path, ByteArray(0)))
+        }
+        assertArrayEquals(intArrayOf(0, 0, 0),
+            Libre2Gen1RawHistoryFile.apply("unused".encodeToByteArray(), ByteArray(12 * 100001)))
+    }
+
+    @Test
     fun historyAndPollWritersPreserveNeighbors() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         for (size in listOf(1, 2, 4, 12, 20, 32)) {
