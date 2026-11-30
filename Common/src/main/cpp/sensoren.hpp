@@ -499,13 +499,13 @@ public:
               slot.next=stagedRoster[i].next;
               slot.prev=stagedRoster[i].prev;
           }
+          // Publish the prevalidated Gen1 main selection after linking.
+          if (chooseMain && infoblockptr()->current<0)
+              infoblockptr()->current=stagedCurrent;
       } else {
+          // Keep the original shared ordering for non-Gen1 sensors.
+          if (infoblockptr()->current<0) infoblockptr()->current=lastpos;
           makelinks(lastpos, endindex);
-      }
-      // Publish the prevalidated main selection only after linking the new slot.
-      if (infoblockptr()->current<0) {
-          if (chooseMain) infoblockptr()->current=stagedCurrent;
-          else if (!gen1Writer) infoblockptr()->current=lastpos;
       }
 #ifndef NOLOG
     time_t tim = sensorlist()[lastpos].starttime;
