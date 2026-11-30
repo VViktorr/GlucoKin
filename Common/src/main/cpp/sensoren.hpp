@@ -420,14 +420,14 @@ public:
     auto &entry=sensorlist()[lastpos];
     bool managed=false;
     static_assert(offsetof(sensor,starttime)==0 && offsetof(sensor,endtime)==4 &&
-                  offsetof(sensor,name)==8 && offsetof(sensor,present)==25);
+                  offsetof(sensor,name)==8 && offsetof(sensor,present)==25 && offsetof(sensor,halfdays)==27);
     if (gen1Writer && gen1Writer->writeRecord && name.size()==sensornamelen && !histel->error()) {
       const auto start=histel->getstarttime();
       std::array<std::int16_t,18> words{};
       words[0]=std::int16_t(start);
       words[1]=std::int16_t(std::uint32_t(start)>>16);
       for (unsigned i=0;i<name.size();++i) words[2+i]=static_cast<unsigned char>(name[i]);
-      managed=gen1Writer->writeRecord(words,{reinterpret_cast<std::uint8_t *>(&entry),26});
+      managed=gen1Writer->writeRecord(words,{reinterpret_cast<std::uint8_t *>(&entry),27});
     }
     if (!managed) {
       entry.starttime=histel->getstarttime();
@@ -438,9 +438,9 @@ public:
       sensorname[copylen]='\0';
       entry.present=1;
       entry.endtime=0;
+      entry.finished=0;
+      entry.initialized=false;
     }
-    sensorlist()[lastpos].finished = 0;
-    sensorlist()[lastpos].initialized = false;
       // Multi-sensor fix: Only auto-set the new sensor as main if there is no current
       // main sensor. This prevents silently overriding the user's selection when a
       // second sensor is added (e.g., adding Sibionics while AiDex is already main).
