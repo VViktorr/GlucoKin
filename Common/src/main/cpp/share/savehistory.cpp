@@ -132,6 +132,44 @@ static bool gen1ScanPositions(const jniHistory &hist,int interval,int count,
     return true;
 }
 
+static bool prepareGen1ScanLayout(const jniHistory &hist,int interval,int count,
+        SensorGlucoseData &save,std::array<int,32> &positions,int &previousEnd,
+        const libre2_imp::BleWindowMerger &processor) {
+    if (count<1 || count>32 || interval<=0) return false;
+    std::array<std::int16_t,80> words{};
+    const auto store=[&](unsigned at,std::uint32_t value) {
+        words[at]=std::int16_t(value);
+        words[at+1]=std::int16_t(value>>16);
+    };
+    const auto load=[&](unsigned at) {
+        return std::uint32_t(std::uint16_t(words[at])) |
+            (std::uint32_t(std::uint16_t(words[at+1]))<<16);
+    };
+    words[0]=count;
+    store(1,interval);
+    for (int i=0;i<count;++i) {
+        const int id=hist.get(i).getId();
+        if (id<0 || id>UINT16_MAX) return false;
+        store(4+2*i,id);
+    }
+    const int oldEnd=save.getScanendhistory();
+    const int oldStart=save.getstarthistory();
+    store(68,oldEnd);
+    store(70,oldStart);
+    if (!processor(words) || words[79]!=1 || words[3]!=1) return false;
+    for (int i=0;i<count;++i) {
+        const auto position=load(4+2*i);
+        if (position>UINT16_MAX) return false;
+        positions[i]=int(position);
+    }
+    const auto next=std::int32_t(load(72));
+    if (next!=oldStart)
+        libre2_imp::writeRecordIndex(processor,save.getinfo()->starthistory,next);
+    if (words[74]) save.setsendhiststart();
+    previousEnd=oldEnd;
+    return true;
+}
+
 static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentId,
         const nfcdata *nfc, SensorGlucoseData &save, int minInterval, int count,
         int first, int previousEnd, const libre2_imp::BleWindowMerger &processor,
@@ -212,10 +250,13 @@ decltype(auto)  first=hist.get(0);
     int fid=first.getId();
     const int uselen=std::min(history::num,len);
     std::array<int,32> positions{};
-    const bool plannedPositions=processor && gen1ScanPositions(hist,mininterval,uselen,positions,*processor);
+    int prevend=0;
+    const bool combinedLayout=processor && prepareGen1ScanLayout(hist,mininterval,uselen,save,positions,prevend,*processor);
+    const bool plannedPositions=combinedLayout ||
+        (processor && gen1ScanPositions(hist,mininterval,uselen,positions,*processor));
     int pos=plannedPositions ? positions[0] : int(round(fid/(double)mininterval));
-/* Gen1 plans the start index; the shared store publishes the change. */
-    const int prevend=prepareScanHistoryStart(save,pos,processor);
+/* Gen1 plans the positions and start index under the shared history lock. */
+    if (!combinedLayout) prevend=prepareScanHistoryStart(save,pos,processor);
 if (processor && planGen1ScanHistory(hist,nutime,nuid,nfcptr,save,mininterval,uselen,pos,prevend,*processor,
         plannedPositions ? &positions : nullptr)) return true;
 const int histmaxpos=save.maxpos();

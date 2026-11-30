@@ -162,6 +162,7 @@ internal object Libre2Gen1Samples {
             Libre2Gen1ScanHistory.SYNC_MESSAGE_WORDS -> Libre2Gen1ScanHistory.planSync(state)
             Libre2Gen1ScanHistory.MESSAGE_WORDS -> Libre2Gen1ScanHistory.apply(state)
             Libre2Gen1ScanHistory.POSITION_MESSAGE_WORDS -> Libre2Gen1ScanHistory.planPositions(state)
+            Libre2Gen1ScanHistory.SCAN_LAYOUT_MESSAGE_WORDS -> Libre2Gen1ScanHistory.planScanLayout(state)
             Libre2Gen1ScanHistory.HISTORY_START_MESSAGE_WORDS -> Libre2Gen1ScanHistory.planHistoryStart(state)
             406 -> Libre2Gen1RawTrend.apply(state)
             24 -> Libre2Gen1ReadingResult.apply(state)

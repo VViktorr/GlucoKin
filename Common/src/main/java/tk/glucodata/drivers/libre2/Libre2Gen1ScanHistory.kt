@@ -17,6 +17,25 @@ internal object Libre2Gen1ScanHistory {
         words[9] = 1
     }
 
+    const val SCAN_LAYOUT_MESSAGE_WORDS = 80
+
+    /** Plan all history positions and the initial cursor transition together.
+     * The shared native writer still holds its lock while applying the plan.
+     */
+    fun planScanLayout(words: ShortArray) {
+        words[79] = 0
+        val positions = words.copyOf(POSITION_MESSAGE_WORDS)
+        planPositions(positions)
+        if (positions[3].toInt() != 1) return
+        val start = ShortArray(HISTORY_START_MESSAGE_WORDS)
+        positions.copyInto(start, 0, 4, 6)
+        words.copyInto(start, 2, 68, 72)
+        planHistoryStart(start)
+        positions.copyInto(words, 0, 0, POSITION_MESSAGE_WORDS)
+        start.copyInto(words, 72, 6, 9)
+        words[79] = 1
+    }
+
     const val POSITION_MESSAGE_WORDS = 68
 
     /** Round NFC history minutes to their database slots, without floating-point arithmetic. */

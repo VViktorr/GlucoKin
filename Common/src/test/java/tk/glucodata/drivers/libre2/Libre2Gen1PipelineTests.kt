@@ -531,6 +531,41 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun combinedScanLayoutMatchesSeparatePositionAndCursorPlans() {
+        val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
+        fun put(words: ShortArray, at: Int, value: Int) {
+            words[at] = value.toShort()
+            words[at + 1] = (value ushr 16).toShort()
+        }
+        for ((end, start) in listOf(0 to 0, 40 to 30, 40 to 0, 2 to 10)) {
+            val combined = ShortArray(Libre2Gen1ScanHistory.SCAN_LAYOUT_MESSAGE_WORDS)
+            combined[0] = 4
+            put(combined, 1, 15)
+            listOf(150, 158, 165, 180).forEachIndexed { index, id ->
+                put(combined, 4 + 2 * index, id)
+            }
+            put(combined, 68, end)
+            put(combined, 70, start)
+            val positions = combined.copyOf(Libre2Gen1ScanHistory.POSITION_MESSAGE_WORDS)
+            processor.accept(positions)
+            val cursor = ShortArray(Libre2Gen1ScanHistory.HISTORY_START_MESSAGE_WORDS)
+            positions.copyInto(cursor, 0, 4, 6)
+            put(cursor, 2, end)
+            put(cursor, 4, start)
+            processor.accept(cursor)
+            processor.accept(combined)
+            assertEquals(1, combined[79].toInt())
+            assertEquals(positions.toList(), combined.take(68))
+            assertEquals(cursor.slice(6..8), combined.slice(72..74))
+        }
+        val invalid = ShortArray(Libre2Gen1ScanHistory.SCAN_LAYOUT_MESSAGE_WORDS)
+        invalid[0] = 33
+        put(invalid, 1, 15)
+        processor.accept(invalid)
+        assertEquals(0, invalid[79].toInt())
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130
