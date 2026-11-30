@@ -141,6 +141,7 @@
 -keep class tk.glucodata.drivers.libre2.Libre2Gen1UserCalibration {
     public static int referenceEligibility(double[], long, int, int);
     public static double calibrateAt(double[], long, double, boolean);
+    public static int[] calibrateExportBatch(double[], long[], boolean);
     public static int replaceRecords(java.nio.ByteBuffer, int, int, long, long, float, double, double);
     public static double[] planGraph(double[], double[], boolean, boolean);
     public static int cloneCursorAt(long[], long);
