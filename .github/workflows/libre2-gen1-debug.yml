@@ -141,3 +141,11 @@ jobs:
           path: build/gen1-debug/*.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Test widget trend frame and redraw regression
+        run: >-
+          ./gradlew :Common:testMobileDebugUnitTest
+          --tests tk.glucodata.SensorRemovalRedrawTests
+          --tests tk.glucodata.LegacyWidgetFrameTests
+          --tests tk.glucodata.WidgetCurrentFreshnessTests
+          -PjugglucoAbi=arm64-v8a
+          --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
