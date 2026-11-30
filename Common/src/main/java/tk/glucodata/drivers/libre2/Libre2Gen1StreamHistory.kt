@@ -43,6 +43,29 @@ internal object Libre2Gen1StreamHistory {
         words[16] = 1
     }
 
+    const val FRAME_COMPLETION_WORDS = 19
+
+    private const val RETAIN_STATE = 1
+    private const val WAKE_BACKUP = 2
+    private const val CHECKPOINT = 4
+    private const val PUBLISH = 8
+
+    /** Plans completion after the shared store accepts, rejects or deduplicates a BLE frame. */
+    fun planFrameCompletion(words: ShortArray) {
+        val outcome = words[0].toInt()
+        words[2] = when (outcome) {
+            0, 1 -> 0
+            2 -> (RETAIN_STATE or WAKE_BACKUP).toShort()
+            3 -> {
+                val effects = RETAIN_STATE or PUBLISH
+                (if (words[1].toInt() != 0) effects or CHECKPOINT else effects).toShort()
+            }
+            else -> return
+        }
+        words[3] = if (outcome == 1) 1 else 0
+        words[4] = 1
+    }
+
     const val POLL_RECORD_MESSAGE_WORDS = 44
 
     /** Plan a BLE append and serialize its existing 20-byte database record.

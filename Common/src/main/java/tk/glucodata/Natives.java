@@ -1221,7 +1221,6 @@ public class Natives {
 
         public static native boolean canSendNumbers(int night);
 
-        public static native int getinfogen(byte[] info);
 
         public static native void setStreamHistory(boolean val);
 

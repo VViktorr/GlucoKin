@@ -147,7 +147,7 @@ internal object Libre2Gen1Nfc {
         val nativeStartedAt = SystemClock.elapsedRealtime()
         val records = decoded?.let(Libre2Gen1Samples::prepareFram)
         val divisors = records?.let(Libre2Gen1Samples::factoryDivisors)
-        val processor = if (records != null && divisors != null) Libre2Gen1Samples.nfcProcessor(records, divisors) else null
+        val processor = Libre2Gen1Samples.nfcProcessor(records, divisors)
         val result = Natives.nfcdataGen1(uid, info, fram, decoded, records, divisors, processor, Libre2Gen1Checkpoint, Libre2Gen1RawHistoryFile, Libre2Gen1Checkpoint::class.java)
         if (sample != null) {
             val serial = Libre2Gen1RecordLifecycle.shortSensorSerial(uid, info)

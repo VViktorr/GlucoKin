@@ -202,7 +202,58 @@ static int managed_fallback() {
     }
     return 0;
 }
+static int managed_projection() {
+    const Sensor sensor(0x30);
+    auto saved = sensor.state();
+    const auto frame = sensor.frame(120);
+    Bytes air(frame.data(), frame.size()), identity(uid, sizeof uid), patch(sensor.patch, sizeof sensor.patch);
+    std::array<int,45> samples{};
+    samples[30]=120;
+    bool projection_ready=false;
+    const libre2_imp::BleWindowMerger processor=[&](std::span<std::int16_t> words) {
+        if (words.size()==636) {
+            words[625]=words[626]=1;
+            return true;
+        }
+        if (words.size()==638) {
+            words[626]=words[627]=1;
+            return true;
+        }
+        if (words.size()==1830) {
+            words[1824]=0;
+            words[1825]=1;
+            return true;
+        }
+        if (words.size()==182 && projection_ready) {
+            std::fill(words.begin(), words.end(), 0);
+            words[181]=1;
+            return true;
+        }
+        return false;
+    };
+    scanstate next;
+    const char *reason=nullptr;
+    auto run=[&] {
+        return std::unique_ptr<const AlgorithmResults>(libre2_imp::stream(identity.get(),patch.get(),
+            air.get(),saved.get(),&next,start+120*60,start,true,&reason,nullptr,samples.data(),&processor));
+    };
+    CHECK(!run() && reason && std::strcmp(reason,"managed result projection unavailable")==0 &&
+        !next.get(MESS), "failed Kotlin projection replaced the previous state");
+    projection_ready=true;
+    auto result=run();
+    CHECK(result && !glucose(*result) && next.get(MESS),
+        "successful Kotlin projection without a current reading did not advance the state");
+
+    const auto fram=sensor.fram(120,0);
+    const auto initial=ar::make_initial_state_eu(fram);
+    const libre2_imp::BleWindowMerger unavailable=[](std::span<std::int16_t>) { return false; };
+    CHECK(initial.accepted && !ar::make_initial_state_eu(fram,{},nullptr,&unavailable).accepted &&
+        !ar::estimate_activation_start_eu(fram,start+120*60,&unavailable) &&
+        !ar::activation_complete_eu(initial.state,ar::activation_day_from_start(start),start,&unavailable).accepted,
+        "managed activation silently fell back to native processing");
+    return 0;
+}
 int main() {
-    if(bluetooth() || moved_start() || scans() || managed_fallback()) return 1;
+    if(bluetooth() || moved_start() || scans() || managed_fallback() || managed_projection()) return 1;
     std::puts("PASS: Libre 2 frames and scans at the end of wear: 12 h over Bluetooth, 24 h for a final scan");
 }

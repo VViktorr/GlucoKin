@@ -71,6 +71,23 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun bleCompletionSeparatesRefusalDuplicateHistoryAndCurrent() {
+        val processor = Libre2Gen1Samples.windowMerger(IntArray(45))
+        val results = listOf(0 to 0, 0 to 1, 3 to 0, 9 to 0)
+        for ((outcome, expected) in results.withIndex()) {
+            val words = ShortArray(Libre2Gen1StreamHistory.FRAME_COMPLETION_WORDS)
+            words[0] = outcome.toShort()
+            processor.accept(words)
+            assertEquals(1, words[4].toInt())
+            assertEquals(expected, words[2].toInt() to words[3].toInt())
+
+            words[1] = 1
+            processor.accept(words)
+            assertEquals(if (outcome == 3) 13 else expected.first, words[2].toInt())
+        }
+    }
+
+    @Test
     fun bleUpdatesTimestampAgeAndFlagsWithCache() {
         val samples = IntArray(45)
         samples[30] = 17
@@ -484,6 +501,18 @@ class Libre2Gen1PipelineTests {
             assertEquals(1, words[626].toInt())
             assertEquals(expected, words[625].toInt())
         }
+        val legacy = active.copyOf(Libre2Gen1ActivationState.VALIDATE_PATCH_MESSAGE_WORDS)
+        legacy[624] = 0x30
+        legacy[627] = 1
+        legacy[628] = 0
+        processor.accept(legacy)
+        assertEquals(3, legacy[625].toInt())
+        legacy[628] = 1
+        processor.accept(legacy)
+        assertEquals(2, legacy[625].toInt())
+        legacy[624] = 0x31
+        processor.accept(legacy)
+        assertEquals(0, legacy[625].toInt())
         val invalid = active.copyOf(Libre2Gen1ActivationState.VALIDATE_PATCH_MESSAGE_WORDS)
         invalid[624] = 0x30
         invalid[40] = (invalid[40].toInt() xor 1).toShort()
@@ -988,4 +1017,25 @@ class Libre2Gen1PipelineTests {
         assertEquals(listOf<Short>(0, 0, 0), words.slice(40..42))
         assertEquals(0, words[49].toInt())
     }
+
+    @Test
+    fun nfcAdmissionKeepsActivationFramWithoutRequiringNumericInputs() {
+        fun admission(records: ShortArray?, divisors: FloatArray?): Int {
+            val message = ShortArray(31)
+            Libre2Gen1Samples.nfcProcessor(records, divisors).accept(message)
+            assertEquals(1, message[1].toInt())
+            return message[0].toInt()
+        }
+        val records = ShortArray(258)
+        assertEquals(0, admission(null, null))
+        assertEquals(0, admission(ShortArray(257), floatArrayOf(1f)))
+        assertEquals(0, admission(records, floatArrayOf(1f)))
+        records[253] = 1 // Validated checksums.
+        assertEquals(1, admission(records, null))
+        records[256] = 1 // Readable phase.
+        assertEquals(0, admission(records, null))
+        assertEquals(0, admission(records, FloatArray(0)))
+        assertEquals(2, admission(records, floatArrayOf(1f)))
+    }
+
 }

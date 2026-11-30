@@ -11,6 +11,21 @@ import org.junit.Test
 
 class Libre2Gen1StorageTests {
     @Test
+    fun patchGenerationMatchesNativeRanges() {
+        val patch = ByteArray(6)
+        for (type in 0..255) {
+            patch[2] = type.toByte()
+            val expected = when (type ushr 4) {
+                3 -> if ((type and 15) < 9) 1 else 2
+                7 -> if ((type and 15) < 4) 1 else 2
+                else -> 0
+            }
+            assertEquals("patch type $type", expected, Libre2Gen1RecordLifecycle.securityGeneration(patch))
+        }
+        assertEquals(0, Libre2Gen1RecordLifecycle.securityGeneration(ByteArray(2)))
+    }
+
+    @Test
     fun scanBatchRangeIncludesOnlyWritableHistorySlots() {
         val words = ShortArray(Libre2Gen1ScanHistory.MESSAGE_WORDS)
         words[0] = 5

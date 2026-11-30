@@ -38,40 +38,35 @@ View bytes(const data_t *a){
     if(!a||a->size()<=0)return {};
     return {reinterpret_cast<const std::uint8_t*>(a->data()),std::size_t(a->size())};
 }
-unsigned managed_nominal_wear(std::span<const std::uint8_t,6> patch,const BleWindowMerger *processor) {
-    if (processor && ar::libre_security_generation(patch[2])==1) {
-        std::array<std::int16_t,32> words{std::int16_t(patch[2])};
-        if ((*processor)(words) && words[3]==1) return std::uint16_t(words[2]);
-    }
-    return ar::patch_metadata(patch).wear_minutes;
-}
-bool compatible_state(View state,unsigned nominal_wear,const BleWindowMerger *processor=nullptr){
+bool compatible_state(View state,unsigned nominal_wear){
     if(!ar::has_state_header(state))return false;
     const auto *config=state.data()+ar::state_header_size;
-    if (processor) {
-        static_assert(ar::configuration_size == 1248);
-        std::array<std::int16_t,630> words{};
-        for (unsigned i=0;i<624;++i) words[i]=std::int16_t(ar::read_state_u16(config+2*i));
-        words[624]=std::int16_t(nominal_wear);
-        if ((*processor)(words) && words[626]==1) return words[625]==1;
-    }
     if(!ar::valid_configuration(std::span<const std::uint8_t,ar::configuration_size>(
             config,ar::configuration_size)))return false;
     // Processing flags use the same layout across saved states.
     return ar::read_state_u32(config)!=0&&ar::read_state_u16(config+0x14)==nominal_wear;
 }
-bool compatible_patch_state(View state,std::span<const std::uint8_t,6> patch,
-        const BleWindowMerger *processor) {
-    if(!ar::has_state_header(state))return false;
+enum class BleSavedState : std::int16_t { incompatible, reuse, restore_start, missing_start };
+
+BleSavedState plan_ble_saved_state(View state,std::span<const std::uint8_t,6> patch,
+        const BleWindowMerger *processor,bool legacy_start=false,std::uint32_t known_start=0) {
+    if(!ar::has_state_header(state))return BleSavedState::incompatible;
     if (processor && ar::libre_security_generation(patch[2])==1) {
         static_assert(ar::configuration_size==1248);
         const auto *config=state.data()+ar::state_header_size;
         std::array<std::int16_t,636> words{};
         for(unsigned i=0;i<624;++i) words[i]=std::int16_t(ar::read_state_u16(config+2*i));
         words[624]=std::int16_t(patch[2]);
-        if ((*processor)(words) && words[626]==1) return words[625]==1;
+        words[627]=legacy_start;
+        words[628]=known_start!=0;
+        if ((*processor)(words) && words[626]==1 && words[625]>=0 && words[625]<=3)
+            return static_cast<BleSavedState>(words[625]);
+        return BleSavedState::incompatible;
     }
-    return compatible_state(state,ar::patch_metadata(patch).wear_minutes,processor);
+    if (!compatible_state(state,ar::patch_metadata(patch).wear_minutes))
+        return BleSavedState::incompatible;
+    if (!legacy_start) return BleSavedState::reuse;
+    return known_start ? BleSavedState::restore_start : BleSavedState::missing_start;
 }
 template<std::size_t N> bool read_array(JNIEnv *env,jbyteArray a,std::array<std::uint8_t,N>&out){
     if(!a||env->GetArrayLength(a)!=N)return false;
@@ -89,14 +84,7 @@ bool identity(const data_t *uid,const data_t *info){return bytes(uid).size()==8&
 enum class NfcStateAction : std::int16_t { reject, initialize, rebuild, restore_start, use_saved };
 
 NfcStateAction select_nfc_state_action(bool empty,bool compatible,bool legacy_start,
-        std::uint32_t saved_start,std::uint32_t now,const BleWindowMerger *processor) {
-    if (processor) {
-        std::array<std::int16_t,9> words{empty,compatible,legacy_start,
-            std::int16_t(saved_start),std::int16_t(saved_start>>16),
-            std::int16_t(now),std::int16_t(now>>16),0,0};
-        if ((*processor)(words) && words[8]==1 && words[7]>=0 && words[7]<=4)
-            return static_cast<NfcStateAction>(words[7]);
-    }
+        std::uint32_t saved_start,std::uint32_t now) {
     if (empty && !saved_start) return NfcStateAction::initialize;
     if (!compatible) return saved_start && now>=saved_start ? NfcStateAction::rebuild : NfcStateAction::reject;
     if (legacy_start) return saved_start ? NfcStateAction::restore_start : NfcStateAction::reject;
@@ -104,22 +92,6 @@ NfcStateAction select_nfc_state_action(bool empty,bool compatible,bool legacy_st
 }
 struct ScanClock { std::uint32_t reading_time; std::int32_t activation_day; };
 
-ScanClock scan_clock(const ar::NfcPayload &decoded,std::uint32_t now,std::uint32_t start,
-        const BleWindowMerger *processor) {
-    if (decoded.prepared_cache && processor) {
-        std::array<std::int16_t,12> words{std::int16_t(now),std::int16_t(now>>16),
-            std::int16_t(start),std::int16_t(start>>16),
-            std::int16_t(decoded.prepared_reading_delay_minutes)};
-        if ((*processor)(words) && words[9]==1) {
-            const auto load=[&](unsigned slot) {
-                return std::uint32_t(std::uint16_t(words[slot])) |
-                    (std::uint32_t(std::uint16_t(words[slot+1]))<<16);
-            };
-            return {load(5),std::int32_t(load(7))};
-        }
-    }
-    return {decoded.reading_time(now),ar::activation_day_from_start(start)};
-}
 bool plan_gen1_nfc_open(View old,std::uint8_t type,bool legacy_start,
         std::uint32_t known_start,std::uint32_t now,const ar::NfcPayload &decoded,
         const BleWindowMerger &processor,ar::ActivationOptions &options,
@@ -151,7 +123,7 @@ bool plan_gen1_nfc_open(View old,std::uint8_t type,bool legacy_start,
     return true;
 }
 
-void restore_activation_start(View old,ar::PersistentState &state,unsigned start,
+bool restore_activation_start(View old,ar::PersistentState &state,unsigned start,
         const BleWindowMerger *processor){
     // Legacy FAKE states can use a start shifted by 24 hours. Keep their
     // calibration and cached readings, and restore the database's start.
@@ -165,11 +137,13 @@ void restore_activation_start(View old,ar::PersistentState &state,unsigned start
         words[625]=std::int16_t(start>>16);
         if ((*processor)(words) && words[628]==1) {
             for (unsigned i=0;i<624;++i) ar::write_state_u16(config.data()+2*i,std::uint16_t(words[i]));
-            return;
+            return true;
         }
+        return false;
     }
     ar::write_processing_u32(config.data(),start);
     ar::update_configuration_checksum(config);
+    return true;
 }
 void save(scanstate *next,const ar::PersistentState&state){
     auto *out=next->alloc(state.size());std::memcpy(out->data(),state.data(),state.size());next->setpos(MESS,out);
@@ -216,7 +190,7 @@ AlgorithmResults *results(const ar::PersistentState&state,ResultKind kind=Result
         if (auto *managed=decode_gen1_projection(projection->words)) return managed;
     }
     if (processor) {
-        if (auto *managed=project_gen1_results(state,kind,*processor)) return managed;
+        return project_gen1_results(state,kind,*processor);
     }
     auto h=new jniHistory;const auto r=ar::read_persisted_result(state);
     const bool initial=kind==ResultKind::initial;
@@ -250,7 +224,7 @@ bool needs_activation(const data_t *fram){
 bool usable_state(scanstate *state,const data_t *info,const BleWindowMerger *gen1_processor){
     const auto patch=bytes(info);
     return state&&bluetooth_supported(info)&&
-        compatible_patch_state(bytes(state->get(MESS)),patch.first<6>(),gen1_processor);
+        plan_ble_saved_state(bytes(state->get(MESS)),patch.first<6>(),gen1_processor)==BleSavedState::reuse;
 }
 AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanstate *previous,scanstate *next,unsigned now,outobj *start,outobj *end,int warmup,unsigned known_start,const data_t *decoded_fram,const std::int16_t *gen1_records,std::span<const float> gen1_divisors,const BleWindowMerger *gen1_processor){
     if(!identity(uid,info)||bytes(data).size()!=344||!next)return nullptr;
@@ -260,12 +234,16 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
     // reads this buffer for sensor age, activation, raw history and logging.
     const auto generation=ar::libre_security_generation(p[2]);
     const auto format=generation==0?ar::NfcRecordFormat::libre1:ar::NfcRecordFormat::libre2;
+    const bool managedGen1=gen1_processor!=nullptr;
+    if (managedGen1 && generation!=1) return nullptr;
     auto plain=bytes(data).first<344>();
     ar::Fram decrypted;
     // An authenticated patch can still carry an inner legacy ciphertext.
     if(decoded_fram){
         if(generation!=1||bytes(decoded_fram).size()!=344)return nullptr;
         plain=bytes(decoded_fram).first<344>();
+    }else if(managedGen1){
+        return nullptr;
     }else if(ar::classic_payload_cipher(p[2])){
         decrypted=ar::crypt_nfc(u,p,plain);
         plain=decrypted;
@@ -273,30 +251,45 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
         decrypted=ar::crypt_nfc(u,p,plain,ar::NfcCipher::libre_us14day);
         plain=decrypted;
     }
+    if (managedGen1) {
+        std::array<std::int16_t,31> admission{};
+        if (!(*gen1_processor)(admission) || admission[1]!=1 ||
+                admission[0]<1 || admission[0]>2 || !gen1_records) return nullptr;
+        if (plain.data()!=bytes(data).data()) std::memcpy(data->data(),plain.data(),plain.size());
+        if (admission[0]==1 || gen1_divisors.empty()) return nullptr;
+    }
     const auto decoded=ar::decode_nfc_payload(plain,format,decoded_fram ? gen1_records : nullptr);
-    if(!decoded.checksums_valid||!decoded.pointers_valid)return nullptr;
-    if(plain.data()!=bytes(data).data())std::memcpy(data->data(),plain.data(),plain.size());
-    if(!decoded.readable())return nullptr;
+    if (!managedGen1) {
+        if(!decoded.checksums_valid||!decoded.pointers_valid)return nullptr;
+        if(plain.data()!=bytes(data).data())std::memcpy(data->data(),plain.data(),plain.size());
+        if(!decoded.readable())return nullptr;
+    }
     const auto old=bytes(previous?previous->get(MESS):nullptr);
     ar::ActivationOptions options{};
     options.warmup_minutes=std::uint16_t(warmup);
     const bool legacy_start=previous && previous->datpos(FAKE)==1;
     NfcStateAction action{};
     ScanClock clock{};
-    if (!(generation==1 && gen1_processor && plan_gen1_nfc_open(old,p[2],legacy_start,
-            known_start,now,decoded,*gen1_processor,options,action,clock))) {
-        options.wear_minutes=std::uint16_t(managed_nominal_wear(p,gen1_processor));
-        action=select_nfc_state_action(old.empty(),
-            compatible_state(old,options.wear_minutes,gen1_processor),
-            legacy_start,known_start,now,gen1_processor);
-        if(action!=NfcStateAction::reject)
-            clock=scan_clock(decoded,now,known_start,generation==1 ? gen1_processor : nullptr);
+    if (managedGen1) {
+        if (!plan_gen1_nfc_open(old,p[2],legacy_start,known_start,now,decoded,
+                *gen1_processor,options,action,clock)) return nullptr;
+    } else {
+        options.wear_minutes=std::uint16_t(ar::patch_metadata(p).wear_minutes);
+        action=select_nfc_state_action(old.empty(),compatible_state(old,options.wear_minutes),
+            legacy_start,known_start,now);
+        clock={decoded.reading_time(now),ar::activation_day_from_start(known_start)};
     }
     if(action==NfcStateAction::reject)return nullptr;
     if(action==NfcStateAction::initialize){
         const auto initial=ar::make_initial_state_eu(plain,options,gen1_records,gen1_processor);if(!initial.accepted)return nullptr;
-        start->ptr=reinterpret_cast<void*>(std::uintptr_t(ar::estimate_activation_start_eu(plain,now,gen1_processor)));
-        end->ptr=reinterpret_cast<void*>(std::uintptr_t(clock.reading_time));save(next,initial.state);return results(initial.state,ResultKind::initial,gen1_processor);
+        const auto activation_start=ar::estimate_activation_start_eu(plain,now,gen1_processor);
+        if(!activation_start)return nullptr;
+        auto *result=results(initial.state,ResultKind::initial,gen1_processor);
+        if(!result)return nullptr;
+        start->ptr=reinterpret_cast<void*>(std::uintptr_t(*activation_start));
+        end->ptr=reinterpret_cast<void*>(std::uintptr_t(clock.reading_time));
+        save(next,initial.state);
+        return result;
     }
     ar::PersistentState migrated;
     auto active_state=old;
@@ -310,16 +303,18 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
         migrated=active.state;
         active_state=migrated;
     }else if(action==NfcStateAction::restore_start){
-        restore_activation_start(old,migrated,known_start,gen1_processor);
+        if(!restore_activation_start(old,migrated,known_start,gen1_processor))return nullptr;
         active_state=migrated;
     }
     const auto state=std::span<const std::uint8_t,ar::state_size>(active_state.data(),ar::state_size);
     const auto processed=ar::process_active_nfc(plain,state,now,format,gen1_records,gen1_divisors,gen1_processor);if(!processed.accepted)return nullptr;
+    auto *result=results(processed.state,ResultKind::scan,gen1_processor,&processed.projection);
+    if(!result)return nullptr;
     start->ptr=reinterpret_cast<void*>(std::uintptr_t(ar::read_state_u32(processed.state.data()+ar::state_header_size)));
     end->ptr=reinterpret_cast<void*>(std::uintptr_t(clock.reading_time));
     save(next,processed.state);
     // JugglucoNG: upstream also fills AlgorithmResults::scanTrendMgL here, which this fork does not have.
-    return results(processed.state,ResultKind::scan,gen1_processor,&processed.projection);
+    return result;
 }
 AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *packet,
         scanstate *previous,scanstate *next,unsigned now,unsigned known_start,bool plaintext,const char **why,bool *past_wear,const int *gen1_samples,const BleWindowMerger *gen1_merger){
@@ -327,13 +322,19 @@ AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *pack
     if(!identity(uid,info)||!bluetooth_supported(info)||bytes(packet).size()!=46||!previous||!next)return refuse("sensor identity or frame size");
     const auto patch=bytes(info).first<6>();
     const bool gen1 = ar::libre_security_generation(patch[2]) == 1;
-    const auto *verified_samples = plaintext && gen1 ? gen1_samples : nullptr;
-    auto old=bytes(previous->get(MESS));if(!compatible_patch_state(old,patch,verified_samples ? gen1_merger : nullptr))return refuse("saved state does not fit this sensor");
+    if (gen1_samples && (!plaintext || !gen1 || !gen1_merger))
+        return refuse("managed processing unavailable");
+    const auto *verified_samples = gen1_samples;
+    auto old=bytes(previous->get(MESS));
+    const auto saved=plan_ble_saved_state(old,patch,verified_samples ? gen1_merger : nullptr,
+        previous->datpos(FAKE)==1,known_start);
+    if(saved==BleSavedState::incompatible)return refuse("saved state does not fit this sensor");
+    if(saved==BleSavedState::missing_start)return refuse("start time missing for the saved state");
     std::unique_ptr<ar::PersistentState> migrated;
-    if(previous->datpos(FAKE)==1){
-        if(!known_start)return refuse("start time missing for the saved state");
+    if(saved==BleSavedState::restore_start){
         migrated=std::make_unique_for_overwrite<ar::PersistentState>();
-        restore_activation_start(old,*migrated,known_start,gen1_merger);
+        if(!restore_activation_start(old,*migrated,known_start,verified_samples ? gen1_merger : nullptr))
+            return refuse("saved start restoration unavailable");
         old=*migrated;
     }
     const auto frame=bytes(packet).first<46>();
@@ -353,8 +354,10 @@ AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *pack
         return refuse(!verified_samples && ar::state_crc(frame.subspan<2,42>())!=ar::read_state_u16(frame.data()+44)?
             "frame checksum":"frame time or wear check");
     }
+    auto *result=results(processed.state,ResultKind::stream,verified_samples ? gen1_merger : nullptr,&processed.projection);
+    if(!result)return refuse("managed result projection unavailable");
     save(next,processed.state);
-    return results(processed.state,ResultKind::stream,verified_samples ? gen1_merger : nullptr,&processed.projection);
+    return result;
 }
 jint family(JNIEnv *env,jobject,jint,jbyteArray patch,jbyteArray){
     ar::PatchInfo p{};if(!read_array(env,patch,p))return 0;

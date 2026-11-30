@@ -126,17 +126,30 @@ internal object Libre2Gen1Samples {
         state[626] = 1
     }
 
-    fun nfcProcessor(records: ShortArray, divisors: FloatArray): Consumer<ShortArray> =
+    private const val NFC_FRAME_ADMISSION_WORDS = 31
+
+    fun nfcProcessor(records: ShortArray?, divisors: FloatArray?): Consumer<ShortArray> =
         Processor { state ->
-            if (state.size == Libre2Gen1NumericPipeline.FRAME_PIPELINE_WORDS ||
-            state.size == Libre2Gen1NumericPipeline.PROJECTED_FRAME_WORDS) {
-                Libre2Gen1NumericPipeline.processFrame(state) {
-                    Libre2Gen1NfcConfiguration.apply(it, records, divisors)
+            if (state.size == NFC_FRAME_ADMISSION_WORDS) {
+                state[0] = when {
+                    records == null || records.size != 258 || records[253].toInt() != 1 -> 0
+                    records[256].toInt() != 1 -> 1 // Retain verified FRAM for the activation check.
+                    divisors == null || divisors.isEmpty() -> 0
+                    else -> 2
+                }
+                state[1] = 1
+            } else if (state.size == Libre2Gen1NumericPipeline.FRAME_PIPELINE_WORDS ||
+                state.size == Libre2Gen1NumericPipeline.PROJECTED_FRAME_WORDS
+            ) {
+                if (records != null && divisors != null) {
+                    Libre2Gen1NumericPipeline.processFrame(state) {
+                        Libre2Gen1NfcConfiguration.apply(it, records, divisors)
+                    }
                 }
             } else if (state.size == Libre2Gen1NfcConfiguration.MESSAGE_WORDS) {
-                Libre2Gen1NfcConfiguration.apply(state, records, divisors)
+                if (records != null && divisors != null) Libre2Gen1NfcConfiguration.apply(state, records, divisors)
             } else if (state.size == Libre2Gen1NfcConfiguration.CHECKED_MESSAGE_WORDS) {
-                Libre2Gen1NfcConfiguration.applyChecked(state, records, divisors)
+                if (records != null && divisors != null) Libre2Gen1NfcConfiguration.applyChecked(state, records, divisors)
             } else if (state.size == NFC_ACTIVATION_WORDS) {
                 val offset = Libre2Gen1ReadingResult.NFC_STATUS_MESSAGE_WORDS
                 val fram = ByteArray(Libre2Gen1Crypto.FRAM_SIZE) { index ->
@@ -162,6 +175,7 @@ internal object Libre2Gen1Samples {
             Libre2Gen1RecordLifecycle.RECOVERY_MESSAGE_WORDS -> Libre2Gen1RecordLifecycle.selectNfcStateRecovery(state)
             Libre2Gen1StreamHistory.BLE_STATE_MESSAGE_WORDS -> Libre2Gen1StreamHistory.planBleState(state)
             Libre2Gen1StreamHistory.FRAME_SAVE_MESSAGE_WORDS -> Libre2Gen1StreamHistory.planFrameSave(state)
+            Libre2Gen1StreamHistory.FRAME_COMPLETION_WORDS -> Libre2Gen1StreamHistory.planFrameCompletion(state)
             Libre2Gen1ReadingResult.PUBLICATION_MESSAGE_WORDS -> Libre2Gen1ReadingResult.packPublication(state)
             Libre2Gen1ReadingResult.PUBLICATION_LIFECYCLE_WORDS -> Libre2Gen1ReadingResult.packPublicationLifecycle(state)
             Libre2Gen1ReadingResult.NFC_STATUS_MESSAGE_WORDS -> Libre2Gen1ReadingResult.planNfcCompletion(state)
@@ -195,7 +209,7 @@ internal object Libre2Gen1Samples {
             628 -> Libre2Gen1ActivationState.complete(state)
             Libre2Gen1ActivationState.CHECKED_COMPLETION_WORDS -> Libre2Gen1ActivationState.completeChecked(state)
             Libre2Gen1ActivationState.VALIDATE_MESSAGE_WORDS -> Libre2Gen1ActivationState.validateSavedConfiguration(state)
-            Libre2Gen1ActivationState.VALIDATE_PATCH_MESSAGE_WORDS -> Libre2Gen1ActivationState.validateSavedPatchConfiguration(state)
+            Libre2Gen1ActivationState.VALIDATE_PATCH_MESSAGE_WORDS -> Libre2Gen1ActivationState.planBleSavedState(state)
             Libre2Gen1ActivationState.RESTORE_MESSAGE_WORDS -> Libre2Gen1ActivationState.restoreStart(state)
             Libre2Gen1ActivationState.CHECKSUM_MESSAGE_WORDS -> Libre2Gen1ActivationState.validateConfigurationChecksum(state)
             899 -> Libre2Gen1StateWriter.apply(state)

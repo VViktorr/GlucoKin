@@ -23,6 +23,7 @@
 #define NORAWSTREAM
 using jlong = int64_t; using jbyte = int8_t; using jlongArray = jlong *; using jint = int; using jintArray = jint *;
 struct JNIEnv {
+    bool ExceptionCheck() { return false; }
     int GetArrayLength(jlongArray) { return 2; }
     int GetArrayLength(jintArray) { return 45; }
     void GetIntArrayRegion(jintArray src, int pos, int count, jint *out) {
@@ -161,15 +162,20 @@ struct Gen1PublicationPlan { bool managed{},clearError{},reactivate{},notify{}; 
 static jlong gen1GlucoseBack(uint32_t time,uint32_t value,float rate,SensorGlucoseData *history,
         const libre2_imp::BleWindowMerger &,const sensor &,Gen1PublicationPlan &) { return glucoseback(time,value,rate,history); }
 
-static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *, jobject) { return {}; }
+static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *, jobject processor) {
+    if (!processor) return {};
+    return [](std::span<std::int16_t>) { return false; };
+}
 
 /* FRAME_METHODS */
 
-static jlong frame(libre2stream &s, Verdict v, jlongArray stats = nullptr, jbyteArray decoded = nullptr, jintArray samples = nullptr) {
+static jlong frame(libre2stream &s, Verdict v, jlongArray stats = nullptr, jbyteArray decoded = nullptr,
+        jintArray samples = nullptr, bool hasProcessor = true) {
     clock_now += 60;
     verdict = v;
     JNIEnv env;
-    return processTooth(&env, nullptr, reinterpret_cast<jlong>(&s), nullptr, decoded, stats, samples, nullptr, nullptr);
+    return processTooth(&env, nullptr, reinterpret_cast<jlong>(&s), &s, decoded, stats, samples,
+        decoded && hasProcessor ? &s : nullptr, nullptr);
 }
 static int kotlin_samples_are_forwarded() {
     clock_now = 100000 + 24 * 3600;
@@ -179,7 +185,12 @@ static int kotlin_samples_are_forwarded() {
     int samples[45]{0x1234};
     frame(s, Refused, nullptr, samples, samples);
     CHECK(backend_plaintext && backend_first_sample == 0x1234, "decoded Gen1 samples not forwarded");
+    auto previousCalls = backend_calls;
     frame(s, Refused, nullptr, nullptr, samples);
+    CHECK(backend_calls == previousCalls, "partial Gen1 input fell back to the native decoder");
+    frame(s, Refused, nullptr, samples, samples, false);
+    CHECK(backend_calls == previousCalls, "missing Gen1 processor fell back to the native decoder");
+    frame(s, Refused);
     CHECK(!backend_plaintext && backend_first_sample == -1, "raw frame used Gen1 samples");
     return 0;
 }
@@ -271,7 +282,8 @@ static int frame_statistics() {
           "first live frame did not report its saved history");
     const auto previous = clock_now;
     CHECK(!backend_plaintext, "legacy frame must use the native decrypt path");
-    CHECK(frame(s, NoValue, stats, &s) == 0 && backend_plaintext &&
+    int samples[45]{};
+    CHECK(frame(s, NoValue, stats, &s, samples) == 0 && backend_plaintext &&
           stats[0] == previous && stats[1] == 1,
           "history-only frame did not report the saved row and previous live timestamp");
     CHECK(frame(s, Refused, stats) == 0 && stats[0] == previous && stats[1] == 0,

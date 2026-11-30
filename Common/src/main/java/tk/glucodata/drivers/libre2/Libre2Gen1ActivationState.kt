@@ -101,14 +101,19 @@ internal object Libre2Gen1ActivationState {
 
     const val VALIDATE_PATCH_MESSAGE_WORDS = 636
 
-    /** Validate the saved configuration and its Gen1 patch in a single callback. */
-    fun validateSavedPatchConfiguration(words: ShortArray) {
+    /** Validate the saved configuration and select how to use its activation start. */
+    fun planBleSavedState(words: ShortArray) {
         words[625] = 0
         words[626] = 0
         val nominalWear = Libre2Gen1RecordLifecycle.nominalWearMinutes(words[624].toInt() and 0xffff)
             ?: return
         val storedWear = words[0x14 / 2].toInt() and 0xffff
-        words[625] = if (savedConfigurationMatches(words, storedWear, nominalWear)) 1 else 0
+        words[625] = when {
+            !savedConfigurationMatches(words, storedWear, nominalWear) -> 0
+            words[627].toInt() == 0 -> 1 // Reuse the saved start.
+            words[628].toInt() != 0 -> 2 // Restore the database start.
+            else -> 3 // The legacy start needs a database timestamp.
+        }
         words[626] = 1
     }
 

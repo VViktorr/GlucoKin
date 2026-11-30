@@ -64,6 +64,16 @@ internal object Libre2Gen1RecordLifecycle {
         }
     }
 
+    @JvmStatic
+    fun securityGeneration(patch: ByteArray): Int {
+        val type = patch.getOrNull(2)?.toInt()?.and(0xff) ?: return 0
+        return when {
+            isGen1Type(type) -> 1
+            type in 0x39..0x3f || type in 0x74..0x7f -> 2
+            else -> 0
+        }
+    }
+
     private fun isGen1Type(type: Int): Boolean = type in 0x30..0x38 || type in 0x70..0x73
 
     fun nominalWearMinutes(type: Int): Int? {

@@ -298,24 +298,28 @@ bool writeGen1Info(JNIEnv *env,jclass codec,std::string_view path,const void *re
 
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
                            jbyteArray data, jbyteArray decodedFram, jshortArray records,
-                           jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jclass infoWriter);
+                           jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jclass infoWriter,bool managedGen1);
 
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
                                                     jbyteArray uid,
                                                     jbyteArray info,
                                                     jbyteArray data) {
-  return processNfcData(env, uid, info, data, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,nullptr);
+  return processNfcData(env, uid, info, data, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,nullptr,false);
 }
 
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdataGen1)(
     JNIEnv *env, jclass, jbyteArray uid, jbyteArray info, jbyteArray rawFram,
     jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jclass infoWriter) {
-  return processNfcData(env, uid, info, rawFram, decodedFram, records, divisors, processor, checkpoint, rawHistoryWriter,infoWriter);
+  return processNfcData(env, uid, info, rawFram, decodedFram, records, divisors, processor, checkpoint, rawHistoryWriter,infoWriter,true);
 }
 
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
-                           jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jclass infoWriter) {
+                           jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jclass infoWriter,bool managedGen1) {
   const auto callback = makeBleWindowMerger(env, processor);
+  if (managedGen1 && (!callback || !uid || env->GetArrayLength(uid)!=8 ||
+          !info || env->GetArrayLength(info)!=6 || !data || env->GetArrayLength(data)!=344)) {
+    return 2 << 16;
+  }
   nfcdatatid = syscall(SYS_gettid);
   LOGGER("nfcdata %d\n", nfcdatatid);
   setthreadname("NFC");
@@ -356,7 +360,7 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
     }
   }
   libre2_imp::BleWindowMerger numericProcessor;
-  if (datptr->gen1NfcRecords && callback) {
+  if (managedGen1) {
     numericProcessor = [&callback](std::span<std::int16_t> words) {
       sigset_t blocked, previous;
       sigemptyset(&blocked);
@@ -517,6 +521,8 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
         return std::bit_cast<jint>(bits);
       }
     }
+    if (hasAlgorithm) delete alg;
+    return 2 << 16;
   }
   int ret = 2 << 16;
   if (alg == Initialized) {
@@ -1740,17 +1746,14 @@ static jlong gen1GlucoseResult(uint32_t now,uint32_t glucose,float rate,const Se
   words[48]=plan!=nullptr;
   words[38]=entry && entry->finished!=0;
   words[39]=entry && entry->wasRemovedByUser();
-  jlong result;
-  if (pack(words) && words[43]==1) {
-    if (plan) *plan={true,words[40]!=0,words[41]!=0,words[42]!=0,words[49]!=0};
-    std::uint64_t bits=0;
-    for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[21+i]))<<(16*i);
-    result=std::bit_cast<jlong>(bits);
-  } else {
-    const auto mgL=validCalibrationCount ? calibratedMgL(now,glucose,history) : glucose*10u;
-    result=packGlucoseResult(mgL,rate,getalarmonly(mgL,rate,history));
+  if (!pack(words) || words[43]!=1) {
+    LOGSTRING("LIBRE2_DIAG stage=publication result=gen1-bridge-unavailable\n");
+    return 0;
   }
-  return result;
+  if (plan) *plan={true,words[40]!=0,words[41]!=0,words[42]!=0,words[49]!=0};
+  std::uint64_t bits=0;
+  for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[21+i]))<<(16*i);
+  return std::bit_cast<jlong>(bits);
 }
 
 // extern const SensorGlucoseData * getlaststream(const uint32_t);
@@ -1763,10 +1766,14 @@ extern "C" JNIEXPORT jlongArray JNICALL fromjava(getLastGlucoseWithGen1Publicati
     if (poll) {
       jlong uit[2];
       uit[0] = poll->gettime();
-      const auto pack=hist->isLibre2() && hist->getsensorgen()==1 ?
-          makeBleWindowMerger(env,processor) : libre2_imp::BleWindowMerger{};
-      uit[1]=pack ? gen1GlucoseResult(poll->gettime(),poll->getmgdL(),poll->getchange(),hist,pack,nullptr,nullptr) :
-          glucoselong(poll->gettime(),poll->getmgdL(),poll->getchange(),hist);
+      if (hist->isLibre2() && hist->getsensorgen()==1) {
+        const auto pack=makeBleWindowMerger(env,processor);
+        if (!pack) return nullptr;
+        uit[1]=gen1GlucoseResult(poll->gettime(),poll->getmgdL(),poll->getchange(),hist,pack,nullptr,nullptr);
+        if (!uit[1]) return nullptr;
+      } else {
+        uit[1]=glucoselong(poll->gettime(),poll->getmgdL(),poll->getchange(),hist);
+      }
       jlongArray juit = env->NewLongArray(2);
       env->SetLongArrayRegion(juit, 0, 2, uit);
       return juit;
@@ -2910,7 +2917,7 @@ static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGluc
   if (!glucose) return 0;
   history->setbluetoothOn(1);
   const auto result=gen1GlucoseResult(now,glucose,rate,history,pack,&entry,&plan);
-  if (!plan.managed || plan.clearWaiting) history->waiting=false;
+  if (plan.clearWaiting) history->waiting=false;
   return result;
 }
 
@@ -2982,6 +2989,23 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
   setthreadname("processTooth");
   LOGGER("processTooth %ld\n", syscall(SYS_gettid));
   libre2stream *sdata = reinterpret_cast<libre2stream *>(dataptr);
+  const bool managed = decodedFrame || gen1Samples || gen1WindowMerger || gen1Checkpoint;
+  jint decodedSamples[45];
+  const bool hasSamples = decodedFrame && gen1Samples &&
+      envin->GetArrayLength(gen1Samples) == std::size(decodedSamples);
+  const auto merger = hasSamples ? makeBleWindowMerger(envin, gen1WindowMerger) : libre2_imp::BleWindowMerger{};
+  if (managed && (!sdata || !bluetoothdata || !hasSamples || !merger)) {
+    if (frameStats && envin->GetArrayLength(frameStats) >= 2) {
+      const jlong stats[]{0, 0};
+      envin->SetLongArrayRegion(frameStats, 0, 2, stats);
+    }
+    LOGGER("LIBRE2_DIAG stage=native-frame result=refused reason=invalid Gen1 bridge\n");
+    return 0LL;
+  }
+  if (hasSamples) {
+    envin->GetIntArrayRegion(gen1Samples, 0, std::size(decodedSamples), decodedSamples);
+    if (envin->ExceptionCheck()) return 0LL;
+  }
 
   //    jint index=sdata->index;
   data_t *bluedata = fromjbyteArray(envin, bluetoothdata);
@@ -3003,10 +3027,6 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
   // Keep the on-air bytes in the existing raw capture. Kotlin provides a
   // separate frame with the decrypted payload and the original two-byte prefix.
   data_t *decoded = decodedFrame ? fromjbyteArray(envin, decodedFrame) : nullptr;
-  jint decodedSamples[45];
-  const bool hasSamples = decoded && gen1Samples && envin->GetArrayLength(gen1Samples) == 45;
-  if (hasSamples) envin->GetIntArrayRegion(gen1Samples, 0, 45, decodedSamples);
-  const auto merger = hasSamples ? makeBleWindowMerger(envin, gen1WindowMerger) : libre2_imp::BleWindowMerger{};
   const AlgorithmResults *algres = sdata->processTooth(
       decoded ? decoded : bluedata, newstate, nu, historySaved, decoded != nullptr,
       hasSamples ? decodedSamples : nullptr, merger ? &merger : nullptr);
@@ -3017,23 +3037,31 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
   }
 
   data_t::deleteex(bluedata);
-  //    delete newstate;
-  if (algres == ALGDUP_VALUE) {
-    delete newstate;
-    return 1LL;
+  // The database supplies the frame outcome; Kotlin selects completion for managed BLE.
+  enum class FrameOutcome : std::int16_t { refused, duplicate, historyOnly, current };
+  enum FrameEffect { retainState=1, wakeBackup=2, checkpoint=4, publish=8 };
+  const auto outcome = !algres ? FrameOutcome::refused : algres == ALGDUP_VALUE ? FrameOutcome::duplicate :
+      algres == ALGNO_VALUE ? FrameOutcome::historyOnly : FrameOutcome::current;
+  auto effects = outcome == FrameOutcome::current ? (retainState | publish) :
+      outcome == FrameOutcome::historyOnly ? (retainState | wakeBackup) : 0;
+  if (outcome == FrameOutcome::current && hasSamples && gen1Checkpoint) effects |= checkpoint;
+  bool duplicate = outcome == FrameOutcome::duplicate;
+  if (merger) {
+    std::array<std::int16_t,19> words{static_cast<std::int16_t>(outcome), gen1Checkpoint != nullptr};
+    if (merger(words) && words[4]==1) {
+      effects=words[2];
+      duplicate=words[3]!=0;
+    }
   }
-  if (algres == ALGNO_VALUE) {
-    // Accepted frame without a current value: processTooth saved its history and the error.
-    sdata->setstate(newstate);
-    backup->wakebackup(Backup::wakestream);
-    return 0LL;
-  }
-  if (algres) {
+  if (effects & retainState) sdata->setstate(newstate);
+  else delete newstate;
+  if (effects & wakeBackup) backup->wakebackup(Backup::wakestream);
+  if (!(effects & publish)) return duplicate ? 1LL : 0LL;
+
+  {
     destruct _algdes([algres] { delete algres; });
-    sdata->setstate(newstate);
-    if (hasSamples) {
-      if (gen1Checkpoint) savestate(sdata, envin, gen1Checkpoint);
-    } else {
+    if (effects & checkpoint) savestate(sdata, envin, gen1Checkpoint);
+    if (!hasSamples) {
       constexpr unsigned waittime = 60 * 60;
       static time_t savetime = nu + waittime;
       if (nu > savetime) {
@@ -3064,10 +3092,7 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
 
       return res;
     }
-  } else
-    delete newstate;
-  // A refused frame (no usable state, checksum or time check) says nothing about the sensor.
-  // processTooth counts the sensor's own errors, after the warm-up, and the end of its wear.
+  }
   return 0LL;
 }
 
@@ -3398,30 +3423,6 @@ extern "C" JNIEXPORT jstring JNICALL fromjava(getxDripTrendName)(JNIEnv *envin,
                                                                  jfloat rate) {
   return envin->NewStringUTF(getdeltaname(rate).data());
 }
-extern "C" JNIEXPORT jint JNICALL fromjava(getinfogen)(JNIEnv *env, jclass _cl,
-                                                       jbyteArray jinfo) {
-  jsize lens = env->GetArrayLength(jinfo);
-  char info[lens];
-  env->GetByteArrayRegion(jinfo, 0, lens, reinterpret_cast<jbyte *>(info));
-  int gen = SensorGlucoseData::getgeneration(info);
-
-#ifndef NOLOG
-  const char label[] = "getinfogen ";
-  auto labellen = sizeof(label) - 1;
-  int totlen = labellen + lens * 3 + 4;
-  char mess[totlen];
-  memcpy(mess, label, labellen);
-  int pos = labellen;
-  for (int i = 0; i < lens; i++) {
-    pos += sprintf(mess + pos, "%02X ", info[i]);
-  }
-  pos += sprintf(mess + pos, "=%d", gen);
-  LOGGERN(mess, pos);
-#endif
-
-  return gen;
-}
-
 extern "C" JNIEXPORT jboolean JNICALL fromjava(hasData)(JNIEnv *env,
                                                         jclass _cl) {
   return sensors->last() >= 0 || settings->getlabelcount() > 0;

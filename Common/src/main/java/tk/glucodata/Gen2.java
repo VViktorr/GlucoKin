@@ -23,6 +23,7 @@ package tk.glucodata;
 import android.nfc.Tag;
 import android.nfc.tech.NfcV;
 
+import tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle;
 import tk.glucodata.drivers.libre2.Libre2ManagedDriver;
 
 /**
@@ -37,7 +38,7 @@ static byte[] getuspatch(NfcV nfc, byte[] uid, int start, int len) {
 	}
 
 static final int getversion(byte[] info) {
- 	return Natives.getinfogen(info);
+	return Libre2Gen1RecordLifecycle.securityGeneration(info);
 	}
 
 static boolean activate(final Tag tag) {

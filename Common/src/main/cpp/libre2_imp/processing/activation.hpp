@@ -24,6 +24,7 @@
 #include "eu_crypto.hpp"
 #include "factory_activation.hpp"
 #include "nfc_processing.hpp"
+#include <optional>
 namespace libre2_processing {
 struct ActivationOptions {
     // Display limits (40/500), algorithm version (4) and disabled
@@ -50,20 +51,19 @@ inline std::uint32_t sensor_elapsed_seconds_eu(std::uint16_t minute,std::uint16_
     double elapsed=double(minute)*scale;elapsed=elapsed*1.0075;elapsed=elapsed*60.0;
     return std::uint32_t(std::uint64_t(std::floor(elapsed+0.5)));
 }
-inline std::uint32_t estimate_activation_start_eu(std::span<const std::uint8_t,344>fram,std::uint32_t now,
-        const libre2_imp::BleWindowMerger *processor=nullptr){
+inline std::uint32_t estimate_activation_start_eu(std::span<const std::uint8_t,344>fram,std::uint32_t now){
     // The footer carries the factory type used by the native clock conversion.
-    if (processor) {
-        std::array<std::int16_t,36> words{std::int16_t(read_state_u16(fram.data()+0x13c)),
-            std::int16_t(read_state_u16(fram.data()+0x146)),std::int16_t(fram[0x142]),
-            std::int16_t(now),std::int16_t(now>>16)};
-        if ((*processor)(words) && words[7]==1) {
-            return std::uint32_t(std::uint16_t(words[5])) |
-                (std::uint32_t(std::uint16_t(words[6]))<<16);
-        }
-    }
     const auto wear=nominal_wear_minutes(fram[0x142]);
     return now-sensor_elapsed_seconds_eu(read_state_u16(fram.data()+0x13c),read_state_u16(fram.data()+0x146),wear);
+}
+inline std::optional<std::uint32_t> estimate_activation_start_eu(std::span<const std::uint8_t,344>fram,std::uint32_t now,
+        const libre2_imp::BleWindowMerger *processor){
+    if (!processor) return estimate_activation_start_eu(fram,now);
+    std::array<std::int16_t,36> words{std::int16_t(read_state_u16(fram.data()+0x13c)),
+        std::int16_t(read_state_u16(fram.data()+0x146)),std::int16_t(fram[0x142]),
+        std::int16_t(now),std::int16_t(now>>16)};
+    if (!(*processor)(words) || words[7]!=1) return std::nullopt;
+    return std::uint32_t(std::uint16_t(words[5])) | (std::uint32_t(std::uint16_t(words[6]))<<16);
 }
 // Current EU profile, including Juggluco's disabled non-actionable checks.
 // No prior MESS, coefficients or expected glucose are inputs.
@@ -93,6 +93,7 @@ inline InitialStateResult make_initial_state_eu(std::span<const std::uint8_t,344
             out.accepted=true;
             return out;
         }
+        return out;
     }
     auto word=[&](unsigned offset,std::uint16_t v){write_state_u16(c+offset,v);};
     write_processing_u32(c+8,10368);word(12,p.factory.factory_day);
@@ -135,6 +136,7 @@ inline ActivationCompletion activation_complete_eu(std::span<const std::uint8_t,
             out.accepted=true;
             return out;
         }
+        return out;
     }
     // Shared fallback (including non-Gen1 sensors) retains native CRC validation.
     if(!valid_state(initial))return out;
