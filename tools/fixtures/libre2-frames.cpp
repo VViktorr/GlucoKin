@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <bit>
 #include <memory>
 // Built by tools/test-libre2-processing.py: the production frame path from the JNI call down to
