@@ -290,31 +290,38 @@ jmethodID gen1MutateRecordsMethod=nullptr;
 jmethodID gen1ReplaceRecordsMethod=nullptr;
 }
 void initGen1UserCalibration(JNIEnv *env) {
+    if (!env || env->ExceptionCheck() || gen1CalibrationClass) return;
     const auto local=env->FindClass("tk/glucodata/drivers/libre2/Libre2Gen1UserCalibration");
-    if (local) {
-        const auto fit=env->GetStaticMethodID(local,"fitReadings","([D[DJIIZ)[D");
-        const auto mutate=fit && !env->ExceptionCheck() ?
-            env->GetStaticMethodID(local,"mutateRecords","(Ljava/nio/ByteBuffer;IIIJFDD)I") : nullptr;
-        const auto eligible=mutate && !env->ExceptionCheck() ?
-            env->GetStaticMethodID(local,"referenceEligibility","([DJII)I") : nullptr;
-        const auto historical=eligible && !env->ExceptionCheck() ?
-            env->GetStaticMethodID(local,"calibrateAt","([DJDZ)D") : nullptr;
-        if (fit && mutate && eligible && historical && !env->ExceptionCheck()) {
-            gen1CalibrationClass=static_cast<jclass>(env->NewGlobalRef(local));
-            if (gen1CalibrationClass) {
-                gen1FitReadingsMethod=fit;
-                gen1MutateRecordsMethod=mutate;
-                gen1ReferenceMethod=eligible;
-                gen1CalibrateAtMethod=historical;
-                gen1GraphMethod=env->GetStaticMethodID(local,"planGraph","([D[DZZ)[D");
-                if (!env->ExceptionCheck()) gen1CloneCursorMethod=env->GetStaticMethodID(local,"cloneCursorAt","([JJ)I");
-                if (!env->ExceptionCheck()) gen1CloneStartMethod=env->GetStaticMethodID(local,"cloneSendStart","(IJ)I");
-                if (!env->ExceptionCheck()) gen1ReplaceRecordsMethod=env->GetStaticMethodID(local,"replaceRecords","(Ljava/nio/ByteBuffer;IIJJFDD)I");
-                if (!env->ExceptionCheck()) gen1ExportBatchMethod=env->GetStaticMethodID(local,"calibrateExportBatch","([D[JZ)[I");
-            }
-        }
+    if (!local || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
         env->DeleteLocalRef(local);
+        LOGAR("GEN1 missing Libre2Gen1UserCalibration class");
+        return;
     }
+    gen1CalibrationClass=static_cast<jclass>(env->NewGlobalRef(local));
+    if (gen1CalibrationClass && !env->ExceptionCheck()) {
+        // Resolve independently: one unavailable entry point must not disable
+        // unrelated managed features. Their callers check individual handles.
+        const auto method=[&](const char *name,const char *signature) -> jmethodID {
+            const auto result=env->GetStaticMethodID(local,name,signature);
+            if (env->ExceptionCheck()) {
+                env->ExceptionClear();
+                LOGGER("GEN1 missing Libre2Gen1UserCalibration.%s%s\n",name,signature);
+                return nullptr;
+            }
+            return result;
+        };
+        gen1FitReadingsMethod=method("fitReadings","([D[DJIIZ)[D");
+        gen1MutateRecordsMethod=method("mutateRecords","(Ljava/nio/ByteBuffer;IIIJFDD)I");
+        gen1ReferenceMethod=method("referenceEligibility","([DJII)I");
+        gen1CalibrateAtMethod=method("calibrateAt","([DJDZ)D");
+        gen1GraphMethod=method("planGraph","([D[DZZ)[D");
+        gen1CloneCursorMethod=method("cloneCursorAt","([JJ)I");
+        gen1CloneStartMethod=method("cloneSendStart","(IJ)I");
+        gen1ReplaceRecordsMethod=method("replaceRecords","(Ljava/nio/ByteBuffer;IIJJFDD)I");
+        gen1ExportBatchMethod=method("calibrateExportBatch","([D[JZ)[I");
+    }
+    env->DeleteLocalRef(local);
     if (env->ExceptionCheck()) env->ExceptionClear();
 }
 static int mutateGen1CalibrationImpl(SensorGlucoseData *sens,int op,uint32_t key,float weight,double a,double b,uint32_t oldTime) {
