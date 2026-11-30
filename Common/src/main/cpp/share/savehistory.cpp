@@ -71,7 +71,6 @@ static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
     words[1]=std::int16_t(std::uint32_t(end)>>16);
     words[2]=save.getStreamendhistory()!=0;
     words[3]=std::int16_t(info->startedwithStreamhistory);
-    words[4]=std::int16_t(info->libreviewnotsendHistory);
     words[5]=std::int16_t(committed.size());
     std::copy(committed.begin(),committed.end(),words.begin()+6);
     if (!processor(words) || words[42]!=1) {
@@ -90,7 +89,10 @@ static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
     if (words[40]) {
         // Other publishers still own these shared cursors: apply a monotonic rewind
         // against the current values, not a stale snapshot of the destination list.
-        save.setstarthistback(backup->getupdatedata()->sendnr,firstChanged);
+        if (backup) {
+            const auto peers=std::min<int>(backup->getupdatedata()->sendnr,std::size(info->update));
+            save.setstarthistback(peers,firstChanged);
+        }
         auto &pending=save.getinfo()->libreviewnotsendHistory;
         pending=std::min(pending,std::uint16_t(words[41]));
     }
@@ -154,6 +156,8 @@ static bool prepareGen1ScanLayout(const jniHistory &hist,int interval,int count,
         SensorGlucoseData &save,std::array<int,32> &positions,int &previousEnd,
         const libre2_imp::BleWindowMerger &processor) {
     if (count<1 || count>32 || interval<=0) return false;
+    const auto maximum=save.maxpos();
+    if (maximum<=0 || maximum>UINT16_MAX) return false;
     std::array<std::int16_t,80> words{};
     const auto store=[&](unsigned at,std::uint32_t value) {
         words[at]=std::int16_t(value);
@@ -170,7 +174,7 @@ static bool prepareGen1ScanLayout(const jniHistory &hist,int interval,int count,
         if (id<0 || id>UINT16_MAX) return false;
         store(4+2*i,id);
     }
-    const int oldEnd=save.getScanendhistory();
+    const int oldEnd=std::clamp(save.getScanendhistory(),0,maximum);
     const int oldStart=save.getstarthistory();
     store(68,oldEnd);
     store(70,oldStart);
@@ -181,9 +185,10 @@ static bool prepareGen1ScanLayout(const jniHistory &hist,int interval,int count,
         positions[i]=int(position);
     }
     const auto next=std::int32_t(load(72));
-    if (next!=oldStart)
+    if (next!=oldStart && next>=0 && next<maximum) {
         libre2_imp::writeRecordIndex(processor,save.getinfo()->starthistory,next);
-    if (words[74]) save.setsendhiststart();
+        if (words[74]) save.setsendhiststart();
+    }
     previousEnd=oldEnd;
     return true;
 }
@@ -194,14 +199,15 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
         const std::array<int,32> *positions) {
     constexpr int header=10, stride=8, capacity=32;
     const auto maximum=save.maxpos();
-    if (count>capacity || first<0 || first>65535 || previousEnd<0 || previousEnd>65535 || maximum>65535 || save.glucosebytes()<12) return false;
+    if (count>capacity || first<0 || maximum<=0 || maximum>UINT16_MAX || save.glucosebytes()<12) return false;
+    previousEnd=std::clamp(previousEnd,0,maximum);
     std::array<std::int16_t,header+stride*capacity> words{};
     const auto store=[&](unsigned at,std::uint32_t value) {
         words[at]=std::int16_t(value);
         words[at+1]=std::int16_t(value>>16);
     };
     words[0]=count;
-    words[1]=std::int16_t(first);
+    words[1]=std::int16_t(std::min(first,maximum));
     words[2]=std::int16_t(previousEnd);
     words[3]=std::int16_t(maximum);
     store(4,currentId);
@@ -224,6 +230,7 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
         }
     }
     if (!processor(words)) return false;
+    const auto nextEnd=std::clamp(int(std::uint16_t(words[8])),previousEnd,maximum);
     std::array<std::uint16_t,32> committed{};
     unsigned committedCount=0;
     // Prepare all candidate writes, then let Kotlin validate and commit the
@@ -250,12 +257,12 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
         batch[0]=std::int16_t(committedCount);
         batch[3]=std::int16_t(firstSlot);
         if (!committedCount) {
-            finishGen1ScanHistory(save,std::uint16_t(words[8]),{},processor);
+            finishGen1ScanHistory(save,nextEnd,{},processor);
             return true;
         }
         auto destination=save.gen1HistoryRange(firstSlot,lastSlot-firstSlot+1);
         if (!destination.empty() && processor.writeRecord(batch,destination)) {
-            finishGen1ScanHistory(save,std::uint16_t(words[8]),
+            finishGen1ScanHistory(save,nextEnd,
                 std::span<const std::uint16_t>(committed.data(),committedCount),processor);
             return true;
         }
@@ -271,7 +278,7 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
         writeGen1HistorySlot(save,position,words.data()+slot+2,processor);
         committed[committedCount++]=position;
     }
-    finishGen1ScanHistory(save,std::uint16_t(words[8]),
+    finishGen1ScanHistory(save,nextEnd,
         std::span<const std::uint16_t>(committed.data(),committedCount),processor);
     return true;
 }

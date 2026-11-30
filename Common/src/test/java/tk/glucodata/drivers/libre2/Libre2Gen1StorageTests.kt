@@ -195,4 +195,23 @@ class Libre2Gen1StorageTests {
         assertEquals(0, counter.getInt(0))
         assertFalse(Libre2Gen1Login.commitCounter(10, 10, patch, patch, -1, counter))
     }
+    @Test
+    fun scanRewindUsesCommittedRowsAndBleBoundary() {
+        val words = ShortArray(Libre2Gen1ScanHistory.SCAN_COMMIT_MESSAGE_WORDS)
+        words[2] = 1
+        words[3] = 120
+        words[4] = 75 // A previous cursor snapshot must not limit the rewind target.
+        words[5] = 2
+        words[6] = 140
+        words[7] = 100
+        Libre2Gen1ScanHistory.planScanCommit(words)
+        assertEquals(100, words[38].toInt())
+        assertEquals(1, words[40].toInt())
+        assertEquals(120, words[41].toInt())
+        assertEquals(1, words[42].toInt())
+
+        words[5] = 0
+        Libre2Gen1ScanHistory.planScanCommit(words)
+        assertEquals(0, words[40].toInt())
+    }
 }

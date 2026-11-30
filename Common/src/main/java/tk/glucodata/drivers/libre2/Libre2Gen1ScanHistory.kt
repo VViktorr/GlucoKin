@@ -152,13 +152,11 @@ internal object Libre2Gen1ScanHistory {
         }
         val hasBleHistory = word(words, 2) != 0
         val streamStart = word(words, 3)
-        val pendingLibreview = word(words, 4)
         words[38] = firstChanged.toShort()
         words[39] = (firstChanged ushr 16).toShort()
         val rewind = firstChanged >= 0 && hasBleHistory
         words[40] = if (rewind) 1 else 0
-        words[41] = if (rewind) minOf(pendingLibreview, maxOf(firstChanged, streamStart)).toShort()
-            else words[4]
+        words[41] = if (rewind) maxOf(firstChanged, streamStart).toShort() else 0
         words[42] = 1
     }
 
