@@ -173,6 +173,32 @@ internal object Libre2Gen1UserCalibration {
         return applyCoefficient(records, coefficientBefore(records, time, calibratePast), time, value)
     }
 
+    /** Shared export Auto lane, before exchange smoothing. Validate and
+     * select coefficients once per batch; keep the native round() convention.
+     * Each input row is (timestamp, stored mg/dL). Missing calibration keeps
+     * the original reading. Nonrepresentable results refuse the entire batch.
+     */
+    @JvmStatic
+    fun calibrateExportBatch(records: DoubleArray, rows: LongArray, latest: Boolean): IntArray? {
+        if (rows.size % 2 != 0 || !validCoefficients(records)) return null
+        val result = IntArray(rows.size / 2)
+        for (i in result.indices) {
+            val time = rows[2*i]
+            val raw = rows[2*i+1]
+            if (time !in 0L..0xffffffffL || raw !in 1L..Int.MAX_VALUE.toLong()) return null
+            val v = applyCoefficient(records, coefficientBefore(records, time, latest), time, raw.toDouble())
+            if (v.isNaN()) {
+                result[i] = raw.toInt()
+                continue
+            }
+            if (!v.isFinite()) return null
+            val rounded = if (v < 0.0) kotlin.math.ceil(v-0.5) else kotlin.math.floor(v+0.5)
+            if (rounded < Int.MIN_VALUE.toDouble() || rounded > Int.MAX_VALUE.toDouble()) return null
+            result[i] = rounded.toInt()
+        }
+        return result
+    }
+
     /** Graph output consists of (input index, calibrated value) pairs.
      * NaN preserves the original record, including its resolved-glucose flag.
      * Keep the legacy graph's distinct forward/latest and historical policies.
