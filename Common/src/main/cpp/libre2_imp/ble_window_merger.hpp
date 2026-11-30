@@ -18,12 +18,11 @@ struct BleWindowMerger : std::function<bool(std::span<std::int16_t>)> {
 
 // Validate Kotlin's serialized bytes in a private buffer before a caller
 // publishes any part of a mapped record.
-template <std::size_t N>
 inline bool stageRecordWords(const BleWindowMerger &processor,
-        std::span<const std::int16_t> words,std::array<std::uint8_t,N> &staged) {
-    if (!processor.writeRecord || words.size()!=(N+1)/2 ||
-        !processor.writeRecord(words,staged)) return false;
-    for (std::size_t i=0;i<N;++i)
+        std::span<const std::int16_t> words,std::span<std::uint8_t> staged) {
+    if (!processor.writeRecord || staged.empty() ||
+        words.size()!=(staged.size()+1)/2 || !processor.writeRecord(words,staged)) return false;
+    for (std::size_t i=0;i<staged.size();++i)
         if (staged[i]!=std::uint8_t(std::uint16_t(words[i/2])>>(8*(i%2)))) return false;
     return true;
 }
