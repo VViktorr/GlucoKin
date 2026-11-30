@@ -69,6 +69,27 @@ static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
         const libre2_imp::BleWindowMerger &processor) {
     auto *info=save.getinfo();
     const auto maximum=save.maxpos();
+    // Kotlin owns the complete successful publication: the scan end and all
+    // Clone/LibreView rewinds. Only this synchronous call borrows the Info view.
+    if (committed.size()<=32 && processor.writeRecord && end>=0 && end<=maximum) {
+        using Info=SensorGlucoseData::Info;
+        static_assert(sizeof(Info)<=UINT16_MAX);
+        static_assert(sizeof(info->endhistory)==4 && sizeof(info->endStreamhistory)==2 &&
+            sizeof(info->startedwithStreamhistory)==2 && sizeof(info->libreviewnotsendHistory)==2 &&
+            sizeof(info->update[0].histstart)==4);
+        const auto peers=backup ? std::clamp<int>(backup->getupdatedata()->sendnr,0,std::size(info->update)) : 0;
+        std::array<std::int16_t,48> sync{
+            std::int16_t(offsetof(Info,endhistory)),std::int16_t(offsetof(Info,endStreamhistory)),
+            std::int16_t(offsetof(Info,startedwithStreamhistory)),std::int16_t(offsetof(Info,libreviewnotsendHistory)),
+            std::int16_t(offsetof(Info,update)+offsetof(updatestate,histstart)),
+            std::int16_t(peers),std::int16_t(sizeof(info->update[0])),std::int16_t(committed.size()),
+            std::int16_t(end),std::int16_t(std::uint32_t(end)>>16),
+            std::int16_t(maximum),std::int16_t(std::uint32_t(maximum)>>16)
+        };
+        std::copy(committed.begin(),committed.end(),sync.begin()+12);
+        if (processor.writeRecord(sync,{reinterpret_cast<std::uint8_t *>(info),sizeof(*info)})) return;
+        LOGSTRING("GEN1 scan synchronization transaction unavailable; preserving committed history\n");
+    }
     const auto safeEnd=[&] {
         const auto current=info->endhistory;
         return current>=end && current<=maximum ? current : end;
