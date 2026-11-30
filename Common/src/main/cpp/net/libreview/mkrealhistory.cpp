@@ -90,6 +90,8 @@ void switchrealhistory(SensorGlucoseData *sensdata,bool torealhistory) {
 #ifdef __ANDROID__
 #include <jni.h>
 #include <vector>
+#include <array>
+#include <algorithm>
 #include <cmath>
 #include <memory>
 extern JNIEnv *getenv();
@@ -460,14 +462,39 @@ bool managedGen1LibreViewPollHistory(SensorGlucoseData *sens,uint32_t start,Libr
     if (!sized) return false;
     for (std::size_t i=0;i<flagsSnapshot.size();++i)
         if (bool(flagsSnapshot[i])!=flags[i]) return false;
-    auto list=std::make_unique<LibreHistEl[]>(count);
+    // Mixed buckets already contain final exported glucose. Batch only
+    // stock buckets, preserving the existing average-then-calibrate order.
+    std::vector<jlong> stockRows;
+    stockRows.reserve(count*2);
     for (std::size_t i=0;i<count;++i) {
         const auto *value=values.data()+4*i;
         if (value[0]<0 || value[0]>cutoff || value[1]<=0 || value[1]>UINT16_MAX ||
             value[2]<0 || value[2]>INT32_MAX || (value[3]!=0 && value[3]!=1)) return false;
+        if (!value[3]) {
+            stockRows.push_back(value[0]);
+            stockRows.push_back(value[1]);
+        }
+    }
+    extern bool calibrateGen1ExportBatch(const SensorGlucoseData *,std::span<const jlong>,std::vector<int> &);
+    extern int resolveAutoExportedMgdlAt(const SensorGlucoseData *,uint32_t,int,int);
+    const bool enabled=settings->data()->DoCalibrate;
+    std::vector<int> autoValues;
+    const bool batched=enabled && !stockRows.empty() &&
+        calibrateGen1ExportBatch(sens,stockRows,autoValues);
+    if (bool(settings->data()->DoCalibrate)!=enabled) return false;
+    auto list=std::make_unique<LibreHistEl[]>(count);
+    std::size_t stock=0;
+    for (std::size_t i=0;i<count;++i) {
+        const auto *value=values.data()+4*i;
         const auto time=uint32_t(value[0]);
-        const int glucose=value[3] ? int(value[1]) :
-            libreviewExportedMgdl(sens,time,int(value[1]),int(value[2]));
+        int glucose=int(value[1]);
+        if (!value[3]) {
+            const int exported=batched ?
+                resolveAutoExportedMgdlAt(sens,time,autoValues[stock],int(value[2])) :
+                libreviewExportedMgdl(sens,time,int(value[1]),int(value[2]));
+            if (exported>0) glucose=exported;
+            ++stock;
+        }
         if (glucose<=0 || glucose>UINT16_MAX) return false;
         list[i]={.ti=time,.mgdL=uint16_t(glucose),.id=uint16_t(plan[2+3*i])};
     }
