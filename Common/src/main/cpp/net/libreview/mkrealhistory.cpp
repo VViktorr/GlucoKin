@@ -102,6 +102,7 @@ jmethodID gen1BucketAggregate=nullptr;
 jmethodID gen1AckPlan=nullptr;
 jmethodID gen1ResetPlan=nullptr;
 jmethodID gen1ScanPlan=nullptr;
+jmethodID gen1CurrentPlan=nullptr;
 }
 void initGen1LibreViewHistory(JNIEnv *env) {
     const auto local=env->FindClass("tk/glucodata/drivers/libre2/Libre2Gen1HistoryExport");
@@ -117,11 +118,73 @@ void initGen1LibreViewHistory(JNIEnv *env) {
                 if (!env->ExceptionCheck()) gen1AckPlan=env->GetStaticMethodID(local,"planLibreViewAcknowledgement","([ILjava/nio/ByteBuffer;IIII)J");
                 if (!env->ExceptionCheck()) gen1ResetPlan=env->GetStaticMethodID(local,"planLibreViewResetRows","([J[J[JJI)[I");
                 if (!env->ExceptionCheck()) gen1ScanPlan=env->GetStaticMethodID(local,"planLibreViewScans","([JIIZJJJ)[I");
+                if (!env->ExceptionCheck()) gen1CurrentPlan=env->GetStaticMethodID(local,"planLibreViewCurrents","([JIJ[IJJ)[I");
             }
         }
         env->DeleteLocalRef(local);
     }
     if (env->ExceptionCheck()) env->ExceptionClear();
+}
+
+bool planGen1LibreViewCurrents(const SensorGlucoseData *sens,uint32_t now,
+        bool includeViewed,std::vector<int> &plan) {
+    const auto *info=sens->getinfo();
+    const auto rows=sens->getPolldata();
+    const auto base=std::min<int>(info->pollstart,sens->pollcount());
+    const auto cursor=info->libreCurrentIter;
+    const auto cutoff=libreviewCutoff(sens);
+    if (!gen1HistoryClass || !gen1CurrentPlan || base<0 ||
+        rows.size()>std::size_t(INT32_MAX/3) || sens->viewed.size()>INT32_MAX-2) return false;
+    std::vector<jlong> snapshot;
+    snapshot.reserve(rows.size()*3);
+    for (const auto &row:rows) {
+        snapshot.push_back(row.gettime());
+        snapshot.push_back(row.valid(0));
+        snapshot.push_back(row.current(0));
+    }
+    const std::vector<jint> viewed=includeViewed ?
+        std::vector<jint>(sens->viewed.begin(),sens->viewed.end()) : std::vector<jint>{};
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck()) return false;
+    const auto input=env->NewLongArray(jsize(snapshot.size()));
+    const auto jview=env->ExceptionCheck()?nullptr:env->NewIntArray(jsize(viewed.size()));
+    if (input && jview && !env->ExceptionCheck()) {
+        if (!snapshot.empty()) env->SetLongArrayRegion(input,0,jsize(snapshot.size()),snapshot.data());
+        if (!viewed.empty() && !env->ExceptionCheck())
+            env->SetIntArrayRegion(jview,0,jsize(viewed.size()),viewed.data());
+    }
+    const auto result=input && jview && !env->ExceptionCheck() ?
+        static_cast<jintArray>(env->CallStaticObjectMethod(gen1HistoryClass,gen1CurrentPlan,
+            input,jint(base),jlong(cursor),jview,jlong(now),jlong(cutoff))) : nullptr;
+    bool ok=false;
+    const auto end=std::size_t(base)+rows.size();
+    if (result && !env->ExceptionCheck()) {
+        const auto size=env->GetArrayLength(result);
+        if (size>=2 && std::size_t(size-2)<=viewed.size()) {
+            plan.resize(size);
+            env->GetIntArrayRegion(result,0,size,plan.data());
+            ok=!env->ExceptionCheck() && plan[0]>=base && std::size_t(plan[0])<=end &&
+                plan[1]>=-1;
+            const auto first=std::max<uint64_t>(base,cursor);
+            for (int i=1;ok && i<size;++i) {
+                const auto slot=plan[i];
+                if (i==1 && slot==-1) continue;
+                if (slot<0 || uint64_t(slot)<first || std::size_t(slot)>=end ||
+                    slot>=plan[0]) { ok=false; break; }
+                const auto at=3*std::size_t(slot-base);
+                ok=snapshot[at+1]==1 && snapshot[at]<=cutoff &&
+                    (i==1 ? snapshot[at+2]==1 && snapshot[at]>=int64_t(now)-300 :
+                    (plan[1]<0 || slot<plan[1]) &&
+                    std::find(viewed.begin(),viewed.end(),slot)!=viewed.end());
+            }
+        }
+    }
+    env->DeleteLocalRef(input);
+    env->DeleteLocalRef(jview);
+    env->DeleteLocalRef(result);
+    if (env->ExceptionCheck()) { env->ExceptionClear(); return false; }
+    return ok && info->libreCurrentIter==cursor &&
+        std::min<int>(info->pollstart,sens->pollcount())==base;
 }
 
 bool planGen1LibreViewScans(const SensorGlucoseData *sens,uint32_t after,uint32_t start,
