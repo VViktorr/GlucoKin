@@ -204,6 +204,22 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun bluetoothRosterPublishesOnlyBoundedMainSensorIndex() {
+        val record = ByteBuffer.allocateDirect(12).order(ByteOrder.LITTLE_ENDIAN)
+        record.putInt(0, 0x12345678)
+        record.putInt(4, -1)
+        record.putInt(8, 0x76543210)
+        val index = record.duplicate().apply { position(4); limit(8) }.slice()
+        val words = shortArrayOf(7, 0)
+        assertFalse(Libre2Gen1Checkpoint.writeBluetoothRoster(words, record))
+        assertFalse(Libre2Gen1Checkpoint.writeBluetoothRoster(words, index.asReadOnlyBuffer()))
+        assertTrue(Libre2Gen1Checkpoint.writeBluetoothRoster(words, index))
+        assertEquals(7, record.getInt(4))
+        assertEquals(0x12345678, record.getInt(0))
+        assertEquals(0x76543210, record.getInt(8))
+    }
+
+    @Test
     fun bluetoothRosterWearAndFilePathsAreValidated() {
         val record = ByteBuffer.allocateDirect(3)
         record.put(0, 0x55)
