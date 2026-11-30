@@ -75,6 +75,68 @@ void switchrealhistory(SensorGlucoseData *sensdata,bool torealhistory) {
 	}
 
 
+#ifdef __ANDROID__
+#include <jni.h>
+#include <vector>
+extern JNIEnv *getenv();
+namespace {
+jclass gen1HistoryClass=nullptr;
+jmethodID gen1HistoryPlan=nullptr;
+}
+void initGen1LibreViewHistory(JNIEnv *env) {
+    const auto local=env->FindClass("tk/glucodata/drivers/libre2/Libre2Gen1HistoryExport");
+    if (local) {
+        const auto method=env->GetStaticMethodID(local,"planLibreViewHistory","([JIJJ)[I");
+        if (method) {
+            gen1HistoryClass=static_cast<jclass>(env->NewGlobalRef(local));
+            if (gen1HistoryClass) gen1HistoryPlan=method;
+        }
+        env->DeleteLocalRef(local);
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+}
+
+static bool planGen1LibreViewHistory(SensorGlucoseData *sens,uint32_t first,uint32_t end,
+        uint32_t start,uint32_t cutoff,std::vector<jint> &plan) {
+    if (!gen1HistoryClass || !gen1HistoryPlan || end<first ||
+            end>std::size(sens->getinfo()->sendLibre)) return false;
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck()) return false;
+    std::vector<jlong> rows;
+    rows.reserve(2*(end-first));
+    for (uint32_t slot=first;slot<end;++slot) {
+        const auto *gl=sens->getglucose(slot);
+        rows.push_back(gl->gettime());
+        rows.push_back(gl->valid() && !sens->getinfo()->isLibreSend(slot));
+    }
+    const auto input=env->NewLongArray(jsize(rows.size()));
+    if (input && !rows.empty()) env->SetLongArrayRegion(input,0,jsize(rows.size()),rows.data());
+    const auto result=input && !env->ExceptionCheck() ?
+        static_cast<jintArray>(env->CallStaticObjectMethod(gen1HistoryClass,gen1HistoryPlan,
+            input,jint(first),jlong(start),jlong(cutoff))) : nullptr;
+    bool valid=false;
+    if (result && !env->ExceptionCheck()) {
+        const auto size=env->GetArrayLength(result);
+        if (size>0 && uint32_t(size)<=end-first+1) {
+            plan.resize(size);
+            env->GetIntArrayRegion(result,0,size,plan.data());
+            valid=!env->ExceptionCheck() && plan[0]>=jint(first) && plan[0]<=jint(end);
+            int previous=-1;
+            for (int i=1;valid && i<size;++i) {
+                const auto slot=plan[i];
+                valid=slot>=jint(first) && slot<plan[0] && slot>previous &&
+                    rows[2*(slot-first)+1]==1 && rows[2*(slot-first)]<=cutoff;
+                previous=slot;
+            }
+        }
+    }
+    env->DeleteLocalRef(input);
+    env->DeleteLocalRef(result);
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    return valid;
+}
+#endif
+
 LibreHist  libreRealHistory(SensorGlucoseData *sens,uint32_t starttime,uint32_t nu) { //test on start time;
 	const uint32_t notsend=sens->getinfo()->libreviewnotsendHistory;
 	const uint32_t endpos=sens->getAllendhistory();
@@ -82,6 +144,31 @@ LibreHist  libreRealHistory(SensorGlucoseData *sens,uint32_t starttime,uint32_t 
 #ifndef NOLOG
 	time_t tim=starttime;
 	LOGGER("libreRealHistory %s getAllendhistory=%d libreviewnotsendHistory=%d from %s", sens->shortsensorname()->data(), endpos, notsend,ctime(&tim));
+#endif
+#ifdef __ANDROID__
+    if (sens->isLibre2() && !sens->isAiDex() && sens->hasLibrePatchInfo() && sens->getsensorgen()==1) {
+        // Never expose a malformed history bound to either implementation.
+        const auto maximum=std::min<std::size_t>(std::max(0,sens->maxpos()),std::size(sens->getinfo()->sendLibre));
+        if (endpos>maximum) return {.notsendHistory=notsend};
+        if (notsend>=endpos) return {.notsendHistory=endpos};
+        std::vector<jint> plan;
+        if (planGen1LibreViewHistory(sens,notsend,endpos,starttime,cutoff,plan)) {
+            const auto next=uint32_t(plan[0]);
+            if (plan.size()==1) return {.notsendHistory=next};
+            const auto count=int32_t(plan.size()-1);
+            auto *list=new LibreHistEl[count];
+            for (int i=0;i<count;++i) {
+                const auto *gl=sens->getglucose(plan[i+1]);
+                list[i]={.ti=gl->gettime(),
+                    .mgdL=uint16_t(libreviewExportedMgdl(sens,gl->gettime(),gl->getmgdL())),
+                    .id=uint16_t(gl->getid())};
+            }
+            extern int64_t libreviewHistor(const sensorname_t *);
+            return {.histor=libreviewHistor(sens->shortsensorname()),.list=list,.size=count,
+                .starttime=sens->getstarttime(),.msec=0,.notsendHistory=next,.sendstart=sens->getinfo()->sendsensorstart};
+        }
+        LOGAR("GEN1 LibreView history planner unavailable; using shared selection");
+    }
 #endif
 	auto iter=notsend;
 	auto *info=sens->getinfo();
