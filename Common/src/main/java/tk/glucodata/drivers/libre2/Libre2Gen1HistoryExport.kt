@@ -215,6 +215,23 @@ internal object Libre2Gen1HistoryExport {
         return true
     }
 
+    /** Validate acknowledgement cursors together with the flag batch.
+     * Zero in a proposed cursor means keep the existing cursor (legacy ABI).
+     * Return both selected cursors packed as history:u16, poll:u16, or -1.
+     * The caller stages the flag view and publishes it only after validation.
+     */
+    @JvmStatic
+    fun planLibreViewAcknowledgement(minutes: IntArray, flags: java.nio.ByteBuffer,
+                                     currentPoll: Int, currentHistory: Int,
+                                     nextPoll: Int, nextHistory: Int): Long {
+        if (currentPoll !in 0..0x3fff || currentHistory !in 0..65535 ||
+            nextPoll !in 0..0x3fff || nextHistory !in 0..65535 ||
+            !markLibreViewSent(minutes, flags)) return -1
+        val poll = if (nextPoll == 0) currentPoll else nextPoll
+        val history = if (nextHistory == 0) currentHistory else nextHistory
+        return (history.toLong() shl 16) or poll.toLong()
+    }
+
     private data class Reading(val time: Long, val id: Long, val raw: Long, val resolved: Boolean)
     private data class Lanes(val auto: Long, val history: Long)
 
