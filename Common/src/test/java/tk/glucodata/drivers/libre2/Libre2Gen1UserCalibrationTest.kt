@@ -274,6 +274,22 @@ class Libre2Gen1UserCalibrationTest {
     }
 
     @Test
+    fun replacementCanInsertWhenPreviousTimestampWasNeverStored() {
+        val model = Libre2Gen1UserCalibration
+        val capacity = 3
+        val countAt = capacity * 24
+        val data = java.nio.ByteBuffer.allocateDirect(countAt + 8)
+            .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        assertEquals(0, model.mutateRecords(data, capacity, 1, 0, 100, 1f, 1.0, 10.0))
+        data.putInt(countAt + 4, 1)
+        assertEquals(0, model.replaceRecords(data, capacity, 1, 50, 200, 1f, 1.0, 20.0))
+        assertEquals(2, data.getInt(countAt))
+        assertEquals(100, data.getInt(0))
+        assertEquals(200, data.getInt(24))
+        assertEquals(0, data.getInt(countAt + 4))
+    }
+
+    @Test
     fun rejectsMalformedOrNonFiniteInputs() {
         for (samples in listOf(doubleArrayOf(), doubleArrayOf(1.0),
             doubleArrayOf(100.0, Double.NaN, 1.0), doubleArrayOf(100.0, 110.0, 0.0))) {
