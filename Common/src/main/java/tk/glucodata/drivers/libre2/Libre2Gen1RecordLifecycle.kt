@@ -67,6 +67,22 @@ internal object Libre2Gen1RecordLifecycle {
         }
     }
 
+    /** Public compatibility API: only complete Gen1 patch records may request
+     * an activation command. Keep this policy alongside the managed profile.
+     */
+    @JvmStatic
+    fun activationCommand(patch: ByteArray): Byte =
+        if (patch.size == 6 && securityGeneration(patch) == 1) 0xa1.toByte() else 0
+
+    @JvmStatic
+    fun activationPayload(uid: ByteArray, patch: ByteArray): ByteArray? =
+        if (uid.size == 8 && patch.size == 6 && securityGeneration(patch) == 1)
+            Libre2Gen1Crypto.activationPayload(uid) else null
+
+    @JvmStatic
+    fun supportsBluetooth(patch: ByteArray): Boolean =
+        patch.size == 6 && securityGeneration(patch) == 1
+
     @JvmStatic
     fun securityGeneration(patch: ByteArray): Int {
         val type = patch.getOrNull(2)?.toInt()?.and(0xff) ?: return 0
