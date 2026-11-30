@@ -111,6 +111,100 @@ internal object Libre2Gen1UserCalibration {
         return coefficients(samples, deviation, offsetOnly)
     }
 
+    /** Shared calibration ABI: timestamp (u32), weight (f32), a and b (f64).
+     * Native callers serialize writers with the calibration mutex and lend only
+     * the calibration table, its count and the adjacent Clone cursor array.
+     * Return -2 for invalid input, -1 for a refused operation, or an index.
+     */
+    @JvmStatic
+    fun mutateRecords(buffer: java.nio.ByteBuffer, capacity: Int, peers: Int,
+                      operation: Int, key: Long, weight: Float, a: Double, b: Double): Int {
+        val stride = 24
+        if (capacity !in 1..50 || peers < 0 || buffer.isReadOnly ||
+            buffer.limit() != buffer.capacity() || operation !in 0..3 ||
+            key !in 0L..0xffffffffL) return -2
+        val countAt = capacity * stride
+        val cursorAt = countAt + 4
+        if (cursorAt.toLong() + 4L * peers > buffer.capacity()) return -2
+        val data = buffer.duplicate().order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val count = data.getInt(countAt)
+        if (count !in 0..capacity) return -2
+        fun time(i: Int) = data.getInt(i * stride).toUInt().toLong()
+        for (i in 1 until count) if (time(i) < time(i - 1)) return -2
+        if ((operation == 0 || operation == 3) &&
+            (!weight.isFinite() || !a.isFinite() || !b.isFinite() || weight <= 0f)) return -2
+
+        fun lowerBound(t: Long): Int {
+            var i = 0
+            while (i < count && time(i) < t) i++
+            return i
+        }
+        fun upperBound(t: Long): Int {
+            var i = 0
+            while (i < count && time(i) <= t) i++
+            return i
+        }
+        fun move(from: Int, to: Int, rows: Int) {
+            if (rows <= 0 || from == to) return
+            val bytes = ByteArray(rows * stride)
+            val source = data.duplicate()
+            source.position(from * stride)
+            source.get(bytes)
+            val target = data.duplicate()
+            target.position(to * stride)
+            target.put(bytes)
+        }
+        fun rewind(index: Int) {
+            for (i in 0 until peers) {
+                val at = cursorAt + 4 * i
+                if (data.getInt(at).toUInt() > index.toUInt()) data.putInt(at, index)
+            }
+        }
+        fun put(index: Int, timestamp: Long) {
+            val at = index * stride
+            data.putInt(at, timestamp.toInt())
+            data.putFloat(at + 4, weight)
+            data.putDouble(at + 8, a)
+            data.putDouble(at + 16, b)
+        }
+        when (operation) {
+            0 -> { // Insert or replace by timestamp, removing duplicate records.
+                if (count == capacity) return -1
+                val index = lowerBound(key)
+                val after = upperBound(key)
+                move(after, index + 1, count - after)
+                put(index, key)
+                if (index < count) rewind(index)
+                data.putInt(countAt, count - (after - index) + 1)
+                return index
+            }
+            1 -> { // Remove all matching timestamps; return the recalculation boundary.
+                val index = lowerBound(key)
+                val after = upperBound(key)
+                if (index == after) return index
+                move(after, index, count - after)
+                if (after < count) rewind(index)
+                data.putInt(countAt, count - (after - index))
+                return index
+            }
+            2 -> { // Explicit deletion from the calibration list.
+                if (key >= count.toLong()) return -1
+                val index = key.toInt()
+                move(index + 1, index, count - index - 1)
+                if (index + 1 < count) rewind(index)
+                data.putInt(countAt, count - 1)
+                return index
+            }
+            else -> { // Recalculated coefficients, with stable timestamp.
+                if (key >= count.toLong()) return -1
+                val index = key.toInt()
+                put(index, time(index))
+                rewind(index)
+                return index
+            }
+        }
+    }
+
     /** Each input row is sensor glucose, reference glucose, age weight. */
     @JvmStatic
     fun coefficients(samples: DoubleArray, streamDeviation: Double, offsetOnly: Boolean): DoubleArray? {
