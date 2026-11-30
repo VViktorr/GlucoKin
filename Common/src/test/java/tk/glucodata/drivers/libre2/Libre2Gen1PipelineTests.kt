@@ -705,6 +705,59 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun publicationOwnsCalibrationAndAvailableAlarmSelection() {
+        val processor = Libre2Gen1Samples.windowMerger(IntArray(45))
+        fun put(words: ShortArray, index: Int, value: Long, size: Int) {
+            for (i in 0 until size) words[index + i] = (value ushr (16 * i)).toShort()
+        }
+        for (count in listOf(0, 1, 50, 51)) for (enabled in listOf(false, true)) for (waiting in listOf(false, true)) {
+            val words = ShortArray(Libre2Gen1ReadingResult.PUBLICATION_LIFECYCLE_WORDS)
+            words[0] = 100
+            words[4] = (1 shl 6).toShort()
+            words[5] = 400
+            words[7] = 5000
+            put(words, 25, 1000, 2)
+            put(words, 28, 1000, 2)
+            put(words, 30, 1.2.toRawBits(), 4)
+            put(words, 34, 5.0.toRawBits(), 4)
+            words[44] = count.toShort()
+            words[45] = if (enabled) 1 else 0
+            words[46] = 1
+            words[47] = if (waiting) 1 else 0
+            val legacy = words.copyOf(Libre2Gen1ReadingResult.PUBLICATION_MESSAGE_WORDS)
+            val useCalibration = enabled && count in 1..50
+            legacy[27] = if (useCalibration) 1 else 0
+            if (!waiting) legacy[4] = 0
+            processor.accept(legacy)
+            processor.accept(words)
+            assertEquals(legacy.slice(21..24), words.slice(21..24))
+            assertEquals(if (useCalibration) 1250 else 1000, words[21].toInt())
+            assertEquals(if (waiting) 3 else 0, words[24].toInt())
+        }
+    }
+
+    @Test
+    fun registrationActivationDayAndPastWearErrorMatchNativeRules() {
+        val processor = Libre2Gen1Samples.windowMerger(IntArray(45))
+        for (start in listOf(-1, 0, 94694400, 94694400 + 86399, 94694400 + 86400, Int.MAX_VALUE)) {
+            val words = ShortArray(Libre2Gen1RecordLifecycle.REGISTRATION_MESSAGE_WORDS)
+            words[3] = 20160
+            words[11] = start.toShort()
+            words[12] = (start ushr 16).toShort()
+            processor.accept(words)
+            val expected = if (start > 94694400) (start - 94694400) / 86400 else 0
+            assertEquals(expected, (words[13].toInt() and 0xffff) or (words[14].toInt() shl 16))
+        }
+        val error = ShortArray(Libre2Gen1RecordLifecycle.ERROR_EPISODE_MESSAGE_WORDS)
+        error[0] = 1000
+        error[15] = 1
+        processor.accept(error)
+        assertEquals(1, error[10].toInt())
+        assertEquals(1, error[13].toInt())
+        assertEquals(1, error[14].toInt())
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130

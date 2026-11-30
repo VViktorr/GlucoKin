@@ -87,3 +87,9 @@ jobs:
           path: build/gen1-debug/*.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Run Gen1 pipeline and storage unit tests
+        run: >-
+          ./gradlew :Common:testMobileDebugUnitTest
+          --tests 'tk.glucodata.drivers.libre2.Libre2Gen1*Tests'
+          -PjugglucoAbi=arm64-v8a
+          --no-daemon --no-configuration-cache --max-workers=1 --stacktrace

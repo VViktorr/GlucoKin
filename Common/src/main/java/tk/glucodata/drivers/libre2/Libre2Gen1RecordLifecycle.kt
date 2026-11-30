@@ -167,6 +167,11 @@ internal object Libre2Gen1RecordLifecycle {
         words[7] = if (!existing && historyEnabled) 1 else 0
         words[8] = Libre2Gen1Checkpoint.rosterHalfDays(wear).toShort()
         words[9] = maxOf(historyEnd, 1).toShort()
+        // The native activation API takes signed seconds from its algorithm epoch.
+        val start = timestamp(words, 11).toInt()
+        val day = activationDay(start.toLong())
+        words[13] = day.toShort()
+        words[14] = (day ushr 16).toShort()
         words[10] = 1
     }
 
@@ -206,7 +211,7 @@ internal object Libre2Gen1RecordLifecycle {
         val start = timestamp(words, 2)
         val delayMinutes = words[4].toInt() and 0xffff
         val readingTime = now - minOf(now, delayMinutes * 60L)
-        val activationDay = if (start > 94694400L) (start - 94694400L) / 86400L else 0L
+        val activationDay = activationDay(start)
         words[5] = readingTime.toShort()
         words[6] = (readingTime ushr 16).toShort()
         words[7] = activationDay.toShort()
@@ -236,6 +241,8 @@ internal object Libre2Gen1RecordLifecycle {
         }
         frames = (frames + 1L) and 0xffffffffL
         if (start != 0L && now >= start && now - start >= 600L) replace = true
+        // End of wear is conclusive even before the missing-value episode matures.
+        if (words[15].toInt() != 0) replace = true
         fun store(offset: Int, value: Long) {
             words[offset] = value.toShort()
             words[offset + 1] = (value ushr 16).toShort()
@@ -289,6 +296,9 @@ internal object Libre2Gen1RecordLifecycle {
         val scannedAt = timestamp(words, 2)
         words[4] = if (measuredAt < scannedAt - 180L) 1 else 0
     }
+
+    private fun activationDay(start: Long): Long =
+        if (start > 94694400L) (start - 94694400L) / 86400L else 0L
 
     private fun timestamp(words: ShortArray, offset: Int): Long =
         (words[offset].toLong() and 0xffff) or ((words[offset + 1].toLong() and 0xffff) shl 16)

@@ -39,6 +39,12 @@ internal object Libre2Gen1ReadingResult {
      */
     fun packPublicationLifecycle(words: ShortArray) {
         words[43] = 0
+        // New callers expose the bounded latest coefficient snapshot and settings.
+        // Kotlin decides whether calibration and the data-available alarm apply.
+        if (words[46].toInt() == 1) {
+            words[27] = if (words[44].toInt() in 1..50 && words[45].toInt() != 0) 1 else 0
+            if (words[47].toInt() == 0) words[4] = (word(words, 4) and (1 shl 6).inv()).toShort()
+        }
         if (word(words, 0) == 0 && word(words, 1) == 0) {
             words.fill(0, 21, 25)
         } else {

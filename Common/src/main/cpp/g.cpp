@@ -2869,7 +2869,7 @@ static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGluc
   const auto *config=settings->data();
   const bool enabled[]{config->hasveryhighalarm(),config->hashighalarm(),config->hasverylowalarm(),
       config->haslowalarm(),config->hasprelowalarm(),config->hasprehighalarm(),
-      config->hasavailablealarm() && history->waiting};
+      config->hasavailablealarm()};
   unsigned flags=0;
   for(unsigned i=0;i<std::size(enabled);++i) if(enabled[i]) flags|=1u<<i;
   const auto rateBits=std::bit_cast<std::uint32_t>(rate);
@@ -2889,13 +2889,18 @@ static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGluc
   };
   store(25,now,2);
   const auto *info=history->getinfo();
-  if (config->DoCalibrate && info->caliNr) {
-    const auto calibration=info->caliPara[info->caliNr-1];
-    words[27]=1;
+  const auto calibrationCount=info->caliNr;
+  const bool validCalibrationCount=calibrationCount<=std::size(info->caliPara);
+  if (validCalibrationCount && calibrationCount) {
+    const auto calibration=info->caliPara[calibrationCount-1];
     store(28,calibration.time,2);
     store(30,std::bit_cast<std::uint64_t>(calibration.a),4);
     store(34,std::bit_cast<std::uint64_t>(calibration.b),4);
   }
+  words[44]=validCalibrationCount ? std::int16_t(calibrationCount) : 0;
+  words[45]=config->DoCalibrate;
+  words[46]=1;
+  words[47]=history->waiting;
   words[38]=entry.finished!=0;
   words[39]=entry.wasRemovedByUser();
   jlong result;
@@ -2905,7 +2910,7 @@ static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGluc
     for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[21+i]))<<(16*i);
     result=std::bit_cast<jlong>(bits);
   } else {
-    const auto mgL=calibratedMgL(now,glucose,history);
+    const auto mgL=validCalibrationCount ? calibratedMgL(now,glucose,history) : glucose*10u;
     result=packGlucoseResult(mgL,rate,getalarmonly(mgL,rate,history));
   }
   history->waiting=false;

@@ -333,6 +333,9 @@ scanstate *Abbott::initnewsensor( scandata *data) {
     time_t start=basesecs+startminbase;
 
     timevalues times=gen1PatchTiming(data->info,data->gen1NfcProcessor);
+    constexpr int threeyear=94694400;
+    constexpr int sec_per_day=60*60*24;
+    int activationDay=(startminbase>threeyear ? startminbase-threeyear : 0)/sec_per_day;
 
     const auto registerSensor=[&]() {
         int index=sensors->sensorindex(serial.data());
@@ -364,9 +367,13 @@ scanstate *Abbott::initnewsensor( scandata *data) {
             metadata[3]=std::int16_t(times.wear);
             metadata[4]=std::int16_t(end);
             metadata[5]=std::int16_t(end>>16);
+            metadata[11]=std::int16_t(startminbase);
+            metadata[12]=std::int16_t(std::uint32_t(startminbase)>>16);
             planned=(*processor)(metadata) && metadata[10]==1;
         }
         if (planned) {
+            activationDay=std::int32_t(std::uint32_t(std::uint16_t(metadata[13])) |
+                (std::uint32_t(std::uint16_t(metadata[14]))<<16));
             if (metadata[6]) hist->setbluetoothOn(0);
             libre2_imp::writeRecordIndex(*processor,entry->halfdays,std::uint8_t(metadata[8]));
             initializeHistory=metadata[7]!=0;
@@ -402,8 +409,6 @@ scanstate *Abbott::initnewsensor( scandata *data) {
         return nullptr;
     }
 
-    constexpr const int    threeyear=94694400 ;//2013
-    constexpr const int sec_per_day=60*60*24;
     scanstate *newstateptr=data->gen1NfcCheckpoint ? new scanstate(defaultscanstate) :
         new scanstate(sensordir,data->gettime());
     jnidata_t  hierjnidata={&envbuf,newstateptr};
@@ -413,7 +418,7 @@ scanstate *Abbott::initnewsensor( scandata *data) {
 
 
     LOGSTRING("voor activationComplete ");
-    if( (messuit=reinterpret_cast<data_t *>( libre2_imp::activate_state(hiersubenv,nullptr,juid, (startminbase > threeyear ? startminbase - threeyear : 0) / sec_per_day, startminbase, (jbyteArray)newstate.get(MESS),nullptr,data->gen1NfcProcessor)))&&messuit->length()>0) {
+    if( (messuit=reinterpret_cast<data_t *>( libre2_imp::activate_state(hiersubenv,nullptr,juid, activationDay, startminbase, (jbyteArray)newstate.get(MESS),nullptr,data->gen1NfcProcessor)))&&messuit->length()>0) {
         LOGSTRING(" activationComplete>0\n");
         newstateptr->makenull(COMP);    //NODIG?
         newstateptr->makenull(ATTE);    
@@ -576,7 +581,7 @@ static bool saveGen1Poll(SensorGlucoseData &history,std::uint32_t time,int id,in
 
 // The native store owns the shared status fields; Gen1 Kotlin owns the transition.
 static void setGen1FrameError(SensorGlucoseData &history,std::uint32_t now,std::uint32_t code,
-        const libre2_imp::BleWindowMerger *processor) {
+        const libre2_imp::BleWindowMerger *processor,bool pastWear=false) {
     if (processor) {
         std::array<std::int16_t,20> words{};
         const auto store=[&](unsigned slot,std::uint32_t value) {
@@ -595,6 +600,7 @@ static void setGen1FrameError(SensorGlucoseData &history,std::uint32_t now,std::
         store(10,history.sensorErrorFrames);
         words[12]=history.sensorerror;
         words[13]=history.replacesensor;
+        words[15]=pastWear;
         if ((*processor)(words) && words[14]==1) {
             history.sensorErrorTime=load(4);
             history.sensorErrorStart=load(6);
@@ -607,6 +613,7 @@ static void setGen1FrameError(SensorGlucoseData &history,std::uint32_t now,std::
         }
     }
     history.setSensorError(now,code);
+    if (pastWear) history.replacesensor=true;
 }
 
 const AlgorithmResults *  libre2stream::processTooth(data_t * bluedata, scanstate *newstate,uint32_t nutime, bool &historySaved, bool plaintext, const int *gen1Samples,const libre2_imp::BleWindowMerger *gen1Merger) {
@@ -650,8 +657,7 @@ state,
 newstate, startsincebase,nutime,hist->getinfo()->warmup,hist->getinfo()->wearduration,pastWear,plaintext,gen1Samples,gen1Merger);
 if(!alg&&pastWear) {
     // Not a fault of ours or of the link: the sensor is over.
-    setGen1FrameError(*hist,nutime,0,gen1Samples ? gen1Merger : nullptr);
-    hist->replacesensor=true;
+    setGen1FrameError(*hist,nutime,0,gen1Samples ? gen1Merger : nullptr,true);
     }
 if(alg) {
         /*int insert=reinterpret_cast<intptr_t>(confinsert.ptr);
