@@ -118,7 +118,11 @@ struct SensorGlucoseData {
 /* SENSOR_METHODS */
 };
 static std::pair<int, int> patchtimevalues(const data_t *) { return {60, 14 * 24 * 60}; }
-static auto gen1PatchTiming(const data_t *info,const libre2_imp::BleWindowMerger *) { return patchtimevalues(info); }
+struct timevalues { std::uint16_t warmup,wear; };
+static bool planGen1PatchTiming(const data_t *,const libre2_imp::BleWindowMerger &,timevalues &timing) {
+    timing={60,14*24*60};
+    return true;
+}
 static void setGen1FrameError(SensorGlucoseData &history,uint32_t time,uint32_t code,
         const libre2_imp::BleWindowMerger *,bool pastWear=false,bool clear=false) {
     if (clear) history.clearSensorError();
@@ -171,6 +175,7 @@ static jlong gen1GlucoseBack(uint32_t time,uint32_t value,float rate,SensorGluco
 
 static bool rejectSavePlan=false;
 static bool rejectStatePlan=false;
+static bool rejectTimingWrite=false;
 
 static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *, jobject processor) {
     if (!processor) return {};
@@ -178,7 +183,7 @@ static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *, jobject process
         if (words.size()==13) {
             if (rejectStatePlan) return false;
             words[3]=words[0] ? 0 : (words[1] ? 2 : 1);
-            words[4]=0;
+            words[4]=words[0] && std::uint16_t(words[2])<7*24*60;
             words[5]=1;
             return true;
         }
@@ -201,7 +206,7 @@ static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *, jobject process
         return true;
     };
     bridge.writeRecord=[](auto words,auto destination) {
-        if (destination.size()!=words.size_bytes()) return false;
+        if (destination.size()!=words.size_bytes() || (rejectTimingWrite && words.size()==2)) return false;
         std::memcpy(destination.data(),words.data(),destination.size());
         return true;
     };
@@ -374,8 +379,23 @@ static int state_plan_failure_does_not_request_nfc() {
           "a refused Kotlin state plan ran the decoder or changed NFC recovery");
     return 0;
 }
+static int rejected_timing_write_preserves_sensor_metadata() {
+    clock_now = 100000 + 2 * 3600;
+    disk = Usable;
+    SensorGlucoseData h;
+    h.info.wearduration=1;
+    libre2stream s(&h);
+    const auto calls=backend_calls;
+    int samples[45]{};
+    rejectTimingWrite=true;
+    const auto result=frame(s, Reading, nullptr, &s, samples);
+    rejectTimingWrite=false;
+    CHECK(result==0 && h.info.wearduration==1 && backend_calls==calls,
+          "rejected Kotlin timing write changed timing or ran the decoder");
+    return 0;
+}
 int main() {
-    if (kotlin_samples_are_forwarded() || completion_failure_preserves_committed_frame() || save_plan_failure_keeps_previous_state() || state_plan_failure_does_not_request_nfc()) return 1;
+    if (kotlin_samples_are_forwarded() || completion_failure_preserves_committed_frame() || save_plan_failure_keeps_previous_state() || state_plan_failure_does_not_request_nfc() || rejected_timing_write_preserves_sensor_metadata()) return 1;
     if(refused_frames() || unusable_state() || past_wear() || frame_statistics()) return 1;
     std::puts("PASS: Libre 2 refused frames, state rebuilt under a running stream, frames past the wear");
 }

@@ -183,15 +183,20 @@ static void publishGen1NfcState(const scandata &scan, scanstate &state, SensorGl
 
 // Gen1 owns the patch timing profile. Keep the shared native profile for
 // other sensor generations and when the managed callback is unavailable.
+static bool planGen1PatchTiming(const data_t *info,const libre2_imp::BleWindowMerger &processor,
+        timevalues &timing,bool *bluetooth=nullptr) {
+    if (!info || info->size()!=6) return false;
+    std::array<std::int16_t,32> words{};
+    words[0]=static_cast<unsigned char>(info->data()[2]);
+    if (!processor(words) || words[3]!=1 || !words[1] || !words[2]) return false;
+    if (bluetooth) *bluetooth=words[4]!=0;
+    timing={std::uint16_t(words[1]),std::uint16_t(words[2])};
+    return true;
+}
+
 static timevalues gen1PatchTiming(const data_t *info,const libre2_imp::BleWindowMerger *processor,bool *bluetooth) {
-    if (processor && info && info->size()==6) {
-        std::array<std::int16_t,32> words{};
-        words[0]=static_cast<unsigned char>(info->data()[2]);
-        if ((*processor)(words) && words[3]==1) {
-            if (bluetooth) *bluetooth=words[4]!=0;
-            return {std::uint16_t(words[1]),std::uint16_t(words[2])};
-        }
-    }
+    timevalues timing{};
+    if (processor && planGen1PatchTiming(info,*processor,timing,bluetooth)) return timing;
     if (bluetooth) *bluetooth=libre2_imp::bluetooth_supported(info);
     return patchtimevalues(info);
 }
@@ -363,6 +368,13 @@ extern bool streamHistory();
 
 scanstate *Abbott::initnewsensor( scandata *data) {
     LOGAR("initnewsensor");
+    bool bluetoothCapable=false;
+    timevalues times{};
+    if (data->gen1NfcProcessor) {
+        if (!planGen1PatchTiming(data->info,*data->gen1NfcProcessor,times,&bluetoothCapable)) return nullptr;
+    } else {
+        times=gen1PatchTiming(data->info,nullptr,&bluetoothCapable);
+    }
     jbyteArray juid =(jbyteArray) uid; 
     scanstate inp,newstate(4);
     outobj person,endtime,starttime;
@@ -373,8 +385,6 @@ scanstate *Abbott::initnewsensor( scandata *data) {
     jint startminbase=starttime.toint();
     time_t start=basesecs+startminbase;
 
-    bool bluetoothCapable=false;
-    timevalues times=gen1PatchTiming(data->info,data->gen1NfcProcessor,&bluetoothCapable);
     constexpr int threeyear=94694400;
     constexpr int sec_per_day=60*60*24;
     int activationDay=(startminbase>threeyear ? startminbase-threeyear : 0)/sec_per_day;
@@ -712,10 +722,18 @@ if(statePlan.action==BleStateAction::awaitScan) {
 }
 hist->awaitsScan=false;
 if(statePlan.repairTiming) {
-     auto [warmup,wear]=gen1PatchTiming(info,processor);
-   auto *record=hist->getinfo();
-   libre2_imp::writePatchTiming(processor,record->warmup,record->wearduration,warmup,wear);
-   }
+    auto *record=hist->getinfo();
+    if (processor) {
+        timevalues timing{};
+        if (!planGen1PatchTiming(info,*processor,timing) ||
+                !libre2_imp::writeManagedPatchTiming(*processor,record->warmup,record->wearduration,
+                    timing.warmup,timing.wear)) return nullptr;
+    } else {
+        const auto [warmup,wear]=patchtimevalues(info);
+        libre2_imp::writePatchTiming(nullptr,record->warmup,record->wearduration,warmup,wear);
+    }
+}
+
 bool pastWear=false;
 const AlgorithmResults * alg= processBlue(bluedata, person,
 
