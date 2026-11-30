@@ -30,6 +30,54 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun newSensorInfoDefaultsMatchLegacyBinaryRecord() {
+        val directory = Files.createTempDirectory("gen1-info")
+        try {
+            val path = directory.resolve("info.dat")
+            val encoded = path.toString().encodeToByteArray()
+            val offsets = intArrayOf(0, 4, 8, 10, 12, 16, 20, 32, 42)
+            val seed = ByteArray(64) { 0x55.toByte() }
+            val uid = intArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
+            val patch = intArrayOf(9, 10, 0x30, 12, 13, 14)
+            val explicit = intArrayOf(21, 22, 23, 24, 25, 26)
+            val start = 1700000000
+            for (bluetoothStart in listOf(0, 97812, 1700000123)) {
+                for (hasExplicit in listOf(false, true)) {
+                    val fields = IntArray(35)
+                    offsets.copyInto(fields)
+                    fields[9] = start
+                    fields[10] = 900
+                    fields[11] = 60
+                    fields[12] = 20160
+                    fields[13] = bluetoothStart
+                    uid.copyInto(fields, 14)
+                    patch.copyInto(fields, 22)
+                    if (hasExplicit) explicit.copyInto(fields, 28)
+                    fields[34] = if (hasExplicit) 1 else 0
+                    val legacy = fields.copyOf(34)
+                    legacy[13] = if (bluetoothStart == 0) start else bluetoothStart
+                    if (!hasExplicit) {
+                        patch.copyInto(legacy, 28, 0, 4)
+                        legacy[32] = 0
+                        legacy[33] = 0
+                    }
+                    assertTrue(Libre2Gen1Checkpoint.writeInfoRecord(encoded, seed.copyOf(), legacy))
+                    val expected = Files.readAllBytes(path)
+                    assertTrue(Libre2Gen1Checkpoint.writeInfoRecord(encoded, seed.copyOf(), fields))
+                    val actual = Files.readAllBytes(path)
+                    assertArrayEquals(expected, actual)
+                    val view = ByteBuffer.wrap(actual).order(ByteOrder.nativeOrder())
+                    assertEquals(legacy[13], view.getInt(16))
+                    assertEquals(6, view.getInt(42))
+                    assertEquals(0x55.toByte(), actual[63])
+                }
+            }
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
     fun failedOrStaleActivationLeavesSharedRecordUnchanged() {
         val directory = Files.createTempDirectory("gen1-activation")
         try {

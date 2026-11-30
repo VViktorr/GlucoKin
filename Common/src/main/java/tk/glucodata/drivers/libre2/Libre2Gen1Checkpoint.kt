@@ -209,7 +209,11 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
     fun writeInfoRecord(encodedPath: ByteArray, record: ByteArray, fields: IntArray): Boolean {
         if (record.isEmpty()) return false
         if (fields.isNotEmpty()) {
-            if (fields.size != 34) return false
+            // Legacy callers supplied the resolved Bluetooth timestamp and patch.
+            // New Gen1 callers supply the original inputs and an explicit-patch flag.
+            if (fields.size != 34 && fields.size != 35) return false
+            val managedDefaults = fields.size == 35
+            if (managedDefaults && fields[34] !in 0..1) return false
             val widths = intArrayOf(4, 4, 2, 2, 2, 4, 12, 10, 10)
             if (widths.indices.any { fields[it] !in 0..record.size - widths[it] }) return false
             val info = ByteBuffer.wrap(record).order(ByteOrder.nativeOrder())
@@ -218,14 +222,23 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
             info.putShort(fields[2], fields[10].toShort())
             info.putShort(fields[3], fields[11].toShort())
             info.putShort(fields[4], fields[12].toShort())
-            info.putInt(fields[5], fields[13])
+            val bluetoothStart = if (managedDefaults && fields[13] == 0) fields[9] else fields[13]
+            info.putInt(fields[5], bluetoothStart)
             fun putBlob(offset: Int, source: Int, count: Int) {
                 info.putInt(offset, count)
                 for (i in 0 until count) info.put(offset + 4 + i, fields[source + i].toByte())
             }
             putBlob(fields[6], 14, 8)
             putBlob(fields[7], 22, 6)
-            putBlob(fields[8], 28, 6)
+            if (managedDefaults && fields[34] == 0) {
+                val offset = fields[8]
+                info.putInt(offset, 6)
+                for (i in 0 until 6) {
+                    info.put(offset + 4 + i, if (i < 4) fields[22 + i].toByte() else 0.toByte())
+                }
+            } else {
+                putBlob(fields[8], 28, 6)
+            }
         }
         return try {
             writeAtomically(Path.of(encodedPath.toString(Charsets.UTF_8)), record)
