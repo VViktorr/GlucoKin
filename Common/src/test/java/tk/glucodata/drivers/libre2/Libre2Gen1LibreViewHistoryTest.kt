@@ -7,6 +7,30 @@ import org.junit.Test
 
 class Libre2Gen1LibreViewHistoryTest {
     @Test
+    fun historyLaneSelectionMatchesPersistedStreamMarkers() {
+        val model=Libre2Gen1HistoryExport
+        assertEquals(1,model.selectLibreViewHistoryMode(0,0,0))
+        assertEquals(0,model.selectLibreViewHistoryMode(0,100,10))
+        assertEquals(1,model.selectLibreViewHistoryMode(1,0,10))
+        assertEquals(0,model.selectLibreViewHistoryMode(12,11,100))
+        assertEquals(1,model.selectLibreViewHistoryMode(12,12,100))
+        assertEquals(-1,model.selectLibreViewHistoryMode(65536,0,1))
+        assertEquals(-1,model.selectLibreViewHistoryMode(0,0,-1))
+    }
+
+    @Test
+    fun viewedPublicationKeepsLaterRowsInOrderWithoutTruncation() {
+        val model=Libre2Gen1HistoryExport
+        assertArrayEquals(intArrayOf(105,-1,110,105),
+            model.retainViewedAfterPublication(intArrayOf(99,105,104,-1,110,105),100,105)!!)
+        assertArrayEquals(intArrayOf(-1),model.retainViewedAfterPublication(intArrayOf(-1,Int.MAX_VALUE),
+            Int.MAX_VALUE.toLong(),0xffffffffL)!!)
+        assertArrayEquals(intArrayOf(),model.retainViewedAfterPublication(intArrayOf(),100,101)!!)
+        assertNull(model.retainViewedAfterPublication(intArrayOf(100),100,100))
+        assertNull(model.retainViewedAfterPublication(intArrayOf(100),100,0x100000000L))
+    }
+
+    @Test
     fun resetPublicationKeepsAbsoluteCurrentAndRelativeHistoryDistinct() {
         val model = Libre2Gen1HistoryExport
         assertArrayEquals(longArrayOf(2, 1, 0, 1002),
@@ -46,6 +70,7 @@ class Libre2Gen1LibreViewHistoryTest {
         assertEquals(-1L, plan(rows = intArrayOf()))
         assertEquals(-1L, plan(rows = intArrayOf(99)))
         assertEquals(-1L, plan(rows = intArrayOf(105)))
+        assertEquals(-1L, plan(rows = intArrayOf(104,104)))
     }
 
     @Test

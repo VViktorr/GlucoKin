@@ -233,6 +233,20 @@ pending. Shared wire and disk formats remain unchanged. Host regression
 cases cover deletion, empty tables and changed snapshots. Paired-device
 testing is still required.
 
+**Gen1 history lane and viewed queue:** Kotlin now selects the upload history
+lane from the persisted marker and derives the retained viewed queue after
+successful current upload. Native code validates the ordered result, guards
+against a changed queue/cursor and publishes the snapshot. Duplicate current
+upload identifiers are rejected. Scan publication rechecks the prepared
+snapshot immediately before writing, including after history acknowledgement;
+Gen1 does not consume an unplanned legacy scan cursor. The database and wire
+formats are unchanged. This is defensive snapshot validation, not a shared
+transaction across all writers.
+
+CI on 54767e0b completed successfully: 139 Gen1 JVM tests, native fixtures,
+ARM64 debug APK and the selected widget regressions. Physical Gen1 and paired
+Clone/LibreView parity have not been established by CI.
+
 **Remaining boundary:** do not count a retained C++ database, memory-map accessor, shared publisher or network transport as a second Gen1 algorithm. The managed entry points still need compilation, host fixture parity and paired-device tests before removing the defensive fallbacks. No percentage of runtime parity is established by these source changes alone.
 
 The host Libre 2 fixtures check processing, history and state recovery. Before removing a fallback,

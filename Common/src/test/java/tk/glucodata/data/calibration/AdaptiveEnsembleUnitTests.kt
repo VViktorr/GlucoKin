@@ -49,7 +49,7 @@ class AdaptiveEnsembleUnitTests {
         val mgdl = resultIn(points, 130.0, 1.0)
         val mmol = resultIn(points, 130.0, 1.0 / mgdlPerMmol)
 
-        assertEquals(mgdl.confidence!!, mmol.confidence!!, unitInvarianceTolerance)
+        assertEquals(mgdl.confidence, mmol.confidence, unitInvarianceTolerance)
     }
 
     @Test

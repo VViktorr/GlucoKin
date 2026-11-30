@@ -253,6 +253,24 @@ internal object Libre2Gen1HistoryExport {
             pollBase + plan[3])
     }
 
+    /** Choose the history lane from the persisted first stream-history marker. */
+    @JvmStatic
+    fun selectLibreViewHistoryMode(startedWithStream: Int, historyCursor: Int, pollCount: Long): Int {
+        if (startedWithStream !in 0..65535 || historyCursor !in 0..65535 ||
+            pollCount !in 0L..0xffffffffL) return -1
+        return if ((startedWithStream != 0 &&
+            (historyCursor >= startedWithStream || startedWithStream == 1)) || pollCount == 0L) 1 else 0
+    }
+
+    /** Retain the viewed queue outside an acknowledged absolute current prefix.
+     * Preserve order, duplicates and the legacy negative sentinel policy.
+     */
+    @JvmStatic
+    fun retainViewedAfterPublication(viewed: IntArray, previous: Long, next: Long): IntArray? {
+        if (previous !in 0L..0xffffffffL || next !in 0L..0xffffffffL || next <= previous) return null
+        return viewed.filter { it < 0 || it.toLong() >= next }.toIntArray()
+    }
+
     /** Validate a mode transition against the persisted cursor representations. */
     @JvmStatic
     fun planStoredLibreViewMode(polls: IntArray, history: IntArray, pollCursor: Int,
@@ -412,6 +430,7 @@ internal object Libre2Gen1HistoryExport {
                 if (expected.size != 2 || proposed.size != 1 || expected.any { it !in u32 } ||
                     proposed[0] !in u32 || proposed[0] <= expected[0] || uploaded.isEmpty() ||
                     uploaded.any { it.toLong() < expected[0] || it.toLong() >= proposed[0] }) return -1
+                if (uploaded.toSet().size != uploaded.size) return -1
                 proposed[0]
             }
             1 -> {

@@ -211,6 +211,8 @@ extern bool acknowledgeGen1LibreView(SensorGlucoseData *,const LibreHist &);
 extern bool resetGen1LibreViewDate(SensorGlucoseData *,uint32_t);
 extern bool planGen1LibreViewScans(const SensorGlucoseData *,uint32_t,uint32_t,std::vector<int> &);
 extern bool planGen1LibreViewCurrents(const SensorGlucoseData *,uint32_t,bool,std::vector<int> &);
+extern int selectGen1LibreViewHistoryMode(const SensorGlucoseData *);
+extern bool planGen1ViewedRetention(const std::vector<int> &,uint32_t,uint32_t,std::vector<int> &);
 extern jlong planGen1LibreViewPublication(int,std::span<const jlong>,std::span<const jlong>,
     std::span<const jlong>,std::span<const jint>);
 #endif
@@ -684,7 +686,17 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
             LOGGER("set libreStarttime=%d\n", starttimeiter);
             info->libreStarttime = starttimeiter;
           }
-          const bool userealhistory = (info->startedwithStreamhistory &&
+          const bool managedGen1=sensdata->hasLibrePatchInfo() && !sensdata->isAiDex() &&
+              sensdata->getsensorgen()==1;
+          bool userealhistory;
+#ifdef __ANDROID__
+          if (managedGen1) {
+            const int mode=selectGen1LibreViewHistoryMode(sensdata);
+            if (mode<0) return false;
+            userealhistory=mode!=0;
+          } else
+#endif
+          userealhistory = (info->startedwithStreamhistory &&
                                        (info->libreviewnotsendHistory >=
                                             info->startedwithStreamhistory ||
                                         info->startedwithStreamhistory == 1)) ||
@@ -696,8 +708,6 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
               sensdata->getsensorgen()==1 && bool(info->realHistory)!=userealhistory) {
             return false;
           }
-          const bool managedGen1=sensdata->hasLibrePatchInfo() && !sensdata->isAiDex() &&
-              sensdata->getsensorgen()==1;
           const unsigned beforePoll=info->libreviewnotsend,beforeHistory=info->libreviewnotsendHistory;
           const bool beforeMode=info->realHistory;
           const auto beforeDate=info->libreStarttime;
@@ -1196,12 +1206,17 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
     if (managedCurrent && !currentRows.empty()) {
       auto *info=currentsensor->getinfo();
       if (info->libreCurrentIter!=expectedCurrent || info->libreStarttime!=expectedCurrentDate) return false;
+      const auto viewedSnapshot=currentsensor->viewed;
+      std::vector<int> retained;
+      if (!planGen1ViewedRetention(viewedSnapshot,expectedCurrent,nextCurrent,retained) ||
+          info->libreCurrentIter!=expectedCurrent || info->libreStarttime!=expectedCurrentDate ||
+          currentsensor->viewed!=viewedSnapshot) {
+        LOGAR("GEN1 viewed acknowledgement deferred; retaining pending cursor");
+        return false;
+      }
+      currentsensor->viewed.swap(retained);
       info->libreCurrentIter=nextCurrent;
       info->sendsensorstart=true;
-      // Retire this acknowledged prefix here, not after unrelated history commits.
-      std::erase_if(currentsensor->viewed,[&](int slot) {
-        return slot>=0 && uint32_t(slot)<nextCurrent;
-      });
     }
     for (int i=last;i>=startsensor;--i) {
       if (!lists[i].gen1Snapshot || !lists[i].size) continue;
@@ -1242,9 +1257,19 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
               }
 #ifdef __ANDROID__
               if (managedScans[i].active) {
-                sensdata->getinfo()->scanoff=managedScans[i].nextOffset;
-                sensdata->getinfo()->newscan=true;
-              }
+                const auto &batch=managedScans[i];
+                auto *info=sensdata->getinfo();
+                if (info->libreviewsendall || info->libreviewScan!=batch.expectedId ||
+                    info->scanoff!=batch.expectedOffset || bool(info->newscan)!=batch.initialized ||
+                    info->libreStarttime!=batch.expectedDate || scanids[i]!=batch.nextId) {
+                  LOGAR("GEN1 scan publication deferred after history acknowledgement");
+                  return false;
+                }
+                info->scanoff=batch.nextOffset;
+                info->newscan=true;
+                info->libreviewScan=batch.nextId;
+              } else if (!(sensdata->hasLibrePatchInfo() && !sensdata->isAiDex() &&
+                  sensdata->getsensorgen()==1))
 #endif
               sensdata->getinfo()->libreviewScan = scanids[i];
               if (lists[i].size) {

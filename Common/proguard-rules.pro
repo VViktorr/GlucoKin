@@ -51,6 +51,8 @@
     public static long planLibreViewPublication(int, long[], long[], long[], int[]);
     public static long[] planLibreViewResetPublication(long[], long[], long[], long, int, long);
     public static int planStoredLibreViewMode(int[], int[], int, int, boolean, int);
+    public static int selectLibreViewHistoryMode(int, int, long);
+    public static int[] retainViewedAfterPublication(int[], long, long);
 }
 
 # Gen1 Clone acknowledgement is called from native code.

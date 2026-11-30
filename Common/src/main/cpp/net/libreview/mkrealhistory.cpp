@@ -107,6 +107,8 @@ jmethodID gen1ResetPlan=nullptr;
 jmethodID gen1ScanPlan=nullptr;
 jmethodID gen1CurrentPlan=nullptr;
 jmethodID gen1PublicationPlan=nullptr;
+jmethodID gen1HistoryModeSelection=nullptr;
+jmethodID gen1ViewedRetention=nullptr;
 }
 void initGen1LibreViewHistory(JNIEnv *env) {
     if (!env || env->ExceptionCheck() || gen1HistoryClass) return;
@@ -139,6 +141,8 @@ void initGen1LibreViewHistory(JNIEnv *env) {
         gen1ScanPlan=method("planLibreViewScans","([JIIZJJJ)[I");
         gen1CurrentPlan=method("planLibreViewCurrents","([JIJ[IJJ)[I");
         gen1PublicationPlan=method("planLibreViewPublication","(I[J[J[J[I)J");
+        gen1HistoryModeSelection=method("selectLibreViewHistoryMode","(IIJ)I");
+        gen1ViewedRetention=method("retainViewedAfterPublication","([IJJ)[I");
     }
     env->DeleteLocalRef(local);
     if (env->ExceptionCheck()) env->ExceptionClear();
@@ -171,6 +175,53 @@ jlong planGen1LibreViewPublication(int kind,std::span<const jlong> expected,
     env->DeleteLocalRef(u);
     if (env->ExceptionCheck()) { env->ExceptionClear(); return -1; }
     return result;
+}
+
+int selectGen1LibreViewHistoryMode(const SensorGlucoseData *sens) {
+    if (!gen1HistoryClass || !gen1HistoryModeSelection) return -1;
+    const auto *info=sens->getinfo();
+    const auto started=info->startedwithStreamhistory;
+    const auto cursor=info->libreviewnotsendHistory;
+    const auto count=sens->pollcount();
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck()) return -1;
+    const auto mode=env->CallStaticIntMethod(gen1HistoryClass,gen1HistoryModeSelection,
+        jint(started),jint(cursor),jlong(count));
+    if (env->ExceptionCheck()) { env->ExceptionClear(); return -1; }
+    return mode>=0 && mode<=1 && info->startedwithStreamhistory==started &&
+        info->libreviewnotsendHistory==cursor && sens->pollcount()==count ? mode : -1;
+}
+
+bool planGen1ViewedRetention(const std::vector<int> &viewed,uint32_t previous,uint32_t next,
+        std::vector<int> &retained) {
+    if (!gen1HistoryClass || !gen1ViewedRetention || viewed.size()>std::size_t(INT32_MAX)) return false;
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck()) return false;
+    const auto input=env->NewIntArray(jsize(viewed.size()));
+    if (input && !viewed.empty() && !env->ExceptionCheck())
+        env->SetIntArrayRegion(input,0,jsize(viewed.size()),viewed.data());
+    const auto result=input && !env->ExceptionCheck() ?
+        static_cast<jintArray>(env->CallStaticObjectMethod(gen1HistoryClass,gen1ViewedRetention,
+            input,jlong(previous),jlong(next))) : nullptr;
+    bool ok=false;
+    if (result && !env->ExceptionCheck()) {
+        const auto size=env->GetArrayLength(result);
+        if (size>=0 && std::size_t(size)<=viewed.size()) {
+            retained.resize(size);
+            if (size) env->GetIntArrayRegion(result,0,size,retained.data());
+            ok=!env->ExceptionCheck();
+        }
+    }
+    env->DeleteLocalRef(input);
+    env->DeleteLocalRef(result);
+    if (env->ExceptionCheck()) { env->ExceptionClear(); return false; }
+    if (!ok) return false;
+    // Check exactly the ordered retained subset before publishing it.
+    std::size_t pos=0;
+    for (const int slot:viewed) if (slot<0 || uint32_t(slot)>=next) {
+        if (pos>=retained.size() || retained[pos++]!=slot) return false;
+    }
+    return pos==retained.size();
 }
 
 bool planGen1LibreViewCurrents(const SensorGlucoseData *sens,uint32_t now,
