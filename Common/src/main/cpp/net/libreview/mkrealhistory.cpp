@@ -101,6 +101,7 @@ jmethodID gen1PollBuckets=nullptr;
 jmethodID gen1BucketAggregate=nullptr;
 jmethodID gen1AckHistory=nullptr;
 jmethodID gen1AckPlan=nullptr;
+jmethodID gen1ResetPlan=nullptr;
 }
 void initGen1LibreViewHistory(JNIEnv *env) {
     const auto local=env->FindClass("tk/glucodata/drivers/libre2/Libre2Gen1HistoryExport");
@@ -115,11 +116,65 @@ void initGen1LibreViewHistory(JNIEnv *env) {
                 if (!env->ExceptionCheck()) gen1AckHistory=env->GetStaticMethodID(local,"markLibreViewSent","([ILjava/nio/ByteBuffer;)Z");
                 if (!env->ExceptionCheck()) gen1BucketAggregate=env->GetStaticMethodID(local,"aggregateLibreViewPollBuckets","([J[I)[J");
                 if (!env->ExceptionCheck()) gen1AckPlan=env->GetStaticMethodID(local,"planLibreViewAcknowledgement","([ILjava/nio/ByteBuffer;IIII)J");
+                if (!env->ExceptionCheck()) gen1ResetPlan=env->GetStaticMethodID(local,"planLibreViewResetRows","([J[J[JJI)[I");
             }
         }
         env->DeleteLocalRef(local);
     }
     if (env->ExceptionCheck()) env->ExceptionClear();
+}
+
+bool resetGen1LibreViewDate(SensorGlucoseData *sens,uint32_t start) {
+    auto *info=sens->getinfo();
+    const auto polls=sens->getPolldata(), scans=sens->getScandata();
+    const int historyEnd=sens->getAllendhistory();
+    if (!gen1HistoryClass || !gen1ResetPlan || polls.size()>INT32_MAX ||
+        scans.size()>INT32_MAX || historyEnd<0 || historyEnd>sens->maxpos()) return false;
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck()) return false;
+    std::vector<jlong> pollTimes,historyTimes,scanTimes;
+    pollTimes.reserve(polls.size());
+    scanTimes.reserve(scans.size());
+    historyTimes.reserve(historyEnd);
+    for (const auto &row:polls) pollTimes.push_back(row.valid(0)?jlong(row.gettime()):-1);
+    for (const auto &row:scans) scanTimes.push_back(row.valid(0)?jlong(row.gettime()):-1);
+    for (int i=0;i<historyEnd;++i) {
+        const auto *row=sens->getglucose(i);
+        historyTimes.push_back(row->valid()?jlong(row->gettime()):-1);
+    }
+    const auto array=[&](const std::vector<jlong> &rows) -> jlongArray {
+        if (env->ExceptionCheck()) return nullptr;
+        const auto result=env->NewLongArray(jsize(rows.size()));
+        if (result && !rows.empty()) env->SetLongArrayRegion(result,0,jsize(rows.size()),rows.data());
+        return result;
+    };
+    const auto p=array(pollTimes),h=array(historyTimes),q=array(scanTimes);
+    const auto result=p && h && q && !env->ExceptionCheck() ?
+        static_cast<jintArray>(env->CallStaticObjectMethod(gen1HistoryClass,gen1ResetPlan,
+            p,h,q,jlong(start),jint(std::size(info->sendLibre)))) : nullptr;
+    jint plan[4]{};
+    bool ready=result && !env->ExceptionCheck() && env->GetArrayLength(result)==4;
+    if (ready) env->GetIntArrayRegion(result,0,4,plan);
+    env->DeleteLocalRef(p);
+    env->DeleteLocalRef(h);
+    env->DeleteLocalRef(q);
+    env->DeleteLocalRef(result);
+    if (env->ExceptionCheck()) { env->ExceptionClear(); return false; }
+    if (!ready || plan[0]<0 || plan[0]>0x3fff || plan[1]<0 ||
+        plan[1]>historyEnd || std::size_t(plan[1])>std::size(info->sendLibre) ||
+        plan[2]<0 || plan[2]>UINT16_MAX || std::size_t(plan[2])>scans.size() ||
+        plan[3]<0 || std::size_t(plan[3])>polls.size() ||
+        plan[0]!=(plan[3]>0x3fff?0:plan[3])) return false;
+    info->clearLibreSendEnd(plan[1]);
+    info->realHistory=false;
+    info->libreviewnotsend=plan[0];
+    info->libreviewnotsendHistory=plan[1];
+    info->libreviewScan=plan[2];
+    info->libreCurrentIter=plan[3];
+    info->scanoff=0;
+    info->libreStarttime=start;
+    info->newscan=true;
+    return true;
 }
 
 static bool switchGen1LibreViewMode(SensorGlucoseData *sens,bool torealhistory) {
