@@ -1,5 +1,8 @@
 package tk.glucodata.drivers.libre2
 
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
 /** Plans the completed BLE history point before the shared sensor store is updated. */
 internal object Libre2Gen1StreamHistory {
     const val BLE_STATE_MESSAGE_WORDS = 13
@@ -64,6 +67,29 @@ internal object Libre2Gen1StreamHistory {
         }
         words[3] = if (outcome == 1) 1 else 0
         words[4] = 1
+    }
+
+    const val APPEND_METADATA_WORDS = 9
+
+    /** The record is already written. Validate the entire metadata view before
+     * touching it and publish the count last; padding and unrelated fields stay intact.
+     */
+    fun commitAppendMetadata(words: ShortArray, destination: ByteBuffer): Boolean {
+        if (words.size != APPEND_METADATA_WORDS || destination.isReadOnly ||
+            destination.limit() != destination.capacity()) return false
+        val countOffset = words[0].toInt() and 0xffff
+        val valueOffset = words[1].toInt() and 0xffff
+        val width = words[2].toInt()
+        val expected = dword(words, 3).toUInt()
+        val size = destination.capacity()
+        if (width != 4 && width != 8 || countOffset > size - 4 || valueOffset > size - width ||
+            (countOffset < valueOffset + width && valueOffset < countOffset + 4) ||
+            expected == UInt.MAX_VALUE) return false
+        val data = destination.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        if (data.getInt(countOffset).toUInt() != expected) return false
+        for (i in 0 until width / 2) data.putShort(valueOffset + 2 * i, words[5 + i])
+        data.putInt(countOffset, (expected + 1u).toInt())
+        return true
     }
 
     const val POLL_RECORD_MESSAGE_WORDS = 44

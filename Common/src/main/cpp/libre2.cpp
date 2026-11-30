@@ -554,15 +554,16 @@ static bool saveGen1Poll(SensorGlucoseData &history,std::uint32_t time,int id,in
         return history.savepoll(time,id,glucose,trend,rate);
     }
     if (words[15]==0) return false;
+    double interval=0.0;
     if (words[15]==2) {
         std::uint64_t bits=0;
         for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[8+i]))<<(16*i);
-        history.getinfo()->pollinterval=std::bit_cast<double>(bits);
+        interval=std::bit_cast<double>(bits);
     }
     const auto record=std::span<const std::int16_t>(words.data()+24,10);
     return history.appendGen1Poll(time,id,glucose,trend,rate,[&](auto destination) {
         return processor->writeRecord(record,destination);
-    },*processor);
+    },*processor,words[15]==2,interval);
 }
 
 // The native store owns the shared status fields; Gen1 Kotlin owns the transition.

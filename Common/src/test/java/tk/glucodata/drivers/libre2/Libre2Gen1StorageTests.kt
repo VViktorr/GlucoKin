@@ -105,6 +105,40 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun appendMetadataValidatesExpectedCountAndPreservesPadding() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val record = ByteBuffer.allocateDirect(16).order(ByteOrder.LITTLE_ENDIAN)
+        record.putInt(0, 100)
+        record.putInt(4, 0x11223344)
+        record.putDouble(8, 60.0)
+        val words = shortArrayOf(0, 8, 8, 100, 0, 0, 0, 0, 0)
+        val updated = 59.95.toRawBits()
+        for (i in 0 until 4) words[5 + i] = (updated ushr (16 * i)).toShort()
+        val before = List(16) { record.get(it) }
+        assertFalse(processor.writeRecord(words, record.asReadOnlyBuffer()))
+        assertFalse(processor.writeRecord(words.copyOf().also { it[1] = 2 }, record))
+        assertFalse(processor.writeRecord(words.copyOf().also { it[3] = 99 }, record))
+        assertEquals(before, List(16) { record.get(it) })
+        assertTrue(processor.writeRecord(words, record))
+        assertEquals(101, record.getInt(0))
+        assertEquals(0x11223344, record.getInt(4))
+        assertEquals(updated, record.getDouble(8).toRawBits())
+        assertFalse(processor.writeRecord(words, record))
+
+        val scan = ByteBuffer.allocateDirect(16).order(ByteOrder.LITTLE_ENDIAN)
+        scan.putInt(4, 15)
+        scan.putInt(8, 40)
+        scan.putInt(12, 3)
+        val time = 1700000000
+        assertTrue(processor.writeRecord(shortArrayOf(12, 0, 4, 3, 0,
+            time.toShort(), (time ushr 16).toShort(), 0, 0), scan))
+        assertEquals(time, scan.getInt(0))
+        assertEquals(15, scan.getInt(4))
+        assertEquals(40, scan.getInt(8))
+        assertEquals(4, scan.getInt(12))
+    }
+
+    @Test
     fun historyAndPollWritersPreserveNeighbors() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         for (size in listOf(1, 2, 4, 12, 20, 32)) {
