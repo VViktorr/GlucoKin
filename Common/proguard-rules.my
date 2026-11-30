@@ -136,3 +136,8 @@
     public static long[] calibrateHistoryBatch(long[], long, double, double);
     public static long[] exportHistory(long[], long, long, double, double, boolean, boolean);
 }
+
+# Gen1 calibration worker resolves this class on JNI_OnLoad.
+-keep class tk.glucodata.drivers.libre2.Libre2Gen1UserCalibration {
+    public static double[] coefficients(double[], double, boolean);
+}
