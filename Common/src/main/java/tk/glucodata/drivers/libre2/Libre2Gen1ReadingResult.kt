@@ -1,5 +1,6 @@
 package tk.glucodata.drivers.libre2
 
+import java.util.function.Consumer
 import kotlin.math.floor
 import kotlin.math.ceil
 
@@ -33,6 +34,11 @@ internal object Libre2Gen1ReadingResult {
     }
 
     const val PUBLICATION_LIFECYCLE_WORDS = 52
+
+    private val publication = Consumer<ShortArray>(::packPublicationLifecycle)
+
+    @JvmStatic
+    fun publicationProcessor(): Consumer<ShortArray> = publication
 
     /** Extend the existing result packet with the Gen1 roster recovery decision.
      * A sensor explicitly removed by its user must never be restored by a reading.

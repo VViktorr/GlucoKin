@@ -1704,19 +1704,80 @@ static jlong glucoselong(uint32_t nu, uint32_t glval, float drate,
   LOGGER("glucoselong=%" PRId64 "\n", res);
   return res;
 }
+struct Gen1PublicationPlan {
+  bool managed{};
+  bool clearError{};
+  bool reactivate{};
+  bool notify{};
+};
+
+static jlong gen1GlucoseResult(uint32_t now,uint32_t glucose,float rate,const SensorGlucoseData *history,
+        const libre2_imp::BleWindowMerger &pack,const sensor *entry,Gen1PublicationPlan *plan) {
+  if (!glucose) return 0;
+  const auto *config=settings->data();
+  const bool enabled[]{config->hasveryhighalarm(),config->hashighalarm(),config->hasverylowalarm(),
+      config->haslowalarm(),config->hasprelowalarm(),config->hasprehighalarm(),
+      config->hasavailablealarm()};
+  unsigned flags=0;
+  for(unsigned i=0;i<std::size(enabled);++i) if(enabled[i]) flags|=1u<<i;
+  const auto rateBits=std::bit_cast<std::uint32_t>(rate);
+  std::array<std::int16_t,52> words{
+      std::int16_t(glucose),std::int16_t(glucose>>16),std::int16_t(rateBits),std::int16_t(rateBits>>16),
+      std::int16_t(flags),
+  };
+  const std::uint32_t thresholds[]{std::uint32_t(glucoselowestmgL),std::uint32_t(history->getmaxmgdL()*10),
+      config->averyhighget(),config->ahighget(),config->averylowget(),config->alowget(),
+      config->aprelowget(),config->aprehighget()};
+  for(unsigned i=0;i<std::size(thresholds);++i) {
+    words[5+2*i]=std::int16_t(thresholds[i]);
+    words[6+2*i]=std::int16_t(thresholds[i]>>16);
+  }
+  const auto store=[&](unsigned slot,std::uint64_t value,unsigned count) {
+    for(unsigned i=0;i<count;++i) words[slot+i]=std::int16_t(value>>(16*i));
+  };
+  store(25,now,2);
+  const auto *info=history->getinfo();
+  const auto calibrationCount=info->caliNr;
+  const bool validCalibrationCount=calibrationCount<=std::size(info->caliPara);
+  if (validCalibrationCount && calibrationCount) {
+    const auto calibration=info->caliPara[calibrationCount-1];
+    store(28,calibration.time,2);
+    store(30,std::bit_cast<std::uint64_t>(calibration.a),4);
+    store(34,std::bit_cast<std::uint64_t>(calibration.b),4);
+  }
+  words[44]=validCalibrationCount ? std::int16_t(calibrationCount) : 0;
+  words[45]=config->DoCalibrate;
+  words[46]=1;
+  words[47]=history->waiting;
+  words[38]=entry && entry->finished!=0;
+  words[39]=entry && entry->wasRemovedByUser();
+  jlong result;
+  if (pack(words) && words[43]==1) {
+    if (plan) *plan={true,words[40]!=0,words[41]!=0,words[42]!=0};
+    std::uint64_t bits=0;
+    for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[21+i]))<<(16*i);
+    result=std::bit_cast<jlong>(bits);
+  } else {
+    const auto mgL=validCalibrationCount ? calibratedMgL(now,glucose,history) : glucose*10u;
+    result=packGlucoseResult(mgL,rate,getalarmonly(mgL,rate,history));
+  }
+  return result;
+}
+
 // extern const SensorGlucoseData * getlaststream(const uint32_t);
 extern std::pair<const SensorGlucoseData *, int>
 getlaststream(const uint32_t nu);
-extern "C" JNIEXPORT jlongArray JNICALL fromjava(getlastGlucose)(JNIEnv *env,
-                                                                 jclass cl) {
+extern "C" JNIEXPORT jlongArray JNICALL fromjava(getLastGlucoseWithGen1Publication)(JNIEnv *env, jclass, jobject processor) {
   auto nu = time(nullptr);
   if (const auto [hist, _] = getlaststream(nu); hist) {
     const ScanData *poll = hist->lastValidStream();
     if (poll) {
       jlong uit[2];
       uit[0] = poll->gettime();
-      uit[1] = glucoselong(poll->gettime(), poll->getmgdL(), poll->getchange(),
-                           hist);
+      const auto pack=hist->isLibre2() && hist->getsensorgen()==1 ?
+          makeBleWindowMerger(env,processor) : libre2_imp::BleWindowMerger{};
+      uit[1]=pack ? gen1GlucoseResult(poll->gettime(),poll->getmgdL(),poll->getchange(),hist,pack,nullptr,nullptr) :
+          glucoselong(poll->gettime(),poll->getmgdL(),poll->getchange(),hist);
       jlongArray juit = env->NewLongArray(2);
       env->SetLongArrayRegion(juit, 0, 2, uit);
       return juit;
@@ -2855,64 +2916,11 @@ jlong glucoseback(uint32_t nu, uint32_t glval, float drate,
   return res;
 }
 
-struct Gen1PublicationPlan {
-  bool managed{};
-  bool clearError{};
-  bool reactivate{};
-  bool notify{};
-};
-
 static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGlucoseData *history,
         const libre2_imp::BleWindowMerger &pack,const sensor &entry,Gen1PublicationPlan &plan) {
   if (!glucose) return 0;
   history->setbluetoothOn(1);
-  const auto *config=settings->data();
-  const bool enabled[]{config->hasveryhighalarm(),config->hashighalarm(),config->hasverylowalarm(),
-      config->haslowalarm(),config->hasprelowalarm(),config->hasprehighalarm(),
-      config->hasavailablealarm()};
-  unsigned flags=0;
-  for(unsigned i=0;i<std::size(enabled);++i) if(enabled[i]) flags|=1u<<i;
-  const auto rateBits=std::bit_cast<std::uint32_t>(rate);
-  std::array<std::int16_t,52> words{
-      std::int16_t(glucose),std::int16_t(glucose>>16),std::int16_t(rateBits),std::int16_t(rateBits>>16),
-      std::int16_t(flags),
-  };
-  const std::uint32_t thresholds[]{std::uint32_t(glucoselowestmgL),std::uint32_t(history->getmaxmgdL()*10),
-      config->averyhighget(),config->ahighget(),config->averylowget(),config->alowget(),
-      config->aprelowget(),config->aprehighget()};
-  for(unsigned i=0;i<std::size(thresholds);++i) {
-    words[5+2*i]=std::int16_t(thresholds[i]);
-    words[6+2*i]=std::int16_t(thresholds[i]>>16);
-  }
-  const auto store=[&](unsigned slot,std::uint64_t value,unsigned count) {
-    for(unsigned i=0;i<count;++i) words[slot+i]=std::int16_t(value>>(16*i));
-  };
-  store(25,now,2);
-  const auto *info=history->getinfo();
-  const auto calibrationCount=info->caliNr;
-  const bool validCalibrationCount=calibrationCount<=std::size(info->caliPara);
-  if (validCalibrationCount && calibrationCount) {
-    const auto calibration=info->caliPara[calibrationCount-1];
-    store(28,calibration.time,2);
-    store(30,std::bit_cast<std::uint64_t>(calibration.a),4);
-    store(34,std::bit_cast<std::uint64_t>(calibration.b),4);
-  }
-  words[44]=validCalibrationCount ? std::int16_t(calibrationCount) : 0;
-  words[45]=config->DoCalibrate;
-  words[46]=1;
-  words[47]=history->waiting;
-  words[38]=entry.finished!=0;
-  words[39]=entry.wasRemovedByUser();
-  jlong result;
-  if (pack(words) && words[43]==1) {
-    plan={true,words[40]!=0,words[41]!=0,words[42]!=0};
-    std::uint64_t bits=0;
-    for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[21+i]))<<(16*i);
-    result=std::bit_cast<jlong>(bits);
-  } else {
-    const auto mgL=validCalibrationCount ? calibratedMgL(now,glucose,history) : glucose*10u;
-    result=packGlucoseResult(mgL,rate,getalarmonly(mgL,rate,history));
-  }
+  const auto result=gen1GlucoseResult(now,glucose,rate,history,pack,&entry,&plan);
   history->waiting=false;
   return result;
 }

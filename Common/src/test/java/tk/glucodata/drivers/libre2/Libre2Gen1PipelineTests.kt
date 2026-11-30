@@ -848,4 +848,20 @@ class Libre2Gen1PipelineTests {
         assertEquals(0x8000, result[16].toInt() and 0xffff)
         assertEquals(0, result[17].toInt())
     }
+    @Test
+    fun latestPublicationUsesTheSameAlarmAndRateEncoding() {
+        val words = ShortArray(Libre2Gen1ReadingResult.PUBLICATION_LIFECYCLE_WORDS)
+        words[0] = 120
+        words[3] = 0x7fc0 // Unknown rate.
+        words[4] = (1 shl 6).toShort() // Data-available alarm.
+        words[7] = 5000
+        words[46] = 1
+        words[47] = 1
+        val expected = words.copyOf()
+        Libre2Gen1ReadingResult.packPublicationLifecycle(expected)
+        Libre2Gen1ReadingResult.publicationProcessor().accept(words)
+        org.junit.Assert.assertArrayEquals(expected, words)
+        assertEquals(1200, words[21].toInt())
+        assertEquals(3, words[24].toInt())
+    }
 }

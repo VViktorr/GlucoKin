@@ -1149,7 +1149,10 @@ public class Natives {
 
         public static native boolean getAndroid13();
 
-        public static native long[] getlastGlucose();
+        public static long[] getlastGlucose() {
+            return getLastGlucoseWithGen1Publication(tk.glucodata.drivers.libre2.Libre2Gen1ReadingResult.publicationProcessor());
+        }
+        private static native long[] getLastGlucoseWithGen1Publication(java.util.function.Consumer<short[]> processor);
 
         public static native void setwatchdrip(boolean val);
 

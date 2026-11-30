@@ -91,6 +91,8 @@ struct SensorGlucoseData {
     std::mutex mutex;
     Info info;
     int polls = 0;
+    int pollcount() const { return polls; }
+    bool validPollIndex(int index) const { return index >= 0 && index < 100; }
     bool waiting = false;
     Info *getinfo() { return &info; }
     Directory getsensordir() const { return {}; }
@@ -111,6 +113,12 @@ struct SensorGlucoseData {
 /* SENSOR_METHODS */
 };
 static std::pair<int, int> patchtimevalues(const data_t *) { return {60, 14 * 24 * 60}; }
+static auto gen1PatchTiming(const data_t *info,const libre2_imp::BleWindowMerger *) { return patchtimevalues(info); }
+static void setGen1FrameError(SensorGlucoseData &history,uint32_t time,uint32_t code,
+        const libre2_imp::BleWindowMerger *,bool pastWear=false) {
+    history.setSensorError(time,code);
+    if (pastWear) history.replacesensor=true;
+}
 static bool streamHistory() { return true; }
 static int histories;
 static bool addStreamHistory(const jniHistory &, time_t, int, SensorGlucoseData &, const libre2_imp::BleWindowMerger *) { ++histories; return true; }
@@ -149,8 +157,9 @@ static bool savestate(libre2stream *, JNIEnv *, jobject) { return true; }
 static void wakewithcurrent() {}
 static jlong glucoseback(uint32_t, uint32_t value, float, SensorGlucoseData *) { return jlong(value) * 10; }
 
+struct Gen1PublicationPlan { bool managed{},clearError{},reactivate{},notify{}; };
 static jlong gen1GlucoseBack(uint32_t time,uint32_t value,float rate,SensorGlucoseData *history,
-        const libre2_imp::BleWindowMerger &) { return glucoseback(time,value,rate,history); }
+        const libre2_imp::BleWindowMerger &,const sensor &,Gen1PublicationPlan &) { return glucoseback(time,value,rate,history); }
 
 static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *, jobject) { return {}; }
 
