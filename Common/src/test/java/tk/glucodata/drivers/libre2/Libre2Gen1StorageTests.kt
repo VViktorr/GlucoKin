@@ -572,6 +572,24 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun checkpointPublicationRejectsReservedAndUnrelatedNames() {
+        val directory = Files.createTempDirectory("gen1-invalid-publication")
+        try {
+            val state = directory.resolve("state20261130140000")
+            val link = directory.resolve("state.lnk")
+            assertTrue(Libre2Gen1Checkpoint.test(state.toString().encodeToByteArray(), byteArrayOf(1)))
+            for (name in listOf("state.lnk", "info.dat", "unrelated")) {
+                assertFalse(Libre2Gen1Checkpoint.test(directory.resolve(name).toString().encodeToByteArray(), byteArrayOf(2)))
+            }
+            assertEquals(state.fileName.toString(), Files.readString(link))
+            assertArrayEquals(byteArrayOf(1), Files.readAllBytes(state))
+            assertFalse(Files.exists(directory.resolve("info.dat")))
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
     fun checkpointPublicationRetiresOldStateOnlyAfterSuccess() {
         val directory = Files.createTempDirectory("gen1-checkpoint")
         try {
