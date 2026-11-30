@@ -126,6 +126,7 @@ internal object Libre2Gen1RecordLifecycle {
     }
 
     // Wear estimates and diagnostics use the public serial without the database prefix.
+    @JvmStatic
     fun shortSensorSerial(uid: ByteArray, patch: ByteArray): String? = sensorSerial(uid, patch)?.substring(5)
 
     fun bluetoothAddress(bytes: ByteArray): String? {
