@@ -191,6 +191,30 @@ class Libre2Gen1LibreViewHistoryTest {
     }
 
     @Test
+    fun scanExportKeepsRecordNumbersAcrossHolesAndOfficialCutoff() {
+        val model = Libre2Gen1HistoryExport
+        val rows = longArrayOf(100, 200, -1, 300, 400, 500)
+        assertArrayEquals(intArrayOf(1, 4, 1, 3, 4),
+            model.planLibreViewScans(rows, 0, 0, false, 150, 100, 400)!!)
+        assertArrayEquals(intArrayOf(1, 5, 5),
+            model.planLibreViewScans(rows, 4, 1, true, 0, 0, 500)!!)
+        assertArrayEquals(intArrayOf(0, 4, 1, 3),
+            model.planLibreViewScans(rows, 0, 0, true, 0, 150, 300)!!)
+    }
+
+    @Test
+    fun scanExportRejectsOverflowAndReplansInvalidOffsets() {
+        val model = Libre2Gen1HistoryExport
+        assertArrayEquals(intArrayOf(-1, 4, 2),
+            model.planLibreViewScans(longArrayOf(100, -1, 300), 3, 32767, true, 200, 0, 300)!!)
+        assertArrayEquals(intArrayOf(0, 0),
+            model.planLibreViewScans(longArrayOf(), 0, 0, false, 0, 0, 0)!!)
+        assertNull(model.planLibreViewScans(longArrayOf(-2), 0, 0, true, 0, 0, 100))
+        assertNull(model.planLibreViewScans(LongArray(65536) { 100L }, 65535, 0, true, 0, 0, 100))
+        assertNull(model.planLibreViewScans(longArrayOf(100), 0, 32768, true, 0, 0, 100))
+    }
+
+    @Test
     fun rejectsMalformedSnapshots() {
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100), 0, 0, 500))
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100, 2), 0, 0, 500))
