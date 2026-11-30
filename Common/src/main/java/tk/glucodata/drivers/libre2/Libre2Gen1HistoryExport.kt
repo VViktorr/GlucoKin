@@ -174,6 +174,51 @@ internal object Libre2Gen1HistoryExport {
             else end == plan[0] && plan[1] == previousId / 15 + 1
     }
 
+    /** Continue synthesized history beyond the legacy 14-bit poll cursor.
+     * At saturation the existing per-bucket acknowledgement flags become the
+     * source of truth. Replan from the requested date, not from a truncated
+     * array index, then omit only acknowledged buckets. No disk ABI changes.
+     * Return null if the remaining pending bucket cannot fit the flag table.
+     */
+    @JvmStatic
+    fun planStoredLibreViewBuckets(rows: LongArray, first: Int, start: Long,
+                                  cutoff: Long, flags: ByteArray): IntArray? {
+        if (first !in 0..0x3fff || flags.isEmpty() || flags.size > 65536 ||
+            flags.any { it != 0.toByte() && it != 1.toByte() }) return null
+        val saturated = first == 0x3fff
+        val plan = planLibreViewPollBuckets(rows, if (saturated) 0 else first, start, cutoff)
+            ?: return null
+        val output = ArrayList<Int>()
+        output.add(first)
+        output.add(0)
+        var blocked = false
+        for (i in 2 until plan.size step 3) {
+            val id = plan[i]
+            val slot = id / 15
+            if (slot >= flags.size) { blocked = true; break }
+            if (saturated && flags[slot] != 0.toByte()) continue
+            output.add(id)
+            output.add(plan[i+1])
+            output.add(plan[i+2])
+            output[0] = plan[i+2]
+            output[1] = slot + 1
+        }
+        if (output.size == 2 && blocked) return null
+        // At saturation, an empty plan never changes the stored index.
+        if (output.size == 2 && !saturated) output[0] = minOf(first, plan[0])
+        return output.toIntArray()
+    }
+
+    /** Reset/replay cursor without silently wrapping the persisted fields.
+     * Restart a saturated poll from the requested date and use cleared flags.
+     */
+    @JvmStatic
+    fun planLibreViewReset(poll: Int, history: Int, scan: Int, flagCount: Int): IntArray? {
+        if (poll < 0 || history < 0 || scan !in 0..65535 || flagCount !in 1..65536) return null
+        if (history > flagCount) return null
+        return intArrayOf(if (poll > 0x3fff) 0 else poll, history, scan, poll)
+    }
+
     /** Aggregate planned buckets. Input rows: time, minute, valid, stored mg/dL,
      * raw counterpart, resolved export mg/dL (-1 for stock-only buckets).
      * Output per bucket: average timestamp, rounded mg/dL, average raw, mixed flag.
