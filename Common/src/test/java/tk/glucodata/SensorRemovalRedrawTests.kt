@@ -48,6 +48,28 @@ class SensorRemovalRedrawTests {
     }
 
     @Test
+    fun deliveredGlucoseBroadcastCannotLeaveClassicWidgetOnPreviousTrend() {
+        val throttle = WidgetUpdateThrottle(1_500L)
+        // Direct BLE/exchange update may have rendered the preceding sample.
+        assertTrue(throttle.tryAcquire(10_000L, force = false))
+        // The shared broadcast already passed its own throttle. Its frame
+        // must be rendered even within the classic widget's local interval.
+        val app: Application = ApplicationProvider.getApplicationContext()
+        ShadowSystemClock.advanceBy(Duration.ofHours(1))
+        GlucoseUpdateBroadcaster.send(app)
+        val delivered = shadowOf(app).broadcastIntents.last {
+            it.action == GlucoseUpdateBroadcaster.ACTION_GLUCOSE_UPDATE
+        }
+        assertTrue(delivered.getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_TICK_DELIVERED, false))
+        assertTrue(throttle.tryAcquire(10_001L,
+            force = delivered.getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_TICK_DELIVERED, false) ||
+                delivered.getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_REDRAW_NOW, false)))
+        val provider = source("Common/src/main/java/tk/glucodata/GlucoseWidget.java")
+        assertTrue(provider.contains("update(intent.getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_TICK_DELIVERED, false)"))
+        assertTrue(provider.contains("|| intent.getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_REDRAW_NOW, false)"))
+    }
+
+    @Test
     fun firstUpdateIsNeverThrottledRightAfterBoot() {
         // elapsedRealtime starts near zero, so a zero "last update" would read as recent.
         assertTrue(WidgetUpdateThrottle(1_500L).tryAcquire(100L, force = false))
