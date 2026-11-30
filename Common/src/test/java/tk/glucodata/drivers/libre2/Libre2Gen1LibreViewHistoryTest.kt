@@ -1,6 +1,7 @@
 package tk.glucodata.drivers.libre2
 
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -29,6 +30,26 @@ class Libre2Gen1LibreViewHistoryTest {
             Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100, 0, 200, 1), 7, 200, 500)!!)
         assertArrayEquals(intArrayOf(7),
             Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(), 7, 100, 500)!!)
+    }
+
+    @Test
+    fun modeSwitchUsesLastValidAcknowledgedPoll() {
+        val polls = intArrayOf(15, 30, -1, 90)
+        assertEquals(3, Libre2Gen1HistoryExport.planLibreViewMode(polls, intArrayOf(), 3, 0, true))
+        assertEquals(7, Libre2Gen1HistoryExport.planLibreViewMode(polls, intArrayOf(), 4, 0, true))
+        assertEquals(4, Libre2Gen1HistoryExport.planLibreViewMode(polls, intArrayOf(), 0, 0, true))
+        assertEquals(4, Libre2Gen1HistoryExport.planLibreViewMode(intArrayOf(-1), intArrayOf(), 1, 0, true))
+    }
+
+    @Test
+    fun modeSwitchBackPreservesLegacyEarliestMatchingPoll() {
+        val polls = intArrayOf(-1, 15, 30, 45, 60)
+        val history = intArrayOf(15, 30, -1, 60)
+        assertEquals(2, Libre2Gen1HistoryExport.planLibreViewMode(polls, history, 0, 3, false))
+        assertEquals(0, Libre2Gen1HistoryExport.planLibreViewMode(polls, history, 0, 0, false))
+        assertEquals(-1, Libre2Gen1HistoryExport.planLibreViewMode(polls, history, 0, 5, false))
+        assertEquals(-1, Libre2Gen1HistoryExport.planLibreViewMode(polls, history, 6, 0, true))
+        assertEquals(-1, Libre2Gen1HistoryExport.planLibreViewMode(intArrayOf(-2), history, 1, 0, true))
     }
 
     @Test
