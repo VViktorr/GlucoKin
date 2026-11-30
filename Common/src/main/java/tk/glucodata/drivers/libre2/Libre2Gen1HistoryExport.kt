@@ -51,6 +51,8 @@ internal object Libre2Gen1HistoryExport {
             history.any { it < -1 || it > 65535 }) return -1
         if (toRealHistory) {
             if (pollCursor > polls.size) return -1
+            // The saturated index no longer describes the last transmitted row.
+            if (pollCursor == 0x3fff) return historyCursor
             for (i in pollCursor - 1 downTo 0) {
                 val minute = polls[i]
                 if (minute >= 0) return 1 + (minute + 6) / 15
