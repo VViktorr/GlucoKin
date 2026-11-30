@@ -180,9 +180,9 @@ mapped fields and locks used by the shared database.
 
 | Area | Native responsibilities to review before removing the Gen1 dependency |
 | --- | --- |
-| Registration | Allocation and publication of the shared sensor entry, native history-object lifetime, main-sensor selection and list links. |
-| Synchronization | Gen1 scan layout, committed-row selection and rewind targets for Clone and LibreView are planned in Kotlin. Native code still applies the rewind to the current shared cursors and sends notifications; moving these writes requires coordination with the other writers. |
-| Calibration | Gen1 coefficient fitting and reference/stream matching run in Kotlin on the Android worker, as does live calibration. Native code still provides store snapshots, reference-unit conversion, eligibility checks outside fitting, coefficient persistence and a compatibility fallback. |
+| Registration | Kotlin stages Gen1 roster records and plans chronological insertion. Native code still allocates slots, manages history-object lifetime, publishes main-sensor selection and retains the shared link fallback. |
+| Synchronization | Kotlin commits Gen1 scan history cursors and Clone/LibreView rewinds, selects unsent real-history rows and translates cursors when LibreView changes history mode. Native code still handles network transport, acknowledgement, shared upload state and compatibility fallbacks. |
+| Calibration | Gen1 coefficient fitting, reference/stream matching, live calibration, coefficient table mutations and Clone cursor rewinds run in Kotlin. Native code supplies store snapshots, unit conversion, external eligibility checks, shared locks and compatibility fallbacks. |
 | Compatibility | Native processing and storage fallbacks, including incompatible state recovery and legacy login. The numeric backend is also used by Libre 1 and Libre 2 Gen2. |
 
 The host Libre 2 fixtures check processing, history and state recovery. Before removing a fallback,
