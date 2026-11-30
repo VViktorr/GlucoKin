@@ -695,11 +695,16 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
           const unsigned beforePoll=info->libreviewnotsend,beforeHistory=info->libreviewnotsendHistory;
           const bool beforeMode=info->realHistory;
           const auto beforeDate=info->libreStarttime;
+          std::array<uint8_t,20*24*4> beforeFlags{};
+          static_assert(sizeof(info->sendLibre)/sizeof(info->sendLibre[0])==20*24*4);
+          if (managedGen1)
+            std::copy(std::begin(info->sendLibre),std::end(info->sendLibre),beforeFlags.begin());
           auto &el=lists[i];
           el=(userealhistory ? libreRealHistory : librehistory)(sensdata,starttimeiter,nu);
           if (el.size<0 || (managedGen1 && (info->libreviewnotsend!=beforePoll ||
               info->libreviewnotsendHistory!=beforeHistory || bool(info->realHistory)!=beforeMode ||
-              info->libreStarttime!=beforeDate))) {
+              info->libreStarttime!=beforeDate ||
+              !std::equal(beforeFlags.begin(),beforeFlags.end(),std::begin(info->sendLibre))))) {
             LOGAR("GEN1 history preparation deferred; preserving pending upload");
             return false;
           }
@@ -710,6 +715,7 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
             el.expectedHistory=beforeHistory;
             el.expectedReal=beforeMode;
             el.expectedStartDate=beforeDate;
+            el.expectedFlags=beforeFlags;
           }
 #endif
           if (const auto elsize = el.size) {
@@ -837,7 +843,7 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
 
   if (nrscans || histtotal || hasnewcurrent) {
     for (int i = startsensor; i < senslen; i++) {
-      if (lists[i].size || (i == newcurrent)
+      if (lists[i].size || (sensints[i] == newcurrent)
 #ifdef __ANDROID__
           || !managedScans[i].rows.empty()
 #endif
@@ -1193,7 +1199,7 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
               } else
 #endif
               sensdata->viewed.clear();
-              if (newcurrent == i ||
+              if (newcurrent == index ||
                   sensdata->getinfo()->libreviewScan != scanids[i] ||
                   lists[i].size) {
                 sensdata->getinfo()->sendsensorstart = true;
