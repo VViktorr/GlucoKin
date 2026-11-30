@@ -151,5 +151,6 @@
     public static int[] planLibreViewPollBuckets(long[], int, long, long);
     public static long[] aggregateLibreViewPollBuckets(long[], int[]);
     public static boolean markLibreViewSent(int[], java.nio.ByteBuffer);
+    public static long planLibreViewAcknowledgement(int[], java.nio.ByteBuffer, int, int, int, int);
     public static int planLibreViewMode(int[], int[], int, int, boolean);
 }
