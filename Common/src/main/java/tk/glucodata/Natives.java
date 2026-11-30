@@ -124,9 +124,21 @@ public class Natives {
 
         public static native void stopsearch();
 
-        public static native byte activationcommand(byte[] info);
+        // Keep legacy callers working without entering native Gen1 crypto.
+        public static byte activationcommand(byte[] info) {
+            if (info != null && tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle.securityGeneration(info) == 1)
+                return (byte) 0xa1;
+            return activationcommandLegacy(info);
+        }
+        private static native byte activationcommandLegacy(byte[] info);
 
-        public static native byte[] activationpayload(byte[] id, byte[] info, byte person);
+        public static byte[] activationpayload(byte[] id, byte[] info, byte person) {
+            if (info != null && tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle.securityGeneration(info) == 1)
+                return id != null && info.length == 6 ?
+                    tk.glucodata.drivers.libre2.Libre2Gen1Crypto.activationPayload(id) : null;
+            return activationpayloadLegacy(id, info, person);
+        }
+        private static native byte[] activationpayloadLegacy(byte[] id, byte[] info, byte person);
 
         public static long getdataptr(String sensorname) {
             return getDataPtrWithLibre2StateReader(sensorname, tk.glucodata.drivers.libre2.Libre2Gen1Checkpoint.reader());
