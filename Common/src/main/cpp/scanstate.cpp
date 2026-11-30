@@ -86,10 +86,15 @@ void scanstate::removefile() {
 scanstate *scanstate::reload(string_view directory, const libre2_imp::BleWindowMerger *reader) {
     constexpr size_t data_offset=1025, state_bytes=4*4096;
     std::array<std::int16_t,data_offset+state_bytes/2+1> words{};
-    if (!reader || directory.empty() || directory.size()>1024) return new scanstate(directory);
+    if (!reader) return new scanstate(directory);
+    // Managed Gen1 never maps an unchecked state file as a fallback.
+    if (directory.empty() || directory.size()>1024) return nullptr;
     words[0]=std::int16_t(directory.size());
     for (size_t i=0;i<directory.size();++i) words[i+1]=static_cast<unsigned char>(directory[i]);
-    if (!(*reader)(words) || words.back()!=1) return new scanstate(directory);
+    if (!(*reader)(words) || words.back()!=1) {
+        LOGSTRING("GEN1 checkpoint read refused; NFC recovery may be required\n");
+        return nullptr;
+    }
     const auto size=words[0];
     if (size<=0 || size>255) return nullptr;
     const auto prefix=directory.size()+(directory.back()!='/');
@@ -97,16 +102,22 @@ scanstate *scanstate::reload(string_view directory, const libre2_imp::BleWindowM
     auto path=new char[length+1];
     memcpy(path,directory.data(),directory.size());
     if (prefix>directory.size()) path[prefix-1]='/';
-    for (int i=0;i<size;++i) path[prefix+i]=static_cast<char>(words[i+1]);
+    for (int i=0;i<size;++i) {
+        const auto ch=static_cast<unsigned char>(words[i+1]);
+        if (!ch || ch=='/') { delete[] path; return nullptr; }
+        path[prefix+i]=static_cast<char>(ch);
+    }
     path[length]='\0';
     auto state=new scanstate(defaultscanstate);
     state->filename=string_view(path,length);
-    if (auto *data=state->map.data()) {
+    if (auto *data=state->map.data(); data && state->map.count()>=state_bytes) {
         for (size_t i=0;i<state_bytes;i+=2) {
             const auto pair=std::uint16_t(words[data_offset+i/2]);
             data[i]=static_cast<unsigned char>(pair);
             data[i+1]=static_cast<unsigned char>(pair>>8);
         }
+        if (state->good()) return state;
     }
-    return state;
+    delete state;
+    return nullptr;
 }

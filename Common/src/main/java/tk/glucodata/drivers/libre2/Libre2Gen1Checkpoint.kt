@@ -97,14 +97,9 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         words[0] = 0
         words[words.lastIndex] = 0
         if (words.size != READ_MESSAGE_WORDS || length !in 1..1024) return
+        if ((1..length).any { words[it].toInt() !in -128..255 }) return
         val encoded = ByteArray(length) { words[it + 1].toByte() }
-        val nameText = encoded.toString(Charsets.UTF_8)
-        if (!nameText.toByteArray(Charsets.UTF_8).contentEquals(encoded)) return
-        val directory = try {
-            Path.of(nameText)
-        } catch (_: InvalidPathException) {
-            return
-        }
+        val directory = decodePath(encoded) ?: return
         words[words.lastIndex] = 1
         val basename = linkedStateName(directory) ?: return
         val name = basename.toByteArray(Charsets.UTF_8)
@@ -121,6 +116,12 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
                 if (!readFully(channel, lengthBuffer)) return
                 val messageSize = lengthBuffer.getInt(0)
                 if (messageSize <= 0 || messageSize.toLong() > fileSize - messageOffset - 4) return
+                // Gen1 recovery consumes MESS and the legacy FAKE marker only.
+                // A message larger than the managed mapping cannot be restored safely.
+                if (messageSize > STATE_BYTES - 20) {
+                    words[words.lastIndex] = 0
+                    return
+                }
 
                 if (fileSize <= STATE_BYTES) {
                     channel.position(0)
@@ -129,10 +130,6 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
                     original.array()
                 } else {
                     // Only MESS and the legacy FAKE marker are consumed by the Libre 2 backend.
-                    if (messageSize > STATE_BYTES - 20) {
-                        words[words.lastIndex] = 0
-                        return
-                    }
                     val compact = ByteBuffer.allocate(20 + messageSize).order(ByteOrder.LITTLE_ENDIAN)
                     compact.putInt(0, 16)
                     compact.putInt(12, header.getInt(12))
@@ -161,7 +158,8 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         val name = readBounded(directory.resolve("state.lnk"), 256) ?: return null
         if (name.size !in 1..255 || name.any { it == 0.toByte() || it == '/'.code.toByte() }) return null
         val basename = name.toString(Charsets.UTF_8)
-        if (basename == "." || basename == ".." || !basename.toByteArray(Charsets.UTF_8).contentEquals(name)) return null
+        if (!basename.startsWith("state") || basename == "state.lnk" ||
+            !basename.toByteArray(Charsets.UTF_8).contentEquals(name)) return null
         return basename
     }
 

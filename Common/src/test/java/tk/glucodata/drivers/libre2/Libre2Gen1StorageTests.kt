@@ -477,6 +477,61 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun checkpointReaderRestoresCurrentAndCompactsLegacyFiles() {
+        val directory = Files.createTempDirectory("gen1-read-state")
+        try {
+            val state = directory.resolve("state2026-11-29-09:00:00")
+            val link = directory.resolve("state.lnk")
+            val path = directory.toString().encodeToByteArray()
+            fun read(): ShortArray {
+                val words = ShortArray(Libre2Gen1Checkpoint.READ_MESSAGE_WORDS)
+                words[0] = path.size.toShort()
+                path.forEachIndexed { index, value -> words[1 + index] = value.toShort() }
+                Libre2Gen1Checkpoint.reader().accept(words)
+                return words
+            }
+            fun unpack(words: ShortArray): ByteBuffer {
+                val data = ByteBuffer.allocate(16384).order(ByteOrder.LITTLE_ENDIAN)
+                for (i in 0 until 8192) data.putShort(i * 2, words[1025 + i])
+                return data
+            }
+            fun file(size: Int, messageAt: Int, messageSize: Int): ByteArray =
+                ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN).apply {
+                    putInt(0, messageAt)
+                    putInt(12, 1)
+                    putInt(messageAt, messageSize)
+                    for (i in 0 until minOf(messageSize, size - messageAt - 4))
+                        put(messageAt + 4 + i, (i and 255).toByte())
+                }.array()
+            Files.writeString(link, state.fileName.toString())
+            Files.write(state, file(16384, 16, 1248))
+            val current = read()
+            assertEquals(state.fileName.toString().length, current[0].toInt())
+            assertEquals(1, current.last().toInt())
+            assertArrayEquals(Files.readAllBytes(state), unpack(current).array())
+            Files.write(state, file(32768, 20000, 1248))
+            val legacy = read()
+            assertEquals(1, legacy.last().toInt())
+            val compact = unpack(legacy)
+            assertEquals(16, compact.getInt(0))
+            assertEquals(1, compact.getInt(12))
+            assertEquals(1248, compact.getInt(16))
+            assertArrayEquals(ByteArray(1248) { it.toByte() }, ByteArray(1248) { compact.get(20 + it) })
+            Files.write(state, file(32768, 16, 17000))
+            val oversized = read()
+            assertEquals(0, oversized[0].toInt())
+            assertEquals(0, oversized.last().toInt())
+            Files.write(state, file(128, 16, 200))
+            assertEquals(0, read()[0].toInt())
+            Files.writeString(link, "info.dat")
+            Files.write(directory.resolve("info.dat"), file(128, 16, 20))
+            assertEquals(0, read()[0].toInt())
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
     fun checkpointInvalidationDoesNotDeleteNewerStateOrUnrelatedFiles() {
         val directory = Files.createTempDirectory("gen1-invalidation")
         try {
