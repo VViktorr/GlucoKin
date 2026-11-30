@@ -5,8 +5,8 @@ import kotlin.math.sqrt
 
 /** Port of the shared GPL-3.0-or-later calibrate/calculate.hpp and calculate.cpp
  * coefficient calculation (Juggluco, Jaap Korthals Altes).
- * Samples have already been matched and admitted by the shared data store.
- * No storage, sensor-selection or UI policy is performed here.
+ * The native store supplies bounded snapshots and serializes record mutations.
+ * Gen1 sample matching, coefficient fitting and record updates live here.
  */
 internal object Libre2Gen1UserCalibration {
     /** Shared store rows: timestamp, glucose, rate, valid. Reference rows:
@@ -20,6 +20,14 @@ internal object Libre2Gen1UserCalibration {
         if (stream.size % 4 != 0 || references.size % 3 != 0 ||
             now !in 0L..0xffffffffL || minimum > maximum) return null
         val count = stream.size / 4
+        // Reject malformed primitive values before narrowing JNI doubles to integers.
+        for (row in stream.indices step 4) {
+            val stamp = stream[row]
+            val flag = stream[row + 3]
+            if (!stamp.isFinite() || stamp < 0.0 || stamp > 4294967295.0 ||
+                stamp != stamp.toLong().toDouble() || !stream[row + 1].isFinite() ||
+                (flag != 0.0 && flag != 1.0)) return null
+        }
         fun time(i: Int) = stream[4 * i].toLong()
         fun glucose(i: Int) = stream[4 * i + 1]
         fun valid(i: Int) = stream[4 * i + 3] != 0.0
@@ -28,10 +36,16 @@ internal object Libre2Gen1UserCalibration {
         var end = count
         val selected = ArrayList<Double>()
         for (row in references.indices step 3) {
-            val group = references[row].toInt()
-            val timestamp = references[row + 1].toLong()
+            val rawGroup = references[row]
+            val rawTimestamp = references[row + 1]
             val reference = references[row + 2]
-            if (group < previousGroup || timestamp !in 0L..now || !reference.isFinite()) return null
+            if (!rawGroup.isFinite() || rawGroup < 0.0 || rawGroup > Int.MAX_VALUE.toDouble() ||
+                rawGroup != rawGroup.toInt().toDouble() || !rawTimestamp.isFinite() ||
+                rawTimestamp < 0.0 || rawTimestamp > now.toDouble() ||
+                rawTimestamp != rawTimestamp.toLong().toDouble() || !reference.isFinite()) return null
+            val group = rawGroup.toInt()
+            val timestamp = rawTimestamp.toLong()
+            if (group < previousGroup) return null
             if (group != previousGroup) {
                 end = count
                 previousGroup = group
