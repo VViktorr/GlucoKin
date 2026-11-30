@@ -98,6 +98,7 @@ jclass gen1HistoryClass=nullptr;
 jmethodID gen1HistoryPlan=nullptr;
 jmethodID gen1ModePlan=nullptr;
 jmethodID gen1PollBuckets=nullptr;
+jmethodID gen1AckHistory=nullptr;
 }
 void initGen1LibreViewHistory(JNIEnv *env) {
     const auto local=env->FindClass("tk/glucodata/drivers/libre2/Libre2Gen1HistoryExport");
@@ -109,6 +110,7 @@ void initGen1LibreViewHistory(JNIEnv *env) {
                 gen1HistoryPlan=method;
                 gen1ModePlan=env->GetStaticMethodID(local,"planLibreViewMode","([I[IIIZ)I");
                 if (!env->ExceptionCheck()) gen1PollBuckets=env->GetStaticMethodID(local,"planLibreViewPollBuckets","([JIJJ)[I");
+                if (!env->ExceptionCheck()) gen1AckHistory=env->GetStaticMethodID(local,"markLibreViewSent","([ILjava/nio/ByteBuffer;)Z");
             }
         }
         env->DeleteLocalRef(local);
@@ -268,6 +270,35 @@ bool managedGen1LibreViewPollHistory(SensorGlucoseData *sens,uint32_t start,Libr
     return true;
 }
 
+static bool markGen1LibreViewSent(SensorGlucoseData *sens,const LibreHist &hists) {
+    auto &flags=sens->getinfo()->sendLibre;
+    static_assert(sizeof(flags[0])==1);
+    if (!gen1HistoryClass || !gen1AckHistory || hists.size<0 ||
+        (hists.size && !hists.list) || std::size_t(hists.size)>std::size(flags)) return false;
+    std::vector<jint> minutes;
+    minutes.reserve(hists.size);
+    for (int i=0;i<hists.size;++i) {
+        const auto id=hists.list[i].id;
+        if (id/15>=std::size(flags)) return false;
+        minutes.push_back(id);
+    }
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck()) return false;
+    const auto input=env->NewIntArray(jsize(minutes.size()));
+    const auto view=env->ExceptionCheck()?nullptr:env->NewDirectByteBuffer(flags,sizeof(flags));
+    if (input && view && !minutes.empty())
+        env->SetIntArrayRegion(input,0,jsize(minutes.size()),minutes.data());
+    const bool saved=input && view && !env->ExceptionCheck() &&
+        env->CallStaticBooleanMethod(gen1HistoryClass,gen1AckHistory,input,view);
+    env->DeleteLocalRef(input);
+    env->DeleteLocalRef(view);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return false;
+    }
+    return saved;
+}
+
 static bool planGen1LibreViewHistory(SensorGlucoseData *sens,uint32_t first,uint32_t end,
         uint32_t start,uint32_t cutoff,std::vector<jint> &plan) {
     if (!gen1HistoryClass || !gen1HistoryPlan || end<first ||
@@ -385,6 +416,20 @@ LibreHist  libreRealHistory(SensorGlucoseData *sens,uint32_t starttime,uint32_t 
 	}
 
 void setlibresend(SensorGlucoseData *sens,const LibreHist &hists) {
+#ifdef __ANDROID__
+    if (sens->isLibre2() && !sens->isAiDex() && sens->hasLibrePatchInfo() && sens->getsensorgen()==1) {
+        if (markGen1LibreViewSent(sens,hists)) return;
+        // The server already acknowledged the batch. Preserve its valid flags
+        // without exposing any out-of-range slot to the shared store.
+        auto *info=sens->getinfo();
+        if (!hists.list) return;
+        for (int i=0;i<hists.size;++i) {
+            const auto index=hists.list[i].id/15;
+            if (index<std::size(info->sendLibre)) info->setLibreSend(index);
+        }
+        return;
+    }
+#endif
 	const int len=hists.size;
 	const LibreHistEl *lists=hists.list;;
 	for(int i=0;i<len;i++) {
