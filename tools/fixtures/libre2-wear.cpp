@@ -161,7 +161,48 @@ static int scans() {
     }
     return 0;
 }
+static int managed_fallback() {
+    const Sensor sensor(0x30);
+    auto saved=sensor.state();
+    CHECK(saved,"missing Gen1 test state");
+    const auto *data=reinterpret_cast<const std::uint8_t *>(saved->get(MESS)->data());
+    const std::span<const std::uint8_t,ar::state_size> state(data,ar::state_size);
+    const auto frame=sensor.frame(120);
+    std::array<int,45> samples{};
+    samples[30]=120;
+    std::array<std::int16_t,258> records{};
+    records[240]=records[254]=120;
+    records[253]=records[256]=1;
+    const auto fram=sensor.fram(120,0);
+    const std::array<float,1> divisors{1.0f};
+    for (bool numericReady : {false,true}) {
+        unsigned full=0, staged=0;
+        const libre2_imp::BleWindowMerger processor=[&](std::span<std::int16_t> words) {
+            if (words.size()==1980) ++full;
+            if (words.size()==638 || words.size()==640) {
+                words[626]=words[627]=1;
+                return true;
+            }
+            if (words.size()==1830) {
+                ++staged;
+                if (numericReady) {
+                    words[1824]=0;
+                    words[1825]=1;
+                    return true;
+                }
+            }
+            return false;
+        };
+        const auto ble=ar::process_active_ble_plain(frame,state,start+120*60,samples.data(),&processor);
+        const auto nfc=ar::process_active_nfc(fram,state,start+120*60,ar::NfcRecordFormat::libre2,
+            records.data(),divisors,&processor);
+        CHECK(full==2 && staged==2,"Gen1 did not try the combined and staged Kotlin paths");
+        CHECK(ble.accepted==numericReady && nfc.accepted==numericReady && !ble.past_wear,
+            "Gen1 fallback did not preserve the Kotlin numeric result");
+    }
+    return 0;
+}
 int main() {
-    if(bluetooth() || moved_start() || scans()) return 1;
+    if(bluetooth() || moved_start() || scans() || managed_fallback()) return 1;
     std::puts("PASS: Libre 2 frames and scans at the end of wear: 12 h over Bluetooth, 24 h for a final scan");
 }

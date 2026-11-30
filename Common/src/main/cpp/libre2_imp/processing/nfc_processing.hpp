@@ -264,14 +264,10 @@ inline NfcProcessingResult process_active_nfc(std::span<const std::uint8_t,344>f
     const auto managed=payload.prepared_cache && processor && !gen1_divisors.empty() ?
         checked_gen1_configuration<640>(c,algorithm_timestamp,*processor) :
         ManagedConfigurationUpdate::unavailable;
-    if (managed==ManagedConfigurationUpdate::rejected) return out;
+    if (payload.prepared_cache && managed!=ManagedConfigurationUpdate::applied) return out;
     if (managed==ManagedConfigurationUpdate::unavailable) {
-        if (!valid_active_configuration(previous.subspan<state_header_size,configuration_size>(),
-                payload.prepared_cache ? processor : nullptr)) return out;
-        if (!payload.prepared_cache || !processor || gen1_divisors.empty() ||
-                !apply_gen1_nfc_configuration(c,algorithm_timestamp,*processor)) {
-            c=apply_nfc_payload(c,payload,algorithm_timestamp,gen1_divisors);
-        }
+        if (!valid_active_configuration(previous.subspan<state_header_size,configuration_size>(),nullptr)) return out;
+        c=apply_nfc_payload(c,payload,algorithm_timestamp,gen1_divisors);
     }
     InputDisposition disposition{};
     if (payload.prepared_cache && process_gen1_numeric_configuration(c,out.numeric,true,
@@ -281,11 +277,14 @@ inline NfcProcessingResult process_active_nfc(std::span<const std::uint8_t,344>f
         out.accepted=true;
         return out;
     }
-    const auto inputs=prepare_decoded_inputs(c,true,payload.prepared_cache ? processor : nullptr,
+    // Prepared Gen1 scans must complete the Kotlin numeric pipeline before
+    // replacing the previous state. Libre 1, Gen2 and legacy callers use C++ below.
+    if (payload.prepared_cache) return out;
+    const auto inputs=prepare_decoded_inputs(c,true,nullptr,
         payload.final_readings());
     if(inputs.disposition!=InputDisposition::accepted)return out;
-    out.numeric=evaluate_numeric(inputs.trend,inputs.history,inputs.parameters,inputs.previous,payload.prepared_cache ? processor : nullptr);
-    write_numeric_configuration(c, inputs.parameters, out.numeric,payload.prepared_cache ? processor : nullptr);
+    out.numeric=evaluate_numeric(inputs.trend,inputs.history,inputs.parameters,inputs.previous);
+    write_numeric_configuration(c, inputs.parameters, out.numeric);
     out.state = replace_configuration(previous, c);
     out.accepted = true;
     return out;

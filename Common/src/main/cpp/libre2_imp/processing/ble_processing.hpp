@@ -119,13 +119,13 @@ inline bool calibrate_ble_payload(Configuration &configuration,
     const auto managed=gen1_samples && gen1_merger ?
         checked_gen1_configuration<638>(next,algorithm_timestamp,*gen1_merger) :
         ManagedConfigurationUpdate::unavailable;
-    if (managed==ManagedConfigurationUpdate::rejected) return false;
+    if (gen1_samples && managed!=ManagedConfigurationUpdate::applied) return false;
     if (managed==ManagedConfigurationUpdate::unavailable) {
-        if (!valid_active_configuration(configuration, gen1_samples ? gen1_merger : nullptr) ||
-            (!gen1_samples && state_crc(plain.first(42)) != read_state_u16(plain.data() + 42))) {
+        if (!valid_active_configuration(configuration,nullptr) ||
+            state_crc(plain.first(42)) != read_state_u16(plain.data() + 42)) {
             return false;
         }
-        next=apply_ble_payload(configuration,plain,algorithm_timestamp,gen1_samples,gen1_merger);
+        next=apply_ble_payload(configuration,plain,algorithm_timestamp);
     }
     InputDisposition disposition{};
     if (gen1_samples && process_gen1_numeric_configuration(next,numeric,false,false,disposition,gen1_merger)) {
@@ -136,14 +136,17 @@ inline bool calibrate_ble_payload(Configuration &configuration,
         configuration=next;
         return true;
     }
-    const auto inputs = prepare_decoded_inputs(next, false, gen1_merger);
+    // A managed Gen1 frame may retry its Kotlin stages independently. If that bridge
+    // also fails, leave the saved configuration untouched.
+    if (gen1_samples) return false;
+    const auto inputs = prepare_decoded_inputs(next,false);
     if (inputs.disposition != InputDisposition::accepted) {
         // A wrong phone clock can refuse a frame without finishing the sensor.
         if (past_wear && inputs.disposition == InputDisposition::sensor_past_wear) *past_wear = true;
         return false;
     }
-    numeric = evaluate_numeric(inputs.trend, inputs.history, inputs.parameters, inputs.previous, gen1_merger);
-    write_numeric_configuration(next, inputs.parameters, numeric, gen1_merger);
+    numeric = evaluate_numeric(inputs.trend, inputs.history, inputs.parameters, inputs.previous);
+    write_numeric_configuration(next, inputs.parameters, numeric);
     configuration = next;
     return true;
 }
