@@ -258,6 +258,61 @@ internal object Libre2Gen1ScanHistory {
         return true
     }
 
+    const val SYNC_COMMIT_WORDS = 48
+
+    /** Commit scan history and its Clone/LibreView rewind in one borrowed view.
+     * The caller holds the shared history write lock. Validate every field and
+     * committed slot before changing the view; never advance a peer cursor.
+     */
+    fun commitScanSynchronization(words: ShortArray, destination: ByteBuffer): Boolean {
+        if (words.size != SYNC_COMMIT_WORDS || destination.isReadOnly ||
+            destination.limit() != destination.capacity()) return false
+        val endAt = word(words, 0)
+        val streamEndAt = word(words, 1)
+        val streamStartAt = word(words, 2)
+        val pendingAt = word(words, 3)
+        val peerAt = word(words, 4)
+        val peers = word(words, 5)
+        val stride = word(words, 6)
+        val count = word(words, 7)
+        val end = dword(words, 8)
+        val maximum = dword(words, 10)
+        val size = destination.capacity()
+        if (maximum <= 0 || end !in 0..maximum || count > 32 ||
+            (peers > 0 && stride < Int.SIZE_BYTES)) return false
+        val fields = mutableListOf(endAt to 4, streamEndAt to 2, streamStartAt to 2, pendingAt to 2)
+        if (peers > 0) {
+            val last = peerAt.toLong() + (peers.toLong() - 1) * stride + Int.SIZE_BYTES
+            if (last > size) return false
+            for (i in 0 until peers) fields.add(peerAt + i * stride to 4)
+        }
+        val ordered = fields.sortedBy { it.first }
+        if (ordered.any { (at, width) -> at > size - width } ||
+            ordered.zipWithNext().any { (a, b) -> a.first + a.second > b.first }) return false
+
+        var oldest = -1
+        for (i in 0 until count) {
+            val position = word(words, 12 + i)
+            if (position >= maximum) return false
+            if (oldest < 0 || position < oldest) oldest = position
+        }
+        val data = destination.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        val currentEnd = data.getInt(endAt)
+        if (currentEnd !in end..maximum) data.putInt(endAt, end)
+        if (oldest >= 0 && data.getShort(streamEndAt).toInt() != 0) {
+            val target = oldest.toUInt()
+            for (i in 0 until peers) {
+                val at = peerAt + i * stride
+                if (data.getInt(at).toUInt() > target) data.putInt(at, oldest)
+            }
+            val streamStart = data.getShort(streamStartAt).toInt() and 0xffff
+            val pending = data.getShort(pendingAt).toInt() and 0xffff
+            val rewind = maxOf(oldest, streamStart)
+            if (pending > rewind) data.putShort(pendingAt, rewind.toShort())
+        }
+        return true
+    }
+
     const val SCAN_COMMIT_MESSAGE_WORDS = 84
 
     /** Plan synchronization from the rows actually committed under the native history lock.
