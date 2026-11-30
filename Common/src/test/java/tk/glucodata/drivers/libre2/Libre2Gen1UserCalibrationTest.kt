@@ -2,6 +2,7 @@ package tk.glucodata.drivers.libre2
 
 import kotlin.math.exp
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -68,6 +69,51 @@ class Libre2Gen1UserCalibrationTest {
         val references = doubleArrayOf(0.0, 3780.0, 110.0)
         assertArrayEquals(doubleArrayOf(100.0, 110.0, 1.0),
             Libre2Gen1UserCalibration.selectSamples(stream, references, 3780, 40, 500)!!, 1e-10)
+    }
+
+    @Test
+    fun insertsReplacesAndDeletesCalibrationRecordsInOrder() {
+        val capacity = 5
+        val countAt = capacity * 24
+        val data = java.nio.ByteBuffer.allocateDirect(countAt + 12)
+            .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val mutate = { op: Int, key: Long, a: Double ->
+            Libre2Gen1UserCalibration.mutateRecords(data, capacity, 2, op, key, 1f, a, 2.0)
+        }
+        assertEquals(0, mutate(0, 100L, 1.0))
+        assertEquals(1, mutate(0, 300L, 1.1))
+        data.putInt(countAt + 4, 2)
+        data.putInt(countAt + 8, 0)
+        assertEquals(1, mutate(0, 200L, 1.2))
+        assertEquals(3, data.getInt(countAt))
+        assertEquals(listOf(100, 200, 300), (0..2).map { data.getInt(it * 24) })
+        assertEquals(1, data.getInt(countAt + 4))
+        assertEquals(0, data.getInt(countAt + 8))
+        assertEquals(1, mutate(0, 200L, 1.3))
+        assertEquals(3, data.getInt(countAt))
+        assertEquals(1.3, data.getDouble(24 + 8), 0.0)
+        assertEquals(1, mutate(1, 200L, 0.0))
+        assertEquals(2, data.getInt(countAt))
+        assertEquals(300, data.getInt(24))
+        assertEquals(1, mutate(3, 1L, 1.4))
+        assertEquals(1.4, data.getDouble(24 + 8), 0.0)
+        assertEquals(0, mutate(2, 0L, 0.0))
+        assertEquals(1, data.getInt(countAt))
+        assertEquals(300, data.getInt(0))
+        assertEquals(0, data.getInt(countAt + 4))
+        assertEquals(-1, mutate(2, 1L, 0.0))
+    }
+
+    @Test
+    fun calibrationMutationRejectsMalformedViewsBeforeWriting() {
+        val data = java.nio.ByteBuffer.allocateDirect(56)
+            .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        data.putInt(48, 3) // count exceeds the two-record capacity
+        val before = ByteArray(data.capacity()) { data.get(it) }
+        assertEquals(-2, Libre2Gen1UserCalibration.mutateRecords(data, 2, 1, 0, 100L, 1f, 1.0, 0.0))
+        assertEquals(-2, Libre2Gen1UserCalibration.mutateRecords(data.asReadOnlyBuffer(),
+            2, 1, 0, 100L, 1f, 1.0, 0.0))
+        assertArrayEquals(before, ByteArray(data.capacity()) { data.get(it) })
     }
 
     @Test
