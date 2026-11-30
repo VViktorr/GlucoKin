@@ -100,6 +100,7 @@ jmethodID gen1ModePlan=nullptr;
 jmethodID gen1PollBuckets=nullptr;
 jmethodID gen1BucketAggregate=nullptr;
 jmethodID gen1AckHistory=nullptr;
+jmethodID gen1AckPlan=nullptr;
 }
 void initGen1LibreViewHistory(JNIEnv *env) {
     const auto local=env->FindClass("tk/glucodata/drivers/libre2/Libre2Gen1HistoryExport");
@@ -113,6 +114,7 @@ void initGen1LibreViewHistory(JNIEnv *env) {
                 if (!env->ExceptionCheck()) gen1PollBuckets=env->GetStaticMethodID(local,"planLibreViewPollBuckets","([JIJJ)[I");
                 if (!env->ExceptionCheck()) gen1AckHistory=env->GetStaticMethodID(local,"markLibreViewSent","([ILjava/nio/ByteBuffer;)Z");
                 if (!env->ExceptionCheck()) gen1BucketAggregate=env->GetStaticMethodID(local,"aggregateLibreViewPollBuckets","([J[I)[J");
+                if (!env->ExceptionCheck()) gen1AckPlan=env->GetStaticMethodID(local,"planLibreViewAcknowledgement","([ILjava/nio/ByteBuffer;IIII)J");
             }
         }
         env->DeleteLocalRef(local);
@@ -292,6 +294,54 @@ bool managedGen1LibreViewPollHistory(SensorGlucoseData *sens,uint32_t start,Libr
     out={.histor=libreviewHistor(sens->shortsensorname()),.list=list.release(),.size=int32_t(count),
         .starttime=sens->getstarttime(),.msec=0,.notsend=uint32_t(plan[0]),
         .notsendHistory=uint32_t(plan[1]),.sendstart=sens->getinfo()->sendsensorstart};
+    return true;
+}
+
+// The successful network response is the prerequisite for this function.
+// Preserve the current cursor if a concurrent rewind changed the snapshot.
+bool acknowledgeGen1LibreView(SensorGlucoseData *sens,const LibreHist &hists) {
+    auto *info=sens->getinfo();
+    auto &flags=info->sendLibre;
+    if (hists.size<1 || !hists.list || std::size_t(hists.size)>std::size(flags) ||
+        hists.notsend>0x3fff || hists.notsendHistory>UINT16_MAX) return false;
+    const unsigned poll=info->libreviewnotsend,history=info->libreviewnotsendHistory;
+    const bool realHistory=info->realHistory;
+    std::vector<jint> minutes;
+    minutes.reserve(hists.size);
+    for (int i=0;i<hists.size;++i) {
+        const auto minute=hists.list[i].id;
+        if (minute/15>=std::size(flags)) return false;
+        minutes.push_back(minute);
+    }
+    const unsigned nextPoll=hists.notsend ? hists.notsend : poll;
+    const unsigned nextHistory=hists.notsendHistory ? hists.notsendHistory : history;
+    const auto expected=(jlong(nextHistory)<<16)|nextPoll;
+    auto *env=getenv();
+    bool planned=false;
+    if (env && !env->ExceptionCheck() && gen1HistoryClass && gen1AckPlan) {
+        // Stage only acknowledgement bits, never copy unrelated mapped metadata.
+        std::array<std::uint8_t,sizeof(flags)> staged{};
+        const auto input=env->NewIntArray(jsize(minutes.size()));
+        const auto view=env->ExceptionCheck()?nullptr:env->NewDirectByteBuffer(staged.data(),staged.size());
+        if (input && view && !env->ExceptionCheck())
+            env->SetIntArrayRegion(input,0,jsize(minutes.size()),minutes.data());
+        const auto result=input && view && !env->ExceptionCheck() ?
+            env->CallStaticLongMethod(gen1HistoryClass,gen1AckPlan,input,view,jint(poll),jint(history),
+                jint(hists.notsend),jint(hists.notsendHistory)) : jlong(-1);
+        planned=!env->ExceptionCheck() && result==expected;
+        for (const auto minute:minutes) if (staged[minute/15]!=1) planned=false;
+        env->DeleteLocalRef(input);
+        env->DeleteLocalRef(view);
+        if (env->ExceptionCheck()) env->ExceptionClear();
+    }
+    if (!planned) LOGAR("GEN1 acknowledgement planner unavailable; retaining bounded recovery");
+    if (info->libreviewnotsend!=poll || info->libreviewnotsendHistory!=history ||
+        bool(info->realHistory)!=realHistory) return false;
+    // Publication remains in the shared store. An acknowledged batch must not
+    // be lost when the managed bridge itself is unavailable.
+    for (const auto minute:minutes) info->setLibreSend(minute/15);
+    info->libreviewnotsend=nextPoll;
+    info->libreviewnotsendHistory=nextHistory;
     return true;
 }
 
