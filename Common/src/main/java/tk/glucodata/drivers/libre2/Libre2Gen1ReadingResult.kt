@@ -81,9 +81,7 @@ internal object Libre2Gen1ReadingResult {
     @JvmStatic
     fun publicationProcessor(): Consumer<ShortArray> = publication
 
-    /** Extend the existing result packet with the Gen1 roster recovery decision.
-     * A sensor explicitly removed by its user must never be restored by a reading.
-     */
+    /** Packs the reading and selects the state transitions for a live stream publication. */
     fun packPublicationLifecycle(words: ShortArray) {
         words[43] = 0
         // New callers expose the bounded latest coefficient snapshot and settings.
@@ -92,17 +90,21 @@ internal object Libre2Gen1ReadingResult {
             words[27] = if (words[44].toInt() in 1..50 && words[45].toInt() != 0) 1 else 0
             if (words[47].toInt() == 0) words[4] = (word(words, 4) and (1 shl 6).inv()).toShort()
         }
-        if (word(words, 0) == 0 && word(words, 1) == 0) {
-            words.fill(0, 21, 25)
-        } else {
+        val hasGlucose = word(words, 0) != 0 || word(words, 1) != 0
+        if (hasGlucose) {
             packPublication(words)
+        } else {
+            words.fill(0, 21, 25)
         }
-        val published = (21..24).any { words[it].toInt() != 0 }
+        val live = words[48].toInt() != 0
+        val published = live && (21..24).any { words[it].toInt() != 0 }
         val finished = words[38].toInt() != 0
         val removedByUser = words[39].toInt() != 0
         words[40] = if (published) 1 else 0
         words[41] = if (published && finished && !removedByUser) 1 else 0
         words[42] = if (published) 1 else 0
+        // Match the legacy stream transition even if the packed reading is zero.
+        words[49] = if (live && hasGlucose) 1 else 0
         words[43] = 1
     }
 

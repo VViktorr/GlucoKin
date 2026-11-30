@@ -1,10 +1,75 @@
 package tk.glucodata.drivers.libre2
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class Libre2Gen1PipelineTests {
+    @Test
+    fun nfcActivationRequiresAnUnstartedFramWithValidRingsAndChecksums() {
+        val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
+        fun checksummed(vararg input: Pair<Int, Int>): ByteArray {
+            val fram = ByteArray(Libre2Gen1Crypto.FRAM_SIZE)
+            fram[4] = 1
+            for ((index, value) in input) fram[index] = value.toByte()
+            for ((start, end) in listOf(0 to 24, 24 to 320, 320 to 344)) {
+                val crc = Libre2Gen2Crypto.crc16(fram, start + 2, end - start - 2)
+                fram[start] = crc.toByte()
+                fram[start + 1] = (crc ushr 8).toByte()
+            }
+            return fram
+        }
+        fun status(fram: ByteArray): Int {
+            val offset = Libre2Gen1ReadingResult.NFC_STATUS_MESSAGE_WORDS
+            val words = ShortArray(offset + fram.size / 2)
+            for (index in 0 until fram.size / 2) {
+                words[offset + index] = ((fram[2 * index].toInt() and 0xff) or
+                    (fram[2 * index + 1].toInt() shl 8)).toShort()
+            }
+            processor.accept(words)
+            assertEquals(1, words[15].toInt())
+            return words[13].toInt()
+        }
+        assertEquals(3, status(checksummed()))
+        assertEquals(2, status(checksummed(4 to 2)))
+        assertEquals(2, status(checksummed(316 to 1)))
+        assertEquals(2, status(checksummed(26 to 1)))
+        assertEquals(2, status(checksummed(26 to 16)))
+        assertEquals(2, status(checksummed(27 to 32)))
+        for (index in listOf(5, 50, 330)) {
+            assertEquals(2, status(checksummed().apply { this[index] = 1 }))
+        }
+        val uid = byteArrayOf(0x90.toByte(), 0xf1.toByte(), 0xa4.toByte(), 5, 0, 0, 7, 0xe0.toByte())
+        val patch = byteArrayOf(0x9d.toByte(), 8, 0x30, 1, 0x55, 0xaa.toByte())
+        val encrypted = requireNotNull(Libre2Gen1Crypto.decryptFram(uid, patch, checksummed()))
+        assertEquals(2, status(encrypted))
+        assertEquals(3, status(requireNotNull(Libre2Gen1Crypto.decryptFram(uid, patch, encrypted))))
+        assertEquals(2, status(byteArrayOf()))
+        assertFalse(Libre2Gen1Samples.needsActivation(checksummed().copyOf(343)))
+    }
+
+    @Test
+    fun bleStatePreflightReloadsOnceAndRepairsOnlyUnusableTiming() {
+        val processor = Libre2Gen1Samples.windowMerger(IntArray(45))
+        fun plan(usable: Boolean, reloaded: Boolean, wearMinutes: Int): Pair<Int, Int> {
+            val words = ShortArray(Libre2Gen1StreamHistory.BLE_STATE_MESSAGE_WORDS)
+            words[0] = if (usable) 1 else 0
+            words[1] = if (reloaded) 1 else 0
+            words[2] = wearMinutes.toShort()
+            processor.accept(words)
+            assertEquals(1, words[5].toInt())
+            return words[3].toInt() to words[4].toInt()
+        }
+
+        val sevenDays = 7 * 24 * 60
+        assertEquals(1 to 0, plan(false, false, 0))
+        assertEquals(2 to 0, plan(false, true, sevenDays))
+        assertEquals(0 to 1, plan(true, true, sevenDays - 1))
+        assertEquals(0 to 0, plan(true, false, sevenDays))
+        assertEquals(0 to 0, plan(true, false, 65535))
+    }
+
     @Test
     fun bleUpdatesTimestampAgeAndFlagsWithCache() {
         val samples = IntArray(45)
@@ -741,6 +806,7 @@ class Libre2Gen1PipelineTests {
             words[7] = 5000
             words[38] = if (finished) 1 else 0
             words[39] = if (removed) 1 else 0
+            words[48] = 1 // Live stream; the query path must not apply the effects.
             val legacy = words.copyOf(Libre2Gen1ReadingResult.PUBLICATION_MESSAGE_WORDS)
             if (glucose != 0) processor.accept(legacy)
             processor.accept(words)
@@ -750,12 +816,27 @@ class Libre2Gen1PipelineTests {
         }
         val active = plan(123, false, false)
         assertEquals(listOf<Short>(1, 0, 1), active.slice(40..42))
+        assertEquals(1, active[49].toInt())
         val recovered = plan(123, true, false)
         assertEquals(listOf<Short>(1, 1, 1), recovered.slice(40..42))
         val removed = plan(123, true, true)
         assertEquals(listOf<Short>(1, 0, 1), removed.slice(40..42))
         val empty = plan(0, true, false)
         assertEquals(listOf<Short>(0, 0, 0), empty.slice(40..42))
+        assertEquals(0, empty[49].toInt())
+    }
+
+    @Test
+    fun liveReadingClearsWaitingWhenCalibrationPacksZero() {
+        val words = ShortArray(Libre2Gen1ReadingResult.PUBLICATION_LIFECYCLE_WORDS)
+        words[0] = 100
+        words[7] = 5000
+        words[27] = 1 // A zero slope and offset give a zero calibrated reading.
+        words[48] = 1
+        Libre2Gen1ReadingResult.packPublicationLifecycle(words)
+        assertEquals(List(4) { 0.toShort() }, words.slice(21..24))
+        assertEquals(List(3) { 0.toShort() }, words.slice(40..42))
+        assertEquals(1, words[49].toInt())
     }
 
     @Test
@@ -904,5 +985,7 @@ class Libre2Gen1PipelineTests {
         org.junit.Assert.assertArrayEquals(expected, words)
         assertEquals(1200, words[21].toInt())
         assertEquals(3, words[24].toInt())
+        assertEquals(listOf<Short>(0, 0, 0), words.slice(40..42))
+        assertEquals(0, words[49].toInt())
     }
 }

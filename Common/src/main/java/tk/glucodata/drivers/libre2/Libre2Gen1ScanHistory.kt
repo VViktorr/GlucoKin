@@ -58,16 +58,24 @@ internal object Libre2Gen1ScanHistory {
         words[3] = 1
     }
 
-    const val MESSAGE_WORDS = 266
+    const val MESSAGE_WORDS = 269
+    const val BATCH_FIRST_WORD = 266
+    const val BATCH_LAST_WORD = 267
+    const val BATCH_COUNT_WORD = 268
 
     fun apply(words: ShortArray) {
+        words[9] = 0
         val count = word(words, 0)
         val first = word(words, 1)
         val previousEnd = word(words, 2)
         val maximum = word(words, 3)
+        if (count !in 1..32 || maximum == 0 || previousEnd > maximum) return
         val currentId = dword(words, 4)
         val now = dword(words, 6)
         var last = maxOf(first, previousEnd) - 1
+        var batchFirst = 0xffff
+        var batchLast = 0
+        var batchCount = 0
         val written = IntArray(count) { -1 }
         for (i in 0 until count) {
             val slot = 10 + 8 * i
@@ -85,6 +93,9 @@ internal object Libre2Gen1ScanHistory {
             if (previous == 2 || (position < previousEnd && (previous == 1 || position in written))) continue
 
             val timestamp = now - (currentId - id) * 60
+            batchFirst = minOf(batchFirst, position)
+            batchLast = maxOf(batchLast, position)
+            batchCount++
             words[slot] = 1
             words[slot + 2] = timestamp.toShort()
             words[slot + 3] = (timestamp ushr 16).toShort()
@@ -95,7 +106,11 @@ internal object Libre2Gen1ScanHistory {
             val unixSeconds = timestamp.toLong() and 0xffffffffL
             if (unixSeconds in 1598911201L..2145909599L) written[i] = position
         }
-        words[8] = (last + 1).toShort()
+        words[8] = (last + 1).coerceIn(previousEnd, maximum).toShort()
+        words[BATCH_FIRST_WORD] = batchFirst.toShort()
+        words[BATCH_LAST_WORD] = batchLast.toShort()
+        words[BATCH_COUNT_WORD] = batchCount.toShort()
+        words[9] = 1
     }
 
     const val HISTORY_BATCH_WORDS = 228

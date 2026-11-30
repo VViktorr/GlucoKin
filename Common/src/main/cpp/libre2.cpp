@@ -600,6 +600,24 @@ static void setGen1FrameError(SensorGlucoseData &history,std::uint32_t now,std::
     if (pastWear) history.replacesensor=true;
 }
 
+// A Gen1 frame can use the cached state, reload once after an NFC scan, or
+// wait for an NFC scan. The native store still validates and owns each state.
+enum class BleStateAction : std::int16_t { use, reload, awaitScan };
+struct BleStatePlan {
+    BleStateAction action;
+    bool repairTiming;
+};
+static BleStatePlan planBleState(bool usable,bool reloaded,std::uint16_t wear,
+        const libre2_imp::BleWindowMerger *processor) {
+    if (processor) {
+        std::array<std::int16_t,13> words{usable,reloaded,std::int16_t(wear)};
+        if ((*processor)(words) && words[5]==1 && words[3]>=0 && words[3]<=2)
+            return {static_cast<BleStateAction>(words[3]),words[4]!=0};
+    }
+    return {usable ? BleStateAction::use : (reloaded ? BleStateAction::awaitScan : BleStateAction::reload),
+        usable && wear < 7*24*60};
+}
+
 const AlgorithmResults *  libre2stream::processTooth(data_t * bluedata, scanstate *newstate,uint32_t nutime, bool &historySaved, bool plaintext, const int *gen1Samples,const libre2_imp::BleWindowMerger *gen1Merger) {
 hist->lastPacketTime = nutime;
 const data_t *ident=getident();
@@ -607,14 +625,20 @@ const data_t *ident=getident();
 const data_t *info=getinfo();
 #endif
 
+const auto *processor=gen1Samples ? gen1Merger : nullptr;
+const auto usable=[&](scanstate *candidate) {
+    return candidate && candidate->good() && libre2_imp::usable_state(candidate,info,gen1Merger);
+};
+auto statePlan=planBleState(usable(state),false,hist->getinfo()->wearduration,processor);
 // An NFC scan may have rebuilt the saved state since this stream loaded its copy.
-if(!state||!state->good()||!libre2_imp::usable_state(state,info,gen1Merger)) {
+if(statePlan.action==BleStateAction::reload) {
     std::unique_ptr<scanstate> fresh;
     {
         std::lock_guard lock(hist->mutex);
         fresh.reset(scanstate::reload(hist->getsensordir(),gen1Merger));
     }
-    if(!fresh||!fresh->good()||!libre2_imp::usable_state(fresh.get(),info,gen1Merger)) {
+    statePlan=planBleState(usable(fresh.get()),true,hist->getinfo()->wearduration,processor);
+    if(statePlan.action!=BleStateAction::use) {
         LOGGER("LIBRE2_DIAG stage=native-frame result=needs-nfc state=%s\n",
             !fresh||!fresh->good()?"missing":"does not fit this sensor");
         hist->awaitsScan=true;
@@ -625,8 +649,8 @@ if(!state||!state->good()||!libre2_imp::usable_state(state,info,gen1Merger)) {
     LOGSTRING("LIBRE2_DIAG stage=native-state result=reloaded\n");
     }
 hist->awaitsScan=false;
-if(hist->getinfo()->wearduration<(7*24*60)) {
-     auto [warmup,wear]=gen1PatchTiming(info,gen1Samples ? gen1Merger : nullptr);
+if(statePlan.repairTiming) {
+     auto [warmup,wear]=gen1PatchTiming(info,processor);
    hist->getinfo()->warmup=warmup;
    hist->getinfo()->wearduration=wear;
    }
@@ -809,41 +833,37 @@ extern bool writeGen1Info(JNIEnv *,jclass,std::string_view,const void *,std::siz
 extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
         JNIEnv *env, jclass, jbyteArray sensorident, jbyteArray patchinfo,
         jlong enabledAt, jstring serialName, jint wearMinutes, jboolean create,jclass backupCodec) {
-    if (!serialName || !sensorident || !patchinfo || env->GetArrayLength(sensorident) != 8 ||
-            env->GetArrayLength(patchinfo) != 6 || enabledAt < 0 || std::uint64_t(enabledAt) > UINT32_MAX ||
-            wearMinutes <= 0 || wearMinutes > UINT16_MAX)
-        return -1;
+    if (!backupCodec || !serialName || !sensorident || !patchinfo ||
+            env->GetStringUTFLength(serialName) != 16) return -1;
 
-    const data_t *uid = fromjbyteArray(env, sensorident);
-    destruct freeUid([uid] { data_t::deleteex(uid); });
-    const data_t *info = fromjbyteArray(env, patchinfo);
-    destruct freeInfo([info] { data_t::deleteex(info); });
+    const auto reservation=env->GetStaticMethodID(backupCodec,"bluetoothReservationHalfDays",
+        "([B[BLjava/lang/String;JI)I");
+    if (!reservation) return -1;
+    const auto halfdays=env->CallStaticIntMethod(backupCodec,reservation,
+        sensorident,patchinfo,serialName,enabledAt,wearMinutes);
+    if (env->ExceptionCheck() || halfdays<1 || halfdays>255) return -1;
+
     const char *name=env->GetStringUTFChars(serialName,nullptr);
     if (!name) return -1;
     const string serial(name);
     env->ReleaseStringUTFChars(serialName,name);
-    if (serial.size()!=16 || serial[4]!='-' || (serial[5]!='3' && serial[5]!='7') ||
-        serial.find_first_not_of("0123456789ABCDEF",0)<4 ||
-        serial.find_first_not_of("0123456789ACDEFGHJKLMNPQRTUVWXYZ",6)!=string::npos)
-        return -1;
     const auto starttime = static_cast<time_t>(enabledAt);
     std::lock_guard lock(libre2StreamingRecordMutex);
     auto *hist=sensors->getSensorData(serial.data());
     if (bool(hist)==bool(create)) return 1;
     if (create) {
-        if (!backupCodec) return -1;
+        const data_t *uid = fromjbyteArray(env, sensorident);
+        destruct freeUid([uid] { data_t::deleteex(uid); });
+        const data_t *info = fromjbyteArray(env, patchinfo);
+        destruct freeInfo([info] { data_t::deleteex(info); });
         const SensorGlucoseData::InfoFileWriter writer=[env,backupCodec](
                 std::string_view path,const void *record,std::size_t size,std::span<const std::int32_t> fields) {
             return writeGen1Info(env,backupCodec,path,record,size,fields);
         };
-        const auto duration=env->GetStaticMethodID(backupCodec,"rosterHalfDays","(I)I");
-        if (!duration) return -1;
-        const auto halfdays=env->CallStaticIntMethod(backupCodec,duration,wearMinutes);
-        if (env->ExceptionCheck() || halfdays<1 || halfdays>255) return -1;
         return createBluetoothRecord(serial,uid,info,starttime,{60,static_cast<uint16_t>(wearMinutes)},
             &writer,halfdays) ? 0 : -1;
     }
-    if (!backupCodec || !updateGen1BluetoothRecord(env,backupCodec,*hist,enabledAt,patchinfo) || env->ExceptionCheck()) {
+    if (!updateGen1BluetoothRecord(env,backupCodec,*hist,enabledAt,patchinfo) || env->ExceptionCheck()) {
         if (env->ExceptionCheck()) env->ExceptionClear();
         return -1;
     }

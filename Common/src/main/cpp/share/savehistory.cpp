@@ -201,7 +201,10 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
     const auto maximum=save.maxpos();
     if (count>capacity || first<0 || maximum<=0 || maximum>UINT16_MAX || save.glucosebytes()<12) return false;
     previousEnd=std::clamp(previousEnd,0,maximum);
-    std::array<std::int16_t,header+stride*capacity> words{};
+    constexpr int batchFirstWord=header+stride*capacity;
+    constexpr int batchLastWord=batchFirstWord+1;
+    constexpr int batchCountWord=batchFirstWord+2;
+    std::array<std::int16_t,batchCountWord+1> words{};
     const auto store=[&](unsigned at,std::uint32_t value) {
         words[at]=std::int16_t(value);
         words[at+1]=std::int16_t(value>>16);
@@ -229,39 +232,36 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
             if(item->valid()) words[slot+4]=item->isStreamed()?2:1;
         }
     }
-    if (!processor(words)) return false;
+    if (!processor(words) || words[9]!=1) return false;
     const auto nextEnd=std::clamp(int(std::uint16_t(words[8])),previousEnd,maximum);
     std::array<std::uint16_t,32> committed{};
     unsigned committedCount=0;
-    // Prepare all candidate writes, then let Kotlin validate and commit the
-    // bounded mapped range at once. Conflicts fall back to the sequential path.
-    if (processor.writeRecord && save.glucosebytes()<=UINT16_MAX) {
+    // The planner supplies the bounded batch range. Kotlin rechecks each
+    // mapped row before writing; the sequential fallback rechecks individual slots.
+    const unsigned batchCount=std::uint16_t(words[batchCountWord]);
+    if (!batchCount) {
+        finishGen1ScanHistory(save,nextEnd,{},processor);
+        return true;
+    }
+    const unsigned firstSlot=std::uint16_t(words[batchFirstWord]);
+    const unsigned lastSlot=std::uint16_t(words[batchLastWord]);
+    if (processor.writeRecord && save.glucosebytes()<=UINT16_MAX &&
+            batchCount<=unsigned(count) && firstSlot<=lastSlot && lastSlot<unsigned(maximum)) {
         std::array<std::int16_t,228> batch{};
+        batch[0]=std::int16_t(batchCount);
         batch[1]=std::int16_t(previousEnd);
         batch[2]=std::int16_t(save.glucosebytes());
-        unsigned firstSlot=UINT16_MAX,lastSlot=0;
+        batch[3]=std::int16_t(firstSlot);
         for (int i=0;i<count;++i) {
             const int slot=header+stride*i;
             if (!words[slot]) continue;
-            const auto position=std::uint16_t(words[slot+1]);
-            if (position>=maximum) continue;
-            auto *item=save.getglucose(position);
-            if (item->valid() && (item->isStreamed() || position<previousEnd)) continue;
             const auto row=4+7*committedCount;
-            batch[row]=std::int16_t(position);
+            batch[row]=words[slot+1];
             std::copy_n(words.data()+slot+2,6,batch.data()+row+1);
-            committed[committedCount++]=position;
-            firstSlot=std::min(firstSlot,unsigned(position));
-            lastSlot=std::max(lastSlot,unsigned(position));
-        }
-        batch[0]=std::int16_t(committedCount);
-        batch[3]=std::int16_t(firstSlot);
-        if (!committedCount) {
-            finishGen1ScanHistory(save,nextEnd,{},processor);
-            return true;
+            committed[committedCount++]=std::uint16_t(words[slot+1]);
         }
         auto destination=save.gen1HistoryRange(firstSlot,lastSlot-firstSlot+1);
-        if (!destination.empty() && processor.writeRecord(batch,destination)) {
+        if (committedCount==batchCount && !destination.empty() && processor.writeRecord(batch,destination)) {
             finishGen1ScanHistory(save,nextEnd,
                 std::span<const std::uint16_t>(committed.data(),committedCount),processor);
             return true;

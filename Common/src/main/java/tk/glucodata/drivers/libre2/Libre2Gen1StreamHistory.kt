@@ -2,6 +2,22 @@ package tk.glucodata.drivers.libre2
 
 /** Plans the completed BLE history point before the shared sensor store is updated. */
 internal object Libre2Gen1StreamHistory {
+    const val BLE_STATE_MESSAGE_WORDS = 13
+
+    /** Selects whether to reuse state, try one checkpoint reload, or wait for a scan. */
+    fun planBleState(words: ShortArray) {
+        val usable = words[0].toInt() != 0
+        val reloaded = words[1].toInt() != 0
+        val wearMinutes = words[2].toInt() and 0xffff
+        words[3] = when {
+            usable -> 0
+            reloaded -> 2
+            else -> 1
+        }
+        words[4] = if (usable && wearMinutes < 7 * 24 * 60) 1 else 0
+        words[5] = 1
+    }
+
     const val FRAME_SAVE_MESSAGE_WORDS = 17
 
     /** Selects how the shared sensor store handles a decoded BLE frame. */

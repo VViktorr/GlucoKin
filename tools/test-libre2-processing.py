@@ -36,9 +36,13 @@ methods = '\n'.join(extract(s) for s in [
 ])
 sensor = '\n'.join([fields, constants, methods])
 # From the JNI call down to the backend's verdict on the frame.
+ble_source = (cpp / 'libre2.cpp').read_text()
 frames = '\n'.join([
-    extract('static bool saveGen1Poll(', (cpp / 'libre2.cpp').read_text()),
-    extract('const AlgorithmResults *  libre2stream::processTooth(', (cpp / 'libre2.cpp').read_text()),
+    extract('static bool saveGen1Poll(', ble_source),
+    extract('enum class BleStateAction', ble_source) + ';',
+    extract('struct BleStatePlan', ble_source) + ';',
+    extract('static BleStatePlan planBleState(', ble_source),
+    extract('const AlgorithmResults *  libre2stream::processTooth(', ble_source),
     extract('extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(', (cpp / 'g.cpp').read_text()),
 ])
 history_source = (cpp / 'share/savehistory.cpp').read_text()

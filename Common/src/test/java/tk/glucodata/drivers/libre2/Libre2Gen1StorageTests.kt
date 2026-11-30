@@ -11,6 +11,34 @@ import org.junit.Test
 
 class Libre2Gen1StorageTests {
     @Test
+    fun scanBatchRangeIncludesOnlyWritableHistorySlots() {
+        val words = ShortArray(Libre2Gen1ScanHistory.MESSAGE_WORDS)
+        words[0] = 5
+        words[1] = 1
+        words[2] = 7
+        words[3] = 16
+        words[4] = 180
+        words[6] = 0xf100.toShort()
+        words[7] = 0x6553
+        for ((row, position) in listOf(8, 3, 6, 12, 15).withIndex()) {
+            val slot = 10 + 8 * row
+            words[slot] = (15 * position).toShort()
+            words[slot + 1] = position.toShort()
+            words[slot + 3] = 100
+        }
+        words[10 + 8 * 2 + 4] = 2 // Existing BLE point
+        words[10 + 8 * 3 + 3] = 0 // Rejected value still advances the scan end
+        words[10 + 8 * 4 + 2] = 1 // Invalid quality does not advance the scan end
+
+        Libre2Gen1ScanHistory.apply(words)
+
+        assertEquals(3, words[Libre2Gen1ScanHistory.BATCH_FIRST_WORD].toInt())
+        assertEquals(8, words[Libre2Gen1ScanHistory.BATCH_LAST_WORD].toInt())
+        assertEquals(2, words[Libre2Gen1ScanHistory.BATCH_COUNT_WORD].toInt())
+        assertEquals(13, words[8].toInt())
+    }
+
+    @Test
     fun rosterHistoryUsesExistingCursorUntilGlobalEnable() {
         val planner = Libre2Gen1Checkpoint.reader()
         fun plan(end: Int, mode: Int, cursor: Int): Pair<Int, Boolean> {
@@ -144,6 +172,20 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun provisioningRequiresMatchingGen1IdentityAndWear() {
+        val uid = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
+        val patch = byteArrayOf(0, 0, 0x32, 0, 0, 0)
+        val serial = checkNotNull(Libre2Gen1RecordLifecycle.sensorSerial(uid, patch))
+        val wear = 21 * 24 * 60
+        assertEquals(43, Libre2Gen1Checkpoint.bluetoothReservationHalfDays(uid, patch, serial, 0xffffffffL, wear))
+        assertEquals(-1, Libre2Gen1Checkpoint.bluetoothReservationHalfDays(uid, patch, serial, 0x100000000L, wear))
+        assertEquals(-1, Libre2Gen1Checkpoint.bluetoothReservationHalfDays(uid, patch, serial, 40L, wear - 1))
+        val otherUid = uid.copyOf().also { it[0] = 9 }
+        assertEquals(-1, Libre2Gen1Checkpoint.bluetoothReservationHalfDays(otherUid, patch, serial, 40L, wear))
+        assertEquals(-1, Libre2Gen1Checkpoint.bluetoothReservationHalfDays(uid, byteArrayOf(), serial, 40L, wear))
+    }
+
+    @Test
     fun failedOrStaleActivationLeavesSharedRecordUnchanged() {
         val directory = Files.createTempDirectory("gen1-activation")
         try {
@@ -159,7 +201,10 @@ class Libre2Gen1StorageTests {
                 directory.resolve("missing/bluetooth.bak").toString().encodeToByteArray(), clock, fields, 41, patch,
             ))
             assertEquals(40, clock.getInt(0))
+            assertFalse(Libre2Gen1Checkpoint.updateBluetoothRecord(path, clock.asReadOnlyBuffer(), fields, 41, patch))
+            assertFalse(Files.exists(backup))
             assertTrue(Libre2Gen1Checkpoint.updateBluetoothRecord(path, clock, fields, 41, patch))
+            assertFalse(Libre2Gen1Checkpoint.restoreBluetoothRecord(path, clock, fields.asReadOnlyBuffer(), 41))
             assertFalse(Libre2Gen1Checkpoint.restoreBluetoothRecord(path, clock, fields, 42))
             assertEquals(41, clock.getInt(0))
             assertArrayEquals(patch, ByteArray(6) { fields.get(4 + it) })

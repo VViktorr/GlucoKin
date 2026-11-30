@@ -467,18 +467,28 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
     // Keep the shared database and publisher in C++. Kotlin decides which effects to apply.
     const bool initialized = alg == Initialized;
     const bool hasAlgorithm = alg && !initialized;
-    const int age = datptr->getSensorAgeInMinutes();
+    const int age = initialized || (hasAlgorithm && scanda) ? datptr->getSensorAgeInMinutes() : 0;
     const int glucose = hasAlgorithm && scanda ? alg->currentglucose().getValue() : 0;
     sensor *entry = initialized || (hasAlgorithm && scanda) ? sensors->getsensor(ab.sensorindex) : nullptr;
     const bool removed = hasAlgorithm && scanda && alg->removed;
     if (age >= 0 && age <= UINT16_MAX && glucose >= 0 && glucose <= UINT16_MAX) {
-      std::array<std::int16_t,30> words{
+      constexpr std::size_t statusWords = 30;
+      constexpr std::size_t framBytes = 344;
+      std::array<std::int16_t,statusWords + framBytes/2> words{
         initialized, hasAlgorithm, scanda != nullptr, std::int16_t(age), std::int16_t(glucose),
         setbluetoothon, ab.hist && !ab.hist->streamingIsEnabled(), ab.missingStateRebuilt,
         entry && entry->finished, removed, removed && alg->getlsaDetected(),
-        !alg && libre2_imp::needs_activation(datptr->data),
       };
-      if ((*datptr->gen1NfcProcessor)(words) && words[15]==1) {
+      std::size_t wordCount = statusWords;
+      if (!alg && datptr->data && datptr->data->size()==framBytes) {
+        // scan() may have replaced the ciphertext with validated FRAM.
+        // Use the same buffer as the native fallback.
+        const auto *fram = reinterpret_cast<const std::uint8_t *>(datptr->data->data());
+        for (std::size_t i = 0; i < framBytes/2; ++i)
+          words[statusWords+i] = std::int16_t(fram[2*i] | (unsigned(fram[2*i+1]) << 8));
+        wordCount = words.size();
+      }
+      if ((*datptr->gen1NfcProcessor)(std::span(words).first(wordCount)) && words[15]==1) {
         enum Effect { markInitialized=1, publishScan=2, reactivate=4,
                       clearFinishedAndEnable=8, removeState=16, markFinished=32 };
         const auto effects = words[14];
@@ -1686,6 +1696,7 @@ struct Gen1PublicationPlan {
   bool clearError{};
   bool reactivate{};
   bool notify{};
+  bool clearWaiting{};
 };
 
 static jlong gen1GlucoseResult(uint32_t now,uint32_t glucose,float rate,const SensorGlucoseData *history,
@@ -1726,11 +1737,12 @@ static jlong gen1GlucoseResult(uint32_t now,uint32_t glucose,float rate,const Se
   words[45]=config->DoCalibrate;
   words[46]=1;
   words[47]=history->waiting;
+  words[48]=plan!=nullptr;
   words[38]=entry && entry->finished!=0;
   words[39]=entry && entry->wasRemovedByUser();
   jlong result;
   if (pack(words) && words[43]==1) {
-    if (plan) *plan={true,words[40]!=0,words[41]!=0,words[42]!=0};
+    if (plan) *plan={true,words[40]!=0,words[41]!=0,words[42]!=0,words[49]!=0};
     std::uint64_t bits=0;
     for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[21+i]))<<(16*i);
     result=std::bit_cast<jlong>(bits);
@@ -2898,7 +2910,7 @@ static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGluc
   if (!glucose) return 0;
   history->setbluetoothOn(1);
   const auto result=gen1GlucoseResult(now,glucose,rate,history,pack,&entry,&plan);
-  history->waiting=false;
+  if (!plan.managed || plan.clearWaiting) history->waiting=false;
   return result;
 }
 

@@ -137,6 +137,13 @@ internal object Libre2Gen1Samples {
                 Libre2Gen1NfcConfiguration.apply(state, records, divisors)
             } else if (state.size == Libre2Gen1NfcConfiguration.CHECKED_MESSAGE_WORDS) {
                 Libre2Gen1NfcConfiguration.applyChecked(state, records, divisors)
+            } else if (state.size == NFC_ACTIVATION_WORDS) {
+                val offset = Libre2Gen1ReadingResult.NFC_STATUS_MESSAGE_WORDS
+                val fram = ByteArray(Libre2Gen1Crypto.FRAM_SIZE) { index ->
+                    (state[offset + index / 2].toInt() ushr (8 * (index % 2))).toByte()
+                }
+                state[11] = if (needsActivation(fram)) 1 else 0
+                Libre2Gen1ReadingResult.planNfcCompletion(state)
             } else {
                 check(processNumericMessage(state)) { "Unexpected Gen1 NFC processing message" }
             }
@@ -153,6 +160,7 @@ internal object Libre2Gen1Samples {
             Libre2Gen1RecordLifecycle.REBUILT_STATE_WORDS -> Libre2Gen1RecordLifecycle.planRebuiltState(state)
             8 -> Libre2Gen1NumericInputs.qualifyCurrent(state)
             Libre2Gen1RecordLifecycle.RECOVERY_MESSAGE_WORDS -> Libre2Gen1RecordLifecycle.selectNfcStateRecovery(state)
+            Libre2Gen1StreamHistory.BLE_STATE_MESSAGE_WORDS -> Libre2Gen1StreamHistory.planBleState(state)
             Libre2Gen1StreamHistory.FRAME_SAVE_MESSAGE_WORDS -> Libre2Gen1StreamHistory.planFrameSave(state)
             Libre2Gen1ReadingResult.PUBLICATION_MESSAGE_WORDS -> Libre2Gen1ReadingResult.packPublication(state)
             Libre2Gen1ReadingResult.PUBLICATION_LIFECYCLE_WORDS -> Libre2Gen1ReadingResult.packPublicationLifecycle(state)
@@ -215,18 +223,29 @@ internal object Libre2Gen1Samples {
     }
 
     /** Builds the chronological trend and history windows with their aligned minute and factory metadata. */
-    fun prepareFram(fram: ByteArray): ShortArray? {
-        if (fram.size != 344) return null
+    private const val NFC_ACTIVATION_WORDS =
+        Libre2Gen1ReadingResult.NFC_STATUS_MESSAGE_WORDS + Libre2Gen1Crypto.FRAM_SIZE / 2
+
+    fun needsActivation(fram: ByteArray): Boolean =
+        fram.size == Libre2Gen1Crypto.FRAM_SIZE && unsigned(fram, 4) == 1 &&
+            word(fram, 316) == 0 && readingMinute(fram, 0) != null && validFramChecksums(fram)
+
+    private fun readingMinute(fram: ByteArray, age: Int): Int? {
         val trendPointer = unsigned(fram, 26)
         val historyPointer = unsigned(fram, 27)
         if (trendPointer >= 16 || historyPointer >= 32) return null
+        val lag = (age - trendPointer) and 15
+        return if (lag <= minOf(age, 5)) age - lag else null
+    }
 
+    fun prepareFram(fram: ByteArray): ShortArray? {
+        if (fram.size != Libre2Gen1Crypto.FRAM_SIZE) return null
         val framAge = word(fram, 316)
         val footerAge = word(fram, 0x146)
         val age = if (footerAge in 1..framAge) footerAge else framAge
-        val lag = (age - trendPointer) and 15
-        if (lag > minOf(age, 5)) return null
-        val minute = age - lag
+        val minute = readingMinute(fram, age) ?: return null
+        val trendPointer = unsigned(fram, 26)
+        val historyPointer = unsigned(fram, 27)
         val thermistor = (unsigned(fram, 0x156) ushr 4) or (unsigned(fram, 0x157) shl 4)
         val records = ShortArray(258)
         unpackRing(fram, 28, 16, if (minute < 16) 0 else trendPointer,
@@ -245,9 +264,7 @@ internal object Libre2Gen1Samples {
         records[247] = (unsigned(fram, 0x14e) and 31).toShort()
         records[248] = (unsigned(fram, 0x14f) and 63).toShort()
         Libre2Gen1Factory.writeCoefficients(records[244].toInt(), records, 249)
-        val checksumsValid = validSection(fram, 0, 24) &&
-            validSection(fram, 24, 320) && validSection(fram, 320, 344)
-        records[253] = if (checksumsValid) 1 else 0
+        records[253] = if (validFramChecksums(fram)) 1 else 0
         records[254] = framAge.toShort()
         records[255] = footerAge.toShort()
         records[256] = if (unsigned(fram, 4) in 2..4) 1 else 0
@@ -282,6 +299,9 @@ internal object Libre2Gen1Samples {
         val payloadStart = start + 2
         return Libre2Gen2Crypto.crc16(fram, payloadStart, end - payloadStart) == word(fram, start)
     }
+
+    private fun validFramChecksums(fram: ByteArray): Boolean =
+        validSection(fram, 0, 24) && validSection(fram, 24, 320) && validSection(fram, 320, 344)
 
     private fun word(bytes: ByteArray, offset: Int): Int =
         unsigned(bytes, offset) or (unsigned(bytes, offset + 1) shl 8)

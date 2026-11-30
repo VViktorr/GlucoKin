@@ -27,8 +27,15 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         }
     }
 
-    @JvmStatic
     fun rosterHalfDays(wearMinutes: Int): Int = wearMinutes / (30 * 24) + 1
+
+    /** Validates the reservation against the Gen1 identity and wear profile before native lookup. */
+    @JvmStatic
+    fun bluetoothReservationHalfDays(uid: ByteArray, patch: ByteArray, serial: String, start: Long, wear: Int): Int {
+        if (start !in 0L..0xffffffffL || Libre2Gen1RecordLifecycle.sensorSerial(uid, patch) != serial) return -1
+        if (Libre2Gen1RecordLifecycle.nominalWearMinutes(patch[2].toInt() and 0xff) != wear) return -1
+        return rosterHalfDays(wear)
+    }
 
     fun readState(words: ShortArray) {
         val length = words[0].toInt()
@@ -119,10 +126,13 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         null
     }
 
+    private fun writable(buffer: ByteBuffer, size: Int): Boolean =
+        buffer.capacity() == size && buffer.limit() == size && !buffer.isReadOnly
+
     // These views belong to the native record and are valid only inside the locked JNI call.
     @JvmStatic
     fun updateBluetoothRecord(path: ByteArray, clock: ByteBuffer, info: ByteBuffer, start: Long, patch: ByteArray): Boolean {
-        if (clock.capacity() != 4 || info.capacity() != 10 || patch.size != 6 || start !in 0L..0xffffffffL) return false
+        if (!writable(clock, 4) || !writable(info, 10) || patch.size != 6 || start !in 0L..0xffffffffL) return false
         clock.order(ByteOrder.nativeOrder())
         info.order(ByteOrder.nativeOrder())
         val previousPatch = ByteArray(6) { info.get(4 + it) }
@@ -135,7 +145,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
 
     @JvmStatic
     fun restoreBluetoothRecord(path: ByteArray, clock: ByteBuffer, info: ByteBuffer, expectedStart: Long): Boolean {
-        if (clock.capacity() != 4 || info.capacity() != 10) return false
+        if (!writable(clock, 4) || !writable(info, 10)) return false
         clock.order(ByteOrder.nativeOrder())
         if (clock.getInt(0).toUInt().toLong() != expectedStart) return false
         val patch = ByteArray(6)
@@ -192,7 +202,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         deviceAddress: ByteBuffer,
     ): Boolean {
         if (enabled && currentStart != expectedStart) return false
-        if (status.capacity() != 1 || deviceAddress.capacity() != 18) return false
+        if (!writable(status, 1) || !writable(deviceAddress, 18)) return false
         if (enabled && address != null) {
             if (address.length != 17 || address.indices.any { index ->
                     val char = address[index]
