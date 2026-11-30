@@ -192,6 +192,8 @@ mapped fields and locks used by the shared database.
 
 **Gen1 LibreView NFC scans:** Kotlin selects valid scan slots, preserves numbering across invalid slots, determines the signed scan offset and stops at the official wear cutoff. The uploader stages selected rows before sizing/serializing JSON and publishes the scan cursor only after HTTP success and a matching pre-send cursor/date snapshot. The obsolete direct history acknowledgement JNI entry point is removed. Native JSON encoding, transport, shared export smoothing and mapped-store publication remain. Snapshot checks are defensive, not a proof of atomicity under concurrent resets; host and device parity tests remain required.
 
+**Gen1 LibreView current readings:** Kotlin selects the most recent eligible reading within the existing five-minute window, plus previously viewed valid rows in their original order, using absolute poll indices. Native code stages the selected rows and their raw counterparts before allocating the JSON buffer, and advances the current cursor only for a nonempty confirmed upload with an unchanged cursor/date snapshot. The shared export resolver and JSON wire format remain native. No build or parity test has been executed for this change.
+
 **Remaining boundary:** do not count a retained C++ database, memory-map accessor, shared publisher or network transport as a second Gen1 algorithm. The managed entry points still need compilation, host fixture parity and paired-device tests before removing the defensive fallbacks. No percentage of runtime parity is established by these source changes alone.
 
 The host Libre 2 fixtures check processing, history and state recovery. Before removing a fallback,
