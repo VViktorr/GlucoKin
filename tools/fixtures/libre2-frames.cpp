@@ -102,6 +102,11 @@ struct SensorGlucoseData {
     uint32_t getstarttime() const { return 100000; }
     int getWarmupSEC() const { return 60 * 60; }
     bool isDexcom() const { return false; }
+    int generation=2;
+    bool isLibre2() const { return true; }
+    bool isAiDex() const { return false; }
+    bool hasLibrePatchInfo() const { return true; }
+    int getsensorgen() const { return generation; }
     bool savepoll(uint32_t time, int id, int, int, float) { latest = {time,id}; ++polls; return true; }
     static std::recursive_mutex &pollWriteMutex() {
         static std::recursive_mutex mutex;
@@ -176,6 +181,7 @@ static jlong gen1GlucoseBack(uint32_t time,uint32_t value,float rate,SensorGluco
 static bool rejectSavePlan=false;
 static bool rejectStatePlan=false;
 static bool rejectTimingWrite=false;
+static bool omitManagedHistoryWriter=false;
 
 static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *, jobject processor) {
     if (!processor) return {};
@@ -210,6 +216,7 @@ static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *, jobject process
         std::memcpy(destination.data(),words.data(),destination.size());
         return true;
     };
+    if (!omitManagedHistoryWriter) bridge.writeHistoryResolved=[](auto,auto)->std::int64_t { return -1; };
     return bridge;
 }
 
@@ -238,6 +245,18 @@ static int kotlin_samples_are_forwarded() {
     CHECK(backend_calls == previousCalls, "missing Gen1 processor fell back to the native decoder");
     frame(s, Refused);
     CHECK(!backend_plaintext && backend_first_sample == -1, "raw frame used Gen1 samples");
+    h.generation=1;
+    previousCalls=backend_calls;
+    CHECK(frame(s, Refused)==0 && backend_calls==previousCalls,
+          "raw Gen1 frame entered the legacy decoder");
+    omitManagedHistoryWriter=true;
+    const auto rejected=frame(s, Refused, nullptr, samples, samples);
+    omitManagedHistoryWriter=false;
+    CHECK(rejected==0 && backend_calls==previousCalls,
+          "Gen1 frame without the history writer entered the decoder");
+    frame(s, Refused, nullptr, samples, samples);
+    CHECK(backend_calls==previousCalls+1 && backend_plaintext,
+          "complete managed Gen1 frame was rejected");
     return 0;
 }
 static int refused_frames() {
