@@ -136,26 +136,41 @@ internal object Libre2Gen1UserCalibration {
         return coefficients(samples, deviation, offsetOnly)
     }
 
+    private fun validCoefficients(records: DoubleArray): Boolean {
+        if (records.size % 3 != 0 || records.size > 150) return false
+        var previous = -1.0
+        for (i in records.indices step 3) {
+            val t = records[i]
+            if (!t.isFinite() || t < 0 || t > 4294967295.0 || t != t.toLong().toDouble() ||
+                t < previous || !records[i+1].isFinite() || !records[i+2].isFinite()) return false
+            previous = t
+        }
+        return true
+    }
+
+    private fun coefficientBefore(records: DoubleArray, time: Long, latest: Boolean): Int {
+        if (latest) return records.size - 3
+        var low = 0
+        var high = records.size / 3
+        while (low < high) {
+            val middle = low + (high - low) / 2
+            if (records[3 * middle] < time) low = middle + 1 else high = middle
+        }
+        return 3 * (low - 1)
+    }
+
+    private fun applyCoefficient(records: DoubleArray, at: Int, time: Long, value: Double): Double =
+        if (at < 0) Double.NaN else Libre2Gen1ReadingResult.calibrate(value, time.toUInt(),
+            records[at].toLong().toUInt(), records[at+1], records[at+2])
+
     /** Shared export calibration selects the newest coefficient strictly before
      * the reading, or the latest overall when calibration of past data is on.
      * NaN means no applicable calibration. A malformed snapshot also returns NaN.
      */
     @JvmStatic
     fun calibrateAt(records: DoubleArray, time: Long, value: Double, calibratePast: Boolean): Double {
-        if (records.size % 3 != 0 || records.size > 150 || records.isEmpty() ||
-            time !in 0L..0xffffffffL || !value.isFinite()) return Double.NaN
-        var selected = -1
-        var previous = -1L
-        for (i in records.indices step 3) {
-            val t = records[i]
-            if (!t.isFinite() || t < 0 || t > 4294967295.0 || t != t.toLong().toDouble() ||
-                t.toLong() < previous || !records[i+1].isFinite() || !records[i+2].isFinite()) return Double.NaN
-            previous = t.toLong()
-            if (calibratePast || previous < time) selected = i
-        }
-        if (selected < 0) return Double.NaN
-        return Libre2Gen1ReadingResult.calibrate(value, time.toUInt(), records[selected].toLong().toUInt(),
-            records[selected+1], records[selected+2])
+        if (time !in 0L..0xffffffffL || !value.isFinite() || !validCoefficients(records)) return Double.NaN
+        return applyCoefficient(records, coefficientBefore(records, time, calibratePast), time, value)
     }
 
     /** Graph output consists of (input index, calibrated value) pairs.
@@ -164,62 +179,74 @@ internal object Libre2Gen1UserCalibration {
      */
     @JvmStatic
     fun planGraph(records: DoubleArray, rows: DoubleArray, latest: Boolean, allValues: Boolean): DoubleArray? {
-        if (records.size % 3 != 0 || records.size > 150 || rows.size % 4 != 0) return null
+        if (rows.size % 4 != 0 || !validCoefficients(records)) return null
         val count = rows.size / 4
-        var previous = -1.0
-        for (i in records.indices step 3) {
-            val t = records[i]
-            if (!t.isFinite() || t < 0 || t > 4294967295.0 || t != t.toLong().toDouble() ||
-                t < previous || !records[i+1].isFinite() || !records[i+2].isFinite()) return null
-            previous = t
-        }
         fun time(i: Int) = rows[4*i].toLong()
         fun valid(i: Int) = rows[4*i+2] == 1.0
         fun resolved(i: Int) = rows[4*i+3] == 1.0
         for (i in 0 until count) {
             val t = rows[4*i]
             if (!t.isFinite() || t < 0 || t > 4294967295.0 || t != t.toLong().toDouble() ||
-                !rows[4*i+1].isFinite() || rows[4*i+2] !in listOf(0.0,1.0) ||
-                rows[4*i+3] !in listOf(0.0,1.0)) return null
+                !rows[4*i+1].isFinite() ||
+                (rows[4*i+2] != 0.0 && rows[4*i+2] != 1.0) ||
+                (rows[4*i+3] != 0.0 && rows[4*i+3] != 1.0)) return null
         }
         fun original() = if (allValues) DoubleArray(count*2) {
             if (it%2 == 0) (it/2).toDouble() else Double.NaN
         } else DoubleArray(0)
         if (records.isEmpty() || count == 0) return original()
-        fun value(i: Int, at: Int) = Libre2Gen1ReadingResult.calibrate(rows[4*i+1],
-            time(i).toUInt(), records[at].toLong().toUInt(), records[at+1], records[at+2])
-        val output = ArrayList<Pair<Int,Double>>()
+        fun value(i: Int, at: Int) = applyCoefficient(records, at, time(i), rows[4*i+1])
+        // Primitive storage: avoid allocating a Pair and two boxed numbers
+        // per glucose row when drawing long historical windows.
+        val output = DoubleArray(count * 2)
+        var used = 0
+        fun append(index: Int, value: Double) {
+            output[used++] = index.toDouble()
+            output[used++] = value
+        }
         var at = records.size - 3
         if (latest) {
             for (i in 0 until count) {
                 if (!valid(i)) continue
                 val v = if (resolved(i)) Double.NaN else value(i, at)
-                if (resolved(i) || v.isFinite()) output.add(i to v)
+                if (resolved(i) || v.isFinite()) append(i, v)
             }
         } else {
             var i = count - 1
             while (i >= 0 && !valid(i)) i--
             if (i < 0) return DoubleArray(0)
-            while (at >= 0 && records[at] >= time(i)) at -= 3
+            at = coefficientBefore(records, time(i), false)
             if (at < 0) return original()
             while (i >= 0) {
                 if (valid(i)) {
-                    if (resolved(i)) output.add(i to Double.NaN)
+                    if (resolved(i)) append(i, Double.NaN)
                     else {
                         while (at >= 0 && records[at] > time(i)) at -= 3
                         if (at < 0) {
-                            if (allValues) for (j in i downTo 0) output.add(j to Double.NaN)
+                            if (allValues) for (j in i downTo 0) append(j, Double.NaN)
                             break
                         }
                         val v = value(i, at)
-                        if (v.isFinite() || allValues) output.add(i to if (v.isFinite()) v else Double.NaN)
+                        if (v.isFinite() || allValues) append(i, if (v.isFinite()) v else Double.NaN)
                     }
                 }
                 i--
             }
-            output.reverse()
+            // Reverse complete (slot, value) pairs, not individual doubles.
+            var left = 0
+            var right = used - 2
+            while (left < right) {
+                val slot = output[left]
+                val value = output[left+1]
+                output[left] = output[right]
+                output[left+1] = output[right+1]
+                output[right] = slot
+                output[right+1] = value
+                left += 2
+                right -= 2
+            }
         }
-        return DoubleArray(output.size*2) { if (it%2 == 0) output[it/2].first.toDouble() else output[it/2].second }
+        return output.copyOf(used)
     }
 
     /** Count coefficients strictly before a Clone restart timestamp. */
