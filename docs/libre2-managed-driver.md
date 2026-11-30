@@ -180,10 +180,10 @@ mapped fields and locks used by the shared database.
 
 | Area | Native responsibilities to review before removing the Gen1 dependency |
 | --- | --- |
-| Registration | Kotlin stages Gen1 roster records and plans chronological insertion. Native code still allocates slots, manages history-object lifetime, publishes main-sensor selection and retains the shared link fallback. |
+| Registration | Kotlin stages Gen1 roster records and validates the entire chronological chain before insertion. Android Gen1 registration rejects an invalid link plan instead of using the native insertion fallback. Native code still allocates slots, manages history-object lifetime and publishes validated links and main-sensor selection. |
 | Synchronization | Kotlin commits Gen1 scan history cursors and Clone/LibreView rewinds, selects unsent real-history rows and translates cursors when LibreView changes history mode. Native code still handles network transport, acknowledgement, shared upload state and compatibility fallbacks. |
-| Calibration | Gen1 coefficient fitting, reference/stream matching, live calibration, coefficient table mutations and Clone cursor rewinds run in Kotlin. Native code supplies store snapshots, unit conversion, external eligibility checks, shared locks and compatibility fallbacks. |
-| Compatibility | Android BLE JNI rejects real Gen1 sensors without the Kotlin-decoded frame and managed record callbacks; NFC requires the managed callbacks and checks supplied array dimensions. The shared numeric backend remains for Libre 1 and Gen2. Gen1 still has defensive metadata, calibration, roster and upload fallbacks. |
+| Calibration | Gen1 coefficient fitting, reference/stream matching, live calibration, coefficient table mutations and Clone cursor rewinds run in Kotlin. Native code supplies store snapshots, unit conversion, shared locks and compatibility fallbacks; reference-entry eligibility also uses Kotlin. |
+| Compatibility | Android BLE JNI rejects real Gen1 sensors without the Kotlin-decoded frame and managed record callbacks; NFC requires the managed callbacks and checks supplied array dimensions. The shared numeric backend remains for Libre 1 and Gen2. Gen1 still has defensive metadata, calibration and upload fallbacks. Single history records are staged before publication. |
 
 **Remaining boundary:** do not count a retained C++ database, memory-map accessor, shared publisher or network transport as a second Gen1 algorithm. The managed entry points still need compilation, host fixture parity and paired-device tests before removing the defensive fallbacks. No percentage of runtime parity is established by these source changes alone.
 
