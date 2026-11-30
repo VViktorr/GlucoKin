@@ -1825,7 +1825,11 @@ public:
       extern int gen1CloneCalibrationCursor(const SensorGlucoseData *,uint32_t);
       const int cursor=gen1CloneCalibrationCursor(this,time);
       if (cursor>=0) { info->caliUpdated[ind]=cursor; return; }
-      if (info->caliNr>maxcaliNr) return;
+      // A restart is a request to resend, never to skip coefficients. If the
+      // planner is unavailable, resend from zero instead of using another search.
+      if (info->caliNr<=maxcaliNr) info->caliUpdated[ind]=0;
+      LOGAR("GEN1 Clone calibration restart deferred to full resend");
+      return;
     }
 #endif
     getinfo()->updateCaliTime(ind, time);
@@ -3613,12 +3617,21 @@ public:
     if (updatefrom == wascaliNr)
       return 2;
     uint32_t sendfrom=updatefrom;
+    const senddata_t *calibrationBytes=nullptr;
 #ifdef __ANDROID__
+    std::array<CaliPara,maxcaliNr> stagedCalibration{};
     if (managed) {
       extern int gen1CloneCalibrationStart(unsigned,uint32_t);
       const int planned=gen1CloneCalibrationStart(wascaliNr,updatefrom);
-      if (planned>=0) sendfrom=planned;
-      else sendfrom=std::min(updatefrom,wascaliNr);
+      if (planned<0) {
+        LOGAR("GEN1 Clone coefficient suffix planner unavailable; deferring send");
+        return 0;
+      }
+      sendfrom=planned;
+      // sendCalibrates holds caliMutex. Stage bytes as well so an incoming
+      // mapped-store update cannot change the outgoing payload mid-transfer.
+      memcpy(stagedCalibration.data(),getinfo()->caliPara,wascaliNr*sizeof(CaliPara));
+      calibrationBytes=reinterpret_cast<const senddata_t *>(stagedCalibration.data()+sendfrom);
     }
 #endif
     std::vector<subdata> vect;
@@ -3630,7 +3643,8 @@ public:
           offsetof(Info, caliPara) + sizeof(Info::caliPara[0]) * wascaliNr;
 
       vect.push_back(
-          {meminfo.data() + caliStart, caliStart, caliEnd - caliStart});
+          {calibrationBytes ? calibrationBytes : meminfo.data() + caliStart,
+           caliStart, caliEnd - caliStart});
     } else {
       vect.reserve(1);
     }
@@ -3645,6 +3659,13 @@ public:
     }
     LOGGER("updateCali sock=%d ind=%d sensorindex=%d caliNR=%u updatefrom=%u\n",
            connect->getSenderIdent(), ind, sensorindex, wascaliNr, updatefrom);
+    #ifdef __ANDROID__
+    if (managed && (getinfo()->caliNr!=wascaliNr || getinfo()->caliUpdated[ind]!=updatefrom ||
+        memcmp(stagedCalibration.data(),getinfo()->caliPara,wascaliNr*sizeof(CaliPara))!=0)) {
+      LOGAR("GEN1 Clone coefficient table changed during send; retaining pending cursor");
+      return 0;
+    }
+    #endif
     getinfo()->caliUpdated[ind] = wascaliNr;
     return 1;
   }
