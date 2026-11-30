@@ -38,10 +38,14 @@ tests="$root/Common/src/test/java/tk/glucodata"
 java -cp "$jars/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
     -no-stdlib -no-reflect -classpath "$classpath" -d "$output" \
     "$src"/Libre2Gen1*.kt "$src/Libre2Gen2Crypto.kt" "$src/Libre2WearEstimate.kt" \
+    "$src/../../Libre2Gen1FrameAssembler.kt" "$tests/Libre2Gen1FrameAssemblerTest.kt" \
+    "$tests/drivers/libre2/Libre2Gen1FramReaderTest.kt" \
     "$tests/Libre2Gen1NfcCryptoTest.kt" "$tests/Libre2WearEstimateTest.kt" \
     "$tests/drivers/libre2/Libre2Gen1StorageTests.kt" "$tests/drivers/libre2/Libre2Gen1PipelineTests.kt"
 
 java -cp "$output:$classpath" org.junit.runner.JUnitCore \
+    tk.glucodata.Libre2Gen1FrameAssemblerTest \
+    tk.glucodata.drivers.libre2.Libre2Gen1FramReaderTest \
     tk.glucodata.Libre2Gen1NfcCryptoTest \
     tk.glucodata.Libre2WearEstimateTest \
     tk.glucodata.drivers.libre2.Libre2Gen1StorageTests \

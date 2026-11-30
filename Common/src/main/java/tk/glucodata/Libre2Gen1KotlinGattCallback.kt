@@ -470,7 +470,13 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
             libre2Diag("ble-frame", "bytes=${frame.size} outcome=kotlin-checksum-failed")
             return
         }
-        // Some Android stacks deliver the first notification before the descriptor callback.
+        // A checksum-valid notification proves that the sensor has started streaming,
+        // even if Android never delivers the CCCD callback for this link.
+        if (phase == Phase.SUBSCRIBING) {
+            phase = Phase.STREAMING
+            handshakeDeadline.cancel()
+            reportGen1Step("stream-subscribed", "valid-notification-before-descriptor")
+        }
         streamingGatt = gatt
         processFrame(gatt, frame.size, decoded)
     }
@@ -594,28 +600,3 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     }
 }
 
-internal class Libre2Gen1FrameAssembler {
-    private val frame = ByteArray(46)
-    private var offset = 0
-
-    fun reset() {
-        offset = 0
-    }
-
-    fun append(fragment: ByteArray): ByteArray? {
-        when (fragment.size) {
-            20 -> offset = 0
-            18 -> if (offset != 20) return null
-            8 -> if (offset != 38) {
-                reset()
-                return null
-            }
-            else -> return null
-        }
-        fragment.copyInto(frame, offset)
-        offset += fragment.size
-        if (offset != frame.size) return null
-        reset()
-        return frame
-    }
-}

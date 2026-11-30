@@ -28,6 +28,7 @@ import android.os.SystemClock
 import java.io.IOException
 import tk.glucodata.drivers.libre2.Libre2Gen1Checkpoint
 import tk.glucodata.drivers.libre2.Libre2Gen1Crypto
+import tk.glucodata.drivers.libre2.Libre2Gen1FramReader
 import tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle
 import tk.glucodata.drivers.libre2.Libre2Gen1RawHistoryFile
 import tk.glucodata.drivers.libre2.Libre2Gen1Samples
@@ -39,9 +40,6 @@ internal object Libre2Gen1Nfc {
     private const val SCAN = "NFC_GEN1_SCAN"
     private const val ENABLE = "NFC_GEN1_ENABLE"
     private const val COMMAND_ATTEMPTS = 10
-    private const val BLOCK_SIZE = 8
-    private const val MAX_BLOCKS_PER_READ = 3
-    private const val FRAM_SIZE = Libre2Gen1Crypto.FRAM_SIZE
 
     private var pendingActivationUid: ByteArray? = null
 
@@ -119,24 +117,18 @@ internal object Libre2Gen1Nfc {
     @JvmStatic
     fun readFram(nfc: NfcV): ByteArray? {
         val startedAt = SystemClock.elapsedRealtime()
-        val fram = ByteArray(FRAM_SIZE)
-        val blockCount = FRAM_SIZE / BLOCK_SIZE
-        var block = 0
-        while (block < blockCount) {
-            val count = minOf(MAX_BLOCKS_PER_READ, blockCount - block)
-            val command = byteArrayOf(2, 0x23, block.toByte(), (count - 1).toByte())
-            val response = LibreNfcVTransport.transceive(nfc, command)
-            val size = count * BLOCK_SIZE
-            if (response == null || response.size < size + 1) {
-                val result = if (response == null) "no-valid-response" else "short-response"
-                logStage(SCAN, "read-fram", result, startedAt) { " block=$block count=$count" }
-                return null
+        return when (val result = Libre2Gen1FramReader.read { LibreNfcVTransport.transceive(nfc, it) }) {
+            is Libre2Gen1FramReader.Result.Complete -> {
+                logStage(SCAN, "read-fram", "complete", startedAt)
+                result.bytes
             }
-            response.copyInto(fram, block * BLOCK_SIZE, startIndex = 1, endIndex = size + 1)
-            block += count
+            is Libre2Gen1FramReader.Result.Failed -> {
+                logStage(SCAN, "read-fram", result.reason, startedAt) {
+                    " block=${result.block} count=${result.count}"
+                }
+                null
+            }
         }
-        logStage(SCAN, "read-fram", "complete", startedAt)
-        return fram
     }
 
     @JvmStatic
