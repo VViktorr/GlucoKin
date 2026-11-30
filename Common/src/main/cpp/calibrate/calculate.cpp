@@ -67,9 +67,7 @@ static bool managedGen1Calibration(const SensorGlucoseData *sens) {
 static int removeCalibrationRecord(SensorGlucoseData *sens,uint32_t time) {
 #ifdef __ANDROID__
     if (managedGen1Calibration(sens)) {
-        const int result=mutateGen1Calibration(sens,1,time,0,0,0);
-        if (result!=-2) return result;
-        if (!sens->getinfo()->caliNr || sens->getinfo()->caliNr>maxcaliNr) return 0;
+        return mutateGen1Calibration(sens,1,time,0,0,0);
     }
 #endif
     return sens->removeCali(time);
@@ -249,10 +247,9 @@ bool shouldexclude(const uint32_t time) {
 #ifdef __ANDROID__
         if (managedGen1Calibration(sens)) {
             const int eligible=gen1ReferenceEligibility(sens,stream,time);
-            if (eligible>=0) {
-                if (eligible==1) exclude=false;
-                continue;
-            }
+            if (eligible==1) exclude=false;
+            if (eligible<0) LOGAR("GEN1 reference eligibility unavailable; retaining existing calibration");
+            continue;
         }
 #endif
         if(stream.size()) {
@@ -596,7 +593,8 @@ static bool fitGen1Readings(const SensorGlucoseData *sens,std::span<const ScanDa
 }
 #endif
 
-static CalcPara calculate(const SensorGlucoseData *sens, const uint32_t newtime) {
+static CalcPara calculate(const SensorGlucoseData *sens, const uint32_t newtime,bool *bridgeUnavailable=nullptr) {
+    if (bridgeUnavailable) *bridgeUnavailable=false;
     const auto oldtime=sens->firstpolltime();
     const int bloodvar=settings->data()->bloodvar;
     std::vector<double> y,x,w;
@@ -605,7 +603,11 @@ static CalcPara calculate(const SensorGlucoseData *sens, const uint32_t newtime)
     if (sens->isLibre2() && !sens->isAiDex() && sens->hasLibrePatchInfo() && sens->getsensorgen()==1) {
         CalcPara managed{};
         if (fitGen1Readings(sens,stream,oldtime,newtime,bloodvar,managed)) return managed;
-        LOGAR("GEN1 calibration sample bridge unavailable; using shared sample selection");
+        // A failed Kotlin fit is not a request to apply a second algorithm.
+        // Leave existing coefficients intact and defer the edit.
+        if (bridgeUnavailable) *bridgeUnavailable=true;
+        LOGAR("GEN1 calibration sample bridge unavailable; deferring calibration");
+        return {NAN,NAN,float(NAN)};
     }
 #endif
     const ScanData *startsen=&stream.begin()[0];
@@ -698,7 +700,7 @@ static CalcPara calculate(const SensorGlucoseData *sens, const uint32_t newtime)
 
 static void reCalcCali(SensorGlucoseData *sens, int fromnr) {
     int caliNr=sens->getinfo()->caliNr;
-    if(fromnr<0 || fromnr>=caliNr) {
+    if(fromnr<0 || fromnr>=caliNr || caliNr>maxcaliNr) {
         return;
         } 
     LOGGER("reCalcCali %s %d-%d\n",sens->shortsensorname()->data(),fromnr,caliNr);
@@ -714,7 +716,11 @@ static void reCalcCali(SensorGlucoseData *sens, int fromnr) {
             continue;
             }
 #ifdef __ANDROID__
-        if (managedGen1Calibration(sens) && mutateGen1Calibration(sens,3,it,weight,a,b)!=-2) continue;
+        if (managedGen1Calibration(sens)) {
+            if (mutateGen1Calibration(sens,3,it,weight,a,b)<0)
+                LOGAR("GEN1 recalibration record unchanged");
+            continue;
+        }
 #endif
         caliPara[it].weight=weight;
         caliPara[it].a=a;
@@ -727,9 +733,21 @@ static void changeCali(SensorGlucoseData *sens, const uint32_t oldtime,const uin
     if (managedGen1Calibration(sens)) gen1Lock.lock();
 #endif
     int rempos=-1;
-    if(oldtime)
+    bool managed=false;
+#ifdef __ANDROID__
+    managed=managedGen1Calibration(sens);
+#endif
+    // For Gen1, finish the fit before touching an existing calibration.
+    // The fit reads reference measurements, not the coefficient table.
+    if(oldtime && !managed)
         rempos=removeCalibrationRecord(sens,oldtime);
-    const auto [a,b,weight]=calculate(sens,  newtime);
+    bool bridgeUnavailable=false;
+    const auto [a,b,weight]=calculate(sens,newtime,&bridgeUnavailable);
+    if (managed && bridgeUnavailable) return;
+    if (managed && oldtime) {
+        rempos=removeCalibrationRecord(sens,oldtime);
+        if (rempos==-2) return;
+    }
     if(isnan(a)) {
         LOGAR("changeCali a is nan");
         if(rempos>=0)
@@ -749,7 +767,7 @@ static void changeCali(SensorGlucoseData *sens, const uint32_t oldtime,const uin
 #ifdef __ANDROID__
         if (managedGen1Calibration(sens)) calpos=mutateGen1Calibration(sens,0,newtime,weight,a,b);
 #endif
-        if (calpos==-2) calpos=sens->addCali(newtime,weight,a,b);
+        if (calpos==-2 && !managed) calpos=sens->addCali(newtime,weight,a,b);
         if(rempos>=0&&oldtime<=newtime)
             reCalcCali(sens,rempos);
          else {
