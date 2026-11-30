@@ -201,6 +201,19 @@ internal object Libre2Gen1ScanHistory {
         return committed
     }
 
+    const val SCAN_START_CURSOR_WORDS = 6
+
+    fun commitScanStart(words: ShortArray, destination: ByteBuffer): Boolean {
+        val expected = dword(words, 0)
+        val target = dword(words, 2)
+        val maximum = dword(words, 4)
+        if (target !in 0 until maximum) return false
+        val cursor = destination.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        if (cursor.getInt(0) != expected) return false
+        cursor.putInt(0, target)
+        return true
+    }
+
     const val SCAN_END_CURSOR_WORDS = 4
 
     fun advanceScanEnd(words: ShortArray, destination: ByteBuffer): Boolean {

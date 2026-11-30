@@ -163,7 +163,13 @@ static bool prepareGen1ScanLayout(const jniHistory &hist,int interval,int count,
     }
     const auto next=std::int32_t(load(72));
     if (next!=oldStart && next>=0 && next<maximum) {
-        libre2_imp::writeRecordIndex(processor,save.getinfo()->starthistory,next);
+        auto &cursor=save.getinfo()->starthistory;
+        const std::array<std::int16_t,6> commit{
+            std::int16_t(oldStart),std::int16_t(std::uint32_t(oldStart)>>16),
+            std::int16_t(next),std::int16_t(std::uint32_t(next)>>16),
+            std::int16_t(maximum),std::int16_t(std::uint32_t(maximum)>>16)};
+        if (!processor.writeRecord || !processor.writeRecord(commit,
+                {reinterpret_cast<std::uint8_t *>(&cursor),sizeof(cursor)})) return false;
         if (words[74]) save.setsendhiststart();
     }
     previousEnd=oldEnd;
