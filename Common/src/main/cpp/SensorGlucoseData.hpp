@@ -1818,6 +1818,16 @@ public:
     return reinterpret_cast<const Info *>(meminfo.data());
   }
   void updateCaliTime(int ind, const uint32_t time) {
+#ifdef __ANDROID__
+    if (isLibre2() && !isAiDex() && hasLibrePatchInfo() && getsensorgen()==1) {
+      auto *info=getinfo();
+      if (ind<0 || std::size_t(ind)>=std::size(info->caliUpdated)) return;
+      extern int gen1CloneCalibrationCursor(const SensorGlucoseData *,uint32_t);
+      const int cursor=gen1CloneCalibrationCursor(this,time);
+      if (cursor>=0) { info->caliUpdated[ind]=cursor; return; }
+      if (info->caliNr>maxcaliNr) return;
+    }
+#endif
     getinfo()->updateCaliTime(ind, time);
   }
 
@@ -3577,14 +3587,28 @@ public:
 
   int updateCali(crypt_t *pass, Connect *connect, int ind, int sensorindex) {
     uint32_t wascaliNr = getinfo()->caliNr;
+#ifdef __ANDROID__
+    const bool managed=isLibre2() && !isAiDex() && hasLibrePatchInfo() && getsensorgen()==1;
+    if (managed && (ind<0 || std::size_t(ind)>=std::size(getinfo()->caliUpdated) ||
+        wascaliNr>maxcaliNr)) return 0;
+#endif
     uint32_t updatefrom = getinfo()->caliUpdated[ind];
     if (updatefrom == wascaliNr)
       return 2;
+    uint32_t sendfrom=updatefrom;
+#ifdef __ANDROID__
+    if (managed) {
+      extern int gen1CloneCalibrationStart(unsigned,uint32_t);
+      const int planned=gen1CloneCalibrationStart(wascaliNr,updatefrom);
+      if (planned>=0) sendfrom=planned;
+      else sendfrom=std::min(updatefrom,wascaliNr);
+    }
+#endif
     std::vector<subdata> vect;
-    if (updatefrom < wascaliNr) {
+    if (sendfrom < wascaliNr) {
       vect.reserve(2);
       int caliStart =
-          offsetof(Info, caliPara) + sizeof(Info::caliPara[0]) * updatefrom;
+          offsetof(Info, caliPara) + sizeof(Info::caliPara[0]) * sendfrom;
       int caliEnd =
           offsetof(Info, caliPara) + sizeof(Info::caliPara[0]) * wascaliNr;
 
