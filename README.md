@@ -1,4 +1,4 @@
-![Logo-icon](Common/src/main/res/mipmap-xxhdpi/ic_launcher_round.webp)
+<img src="Common/src/main/ic_launcher-playstore.png" alt="GlucoKin app icon" width="144" height="144">
 
 # GlucoKin
 
