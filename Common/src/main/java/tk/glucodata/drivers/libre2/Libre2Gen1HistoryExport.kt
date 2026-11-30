@@ -221,6 +221,22 @@ internal object Libre2Gen1HistoryExport {
         return intArrayOf(if (poll > 0x3fff) 0 else poll, history, scan, poll)
     }
 
+    /** Choose reset positions from valid timestamps, including sparse history.
+     * Invalid slots are -1. A linear search also handles a nonmonotone store
+     * conservatively without skipping an earlier qualifying record.
+     */
+    @JvmStatic
+    fun planLibreViewResetRows(polls: LongArray, history: LongArray, scans: LongArray,
+                              start: Long, flagCount: Int): IntArray? {
+        if (start !in 0L..0xffffffffL) return null
+        fun first(rows: LongArray): Int {
+            if (rows.any { it !in -1L..0xffffffffL }) return -1
+            val index = rows.indexOfFirst { it >= start }
+            return if (index >= 0) index else rows.size
+        }
+        return planLibreViewReset(first(polls), first(history), first(scans), flagCount)
+    }
+
     /** Aggregate planned buckets. Input rows: time, minute, valid, stored mg/dL,
      * raw counterpart, resolved export mg/dL (-1 for stock-only buckets).
      * Output per bucket: average timestamp, rounded mg/dL, average raw, mixed flag.
