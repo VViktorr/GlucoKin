@@ -59,25 +59,58 @@ static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
         const libre2_imp::BleWindowMerger &processor) {
     auto *info=save.getinfo();
     const auto maximum=save.maxpos();
-    // Kotlin owns the complete successful publication: the scan end and all
-    // Clone/LibreView rewinds. Only this synchronous call borrows the Info view.
+    // Kotlin plans publication from a compact snapshot. No unrelated Info
+    // fields are accessible through the direct buffer.
     if (committed.size()<=32 && processor.writeRecord && end>=0 && end<=maximum) {
-        using Info=SensorGlucoseData::Info;
-        static_assert(sizeof(Info)<=UINT16_MAX);
         static_assert(sizeof(info->endhistory)==4 && sizeof(info->endStreamhistory)==2 &&
             sizeof(info->startedwithStreamhistory)==2 && sizeof(info->libreviewnotsendHistory)==2 &&
             sizeof(info->update[0].histstart)==4);
         const auto peers=backup ? std::clamp<int>(backup->getupdatedata()->sendnr,0,std::size(info->update)) : 0;
+        std::array<std::uint8_t,10+4*std::size(info->update)> staged{};
+        const auto put=[&](unsigned at,const auto &value) { std::memcpy(staged.data()+at,&value,sizeof(value)); };
+        put(0,info->endhistory);
+        put(4,info->endStreamhistory);
+        put(6,info->startedwithStreamhistory);
+        put(8,info->libreviewnotsendHistory);
+        for (int i=0;i<peers;++i) put(10+4*i,info->update[i].histstart);
+        const auto before=staged;
         std::array<std::int16_t,48> sync{
-            std::int16_t(offsetof(Info,endhistory)),std::int16_t(offsetof(Info,endStreamhistory)),
-            std::int16_t(offsetof(Info,startedwithStreamhistory)),std::int16_t(offsetof(Info,libreviewnotsendHistory)),
-            std::int16_t(offsetof(Info,update)+offsetof(SensorGlucoseData::updatestate,histstart)),
-            std::int16_t(peers),std::int16_t(sizeof(info->update[0])),std::int16_t(committed.size()),
+            0,4,6,8,10,std::int16_t(peers),4,std::int16_t(committed.size()),
             std::int16_t(end),std::int16_t(std::uint32_t(end)>>16),
             std::int16_t(maximum),std::int16_t(std::uint32_t(maximum)>>16)
         };
         std::copy(committed.begin(),committed.end(),sync.begin()+12);
-        if (processor.writeRecord(sync,{reinterpret_cast<std::uint8_t *>(info),sizeof(*info)})) return;
+        if (processor.writeRecord(sync,std::span(staged).first(10+4*peers))) {
+            const auto read=[&]<typename T>(unsigned at,const auto &bytes) {
+                T value{};
+                std::memcpy(&value,bytes.data()+at,sizeof(T));
+                return value;
+            };
+            const auto newEnd=read.template operator()<std::int32_t>(0,staged);
+            const auto oldEnd=read.template operator()<std::int32_t>(0,before);
+            const auto pending=read.template operator()<std::uint16_t>(8,staged);
+            bool valid=newEnd>=end && newEnd<=maximum &&
+                newEnd==((oldEnd>=end && oldEnd<=maximum)?oldEnd:end) &&
+                std::memcmp(staged.data()+4,before.data()+4,4)==0 &&
+                pending<=read.template operator()<std::uint16_t>(8,before);
+            for (int i=0;i<peers && valid;++i)
+                valid=read.template operator()<std::uint32_t>(10+4*i,staged)<=
+                    read.template operator()<std::uint32_t>(10+4*i,before);
+            if (valid && info->endStreamhistory==read.template operator()<std::uint16_t>(4,before) &&
+                info->startedwithStreamhistory==read.template operator()<std::uint16_t>(6,before)) {
+                // Merge only actual rewinds. Do not overwrite another peer's
+                // already earlier cursor with a stale snapshot.
+                for (int i=0;i<peers;++i) {
+                    const auto value=read.template operator()<std::uint32_t>(10+4*i,staged);
+                    if (value<read.template operator()<std::uint32_t>(10+4*i,before))
+                        info->update[i].histstart=std::min(info->update[i].histstart,value);
+                }
+                if (pending<read.template operator()<std::uint16_t>(8,before))
+                    info->libreviewnotsendHistory=std::min(info->libreviewnotsendHistory,pending);
+                if (info->endhistory<newEnd || info->endhistory>maximum) info->endhistory=newEnd;
+                return;
+            }
+        }
         LOGSTRING("GEN1 scan synchronization transaction unavailable; preserving committed history\n");
     }
     // The row bytes are already committed. Do not retry the deprecated
