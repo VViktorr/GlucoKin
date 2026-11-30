@@ -105,6 +105,8 @@ internal object Libre2Gen1ReadingResult {
         words[42] = if (published) 1 else 0
         // Match the legacy stream transition even if the packed reading is zero.
         words[49] = if (live && hasGlucose) 1 else 0
+        // The shared database only applies the radio-on transition for a live value.
+        words[50] = if (live && hasGlucose) 1 else 0
         words[43] = 1
     }
 

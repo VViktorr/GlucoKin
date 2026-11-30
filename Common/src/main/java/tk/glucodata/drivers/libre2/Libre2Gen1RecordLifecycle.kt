@@ -301,6 +301,25 @@ internal object Libre2Gen1RecordLifecycle {
         words[14] = 1
     }
 
+    // Decode the packed JNI status before the Android NFC caller applies effects.
+    // Keep this Gen1 policy independent from the shared ScanNfcV facade.
+    private const val RESTART_BLE_FLAG = 0x40
+
+    data class ScanFollowUp(val status: Int, val restartBle: Boolean, val syncHistory: Boolean)
+
+    fun planScanFollowUp(status: Int, glucose: Int): ScanFollowUp {
+        val scanStatus = status and RESTART_BLE_FLAG.inv()
+        return ScanFollowUp(scanStatus, status and RESTART_BLE_FLAG != 0,
+            glucose > 0 || (scanStatus and 0x7f) <= 9)
+    }
+
+    fun shouldResetAfterActivation(pending: ByteArray?, uid: ByteArray, status: Int,
+                                  glucose: Int, bluetoothAllowed: Boolean): Boolean {
+        val code = status and 0xff
+        return pending?.contentEquals(uid) == true && bluetoothAllowed &&
+            (glucose != 0 || code == 5 || code == 7)
+    }
+
     const val SCAN_RECORD_WORDS = 48
 
     /** Plan NFC status and prepare the existing scan record in one managed exchange. */

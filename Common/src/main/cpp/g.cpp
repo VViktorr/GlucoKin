@@ -1703,11 +1703,11 @@ struct Gen1PublicationPlan {
   bool reactivate{};
   bool notify{};
   bool clearWaiting{};
+  bool markBluetoothOn{};
 };
 
 static jlong gen1GlucoseResult(uint32_t now,uint32_t glucose,float rate,const SensorGlucoseData *history,
         const libre2_imp::BleWindowMerger &pack,const sensor *entry,Gen1PublicationPlan *plan) {
-  if (!glucose) return 0;
   const auto *config=settings->data();
   const bool enabled[]{config->hasveryhighalarm(),config->hashighalarm(),config->hasverylowalarm(),
       config->haslowalarm(),config->hasprelowalarm(),config->hasprehighalarm(),
@@ -1750,7 +1750,7 @@ static jlong gen1GlucoseResult(uint32_t now,uint32_t glucose,float rate,const Se
     LOGSTRING("LIBRE2_DIAG stage=publication result=gen1-bridge-unavailable\n");
     return 0;
   }
-  if (plan) *plan={true,words[40]!=0,words[41]!=0,words[42]!=0,words[49]!=0};
+  if (plan) *plan={true,words[40]!=0,words[41]!=0,words[42]!=0,words[49]!=0,words[50]!=0};
   std::uint64_t bits=0;
   for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[21+i]))<<(16*i);
   return std::bit_cast<jlong>(bits);
@@ -2914,9 +2914,8 @@ jlong glucoseback(uint32_t nu, uint32_t glval, float drate,
 
 static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGlucoseData *history,
         const libre2_imp::BleWindowMerger &pack,const sensor &entry,Gen1PublicationPlan &plan) {
-  if (!glucose) return 0;
-  history->setbluetoothOn(1);
   const auto result=gen1GlucoseResult(now,glucose,rate,history,pack,&entry,&plan);
+  if (plan.markBluetoothOn) history->setbluetoothOn(1);
   if (plan.clearWaiting) history->waiting=false;
   return result;
 }
@@ -2999,7 +2998,7 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
       const jlong stats[]{0, 0};
       envin->SetLongArrayRegion(frameStats, 0, 2, stats);
     }
-    LOGGER("LIBRE2_DIAG stage=native-frame result=refused reason=invalid Gen1 bridge\n");
+    LOGSTRING("LIBRE2_DIAG stage=native-frame result=refused reason=invalid Gen1 bridge\n");
     return 0LL;
   }
   if (hasSamples) {
@@ -3051,6 +3050,10 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
     if (merger(words) && words[4]==1) {
       effects=words[2];
       duplicate=words[3]!=0;
+    } else {
+      // The shared store may already have committed this reading. Preserve its
+      // legacy completion on bridge failure rather than dropping a valid update.
+      LOGSTRING("LIBRE2_DIAG stage=frame-completion result=gen1-bridge-fallback\n");
     }
   }
   if (effects & retainState) sdata->setstate(newstate);

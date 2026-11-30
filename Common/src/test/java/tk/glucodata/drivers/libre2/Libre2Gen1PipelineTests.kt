@@ -846,6 +846,7 @@ class Libre2Gen1PipelineTests {
         val active = plan(123, false, false)
         assertEquals(listOf<Short>(1, 0, 1), active.slice(40..42))
         assertEquals(1, active[49].toInt())
+        assertEquals(1, active[50].toInt())
         val recovered = plan(123, true, false)
         assertEquals(listOf<Short>(1, 1, 1), recovered.slice(40..42))
         val removed = plan(123, true, true)
@@ -853,6 +854,7 @@ class Libre2Gen1PipelineTests {
         val empty = plan(0, true, false)
         assertEquals(listOf<Short>(0, 0, 0), empty.slice(40..42))
         assertEquals(0, empty[49].toInt())
+        assertEquals(0, empty[50].toInt())
     }
 
     @Test
@@ -1016,6 +1018,26 @@ class Libre2Gen1PipelineTests {
         assertEquals(3, words[24].toInt())
         assertEquals(listOf<Short>(0, 0, 0), words.slice(40..42))
         assertEquals(0, words[49].toInt())
+        assertEquals(0, words[50].toInt())
+    }
+
+    @Test
+    fun nfcFollowUpSeparatesRestartHistoryAndActivation() {
+        for (status in 0..255) for (glucose in listOf(0, 100)) {
+            val plan = Libre2Gen1RecordLifecycle.planScanFollowUp(status, glucose)
+            assertEquals(status and 0x40.inv(), plan.status)
+            assertEquals(status and 0x40 != 0, plan.restartBle)
+            assertEquals(glucose > 0 || (plan.status and 0x7f) <= 9, plan.syncHistory)
+        }
+        val uid = ByteArray(8) { it.toByte() }
+        val other = uid.copyOf().also { it[0] = 9 }
+        for (status in listOf(2, 5, 7, 8)) for (glucose in listOf(0, 120)) {
+            val expected = glucose != 0 || status == 5 || status == 7
+            assertEquals(expected, Libre2Gen1RecordLifecycle.shouldResetAfterActivation(uid, uid.copyOf(), status, glucose, true))
+            assertEquals(false, Libre2Gen1RecordLifecycle.shouldResetAfterActivation(uid, other, status, glucose, true))
+            assertEquals(false, Libre2Gen1RecordLifecycle.shouldResetAfterActivation(uid, uid, status, glucose, false))
+            assertEquals(false, Libre2Gen1RecordLifecycle.shouldResetAfterActivation(null, uid, status, glucose, true))
+        }
     }
 
     @Test

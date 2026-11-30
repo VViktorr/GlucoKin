@@ -156,12 +156,12 @@ internal object Libre2Gen1Nfc {
 
     @JvmStatic
     fun handleScanResult(uid: ByteArray, serial: String?, status: Int, glucose: Int): Int {
-        val restartBle = (status and ScanNfcV.RESTART_BLE_FLAG) != 0
-        val scanStatus = status and ScanNfcV.RESTART_BLE_FLAG.inv()
-        if (restartBle) {
+        val followUp = Libre2Gen1RecordLifecycle.planScanFollowUp(status, glucose)
+        val scanStatus = followUp.status
+        if (followUp.restartBle) {
             requestBleReset(serial, "state-rebuilt")
         }
-        if (ScanNfcV.shouldSyncDecodedHistory(scanStatus, glucose)) {
+        if (followUp.syncHistory) {
             HistorySyncAccess.mergeFullSyncForSensor(serial)
         }
         if (shouldResetAfterActivation(uid, scanStatus, glucose)) {
@@ -173,14 +173,15 @@ internal object Libre2Gen1Nfc {
 
     @JvmStatic
     fun rememberActivation(uid: ByteArray) {
-        pendingActivationUid = uid
+        pendingActivationUid = uid.copyOf()
     }
 
     @JvmStatic
     fun shouldResetAfterActivation(uid: ByteArray, status: Int, glucose: Int): Boolean {
-        val resultCode = status and 0xff
-        return pendingActivationUid?.contentEquals(uid) == true && Applic.app.canusebluetooth() &&
-            (glucose != 0 || resultCode == 5 || resultCode == 7)
+        val pending = pendingActivationUid
+        return pending?.contentEquals(uid) == true &&
+            Libre2Gen1RecordLifecycle.shouldResetAfterActivation(
+                pending, uid, status, glucose, Applic.app.canusebluetooth())
     }
 
     @JvmStatic
