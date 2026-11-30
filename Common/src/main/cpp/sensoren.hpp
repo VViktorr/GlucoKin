@@ -462,7 +462,14 @@ public:
           if (gen1Writer) libre2_imp::writeRecordIndex(*gen1Writer,infoblockptr()->current,lastpos);
           else infoblockptr()->current = lastpos;
       }
-      makelinks(lastpos, endindex);
+      bool linked=false;
+      if (gen1Writer && lastpos>=0 && lastpos<LISTEND && endindex<LISTEND) {
+          static_assert(sizeof(sensor)==32 && offsetof(sensor,next)==28 && offsetof(sensor,prev)==30);
+          const std::array<std::int16_t,12> words{std::int16_t(lastpos),std::int16_t(endindex<0 ? LISTEND : endindex)};
+          linked=gen1Writer->writeRecord(words,{reinterpret_cast<std::uint8_t *>(sensorlist()),
+              std::size_t(lastpos+1)*sizeof(sensor)});
+      }
+      if (!linked) makelinks(lastpos, endindex);
 #ifndef NOLOG
     time_t tim = sensorlist()[lastpos].starttime;
     LOGGER("add sensor %.16s starttime=%d %s", name.data(), tim, ctime(&tim));
