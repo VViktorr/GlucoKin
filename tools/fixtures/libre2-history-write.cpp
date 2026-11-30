@@ -97,16 +97,16 @@ int main() {
         words[12]=words[13];
         return true;
     };
-    // The JNI writer can refuse a view, in which case the native slot is still written first.
-    planner.writeRecord=[&](auto words,auto destination) {
-        assert(sensor.getAllendhistory()==2);
-        if (words.size()==1) assert(sensor.slots[2].time==now);
-        return false;
-    };
-    assert(addStreamHistory(jniHistory{{{30},{45}}},now,30,sensor,&planner));
-    assert(sensor.getAllendhistory()==3 && sensor.slots[2].time==now);
+    // A rejected mapped write must leave both the slot and its cursor unchanged.
+    planner.writeRecord=[](auto,auto) { return false; };
+    assert(!addStreamHistory(jniHistory{{{30},{45}}},now,30,sensor,&planner));
+    assert(sensor.getAllendhistory()==2 && !sensor.slots[2].time);
     SensorGlucoseData managed;
     planner.writeRecord=[&](auto words,auto destination) {
+        if (words.size()==6) {
+            std::memcpy(destination.data(),words.data(),destination.size());
+            return true;
+        }
         if (words.size()==7) {
             assert(managed.slots[2].time==now && !managed.getAllendhistory());
             assert(words[6]==1);

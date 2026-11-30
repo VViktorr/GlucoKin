@@ -48,7 +48,7 @@ frames = '\n'.join([
 ])
 history_source = (cpp / 'share/savehistory.cpp').read_text()
 history_writer = '\n'.join([
-    extract('static void writeGen1HistorySlot(', history_source),
+    extract('static bool writeGen1HistorySlot(', history_source),
     extract('bool addStreamHistory(', history_source),
 ])
 fixtures = ['libre2-processing', 'libre2-frames', 'libre2-wear', 'libre2-history-write']

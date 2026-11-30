@@ -44,14 +44,12 @@ if(save.getStreamendhistory()) {
 
 }
 
-static void writeGen1HistorySlot(SensorGlucoseData &save,int position,
+static bool writeGen1HistorySlot(SensorGlucoseData &save,int position,
         const std::int16_t *words,const libre2_imp::BleWindowMerger &processor) {
     static_assert(offsetof(Glucose,time)==0 && offsetof(Glucose,id)==4 && offsetof(Glucose,glu)==6);
     auto *destination=save.elstart(position);
-    if (!processor.writeRecord || !processor.writeRecord(
-            std::span<const std::int16_t>(words,6),std::span<std::uint8_t>(destination,12))) {
-        std::memcpy(destination,words,12);
-    }
+    return processor.writeRecord && processor.writeRecord(
+        std::span<const std::int16_t>(words,6),std::span<std::uint8_t>(destination,12));
 }
 
 // Only expose the cursor range; Kotlin applies a monotonic rewind to the
@@ -303,6 +301,7 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
         }
         committedCount=0;
     }
+    int retryEnd=nextEnd;
     for(int i=0;i<count;++i) {
         const int slot=header+stride*i;
         if(!words[slot]) continue;
@@ -310,12 +309,16 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
         if(position>=maximum) continue;
         auto *item=save.getglucose(position);
         if(item->valid() && (item->isStreamed() || position<previousEnd)) continue;
-        writeGen1HistorySlot(save,position,words.data()+slot+2,processor);
-        committed[committedCount++]=position;
+        if (writeGen1HistorySlot(save,position,words.data()+slot+2,processor)) {
+            committed[committedCount++]=position;
+        } else {
+            // Leave failed slots in the next scan's writable range.
+            retryEnd=std::min(retryEnd,std::max(previousEnd,int(position)));
+        }
     }
-    finishGen1ScanHistory(save,nextEnd,
+    finishGen1ScanHistory(save,retryEnd,
         std::span<const std::uint16_t>(committed.data(),committedCount),processor);
-    return true;
+    return retryEnd==nextEnd;
 }
 
 extern bool saveSputnik_PG2(const jniHistory &hist,time_t nutime,int nuid,const nfcdata  *nfcptr, SensorGlucoseData &save, const libre2_imp::BleWindowMerger *processor) ;
@@ -356,6 +359,7 @@ decltype(auto)  first=hist.get(0);
     if (!combinedLayout) prevend=prepareScanHistoryStart(save,pos,processor);
 if (processor && planGen1ScanHistory(hist,nutime,nuid,save,mininterval,uselen,pos,prevend,*processor,
         plannedPositions ? &positions : nullptr)) return true;
+if (processor) return false;
 const int histmaxpos=save.maxpos();
 int lastgood=std::max(prevend,pos)-1;
 int firstchanged=-1;
@@ -627,7 +631,7 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
             // Keep the native bounds check before touching a mapped slot.
             if (position<end || position>=maximum || !words[0] || std::uint16_t(words[1])!=position ||
                     std::uint16_t(words[5])!=position+1) return false;
-            writeGen1HistorySlot(save,position,words.data()+6,*processor);
+            if (!writeGen1HistorySlot(save,position,words.data()+6,*processor)) return false;
             auto *info=save.getinfo();
             auto &start=info->starthistory;
             auto &streamEnd=info->endStreamhistory;
@@ -653,6 +657,7 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
         }
     }
 
+    if (processor) return false;
     if (position<end || position>=maximum || id%interval>=interval/2+interval%2) return false;
     if (!point.valid()) return false;
     const std::uint16_t glucose=10*point.getValue();
