@@ -117,6 +117,22 @@ class Libre2Gen1UserCalibrationTest {
     }
 
     @Test
+    fun rejectsMalformedCalibrationSnapshotBeforeNumericNarrowing() {
+        val stream = doubleArrayOf(3600.0, 100.0, 0.0, 1.0)
+        val references = doubleArrayOf(0.0, 3600.0, 110.0)
+        for ((index, value) in listOf(0 to Double.NaN, 0 to 3600.5,
+            1 to Double.POSITIVE_INFINITY, 3 to 2.0)) {
+            val invalid = stream.copyOf().also { it[index] = value }
+            assertNull(Libre2Gen1UserCalibration.selectSamples(invalid, references, 3600, 40, 500))
+        }
+        for ((index, value) in listOf(0 to Double.NaN, 0 to 0.5,
+            1 to Double.NaN, 1 to 3599.5, 2 to Double.POSITIVE_INFINITY)) {
+            val invalid = references.copyOf().also { it[index] = value }
+            assertNull(Libre2Gen1UserCalibration.selectSamples(stream, invalid, 3600, 40, 500))
+        }
+    }
+
+    @Test
     fun rejectsMalformedOrNonFiniteInputs() {
         for (samples in listOf(doubleArrayOf(), doubleArrayOf(1.0),
             doubleArrayOf(100.0, Double.NaN, 1.0), doubleArrayOf(100.0, 110.0, 0.0))) {
