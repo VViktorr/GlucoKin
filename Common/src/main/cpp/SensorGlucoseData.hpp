@@ -2143,21 +2143,30 @@ uint32_t getlastpolltime() const {
       Info &info,uint32_t &count,uint32_t expected,Value *field,Value value) {
     static_assert(sizeof(Value)==4 || sizeof(Value)==8);
     if (!processor.writeRecord || expected==UINT32_MAX) return false;
-    auto *base=reinterpret_cast<std::uint8_t *>(&info);
-    const auto countAt=std::size_t(reinterpret_cast<std::uint8_t *>(&count)-base);
-    const auto valueAt=field ? std::size_t(reinterpret_cast<std::uint8_t *>(field)-base) : countAt;
-    const auto first=std::min(countAt,valueAt);
-    const auto end=std::max(countAt+sizeof(count),valueAt+(field ? sizeof(Value) : 0));
-    if (end>sizeof(Info) || end-first>UINT16_MAX) return false;
+    // Give Kotlin only the count and optional metadata value, not the
+    // unrelated fields between them in the mapped Info structure.
+    (void)info;
+    if (count!=expected) return false;
+    std::array<std::uint8_t,sizeof(count)+sizeof(Value)> staged{};
+    std::memcpy(staged.data(),&expected,sizeof(expected));
+    if (field) std::memcpy(staged.data()+sizeof(count),field,sizeof(Value));
     std::array<std::int16_t,9> words{};
-    words[0]=std::int16_t(countAt-first);
-    words[1]=std::int16_t(valueAt-first);
+    words[0]=0;
+    words[1]=sizeof(count);
     words[2]=field ? sizeof(Value) : 0;
     words[3]=std::int16_t(expected);
     words[4]=std::int16_t(expected>>16);
     const auto bits=std::bit_cast<std::array<std::int16_t,sizeof(Value)/2>>(value);
     std::copy(bits.begin(),bits.end(),words.begin()+5);
-    return processor.writeRecord(words,{base+first,end-first});
+    auto view=std::span(staged).first(sizeof(count)+(field ? sizeof(Value) : 0));
+    if (!processor.writeRecord(words,view) || count!=expected) return false;
+    uint32_t next=0;
+    std::memcpy(&next,staged.data(),sizeof(next));
+    if (next!=expected+1 || (field &&
+        std::memcmp(staged.data()+sizeof(count),&value,sizeof(value))!=0)) return false;
+    if (field) std::memcpy(field,staged.data()+sizeof(count),sizeof(Value));
+    count=next;
+    return true;
   }
 
   template <typename Writer>
@@ -2170,12 +2179,13 @@ uint32_t getlastpolltime() const {
         trendWords.size()!=trend::num || !processor.writeRecord) return false;
     static_assert(sizeof(ScanData)==20 && offsetof(ScanData,t)==0 && offsetof(ScanData,id)==4 &&
         offsetof(ScanData,g)==8 && offsetof(ScanData,tr)==12 && offsetof(ScanData,ch)==16);
+    std::array<std::uint8_t,16*sizeof(uint16_t)> stagedTrend{};
+    std::array<std::uint8_t,sizeof(ScanData)> stagedScan{};
+    if (!libre2_imp::stageRecordWords(processor,trendWords,stagedTrend) ||
+        !write(std::span<std::uint8_t>(stagedScan)) || count!=slotIndex) return false;
     auto &trendSlot=gettrendsbuf(slotIndex);
-    auto trendBytes=std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(trendSlot.data()),
-        trendSlot.size()*sizeof(trendSlot[0]));
-    if (!processor.writeRecord(trendWords,trendBytes)) return false;
-    auto slot=std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(&scans[slotIndex]),sizeof(ScanData));
-    if (!write(slot)) return false;
+    std::memcpy(trendSlot.data(),stagedTrend.data(),stagedTrend.size());
+    std::memcpy(&scans[slotIndex],stagedScan.data(),stagedScan.size());
     return commitGen1AppendMetadata(processor,*info,count,slotIndex,
         &info->lastscantime,std::uint32_t(tim));
   }
@@ -2230,14 +2240,21 @@ uint32_t getlastpolltime() const {
 
     static_assert(sizeof(ScanData)==20 && offsetof(ScanData,t)==0 && offsetof(ScanData,id)==4 &&
         offsetof(ScanData,g)==8 && offsetof(ScanData,tr)==12 && offsetof(ScanData,ch)==16);
-    auto row=std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(&polls[slotIndex]),sizeof(ScanData));
-    if (!write(row)) return false;
+    std::array<std::uint8_t,sizeof(ScanData)> stagedPoll{};
+    if (!write(std::span<std::uint8_t>(stagedPoll))) return false;
     static_assert(sizeof(RawData)==2 && offsetof(RawData,raw)==0);
-    const std::array<std::int16_t,1> zero{};
     auto &raw=rawpolls[slotIndex].raw;
     auto &temp=temppolls[slotIndex];
-    if (!processor.writeRecord(zero,{reinterpret_cast<std::uint8_t *>(&raw),sizeof(raw)}) ||
-        !processor.writeRecord(zero,{reinterpret_cast<std::uint8_t *>(&temp),sizeof(temp)})) return false;
+    static_assert(sizeof(raw)==2 && sizeof(temp)==2);
+    // Both companion fields are zero for this sensor; one Kotlin write
+    // replaces the two JNI round trips.
+    const std::array<std::int16_t,2> zero{};
+    std::array<std::uint8_t,4> stagedCompanions{};
+    if (!libre2_imp::stageRecordWords(processor,zero,stagedCompanions) ||
+        count!=slotIndex) return false;
+    std::memcpy(&polls[slotIndex],stagedPoll.data(),stagedPoll.size());
+    std::memcpy(&raw,stagedCompanions.data(),sizeof(raw));
+    std::memcpy(&temp,stagedCompanions.data()+sizeof(raw),sizeof(temp));
     return commitGen1AppendMetadata(processor,*info,count,slotIndex,
         updateInterval ? &info->pollinterval : nullptr,interval);
   }
