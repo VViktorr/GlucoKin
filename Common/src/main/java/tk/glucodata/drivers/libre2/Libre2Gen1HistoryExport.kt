@@ -149,6 +149,61 @@ internal object Libre2Gen1HistoryExport {
         return result.toIntArray()
     }
 
+    /** Aggregate planned buckets. Input rows: time, minute, valid, stored mg/dL,
+     * raw counterpart, resolved export mg/dL (-1 for stock-only buckets).
+     * Output per bucket: average timestamp, rounded mg/dL, average raw, mixed flag.
+     * The shared exchange resolver still applies the user's smoothing/view mode.
+     */
+    @JvmStatic
+    fun aggregateLibreViewPollBuckets(rows: LongArray, plan: IntArray): LongArray? {
+        if (rows.size % 6 != 0 || plan.size < 2 || (plan.size - 2) % 3 != 0) return null
+        val count = rows.size / 6
+        if (plan[0] !in 0..count) return null
+        val result = LongArray((plan.size - 2) / 3 * 4)
+        var previousEnd = 0
+        for (i in 0 until result.size / 4) {
+            val id = plan[2+3*i]
+            val begin = plan[3+3*i]
+            val end = plan[4+3*i]
+            if (id !in 0..65535 || id % 15 != 0 || begin < previousEnd ||
+                begin >= end || end > plan[0]) return null
+            var timeSum = 0L
+            var glucoseSum = 0L
+            var rawSum = 0L
+            var resolvedSum = 0L
+            var n = 0
+            var nRaw = 0
+            var nResolved = 0
+            for (j in begin until end) {
+                val at = 6*j
+                if (rows[at+2] == 0L) continue
+                val time = rows[at]
+                val minute = rows[at+1]
+                val glucose = rows[at+3]
+                val raw = rows[at+4]
+                val resolved = rows[at+5]
+                if (rows[at+2] != 1L || time !in 0L..0xffffffffL ||
+                    minute !in (id-7).toLong()..(id+7).toLong() ||
+                    glucose !in 1L..65535L || raw !in 0L..Int.MAX_VALUE.toLong() ||
+                    resolved !in -1L..65535L) return null
+                timeSum += time
+                glucoseSum += glucose
+                if (raw > 0) { rawSum += raw; nRaw++ }
+                if (resolved >= 0) { resolvedSum += resolved; nResolved++ }
+                n++
+            }
+            if (n == 0 || (nResolved != 0 && nResolved != n)) return null
+            fun rounded(sum: Long, divisor: Int) = (sum + divisor / 2) / divisor
+            result[4*i] = timeSum / n
+            result[4*i+1] = rounded(if (nResolved == n) resolvedSum else glucoseSum, n)
+            result[4*i+2] = if (nRaw > 0) rounded(rawSum, nRaw) else 0
+            result[4*i+3] = if (nResolved == n) 1 else 0
+            previousEnd = end
+        }
+        if (result.isNotEmpty() && previousEnd != plan[0]) return null
+        return result
+    }
+
     /** Acknowledge a successfully uploaded batch using the original minute/15
      * flag mapping. Validate the entire batch before touching the borrowed view.
      */
