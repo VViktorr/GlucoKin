@@ -26,6 +26,7 @@
 #include "settings/settings.hpp"
 #include <array>
 #include <memory>
+#include <vector>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string_view>
@@ -203,6 +204,7 @@ static char *writelibrehists(LibreHist *hists, int size, char *buf) {
 extern bool managedGen1LibreViewPollHistory(SensorGlucoseData *,uint32_t,LibreHist &);
 extern bool acknowledgeGen1LibreView(SensorGlucoseData *,const LibreHist &);
 extern bool resetGen1LibreViewDate(SensorGlucoseData *,uint32_t);
+extern bool planGen1LibreViewScans(const SensorGlucoseData *,uint32_t,uint32_t,std::vector<int> &);
 #endif
 static LibreHist librehistory(SensorGlucoseData *sensdata, uint32_t starttime,
                               uint32_t nu) {
@@ -638,6 +640,15 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
   int nrscans = 0;
 
   int startsensor = 0;
+#ifdef __ANDROID__
+  struct ManagedScanBatch {
+    bool active=false, initialized=false;
+    int expectedId=0, expectedOffset=0, nextId=0, nextOffset=0;
+    uint32_t expectedDate=0;
+    std::vector<std::pair<int,ScanData>> rows;
+  };
+  std::vector<ManagedScanBatch> managedScans(senslen);
+#endif
 
   {
     int usedsensor = 0;
@@ -699,6 +710,10 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
             starttimeiter = el.list[elsize - 1].ti + periodsec;
             histtotal += elsize;
           }
+#ifdef __ANDROID__
+          if (!managedGen1)
+#endif
+          {
           int scanoff = info->scanoff;
           int startid = info->libreviewScan;
           int lastscan = scanoff + startid;
@@ -732,6 +747,7 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
             }
           }
 
+          }
           if (usedsensor > 5) {
             startsensor = i;
             LOGGER("usedsensor=%d startsensor=%d\n", i);
@@ -755,6 +771,48 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
       delete[] lists[i].list;
   });
 
+#ifdef __ANDROID__
+  // Plan and copy Gen1 scan rows before calculating the JSON buffer size.
+  // Keep the same cross-sensor date progression as the renderer.
+  {
+    auto scanStart=starttime;
+    const auto after=uint32_t(std::min<uint64_t>(UINT32_MAX,uint64_t(settings->data()->lastlibretime)+1200));
+    for (int i=last;i>=startsensor;--i) {
+      auto *sens=sensors->getSensorData(sensints[i]);
+      if (!sens || sens->getinfo()->libreviewsendall) continue;
+      const auto *info=sens->getinfo();
+      if (lists[i].gen1Snapshot) {
+        auto &batch=managedScans[i];
+        batch.expectedId=info->libreviewScan;
+        batch.expectedOffset=info->scanoff;
+        batch.initialized=info->newscan;
+        batch.expectedDate=info->libreStarttime;
+        std::vector<int> plan;
+        if (!planGen1LibreViewScans(sens,after,scanStart,plan)) {
+          LOGAR("GEN1 scan export planner unavailable; retaining pending scan cursor");
+          return false;
+        }
+        const auto scans=sens->getScandata();
+        batch.nextOffset=plan[0];
+        batch.nextId=plan[1];
+        for (std::size_t j=2;j<plan.size();++j) {
+          const int slot=plan[j];
+          const int id=slot-batch.nextOffset+1;
+          if (slot<0 || std::size_t(slot)>=scans.size() || id<=batch.expectedId || id>batch.nextId ||
+              !scans[slot].valid(0) || scans[slot].gettime()>libreviewCutoff(sens)) return false;
+          batch.rows.emplace_back(id,scans[slot]);
+        }
+        if (info->libreviewScan!=batch.expectedId || info->scanoff!=batch.expectedOffset ||
+            bool(info->newscan)!=batch.initialized || info->libreStarttime!=batch.expectedDate) return false;
+        batch.active=true;
+        nrscans+=int(batch.rows.size());
+      }
+      if (info->libreviewScan) scanStart=0;
+      if (lists[i].size) scanStart=lists[i].list[lists[i].size-1].ti;
+    }
+  }
+#endif
+
 #ifdef LIBRENUMBERS
   Numbers<libre2> numbers;
   int bytesnumbers = numbers.spaceneeded();
@@ -775,7 +833,11 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
 
   if (nrscans || histtotal || hasnewcurrent) {
     for (int i = startsensor; i < senslen; i++) {
-      if (lists[i].size || (i == newcurrent)) {
+      if (lists[i].size || (i == newcurrent)
+#ifdef __ANDROID__
+          || !managedScans[i].rows.empty()
+#endif
+      ) {
         const int index = sensints[i];
         SensorGlucoseData *sensdata = sensors->getSensorData(index);
         if (!sensdata)
@@ -927,7 +989,7 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
 
   LOGGER("before getscans len=%ld\n", uitptr - uitbuf);
 
-  int scanids[senslen];
+  std::vector<int> scanids(senslen,0);
   int scansiter = 0;
   {
     auto starttimeiter = starttime;
@@ -941,6 +1003,20 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
       }
 
       if (!sensdata->getinfo()->libreviewsendall) {
+#ifdef __ANDROID__
+        if (managedScans[i].active) {
+          const auto &batch=managedScans[i];
+          if (batch.expectedId) starttimeiter=0;
+          for (const auto &[id,row]:batch.rows) {
+            uitptr=libreScanel(sensdata,row,int16_t(id),uitptr);
+            *uitptr++=',';
+            ++scansiter;
+          }
+          scanids[i]=batch.nextId;
+          if (lists[i].size) starttimeiter=lists[i].list[lists[i].size-1].ti;
+          continue;
+        }
+#endif
         auto scans = sensdata->getScandata();
         const ScanData *endscans = &scans[scans.size()];
         int scanoff = sensdata->getinfo()->scanoff;
@@ -1010,6 +1086,19 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
     // marking earlier sensors complete. A rewind during network I/O must
     // leave the affected history pending, even after HTTP success.
 #ifdef __ANDROID__
+    // Validate scan snapshots before acknowledging history or scan offsets.
+    for (int i=last;i>=startsensor;--i) {
+      const auto &batch=managedScans[i];
+      if (!batch.active) continue;
+      auto *sens=sensors->getSensorData(sensints[i]);
+      if (!sens) return false;
+      const auto *info=sens->getinfo();
+      if (info->libreviewScan!=batch.expectedId || info->scanoff!=batch.expectedOffset ||
+          bool(info->newscan)!=batch.initialized || info->libreStarttime!=batch.expectedDate) {
+        LOGAR("GEN1 scan acknowledgement deferred after cursor change");
+        return false;
+      }
+    }
     for (int i=last;i>=startsensor;--i) {
       if (!lists[i].gen1Snapshot || !lists[i].size) continue;
       auto *sensdata=sensors->getSensorData(sensints[i]);
@@ -1041,6 +1130,12 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
                 }
                 lastlibre2 = i;
               }
+#ifdef __ANDROID__
+              if (managedScans[i].active) {
+                sensdata->getinfo()->scanoff=managedScans[i].nextOffset;
+                sensdata->getinfo()->newscan=true;
+              }
+#endif
               sensdata->getinfo()->libreviewScan = scanids[i];
               if (lists[i].size) {
 #ifdef __ANDROID__
