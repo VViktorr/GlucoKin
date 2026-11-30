@@ -197,21 +197,32 @@ LOGGER("timeleft=%d\n",timeleft);
     AlgorithmResults *res=callAbbottAlg(startsincebase,state,data,newstate,&starttime,&endtime,person);
     if(res) {
         time_t newnu=basesecs+reinterpret_cast<intptr_t>(endtime.ptr);
-        const bool hasGlucose=res->currentglucose().getValue()!=0;
+        decltype(auto) gl=res->currentglucose();
+        int gid=gl.getId();
+        const bool hasGlucose=gl.getValue()!=0;
         bool waiting=!hasGlucose;
         bool finished=newnu<(nutime-60*3);
+        std::array<std::int16_t,48> scanPlan{};
+        bool managedScan=false;
         if (data->gen1NfcProcessor && newnu>=0 && nutime>=0 &&
                 std::uint64_t(newnu)<=UINT32_MAX && std::uint64_t(nutime)<=UINT32_MAX) {
-            std::array<std::int16_t,26> words{std::int16_t(newnu),std::int16_t(std::uint64_t(newnu)>>16),
-                std::int16_t(nutime),std::int16_t(std::uint64_t(nutime)>>16),std::int16_t(hasGlucose)};
-            if ((*data->gen1NfcProcessor)(words) && words[7]==1) {
-                waiting=words[5]!=0;
-                finished=words[6]!=0;
+            const auto store=[&](unsigned at,std::uint32_t value) {
+                scanPlan[at]=std::int16_t(value);
+                scanPlan[at+1]=std::int16_t(value>>16);
+            };
+            store(0,std::uint32_t(newnu));
+            store(2,std::uint32_t(nutime));
+            store(8,std::uint32_t(gid));
+            store(10,std::uint32_t(gl.getValue()));
+            store(12,std::uint32_t(res->trend()));
+            store(14,std::bit_cast<std::uint32_t>(res->RateOfChange()));
+            if ((*data->gen1NfcProcessor)(scanPlan) && scanPlan[27]==1 && scanPlan[7]==1) {
+                managedScan=true;
+                waiting=scanPlan[5]!=0;
+                finished=scanPlan[6]!=0;
             }
         }
         hist->waiting=waiting;
-        decltype(auto) gl=res->currentglucose();
-        int gid=gl.getId();
         decltype(auto) reshist=res->history();
 extern bool saveSputnik_PG2(const jniHistory &hist,time_t nutime,int nuid,const nfcdata  *nfcptr, SensorGlucoseData &save, const libre2_imp::BleWindowMerger *processor) ;
         saveSputnik_PG2(reshist,newnu,gid, data, *hist,data->gen1NfcProcessor);
@@ -235,7 +246,9 @@ extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlu
         //    senso->finished=0;
             const auto *processor=data->gen1NfcProcessor;
             if (processor && processor->writeRecord) {
-                const auto record=libre2_imp::readingWords(newnu,gid,gl.getValue(),res->trend(),res->RateOfChange());
+                const auto fallback=libre2_imp::readingWords(newnu,gid,gl.getValue(),res->trend(),res->RateOfChange());
+                const auto record=managedScan ? std::span<const std::int16_t>(scanPlan.data()+16,10) :
+                    std::span<const std::int16_t>(fallback);
                 hist->appendGen1Scan(data,newnu,gid,gl.getValue(),res->trend(),res->RateOfChange(),
                     [&](auto destination) { return processor->writeRecord(record,destination); },*processor);
             } else {

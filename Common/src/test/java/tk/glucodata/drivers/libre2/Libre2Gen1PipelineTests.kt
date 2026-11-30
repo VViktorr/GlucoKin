@@ -647,6 +647,37 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun scanRecordCombinesLifecycleAndExistingRecordLayout() {
+        val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
+        fun put(words: ShortArray, at: Int, value: Int) {
+            words[at] = value.toShort()
+            words[at + 1] = (value ushr 16).toShort()
+        }
+        for (elapsed in listOf(0, 180, 181)) for (glucose in listOf(0, 123)) {
+            val words = ShortArray(Libre2Gen1RecordLifecycle.SCAN_RECORD_WORDS)
+            put(words, 0, 1000)
+            put(words, 2, 1000 + elapsed)
+            put(words, 8, 99)
+            put(words, 10, glucose)
+            put(words, 12, -2)
+            put(words, 14, 0x7fc01234)
+            processor.accept(words)
+            assertEquals(1, words[27].toInt())
+            assertEquals(if (glucose == 0) 1 else 0, words[5].toInt())
+            assertEquals(if (elapsed > 180) 1 else 0, words[6].toInt())
+            if (elapsed <= 180) {
+                val expected = ShortArray(10)
+                put(expected, 0, 1000)
+                put(expected, 2, 99)
+                put(expected, 4, glucose)
+                put(expected, 6, -2)
+                put(expected, 8, 0x7fc01234)
+                assertEquals(expected.toList(), words.slice(16..25))
+            }
+        }
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130

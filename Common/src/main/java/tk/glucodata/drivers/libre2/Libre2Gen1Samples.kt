@@ -145,6 +145,7 @@ internal object Libre2Gen1Samples {
             4 -> Libre2Gen1RecordLifecycle.selectScanAction(state)
             5 -> Libre2Gen1RecordLifecycle.selectFinishedScan(state)
             Libre2Gen1RecordLifecycle.SCAN_LIFECYCLE_WORDS -> Libre2Gen1RecordLifecycle.planScanLifecycle(state)
+            Libre2Gen1RecordLifecycle.SCAN_RECORD_WORDS -> Libre2Gen1RecordLifecycle.planScanRecord(state)
             Libre2Gen1RecordLifecycle.REBUILT_STATE_WORDS -> Libre2Gen1RecordLifecycle.planRebuiltState(state)
             8 -> Libre2Gen1NumericInputs.qualifyCurrent(state)
             Libre2Gen1RecordLifecycle.RECOVERY_MESSAGE_WORDS -> Libre2Gen1RecordLifecycle.selectNfcStateRecovery(state)

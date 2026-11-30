@@ -249,6 +249,20 @@ internal object Libre2Gen1RecordLifecycle {
         words[14] = 1
     }
 
+    const val SCAN_RECORD_WORDS = 48
+
+    /** Plan NFC status and prepare the existing scan record in one managed exchange. */
+    fun planScanRecord(words: ShortArray) {
+        words[27] = 0
+        words[4] = if (words[10].toInt() != 0 || words[11].toInt() != 0) 1 else 0
+        planScanLifecycle(words)
+        if (words[6].toInt() == 0) {
+            words.copyInto(words, 16, 0, 2)
+            words.copyInto(words, 18, 8, 16)
+        }
+        words[27] = 1
+    }
+
     const val SCAN_LIFECYCLE_WORDS = 26
 
     /** Plan scan status without owning the shared native sensor record. */
