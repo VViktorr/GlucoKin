@@ -413,8 +413,37 @@ static int rejected_timing_write_preserves_sensor_metadata() {
           "rejected Kotlin timing write changed timing or ran the decoder");
     return 0;
 }
+static int staged_scalar_writes_are_atomic_on_rejection() {
+    libre2_imp::BleWindowMerger bridge;
+    uint8_t wear=29;
+    int32_t main=-1;
+    bridge.writeRecord=[](auto,auto dest) {
+        std::fill(dest.begin(),dest.end(),0xff);
+        return false;
+    };
+    CHECK(!libre2_imp::writeManagedRecordIndex(bridge,wear,uint8_t(31)) && wear==29,
+          "failed scalar writer modified published wear");
+    CHECK(!libre2_imp::writeManagedRecordIndex(bridge,main,int32_t(2)) && main==-1,
+          "failed scalar writer modified main sensor");
+    bridge.writeRecord=[](auto,auto dest) {
+        std::fill(dest.begin(),dest.end(),0);
+        return true;
+    };
+    CHECK(!libre2_imp::writeManagedRecordIndex(bridge,wear,uint8_t(31)) && wear==29,
+          "wrong scalar output was accepted");
+    bridge.writeRecord=[](auto words,auto dest) {
+        for (size_t i=0;i<dest.size();++i)
+            dest[i]=uint8_t(uint16_t(words[i/2])>>(8*(i%2)));
+        return true;
+    };
+    CHECK(libre2_imp::writeManagedRecordIndex(bridge,wear,uint8_t(31)) && wear==31,
+          "valid wear write refused");
+    CHECK(libre2_imp::writeManagedRecordIndex(bridge,main,int32_t(2)) && main==2,
+          "valid main selection refused");
+    return 0;
+}
 int main() {
-    if (kotlin_samples_are_forwarded() || completion_failure_preserves_committed_frame() || save_plan_failure_keeps_previous_state() || state_plan_failure_does_not_request_nfc() || rejected_timing_write_preserves_sensor_metadata()) return 1;
+    if (staged_scalar_writes_are_atomic_on_rejection() || kotlin_samples_are_forwarded() || completion_failure_preserves_committed_frame() || save_plan_failure_keeps_previous_state() || state_plan_failure_does_not_request_nfc() || rejected_timing_write_preserves_sensor_metadata()) return 1;
     if(refused_frames() || unusable_state() || past_wear() || frame_statistics()) return 1;
     std::puts("PASS: Libre 2 refused frames, state rebuilt under a running stream, frames past the wear");
 }
