@@ -34,6 +34,23 @@ void SensorGlucoseData::backhistory(int pos) {
   }
 }
 void SensorGlucoseData::backcalibrated(int pos, bool history) {
+#ifdef __ANDROID__
+  if (isLibre2() && !isAiDex() && hasLibrePatchInfo() && getsensorgen()==1) {
+    // The old protocol can supply -1 when no rewind position was transmitted.
+    // Keep that sentinel non-mutating and never expose an unbounded peer view.
+    if (pos>=0 && pos<=maxcaliNr) {
+      extern int mutateGen1Calibration(SensorGlucoseData *,int,uint32_t,float,double,double);
+      if (mutateGen1Calibration(this,4,uint32_t(pos),0,0,0)<0) {
+        auto &cursors=getinfo()->caliUpdated;
+        const int peers=std::clamp<int>(getgetsendnr(),0,std::size(cursors));
+        for (int i=0;i<peers;++i)
+          if (uint32_t(pos)<cursors[i]) cursors[i]=uint32_t(pos);
+      }
+    }
+    if (history && pos>=0) backhistory(pos);
+    return;
+  }
+#endif
   const int maxind = backup->getupdatedata()->sendnr;
   auto *caliUpdated = getinfo()->caliUpdated;
   for (int i = 0; i < maxind; i++) {
