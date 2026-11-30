@@ -72,6 +72,83 @@ internal object Libre2Gen1HistoryExport {
         return 0
     }
 
+    /** Plan complete 15-minute LibreView buckets from the BLE store.
+     * Each row is time, sensor minute, valid (0/1). Result is next poll cursor,
+     * next history cursor, then triples (bucket minute, first slot, exclusive end).
+     * No partial final bucket is acknowledged, even at the official wear cutoff.
+     */
+    @JvmStatic
+    fun planLibreViewPollBuckets(rows: LongArray, first: Int, start: Long, cutoff: Long): IntArray? {
+        if (rows.size % 3 != 0 || start !in 0L..0xffffffffL || cutoff !in 0L..0xffffffffL) return null
+        val count = rows.size / 3
+        if (first !in 0..count) return null
+        fun time(i: Int) = rows[3 * i]
+        fun minute(i: Int) = rows[3 * i + 1].toInt()
+        fun valid(i: Int) = rows[3 * i + 2] == 1L
+        for (i in 0 until count) {
+            if (time(i) !in 0L..0xffffffffL || rows[3*i+2] !in 0L..1L ||
+                (valid(i) && rows[3*i+1] !in 0L..65535L)) return null
+        }
+        fun empty(cursor: Int) = intArrayOf(cursor, 0)
+        if (first == count) return empty(count)
+        var last = count - 1
+        while (last >= first && !valid(last)) last--
+        if (last < first) return empty(count)
+        while (last >= first && (!valid(last) || time(last) > cutoff)) last--
+        if (last < first) return empty(first)
+        val remainder = minute(last) % 15
+        if (remainder != 7) {
+            val limit = minute(last) - ((remainder + 8) % 15)
+            do { last-- } while (last >= first && (!valid(last) || minute(last) > limit))
+            if (last < first) return empty(first)
+        }
+        val end = last + 1
+        var found = first
+        if (time(first) < start) {
+            // Same lower_bound as the shared uploader.
+            var low = first
+            var high = end
+            while (low < high) {
+                val mid = low + (high - low) / 2
+                if (time(mid) < start) low = mid + 1 else high = mid
+            }
+            found = low
+        }
+        var startId = if (found > 0 && valid(found - 1)) minute(found - 1) + 1 else 0
+        while (found < end && !valid(found)) found++
+        if (found == end) return empty(end)
+        if (startId == 0) startId = minute(found)
+        val previousId = (startId + 6) / 15 * 15
+        var id = previousId + 15
+        while (found < end && (!valid(found) || minute(found) < previousId + 8)) found++
+        if (found == end) return empty(end)
+        val result = ArrayList<Int>()
+        result.add(found)
+        result.add(0)
+        var cursor = found
+        var lastHistory = 0
+        while (cursor < end && id + 7 <= minute(last)) {
+            val begin = cursor
+            var used = -1
+            while (cursor < end && minute(cursor) <= id + 7) {
+                if (time(cursor) > cutoff) return null
+                used = cursor
+                cursor++
+                while (cursor < end && !valid(cursor)) cursor++
+            }
+            if (used >= begin) {
+                result.add(id)
+                result.add(begin)
+                result.add(used + 1)
+                result[0] = used + 1
+                lastHistory = id / 15 + 1
+            }
+            id += 15
+        }
+        result[1] = lastHistory
+        return result.toIntArray()
+    }
+
     private data class Reading(val time: Long, val id: Long, val raw: Long, val resolved: Boolean)
     private data class Lanes(val auto: Long, val history: Long)
 
