@@ -175,6 +175,17 @@ static int managed_fallback() {
     records[253]=records[256]=1;
     const auto fram=sensor.fram(120,0);
     const std::array<float,1> divisors{1.0f};
+    const libre2_imp::BleWindowMerger unavailable=[](std::span<std::int16_t>) { return false; };
+    CHECK(!ar::process_active_ble_plain(frame,state,start+120*60,samples.data(),nullptr).accepted &&
+        !ar::process_active_ble_plain(frame,state,start+120*60,nullptr,&unavailable).accepted,
+        "incomplete managed BLE input used native calibration");
+    CHECK(!ar::process_active_nfc(fram,state,start+120*60,ar::NfcRecordFormat::libre2,
+            records.data(),divisors,nullptr).accepted &&
+        !ar::process_active_nfc(fram,state,start+120*60,ar::NfcRecordFormat::libre2,
+            nullptr,divisors,&unavailable).accepted &&
+        !ar::process_active_nfc(fram,state,start+120*60,ar::NfcRecordFormat::libre2,
+            records.data(),{},&unavailable).accepted,
+        "incomplete managed NFC input used native calibration");
     for (bool numericReady : {false,true}) {
         unsigned full=0, staged=0;
         const libre2_imp::BleWindowMerger processor=[&](std::span<std::int16_t> words) {

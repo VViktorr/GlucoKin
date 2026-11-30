@@ -13,6 +13,8 @@ internal object Libre2Gen1NfcConfiguration {
     }
 
     fun apply(configuration: ShortArray, records: ShortArray, divisors: FloatArray) {
+        configuration[626] = 0
+        if (records.size != 258 || divisors.isEmpty()) return
         val days = configuration[0x0c / 2].toInt() and 0xffff
         val divisor = divisors[(days - 180).coerceIn(0, divisors.lastIndex)].toRawBits()
 

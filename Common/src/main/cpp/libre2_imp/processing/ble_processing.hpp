@@ -103,42 +103,34 @@ inline bool calibrate_ble_payload(Configuration &configuration,
     if (projection) projection->available=false;
     // The Gen1 Kotlin decoder supplies samples only after verifying the frame CRC.
     auto next=configuration;
-    if (gen1_samples && gen1_merger) {
-        InputDisposition frame_disposition{};
+    if (gen1_samples || gen1_merger) {
+        // A managed Gen1 frame must never use the native calibration algorithm.
+        if (!gen1_samples || !gen1_merger) return false;
+        InputDisposition disposition{};
         const auto frame=process_gen1_frame(next,numeric,algorithm_timestamp,false,false,
-            frame_disposition,gen1_merger,projection);
+            disposition,gen1_merger,projection);
         if (frame==ManagedConfigurationUpdate::rejected) {
-            if (past_wear && frame_disposition==InputDisposition::sensor_past_wear) *past_wear=true;
-            return false;
-        }
-        if (frame==ManagedConfigurationUpdate::applied) {
-            configuration=next;
-            return true;
-        }
-    }
-    const auto managed=gen1_samples && gen1_merger ?
-        checked_gen1_configuration<638>(next,algorithm_timestamp,*gen1_merger) :
-        ManagedConfigurationUpdate::unavailable;
-    if (gen1_samples && managed!=ManagedConfigurationUpdate::applied) return false;
-    if (managed==ManagedConfigurationUpdate::unavailable) {
-        if (!valid_active_configuration(configuration,nullptr) ||
-            state_crc(plain.first(42)) != read_state_u16(plain.data() + 42)) {
-            return false;
-        }
-        next=apply_ble_payload(configuration,plain,algorithm_timestamp);
-    }
-    InputDisposition disposition{};
-    if (gen1_samples && process_gen1_numeric_configuration(next,numeric,false,false,disposition,gen1_merger)) {
-        if (disposition!=InputDisposition::accepted) {
             if (past_wear && disposition==InputDisposition::sensor_past_wear) *past_wear=true;
             return false;
+        }
+        if (frame!=ManagedConfigurationUpdate::applied) {
+            // Compatibility retry: both the cache update and numeric evaluation are Kotlin.
+            if (checked_gen1_configuration<638>(next,algorithm_timestamp,*gen1_merger)
+                    !=ManagedConfigurationUpdate::applied ||
+                !process_gen1_numeric_configuration(next,numeric,false,false,disposition,gen1_merger))
+                return false;
+            if (disposition!=InputDisposition::accepted) {
+                if (past_wear && disposition==InputDisposition::sensor_past_wear) *past_wear=true;
+                return false;
+            }
         }
         configuration=next;
         return true;
     }
-    // A managed Gen1 frame may retry its Kotlin stages independently. If that bridge
-    // also fails, leave the saved configuration untouched.
-    if (gen1_samples) return false;
+    // Shared native path for callers without Gen1 managed input.
+    if (!valid_active_configuration(configuration,nullptr) ||
+        state_crc(plain.first(42)) != read_state_u16(plain.data() + 42)) return false;
+    next=apply_ble_payload(configuration,plain,algorithm_timestamp);
     const auto inputs = prepare_decoded_inputs(next,false);
     if (inputs.disposition != InputDisposition::accepted) {
         // A wrong phone clock can refuse a frame without finishing the sensor.

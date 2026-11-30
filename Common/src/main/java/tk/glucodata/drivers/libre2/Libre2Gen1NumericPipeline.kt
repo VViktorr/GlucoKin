@@ -24,6 +24,9 @@ internal object Libre2Gen1NumericPipeline {
         }
         val scanFlags = words[626]
         val working = words.copyOf(CONFIGURATION_PIPELINE_WORDS)
+        // Slot 626 is an input flag in the frame protocol, but an output marker
+        // in the cache-update protocol. Never treat a scan flag as a successful update.
+        working[626] = 0
         update(working)
         if (working[626].toInt() != 1) return
         working[624] = scanFlags

@@ -144,14 +144,17 @@ internal object Libre2Gen1Samples {
             } else if (state.size == Libre2Gen1NumericPipeline.FRAME_PIPELINE_WORDS ||
                 state.size == Libre2Gen1NumericPipeline.PROJECTED_FRAME_WORDS
             ) {
-                if (records != null && divisors != null) {
-                    Libre2Gen1NumericPipeline.processFrame(state) {
+                Libre2Gen1NumericPipeline.processFrame(state) {
+                    if (records != null && divisors != null) {
                         Libre2Gen1NfcConfiguration.apply(it, records, divisors)
                     }
                 }
             } else if (state.size == Libre2Gen1NfcConfiguration.MESSAGE_WORDS) {
+                state[626] = 0
                 if (records != null && divisors != null) Libre2Gen1NfcConfiguration.apply(state, records, divisors)
             } else if (state.size == Libre2Gen1NfcConfiguration.CHECKED_MESSAGE_WORDS) {
+                state[626] = 0
+                state[627] = 0
                 if (records != null && divisors != null) Libre2Gen1NfcConfiguration.applyChecked(state, records, divisors)
             } else if (state.size == Libre2Gen1RecordLifecycle.SCAN_RECORD_WORDS) {
                 Libre2Gen1RecordLifecycle.planScanRecord(state)

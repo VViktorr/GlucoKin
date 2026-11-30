@@ -1130,6 +1130,37 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun failedNfcCacheUpdateCannotReuseScanFlagAsSuccess() {
+        val initial = ShortArray(626)
+        Libre2Gen1ActivationState.initialize(initial)
+        val processors = listOf(
+            Libre2Gen1Samples.nfcProcessor(null, null),
+            Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(0)),
+            Libre2Gen1Samples.nfcProcessor(ShortArray(257), floatArrayOf(1f)),
+        )
+        for (processor in processors) {
+            for (size in listOf(Libre2Gen1NumericPipeline.FRAME_PIPELINE_WORDS,
+                                Libre2Gen1NumericPipeline.PROJECTED_FRAME_WORDS)) {
+                val words = initial.copyOf(size)
+                words[626] = 1 // NFC flag, not a cache-update success marker.
+                words[1825] = 1 // Stale output from a previous call.
+                if (size == Libre2Gen1NumericPipeline.PROJECTED_FRAME_WORDS) words[1978] = 1
+                processor.accept(words)
+                assertEquals(0, words[1825].toInt())
+                assertEquals(initial.take(624), words.take(624))
+                if (size == Libre2Gen1NumericPipeline.PROJECTED_FRAME_WORDS)
+                    assertEquals(0, words[1978].toInt())
+            }
+            val checked = initial.copyOf(Libre2Gen1NfcConfiguration.CHECKED_MESSAGE_WORDS)
+            checked[626] = 1
+            checked[627] = 1
+            processor.accept(checked)
+            assertEquals(0, checked[626].toInt())
+            assertEquals(initial.take(624), checked.take(624))
+        }
+    }
+
+    @Test
     fun nfcAdmissionKeepsActivationFramWithoutRequiringNumericInputs() {
         fun admission(records: ShortArray?, divisors: FloatArray?): Int {
             val message = ShortArray(31)

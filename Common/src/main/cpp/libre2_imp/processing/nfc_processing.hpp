@@ -246,40 +246,34 @@ struct NfcProcessingResult {
 // Timestamp is the native algorithm's seconds since 2010-01-01.
 inline NfcProcessingResult process_active_nfc(std::span<const std::uint8_t,344>fram,
         std::span<const std::uint8_t,state_size>previous,std::uint32_t algorithm_timestamp,NfcRecordFormat format=NfcRecordFormat::libre2, const std::int16_t *gen1_records=nullptr, std::span<const float> gen1_divisors={}, const libre2_imp::BleWindowMerger *processor=nullptr){
-    NfcProcessingResult out{};const auto payload=decode_nfc_payload(fram,format,gen1_records);
+    NfcProcessingResult out{};
+    const bool managed=gen1_records || processor || !gen1_divisors.empty();
+    // Incomplete managed input must not select the legacy native calibration.
+    if (managed && (!gen1_records || !processor || gen1_divisors.empty() ||
+            format!=NfcRecordFormat::libre2)) return out;
+    const auto payload=decode_nfc_payload(fram,format,gen1_records);
     if(!has_state_header(previous) ||
         !payload.checksums_valid||!payload.pointers_valid||!payload.readable())return out;
     auto c=configuration_from_state(previous);
-    InputDisposition frame_disposition{};
-    if (payload.prepared_cache && processor && !gen1_divisors.empty()) {
+    if (managed) {
+        InputDisposition disposition{};
         const auto frame=process_gen1_frame(c,out.numeric,algorithm_timestamp,true,
-            payload.final_readings(),frame_disposition,processor,&out.projection);
+            payload.final_readings(),disposition,processor,&out.projection);
         if (frame==ManagedConfigurationUpdate::rejected) return out;
-        if (frame==ManagedConfigurationUpdate::applied) {
-            out.state=replace_configuration(previous,c);
-            out.accepted=true;
-            return out;
+        if (frame!=ManagedConfigurationUpdate::applied) {
+            // Retry only the two independent Kotlin stages, never the C++ algorithm.
+            if (checked_gen1_configuration<640>(c,algorithm_timestamp,*processor)
+                    !=ManagedConfigurationUpdate::applied ||
+                !process_gen1_numeric_configuration(c,out.numeric,true,
+                    payload.final_readings(),disposition,processor) ||
+                disposition!=InputDisposition::accepted) return out;
         }
-    }
-    const auto managed=payload.prepared_cache && processor && !gen1_divisors.empty() ?
-        checked_gen1_configuration<640>(c,algorithm_timestamp,*processor) :
-        ManagedConfigurationUpdate::unavailable;
-    if (payload.prepared_cache && managed!=ManagedConfigurationUpdate::applied) return out;
-    if (managed==ManagedConfigurationUpdate::unavailable) {
-        if (!valid_active_configuration(previous.subspan<state_header_size,configuration_size>(),nullptr)) return out;
-        c=apply_nfc_payload(c,payload,algorithm_timestamp,gen1_divisors);
-    }
-    InputDisposition disposition{};
-    if (payload.prepared_cache && process_gen1_numeric_configuration(c,out.numeric,true,
-            payload.final_readings(),disposition,processor)) {
-        if (disposition!=InputDisposition::accepted) return out;
         out.state=replace_configuration(previous,c);
         out.accepted=true;
         return out;
     }
-    // Prepared Gen1 scans must complete the Kotlin numeric pipeline before
-    // replacing the previous state. Libre 1, Gen2 and legacy callers use C++ below.
-    if (payload.prepared_cache) return out;
+    if (!valid_active_configuration(previous.subspan<state_header_size,configuration_size>(),nullptr)) return out;
+    c=apply_nfc_payload(c,payload,algorithm_timestamp);
     const auto inputs=prepare_decoded_inputs(c,true,nullptr,
         payload.final_readings());
     if(inputs.disposition!=InputDisposition::accepted)return out;
