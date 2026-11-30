@@ -317,7 +317,7 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
                            jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jclass infoWriter,bool managedGen1) {
   const auto callback = makeBleWindowMerger(env, processor);
   if (managedGen1 && (!callback || !callback.writeRecord || !callback.writeHistoryResolved || !checkpoint ||
-          !uid || env->GetArrayLength(uid)!=8 ||
+          !rawHistoryWriter || !infoWriter || !uid || env->GetArrayLength(uid)!=8 ||
           !info || env->GetArrayLength(info)!=6 || !data || env->GetArrayLength(data)!=344)) {
     return 2 << 16;
   }
@@ -442,7 +442,7 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
     datptr->gen1NfcCheckpoint = &publishCheckpoint;
   }
   NfcRawHistoryPersist persistRawHistory;
-  if (datptr->gen1NfcRecords && rawHistoryWriter) {
+  if (managedGen1) {
     persistRawHistory = [env, rawHistoryWriter](SensorGlucoseData &history, const std::vector<NfcRawSample> &rows) {
       sigset_t blocked, previous;
       sigemptyset(&blocked);
@@ -458,7 +458,7 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
     datptr->gen1RawHistoryWriter = &persistRawHistory;
   }
   SensorGlucoseData::InfoFileWriter writeInfo;
-  if (datptr->gen1NfcRecords && infoWriter) {
+  if (managedGen1) {
     writeInfo=[env,infoWriter](std::string_view path,const void *record,std::size_t size,std::span<const std::int32_t> fields) {
       sigset_t blocked, previous;
       sigemptyset(&blocked);
