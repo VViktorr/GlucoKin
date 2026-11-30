@@ -436,7 +436,8 @@ scanstate *Abbott::initnewsensor( scandata *data) {
             metadata[11]=std::int16_t(startminbase);
             metadata[12]=std::int16_t(std::uint32_t(startminbase)>>16);
             planned=(*processor)(metadata) && metadata[10]==1;
-            if (!planned) return false;
+            if (!planned || metadata[6]<0 || metadata[6]>1 || metadata[7]<0 || metadata[7]>1 ||
+                    metadata[8]<1 || metadata[8]>255 || (metadata[7] && !metadata[9])) return false;
         }
         if (!existing) {
             const auto *patch=reinterpret_cast<const char *>(data->info->data());
@@ -445,7 +446,7 @@ scanstate *Abbott::initnewsensor( scandata *data) {
                 reinterpret_cast<const char *>(uid->data()),patch,&times,3,bluetoothStart,
                 nullptr,SensorGlucoseData::defaultinterval,data->gen1InfoWriter);
             if (data->gen1InfoWriter && !prepared) return false;
-            index=sensors->addsensor(std::string_view(serial),0,data->gen1NfcProcessor);
+            index=sensors->addsensor(std::string_view(serial),0,data->gen1NfcProcessor,planned ? metadata[8] : -1);
             if (index<0) return false;
         }
 
@@ -456,8 +457,13 @@ scanstate *Abbott::initnewsensor( scandata *data) {
         if (planned) {
             activationDay=std::int32_t(std::uint32_t(std::uint16_t(metadata[13])) |
                 (std::uint32_t(std::uint16_t(metadata[14]))<<16));
-            if (metadata[6]) libre2_imp::writeRecordIndex(*processor,hist->getinfo()->streamingIsEnabled,std::int8_t(0));
-            libre2_imp::writeRecordIndex(*processor,entry->halfdays,std::uint8_t(metadata[8]));
+            // Stage both existing fields before publishing either of them.
+            auto streaming=hist->getinfo()->streamingIsEnabled;
+            auto wear=entry->halfdays;
+            if ((metadata[6] && !libre2_imp::writeManagedRecordIndex(*processor,streaming,std::int8_t(0))) ||
+                    (existing && !libre2_imp::writeManagedRecordIndex(*processor,wear,std::uint8_t(metadata[8])))) return false;
+            hist->getinfo()->streamingIsEnabled=streaming;
+            entry->halfdays=wear;
             initializeHistory=metadata[7]!=0;
         } else {
             if (existing && hist->streamingIsEnabled()==1) hist->setbluetoothOn(0);
@@ -469,7 +475,7 @@ scanstate *Abbott::initnewsensor( scandata *data) {
             setstartedwithStreamhistory(processor);
             auto &baseline=hist->getinfo()->startedwithStreamhistory;
             if (planned && !baseline) {
-                libre2_imp::writeRecordIndex(*processor,baseline,std::uint16_t(metadata[9]));
+                if (!libre2_imp::writeManagedRecordIndex(*processor,baseline,std::uint16_t(metadata[9]))) return false;
             }
         }
         return true;
@@ -914,12 +920,9 @@ static bool createBluetoothRecord(const string &serial, const data_t *uid,
             reinterpret_cast<const char *>(info->data()), &times, 3, starttime,
             reinterpret_cast<const char *>(info->data()),SensorGlucoseData::defaultinterval,writer);
     if (writer && !prepared) return false;
-    const int index = sensors->addsensor(std::string_view(serial),0,rosterWriter);
+    const int index = sensors->addsensor(std::string_view(serial),0,rosterWriter,halfdays);
     if (index<0) return false;
-    auto &wear=sensors->getsensor(index)->halfdays;
-    const auto value=std::uint8_t(halfdays>=0 ? halfdays : times.wear / (30 * 24) + 1);
-    if (rosterWriter) libre2_imp::writeRecordIndex(*rosterWriter,wear,value);
-    else wear=value;
+    if (!rosterWriter) sensors->getsensor(index)->halfdays=std::uint8_t(times.wear / (30 * 24) + 1);
     return true;
 }
 
