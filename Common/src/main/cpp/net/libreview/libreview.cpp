@@ -201,6 +201,7 @@ static char *writelibrehists(LibreHist *hists, int size, char *buf) {
 
 #ifdef __ANDROID__
 extern bool managedGen1LibreViewPollHistory(SensorGlucoseData *,uint32_t,LibreHist &);
+extern bool acknowledgeGen1LibreView(SensorGlucoseData *,const LibreHist &);
 #endif
 static LibreHist librehistory(SensorGlucoseData *sensdata, uint32_t starttime,
                               uint32_t nu) {
@@ -1010,12 +1011,20 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
               }
               sensdata->getinfo()->libreviewScan = scanids[i];
               if (lists[i].size) {
+#ifdef __ANDROID__
+                if (sensdata->hasLibrePatchInfo() && !sensdata->isAiDex() && sensdata->getsensorgen()==1) {
+                  if (!acknowledgeGen1LibreView(sensdata,lists[i]))
+                    LOGAR("GEN1 acknowledged history cursors deferred");
+                } else
+#endif
+                {
                 if (lists[i].notsend)
                   sensdata->getinfo()->libreviewnotsend = lists[i].notsend;
                 if (lists[i].notsendHistory)
                   sensdata->getinfo()->libreviewnotsendHistory =
                       lists[i].notsendHistory;
                 setlibresend(sensdata, lists[i]);
+                }
               }
               previewsens = sensdata;
             }
