@@ -13,10 +13,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  phone-debug:
+  host-kotlin:
     if: github.ref == 'refs/heads/libre2-gen1-kotlin'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -54,8 +54,32 @@ jobs:
           JARS
           tools/test-libre2-gen1-host.sh "$test_dir"
 
+
+  host-native:
+    if: github.ref == 'refs/heads/libre2-gen1-kotlin'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
       - name: Test native Gen1 processing and history bridge
         run: python3 tools/test-libre2-processing.py
+
+  phone-debug:
+    if: github.ref == 'refs/heads/libre2-gen1-kotlin'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
       - name: Install Android toolchain
         run: scripts/dist/install-sdk.sh
       - uses: gradle/actions/setup-gradle@v6
