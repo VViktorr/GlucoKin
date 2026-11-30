@@ -1041,6 +1041,26 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun nfcStreamingFollowUpPreservesWarmupAndOtherStatusBits() {
+        for (high in listOf(0, 0x0f00, 0xff00)) for (low in 0..255) {
+            val status = high or low
+            val plan = Libre2Gen1RecordLifecycle.planStreamingFollowUp(status)
+            val expectedStatus = when (low) {
+                8, 9 -> 0
+                0x85, 0x87 -> status and 0x80.inv()
+                else -> status
+            }
+            val expectedAction = when (low) {
+                8, 0x85, 0x87 -> Libre2Gen1RecordLifecycle.StreamingAction.ENABLE
+                9 -> Libre2Gen1RecordLifecycle.StreamingAction.RESET_BLE
+                else -> Libre2Gen1RecordLifecycle.StreamingAction.NONE
+            }
+            assertEquals(expectedStatus, plan.status)
+            assertEquals(expectedAction, plan.action)
+        }
+    }
+
+    @Test
     fun nfcAdmissionKeepsActivationFramWithoutRequiringNumericInputs() {
         fun admission(records: ShortArray?, divisors: FloatArray?): Int {
             val message = ShortArray(31)

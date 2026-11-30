@@ -340,6 +340,7 @@ public class Libre2GattCallback extends SuperGattCallback {
 		linkWasUp = false;
 		conphase = 0;
 		pack1 = pack2 = false;
+		gen1Frames.reset();
 		BLELogincharacteristic = null;
 		CompositeRawDatacharacteristic = null;
 		characteristic = null;
@@ -455,6 +456,7 @@ public class Libre2GattCallback extends SuperGattCallback {
 
 	boolean pack1 = false, pack2 = false;
 	final byte[] packet = new byte[46];
+	private final Libre2Gen1FrameAssembler gen1Frames = new Libre2Gen1FrameAssembler();
 
 
 	@SuppressLint("MissingPermission")
@@ -650,6 +652,7 @@ private final Libre2Gen1CheckpointSchedule gen1Checkpoints = new Libre2Gen1Check
 
 	private  boolean m2831x() {
         gen1FrameUid = null;
+        gen1Frames.reset();
 		try {
 			var sensorbluetooth=SensorBluetooth.blueone;
 			if(sensorbluetooth==null)
@@ -848,8 +851,10 @@ private boolean setDescriptor(BluetoothGattCharacteristic ch, byte[] type) {
         }
     /** Consume an air frame using the decoder for the sensor generation. */
     protected final void processCompleteFrame(byte[] frame) {
-        justenablednotification = false;
-        streamPacketReceived();
+        if (sensorgen != 1) {
+            justenablednotification = false;
+            streamPacketReceived();
+        }
         final var wakeLock = Natives.hasRootcheck() ? getwakelock() : null;
         if (wakeLock != null) {
             wakeLock.setReferenceCounted(false);
@@ -868,6 +873,10 @@ private boolean setDescriptor(BluetoothGattCharacteristic ch, byte[] type) {
                         ? "session-unavailable" : "decrypt-failed";
                 libre2Diag("ble-frame", "bytes=" + frame.length + " outcome=" + outcome);
             } else {
+                if (gen1) {
+                    justenablednotification = false;
+                    streamPacketReceived();
+                }
                 lastCompletedStep = "frame-decoded";
                 final long[] stats = firstReadingPending ? frameStats : null;
                 final long elapsed = gen1 ? android.os.SystemClock.elapsedRealtime() : 0L;
@@ -892,6 +901,12 @@ private boolean setDescriptor(BluetoothGattCharacteristic ch, byte[] type) {
 
 private long datatime=0L;
 private	void oldonCharacteristicChanged(byte[] value) {
+        if (sensorgen == 1) {
+            libre2Diag("stream-fragment", "bytes=" + value.length);
+            final byte[] complete = gen1Frames.append(value);
+            if (complete != null) processCompleteFrame(complete);
+            return;
+        }
 		justenablednotification = false;
 		int length = value.length;
 		{if(doLog) {Log.d(LOG_ID, SerialNumber + " oldonCharacteristicChanged " + length);};};

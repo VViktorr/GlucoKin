@@ -190,22 +190,15 @@ internal object Libre2Gen1Nfc {
     }
 
     @JvmStatic
-    fun handleStreamingStatus(tag: Tag, info: ByteArray, serial: String?, status: Int): Int =
-        when (status and 0xff) {
-            8 -> {
-                enableStreamingAfterScan(tag, info, serial)
-                0
-            }
-            9 -> {
-                requestBleReset(serial, "streaming-already-enabled")
-                0
-            }
-            0x85, 0x87 -> {
-                enableStreamingAfterScan(tag, info, serial)
-                status and 0x80.inv()
-            }
-            else -> status
+    fun handleStreamingStatus(tag: Tag, info: ByteArray, serial: String?, status: Int): Int {
+        val followUp = Libre2Gen1RecordLifecycle.planStreamingFollowUp(status)
+        when (followUp.action) {
+            Libre2Gen1RecordLifecycle.StreamingAction.ENABLE -> enableStreamingAfterScan(tag, info, serial)
+            Libre2Gen1RecordLifecycle.StreamingAction.RESET_BLE -> requestBleReset(serial, "streaming-already-enabled")
+            Libre2Gen1RecordLifecycle.StreamingAction.NONE -> Unit
         }
+        return followUp.status
+    }
 
     private fun enableStreamingAfterScan(tag: Tag, info: ByteArray, serial: String?) {
         if (!Natives.streamingAllowed()) {

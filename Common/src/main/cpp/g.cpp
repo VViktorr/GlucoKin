@@ -2989,15 +2989,19 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
   LOGGER("processTooth %ld\n", syscall(SYS_gettid));
   libre2stream *sdata = reinterpret_cast<libre2stream *>(dataptr);
   const bool managed = decodedFrame || gen1Samples || gen1WindowMerger || gen1Checkpoint;
+  // Never reuse diagnostics from an earlier managed frame, including JNI failures.
+  if (managed && frameStats && envin->GetArrayLength(frameStats) >= 2) {
+    const jlong stats[]{0, 0};
+    envin->SetLongArrayRegion(frameStats, 0, 2, stats);
+    if (envin->ExceptionCheck()) return 0LL;
+  }
   jint decodedSamples[45];
   const bool hasSamples = decodedFrame && gen1Samples &&
+      envin->GetArrayLength(decodedFrame) == 46 &&
       envin->GetArrayLength(gen1Samples) == std::size(decodedSamples);
   const auto merger = hasSamples ? makeBleWindowMerger(envin, gen1WindowMerger) : libre2_imp::BleWindowMerger{};
-  if (managed && (!sdata || !bluetoothdata || !hasSamples || !merger)) {
-    if (frameStats && envin->GetArrayLength(frameStats) >= 2) {
-      const jlong stats[]{0, 0};
-      envin->SetLongArrayRegion(frameStats, 0, 2, stats);
-    }
+  if (managed && (!sdata || !sdata->hist || !bluetoothdata ||
+          envin->GetArrayLength(bluetoothdata) != 46 || !hasSamples || !merger)) {
     LOGSTRING("LIBRE2_DIAG stage=native-frame result=refused reason=invalid Gen1 bridge\n");
     return 0LL;
   }

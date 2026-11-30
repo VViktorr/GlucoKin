@@ -320,6 +320,17 @@ internal object Libre2Gen1RecordLifecycle {
             (glucose != 0 || code == 5 || code == 7)
     }
 
+    enum class StreamingAction { NONE, ENABLE, RESET_BLE }
+
+    data class StreamingFollowUp(val status: Int, val action: StreamingAction)
+
+    fun planStreamingFollowUp(status: Int): StreamingFollowUp = when (status and 0xff) {
+        8 -> StreamingFollowUp(0, StreamingAction.ENABLE)
+        9 -> StreamingFollowUp(0, StreamingAction.RESET_BLE)
+        0x85, 0x87 -> StreamingFollowUp(status and 0x80.inv(), StreamingAction.ENABLE)
+        else -> StreamingFollowUp(status, StreamingAction.NONE)
+    }
+
     const val SCAN_RECORD_WORDS = 48
 
     /** Plan NFC status and prepare the existing scan record in one managed exchange. */

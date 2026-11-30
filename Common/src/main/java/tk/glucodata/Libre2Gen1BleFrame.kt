@@ -16,10 +16,12 @@ internal class Libre2Gen1BleFrame private constructor(
     companion object {
         @JvmStatic
         fun decode(uid: ByteArray?, frame: ByteArray): Libre2Gen1BleFrame? {
-            val plaintext = Libre2Gen1Crypto.decryptBle(uid ?: return null, frame) ?: return null
-            val decoded = frame.copyOf()
+            if (uid == null || uid.size != 8 || frame.size != 46) return null
+            val raw = frame.copyOf()
+            val plaintext = Libre2Gen1Crypto.decryptBle(uid, raw) ?: return null
+            val decoded = raw.copyOf()
             plaintext.copyInto(decoded, destinationOffset = 2)
-            return Libre2Gen1BleFrame(frame, decoded, Libre2Gen1Samples.decode(plaintext))
+            return Libre2Gen1BleFrame(raw, decoded, Libre2Gen1Samples.decode(plaintext))
         }
     }
 }
