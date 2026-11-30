@@ -210,7 +210,8 @@ static LibreHist librehistory(SensorGlucoseData *sensdata, uint32_t starttime,
       sensdata->getsensorgen()==1) {
     LibreHist managed{};
     if (managedGen1LibreViewPollHistory(sensdata,starttime,managed)) return managed;
-    LOGAR("GEN1 LibreView BLE bucket planner unavailable; using shared selection");
+    LOGAR("GEN1 LibreView BLE bucket planner unavailable or storage capacity exceeded; deferring upload");
+    return {.size=-1};
   }
 #endif
   const int notsend = sensdata->getinfo()->libreviewnotsend;
@@ -673,9 +674,26 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
             for (int prepared=i+1;prepared<=last;++prepared) delete[] lists[prepared].list;
             return false;
           }
-          const auto el = lists[i] =
-              (userealhistory ? libreRealHistory
-                              : librehistory)(sensdata, starttimeiter, nu);
+          const bool managedGen1=sensdata->hasLibrePatchInfo() && !sensdata->isAiDex() &&
+              sensdata->getsensorgen()==1;
+          const unsigned beforePoll=info->libreviewnotsend,beforeHistory=info->libreviewnotsendHistory;
+          const bool beforeMode=info->realHistory;
+          auto &el=lists[i];
+          el=(userealhistory ? libreRealHistory : librehistory)(sensdata,starttimeiter,nu);
+          if (el.size<0 || (managedGen1 && (info->libreviewnotsend!=beforePoll ||
+              info->libreviewnotsendHistory!=beforeHistory || bool(info->realHistory)!=beforeMode))) {
+            LOGAR("GEN1 history preparation deferred; preserving pending upload");
+            for (int prepared=i;prepared<=last;++prepared) delete[] lists[prepared].list;
+            return false;
+          }
+#ifdef __ANDROID__
+          if (managedGen1) {
+            el.gen1Snapshot=true;
+            el.expectedPoll=beforePoll;
+            el.expectedHistory=beforeHistory;
+            el.expectedReal=beforeMode;
+          }
+#endif
           if (const auto elsize = el.size) {
             starttimeiter = el.list[elsize - 1].ti + periodsec;
             histtotal += elsize;
@@ -987,6 +1005,19 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
       currentsensor->getinfo()->libreCurrentIter = currentsend + 1;
       currentsensor->getinfo()->sendsensorstart = true;
     }
+    // Commit managed history before advancing shared upload watermarks or
+    // marking earlier sensors complete. A rewind during network I/O must
+    // leave the affected history pending, even after HTTP success.
+#ifdef __ANDROID__
+    for (int i=last;i>=startsensor;--i) {
+      if (!lists[i].gen1Snapshot || !lists[i].size) continue;
+      auto *sensdata=sensors->getSensorData(sensints[i]);
+      if (!sensdata || !acknowledgeGen1LibreView(sensdata,lists[i])) {
+        LOGAR("GEN1 history acknowledgement deferred; retaining shared upload watermarks");
+        return false;
+      }
+    }
+#endif
     // if(histtotal)
     {
       if (last >= startsensor) {
@@ -1012,10 +1043,7 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
               sensdata->getinfo()->libreviewScan = scanids[i];
               if (lists[i].size) {
 #ifdef __ANDROID__
-                if (sensdata->hasLibrePatchInfo() && !sensdata->isAiDex() && sensdata->getsensorgen()==1) {
-                  if (!acknowledgeGen1LibreView(sensdata,lists[i]))
-                    LOGAR("GEN1 acknowledged history cursors deferred");
-                } else
+                if (!lists[i].gen1Snapshot)
 #endif
                 {
                 if (lists[i].notsend)
