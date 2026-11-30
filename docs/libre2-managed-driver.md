@@ -194,6 +194,8 @@ mapped fields and locks used by the shared database.
 
 **Gen1 LibreView current readings:** Kotlin selects the most recent eligible reading within the existing five-minute window, plus previously viewed valid rows in their original order, using absolute poll indices. Native code stages the selected rows and their raw counterparts before allocating the JSON buffer, and advances the current cursor only for a nonempty confirmed upload with an unchanged cursor/date snapshot. The shared export resolver and JSON wire format remain native. No build or parity test has been executed for this change.
 
+**Calibration read/export boundary:** Kotlin uses one validated coefficient lookup policy for scalar values and the initial graph boundary. Graph results use primitive pair buffers; the native bridge stages a coefficient snapshot and original rows, rejecting changes detected across JNI. Real-history LibreView now requests a single Kotlin calibration batch before the unchanged shared exchange smoothing resolver. Scalar read-only recovery is retained until parity is established. Snapshot comparisons are not a synchronization lock and do not establish atomicity across concurrent Clone updates. No build or test run is claimed.
+
 **Remaining boundary:** do not count a retained C++ database, memory-map accessor, shared publisher or network transport as a second Gen1 algorithm. The managed entry points still need compilation, host fixture parity and paired-device tests before removing the defensive fallbacks. No percentage of runtime parity is established by these source changes alone.
 
 The host Libre 2 fixtures check processing, history and state recovery. Before removing a fallback,
