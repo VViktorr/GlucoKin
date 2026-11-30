@@ -55,7 +55,7 @@ extern "C" JNIEXPORT jboolean JNICALL   fromjava(removeCalibrator)(JNIEnv *env, 
         extern int mutateGen1Calibration(SensorGlucoseData *,int,uint32_t,float,double,double);
         const std::lock_guard<std::mutex> lock(caliMutex);
         const int result=mutateGen1Calibration(sensor,2,uint32_t(pos),0,0,0);
-        removed=result==-2 ? (sensor->getinfo()->caliNr<=maxcaliNr && sensor->getinfo()->removeCaliPos(pos)) : result>=0;
+        removed=result>=0;
     } else
 #endif
     {
