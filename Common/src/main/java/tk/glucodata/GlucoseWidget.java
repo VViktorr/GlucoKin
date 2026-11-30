@@ -141,9 +141,9 @@ static private void showviews(RemoteViews views,int rId,AppWidgetManager appWidg
 static private void updateAppWidget(Context context, AppWidgetManager appWidgetManager, int appWidgetId, WidgetDisplaySource.Frame frame) {
    try {
    var widgetInfo=appWidgetManager.getAppWidgetOptions(appWidgetId);
-   for(var key : widgetInfo.keySet()) {
-        {if(doLog) {Log.d(LOG_ID, key + " = " + widgetInfo.get(key));};};
-        }
+   if (doLog) {
+      Log.d(LOG_ID, "widget options: " + widgetInfo);
+   }
    var widthdip=widgetInfo.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
    var heightdip=widgetInfo.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
    if(widthdip<=0)

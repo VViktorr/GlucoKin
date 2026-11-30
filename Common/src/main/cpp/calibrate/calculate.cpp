@@ -286,6 +286,7 @@ jmethodID gen1ExportBatchMethod=nullptr;
 jmethodID gen1GraphMethod=nullptr;
 jmethodID gen1CloneCursorMethod=nullptr;
 jmethodID gen1CloneStartMethod=nullptr;
+jmethodID gen1CloneAckMethod=nullptr;
 jmethodID gen1MutateRecordsMethod=nullptr;
 jmethodID gen1ReplaceRecordsMethod=nullptr;
 }
@@ -318,6 +319,7 @@ void initGen1UserCalibration(JNIEnv *env) {
         gen1GraphMethod=method("planGraph","([D[DZZ)[D");
         gen1CloneCursorMethod=method("cloneCursorAt","([JJ)I");
         gen1CloneStartMethod=method("cloneSendStart","(IJ)I");
+        gen1CloneAckMethod=method("cloneAcknowledgedCursor","(IJIIJZ)I");
         gen1ReplaceRecordsMethod=method("replaceRecords","(Ljava/nio/ByteBuffer;IIJJFDD)I");
         gen1ExportBatchMethod=method("calibrateExportBatch","([D[JZ)[I");
     }
@@ -507,6 +509,19 @@ int gen1CloneCalibrationStart(unsigned count,uint32_t cursor) {
     const int start=env->CallStaticIntMethod(gen1CalibrationClass,gen1CloneStartMethod,jint(count),jlong(cursor));
     if (env->ExceptionCheck()) { env->ExceptionClear(); return -1; }
     return start>=0 && unsigned(start)<=count ? start : -1;
+}
+
+int gen1CloneCalibrationAck(unsigned count,uint32_t cursor,unsigned start,
+        unsigned observedCount,uint32_t observedCursor,bool sameCoefficients) {
+    if (!gen1CalibrationClass || !gen1CloneAckMethod || count>maxcaliNr ||
+        observedCount>maxcaliNr || start>count) return -1;
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck()) return -1;
+    const auto result=env->CallStaticIntMethod(gen1CalibrationClass,gen1CloneAckMethod,
+        jint(count),jlong(cursor),jint(start),jint(observedCount),jlong(observedCursor),
+        jboolean(sameCoefficients));
+    if (env->ExceptionCheck()) { env->ExceptionClear(); return -1; }
+    return result==int(count) ? result : -1;
 }
 
 static bool gen1GraphCalibration(const SensorGlucoseData *sens,const ScanData *input,ScanData *output,

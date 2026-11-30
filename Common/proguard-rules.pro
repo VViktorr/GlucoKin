@@ -52,3 +52,8 @@
     public static long[] planLibreViewResetPublication(long[], long[], long[], long, int, long);
     public static int planStoredLibreViewMode(int[], int[], int, int, boolean, int);
 }
+
+# Gen1 Clone acknowledgement is called from native code.
+-keep class tk.glucodata.drivers.libre2.Libre2Gen1UserCalibration {
+    public static int cloneAcknowledgedCursor(int, long, int, int, long, boolean);
+}

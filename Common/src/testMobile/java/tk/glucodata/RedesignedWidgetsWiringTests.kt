@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RedesignedWidgetsWiringTests {
-    private val root: File = generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }
+    private val root: File = generateSequence(File(System.getProperty("user.dir") ?: ".").absoluteFile) { it.parentFile }
         .map { if (File(it, "src/mobile").isDirectory) it else File(it, "Common") }
         .first { File(it, "src/mobile/AndroidManifest.xml").isFile }
 

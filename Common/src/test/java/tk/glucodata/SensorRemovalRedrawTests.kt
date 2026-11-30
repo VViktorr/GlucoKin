@@ -103,12 +103,15 @@ class SensorRemovalRedrawTests {
     /** removeDevice needs real JNI and live callbacks, so its order is checked in the source. */
     @Test
     fun removeDeviceRedrawsOnlyAfterTheCallbackLeftTheRoster() {
-        val source = source("Common/src/main/java/tk/glucodata/SensorBluetooth.java")
-        val body = source.substring(source.indexOf("private synchronized void removeDevice("))
+        val facade = source("Common/src/main/java/tk/glucodata/SensorBluetooth.java")
+        assertTrue(facade.contains("SensorGattCallbacks.remove(this, serial)"))
+        val source = source("Common/src/main/java/tk/glucodata/SensorGattCallbacks.kt")
+        val body = source.substringAfter("fun remove(bluetooth: SensorBluetooth, serial: String?)")
+            .substringBefore("private fun removePersistedSensor(")
             .lineSequence()
             .filterNot { it.trimStart().startsWith("//") }
             .joinToString("\n")
-        val removed = body.indexOf("gattcallbacks.remove(i)")
+        val removed = body.indexOf("callbacks.removeAt(index)")
         val redraw = body.indexOf("GlucoseUpdateBroadcaster.sendNow()")
         assertTrue(removed >= 0)
         assertTrue("the redraw must follow the roster change", redraw > removed)

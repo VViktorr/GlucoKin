@@ -28,7 +28,12 @@ internal object Libre2Gen1RecordLifecycle {
         if (!prepareStreaming(uid, patch, enabledAt) { _, wear, create ->
                 prepare(serial, enabledAt, wear, create)
             }) {
-            finish(serial, enabledAt, false, null)
+            // Best-effort cleanup; the prepare failure remains authoritative.
+            @Suppress("UNUSED_RETURN_VALUE")
+            fun releaseUnpreparedRecord() {
+                finish(serial, enabledAt, false, null)
+            }
+            releaseUnpreparedRecord()
             return StreamingResult.RECORD_UNAVAILABLE
         }
 

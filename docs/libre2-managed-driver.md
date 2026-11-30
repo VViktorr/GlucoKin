@@ -225,6 +225,14 @@ possible; this deliberately prefers pending data over an unverified cursor.
 No disk or wire layout changes. Host tests and Android build are triggered by
 this commit; results and device verification remain separate.
 
+**Gen1 Clone calibration acknowledgement:** Kotlin checks the transmitted
+suffix, coefficient count, peer cursor and equality of the coefficient
+snapshot after transport. Native code owns byte comparison and final cursor
+publication, rechecking after JNI. Failed or stale plans leave the cursor
+pending. Shared wire and disk formats remain unchanged. Host regression
+cases cover deletion, empty tables and changed snapshots. Paired-device
+testing is still required.
+
 **Remaining boundary:** do not count a retained C++ database, memory-map accessor, shared publisher or network transport as a second Gen1 algorithm. The managed entry points still need compilation, host fixture parity and paired-device tests before removing the defensive fallbacks. No percentage of runtime parity is established by these source changes alone.
 
 The host Libre 2 fixtures check processing, history and state recovery. Before removing a fallback,

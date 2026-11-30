@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ClockWeatherWidgetWiringTests {
-    private val root = generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }
+    private val root = generateSequence(File(System.getProperty("user.dir") ?: ".").absoluteFile) { it.parentFile }
         .map { if (File(it, "src/mobile").isDirectory) it else File(it, "Common") }
         .first { File(it, "src/mobile/java/tk/glucodata/widgets/WidgetRenderer.kt").isFile }
 

@@ -296,6 +296,18 @@ internal object Libre2Gen1UserCalibration {
         return minOf(count.toLong(),cursor).toInt()
     }
 
+    /** Acknowledge only the unchanged coefficient suffix actually transmitted. */
+    @JvmStatic
+    fun cloneAcknowledgedCursor(sentCount: Int, sentCursor: Long, sentStart: Int,
+                                observedCount: Int, observedCursor: Long,
+                                sameCoefficients: Boolean): Int {
+        val expectedStart = cloneSendStart(sentCount, sentCursor)
+        if (!sameCoefficients || expectedStart < 0 || sentStart != expectedStart ||
+            sentCount != observedCount || sentCursor != observedCursor ||
+            sentCursor == sentCount.toLong()) return -1
+        return sentCount
+    }
+
     /** Shared calibration ABI: timestamp (u32), weight (f32), a and b (f64).
      * Native callers serialize writers with the calibration mutex and lend only
      * the calibration table, its count and the adjacent Clone cursor array.

@@ -3660,10 +3660,22 @@ public:
     LOGGER("updateCali sock=%d ind=%d sensorindex=%d caliNR=%u updatefrom=%u\n",
            connect->getSenderIdent(), ind, sensorindex, wascaliNr, updatefrom);
     #ifdef __ANDROID__
-    if (managed && (getinfo()->caliNr!=wascaliNr || getinfo()->caliUpdated[ind]!=updatefrom ||
-        memcmp(stagedCalibration.data(),getinfo()->caliPara,wascaliNr*sizeof(CaliPara))!=0)) {
-      LOGAR("GEN1 Clone coefficient table changed during send; retaining pending cursor");
-      return 0;
+    if (managed) {
+      extern int gen1CloneCalibrationAck(unsigned,uint32_t,unsigned,unsigned,uint32_t,bool);
+      const auto observedCount=getinfo()->caliNr;
+      const auto observedCursor=getinfo()->caliUpdated[ind];
+      const bool same=observedCount==wascaliNr &&
+          memcmp(stagedCalibration.data(),getinfo()->caliPara,wascaliNr*sizeof(CaliPara))==0;
+      const int acknowledged=gen1CloneCalibrationAck(wascaliNr,updatefrom,sendfrom,
+          observedCount,observedCursor,same);
+      if (acknowledged<0 || getinfo()->caliNr!=observedCount ||
+          getinfo()->caliUpdated[ind]!=observedCursor ||
+          memcmp(stagedCalibration.data(),getinfo()->caliPara,wascaliNr*sizeof(CaliPara))!=0) {
+        LOGAR("GEN1 Clone coefficient acknowledgement deferred; retaining pending cursor");
+        return 0;
+      }
+      getinfo()->caliUpdated[ind]=uint32_t(acknowledged);
+      return 1;
     }
     #endif
     getinfo()->caliUpdated[ind] = wascaliNr;

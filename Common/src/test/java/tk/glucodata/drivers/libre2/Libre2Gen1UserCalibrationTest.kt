@@ -8,6 +8,20 @@ import org.junit.Test
 
 class Libre2Gen1UserCalibrationTest {
     @Test
+    fun cloneAcknowledgementRequiresTheExactTransmittedSnapshot() {
+        val model = Libre2Gen1UserCalibration
+        assertEquals(5, model.cloneAcknowledgedCursor(5, 2, 2, 5, 2, true))
+        assertEquals(2, model.cloneAcknowledgedCursor(2, 5, 2, 2, 5, true))
+        assertEquals(0, model.cloneAcknowledgedCursor(0, 5, 0, 0, 5, true))
+        assertEquals(-1, model.cloneAcknowledgedCursor(5, 2, 2, 5, 2, false))
+        assertEquals(-1, model.cloneAcknowledgedCursor(5, 2, 2, 4, 2, true))
+        assertEquals(-1, model.cloneAcknowledgedCursor(5, 2, 2, 5, 1, true))
+        assertEquals(-1, model.cloneAcknowledgedCursor(5, 2, 1, 5, 2, true))
+        assertEquals(-1, model.cloneAcknowledgedCursor(5, 5, 5, 5, 5, true))
+        assertEquals(-1, model.cloneAcknowledgedCursor(51, 2, 2, 51, 2, true))
+    }
+
+    @Test
     fun fitsWeightedSlopeAndInterceptUsingLegacyModeration() {
         val samples = doubleArrayOf(80.0, 98.0, 2.0, 120.0, 142.0, 2.0, 160.0, 186.0, 1.0)
         val decay = exp(-5.0 / 3.0)
