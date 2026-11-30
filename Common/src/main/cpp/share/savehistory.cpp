@@ -47,9 +47,13 @@ if(save.getStreamendhistory()) {
 static bool writeGen1HistorySlot(SensorGlucoseData &save,int position,
         const std::int16_t *words,const libre2_imp::BleWindowMerger &processor) {
     static_assert(offsetof(Glucose,time)==0 && offsetof(Glucose,id)==4 && offsetof(Glucose,glu)==6);
-    auto *destination=save.elstart(position);
-    return processor.writeRecord && processor.writeRecord(
-        std::span<const std::int16_t>(words,6),std::span<std::uint8_t>(destination,12));
+    if (!processor.writeRecord || position<0 || position>=save.maxpos() || save.glucosebytes()<12) return false;
+    std::array<std::uint8_t,12> staged{};
+    if (!processor.writeRecord(std::span<const std::int16_t>(words,6),staged)) return false;
+    for (unsigned i=0;i<staged.size();++i)
+        if (staged[i]!=std::uint8_t(std::uint16_t(words[i/2])>>(8*(i%2)))) return false;
+    std::memcpy(save.elstart(position),staged.data(),staged.size());
+    return true;
 }
 
 static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
@@ -577,8 +581,9 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
                 if (initialize && position!=0 && start==position) save.setsendhiststart();
             } else {
                 // A stored row must still be visible if the managed metadata bridge fails.
-                if (streamEnd<nextEnd) libre2_imp::writeRecordIndex(*processor,streamEnd,std::uint16_t(nextEnd));
+                // No second JNI round trip: restore visibility of the committed row.
                 if (initialize && !save.getstarthistory()) save.setstarthistory(position);
+                if (streamEnd<nextEnd) streamEnd=std::uint16_t(nextEnd);
             }
             return true;
         }
