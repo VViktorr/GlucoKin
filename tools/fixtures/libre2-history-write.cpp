@@ -98,7 +98,16 @@ int main() {
         return true;
     };
     // A rejected mapped write must leave both the slot and its cursor unchanged.
-    planner.writeRecord=[](auto,auto) { return false; };
+    planner.writeRecord=[](auto,auto destination) {
+        destination[0]=0xff;
+        return false;
+    };
+    assert(!addStreamHistory(jniHistory{{{30},{45}}},now,30,sensor,&planner));
+    assert(sensor.getAllendhistory()==2 && !sensor.slots[2].time);
+    planner.writeRecord=[](auto,auto destination) {
+        destination[0]=0xff;
+        return true;
+    };
     assert(!addStreamHistory(jniHistory{{{30},{45}}},now,30,sensor,&planner));
     assert(sensor.getAllendhistory()==2 && !sensor.slots[2].time);
     SensorGlucoseData managed;
