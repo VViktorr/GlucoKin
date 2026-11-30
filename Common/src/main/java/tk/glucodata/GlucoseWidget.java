@@ -101,7 +101,12 @@ public void onReceive(Context context, Intent intent) {
    worker.execute(() -> {
       try {
          if (intent != null && ACTION_GLUCOSE_UPDATE.equals(intent.getAction())) {
-            update(intent.getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_REDRAW_NOW, false));
+            // The common glucose broadcast is already rate limited. Never let
+            // the local throttle discard its final frame after an earlier
+            // direct update: the other widgets would show the new reading
+            // while this one keeps the previous timestamp and trend.
+            update(intent.getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_TICK_DELIVERED, false)
+                  || intent.getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_REDRAW_NOW, false));
          } else {
             super.onReceive(context, intent);
          }
