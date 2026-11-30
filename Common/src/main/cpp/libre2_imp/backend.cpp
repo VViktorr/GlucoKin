@@ -236,6 +236,12 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
     const auto format=generation==0?ar::NfcRecordFormat::libre1:ar::NfcRecordFormat::libre2;
     const bool managedGen1=gen1_processor!=nullptr;
     if (managedGen1 && generation!=1) return nullptr;
+#ifdef __ANDROID__
+    // Android Gen1 must use the managed decoder even if another native caller
+    // bypasses the higher-level JNI admission guard. Host parity fixtures
+    // retain the original decoder for comparison.
+    if (generation==1 && !managedGen1) return nullptr;
+#endif
     auto plain=bytes(data).first<344>();
     ar::Fram decrypted;
     // An authenticated patch can still carry an inner legacy ciphertext.
@@ -324,6 +330,10 @@ AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *pack
     const bool gen1 = ar::libre_security_generation(patch[2]) == 1;
     if (gen1_samples && (!plaintext || !gen1 || !gen1_merger))
         return refuse("managed processing unavailable");
+#ifdef __ANDROID__
+    if (gen1 && (!gen1_samples || !plaintext || !gen1_merger || !*gen1_merger))
+        return refuse("Gen1 Kotlin decoder required");
+#endif
     const auto *verified_samples = gen1_samples;
     auto old=bytes(previous->get(MESS));
     const auto saved=plan_ble_saved_state(old,patch,verified_samples ? gen1_merger : nullptr,
