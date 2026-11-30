@@ -154,6 +154,7 @@
     public static int[] planLibreViewHistory(long[], int, long, long);
     public static int[] planStoredLibreViewBuckets(long[], int, long, long, byte[]);
     public static int[] planLibreViewResetRows(long[], long[], long[], long, int);
+    public static int[] planLibreViewScans(long[], int, int, boolean, long, long, long);
     public static long[] aggregateLibreViewPollBuckets(long[], int[]);
     public static boolean markLibreViewSent(int[], java.nio.ByteBuffer);
     public static long planLibreViewAcknowledgement(int[], java.nio.ByteBuffer, int, int, int, int);
