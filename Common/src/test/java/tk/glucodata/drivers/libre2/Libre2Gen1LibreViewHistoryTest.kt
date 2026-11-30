@@ -82,6 +82,18 @@ class Libre2Gen1LibreViewHistoryTest {
     }
 
     @Test
+    fun acknowledgedFlagsAreValidatedBeforeWriting() {
+        val flags = java.nio.ByteBuffer.allocateDirect(8)
+        flags.put(1, 1)
+        assertEquals(false, Libre2Gen1HistoryExport.markLibreViewSent(intArrayOf(30, 120), flags))
+        assertEquals(0, flags.get(2).toInt())
+        assertEquals(false, Libre2Gen1HistoryExport.markLibreViewSent(intArrayOf(30), flags.asReadOnlyBuffer()))
+        assertEquals(true, Libre2Gen1HistoryExport.markLibreViewSent(intArrayOf(30, 45, 30), flags))
+        assertArrayEquals(byteArrayOf(0, 1, 1, 1, 0, 0, 0, 0),
+            ByteArray(flags.capacity()) { flags.get(it) })
+    }
+
+    @Test
     fun rejectsMalformedSnapshots() {
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100), 0, 0, 500))
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100, 2), 0, 0, 500))
