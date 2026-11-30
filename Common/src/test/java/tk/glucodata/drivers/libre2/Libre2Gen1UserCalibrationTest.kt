@@ -290,6 +290,22 @@ class Libre2Gen1UserCalibrationTest {
     }
 
     @Test
+    fun fullCalibrationTableAllowsReplacementButRejectsAdditionalRecord() {
+        val model = Libre2Gen1UserCalibration
+        val buffer = java.nio.ByteBuffer.allocateDirect(56).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        assertEquals(0, model.mutateRecords(buffer,2,1,0,100,1f,1.0,10.0))
+        assertEquals(1, model.mutateRecords(buffer,2,1,0,200,1f,1.0,20.0))
+        buffer.putInt(52,2)
+        assertEquals(1, model.mutateRecords(buffer,2,1,0,200,1f,1.0,25.0))
+        assertEquals(2, buffer.getInt(48))
+        assertEquals(1, buffer.getInt(52))
+        assertEquals(25.0, buffer.getDouble(40),0.0)
+        val before = ByteArray(56) { buffer.get(it) }
+        assertEquals(-1, model.mutateRecords(buffer,2,1,0,300,1f,1.0,30.0))
+        assertArrayEquals(before,ByteArray(56) { buffer.get(it) })
+    }
+
+    @Test
     fun rejectsMalformedOrNonFiniteInputs() {
         for (samples in listOf(doubleArrayOf(), doubleArrayOf(1.0),
             doubleArrayOf(100.0, Double.NaN, 1.0), doubleArrayOf(100.0, 110.0, 0.0))) {
