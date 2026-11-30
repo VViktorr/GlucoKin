@@ -57,6 +57,7 @@ sighandler_t bsd_signal(int signum, sighandler_t handler);
 #include "inout.hpp"
 #include "libre2.hpp"
 #include "libre2_imp/backend.hpp"
+#include "libre2_imp/processing/patch_profile.hpp"
 #include "logs.hpp"
 #include "serial.hpp"
 #include "streamdata.hpp"
@@ -315,6 +316,14 @@ extern "C" JNIEXPORT jint JNICALL fromjava(nfcdataGen1)(
 
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
                            jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jclass infoWriter,bool managedGen1) {
+  // Reject a mismatched Gen1 dispatch before opening or modifying its directory.
+  if (info && env->GetArrayLength(info)==6) {
+    jbyte type=0;
+    env->GetByteArrayRegion(info,2,1,&type);
+    if (env->ExceptionCheck()) return 2 << 16;
+    if ((libre2_processing::libre_security_generation(std::uint8_t(type))==1)!=managedGen1)
+      return 2 << 16;
+  }
   const auto callback = makeBleWindowMerger(env, processor);
   if (managedGen1 && (!callback || !callback.writeRecord || !callback.writeHistoryResolved || !checkpoint ||
           !rawHistoryWriter || !infoWriter || !uid || env->GetArrayLength(uid)!=8 ||
@@ -1634,6 +1643,8 @@ extern void setbuffer(char *);
 
 bool writeGen1File(JNIEnv *env,jobject checkpoint,std::string_view path,
         const void *state,std::size_t size) {
+  if (!checkpoint || path.empty() || path.size()>4096 || !state || !size ||
+      size>4u*4096u || env->ExceptionCheck()) return false;
   const auto type = env->GetObjectClass(checkpoint);
   if (!type) {
     if (env->ExceptionCheck()) env->ExceptionClear();
@@ -3061,6 +3072,7 @@ static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merg
     return {};
   }
   libre2_imp::BleWindowMerger processor = [env, merger, accept](std::span<std::int16_t> words) {
+    if (words.empty() || words.size()>16384 || env->ExceptionCheck()) return false;
     const auto size = static_cast<jsize>(words.size());
     const auto input = env->NewShortArray(size);
     if (!input) {
@@ -3078,7 +3090,9 @@ static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merg
   };
   if (write) {
     processor.writeRecord = [env,merger,write](std::span<const std::int16_t> words,std::span<std::uint8_t> destination) {
-      const auto input=env->NewShortArray(words.size());
+      if (words.empty() || words.size()>16384 || destination.empty() ||
+          destination.size()>32u*65535u || env->ExceptionCheck()) return false;
+      const auto input=env->NewShortArray(jsize(words.size()));
       const auto view=env->ExceptionCheck() ? nullptr : env->NewDirectByteBuffer(destination.data(),destination.size());
       if (input && view) env->SetShortArrayRegion(input,0,words.size(),words.data());
       const bool saved=input && view && !env->ExceptionCheck() &&
