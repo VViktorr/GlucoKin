@@ -1182,6 +1182,15 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
             continue;
           if (!sensdata->getinfo()->libreviewsendall) {
             if (sensdata->isLibre2()) {
+#ifdef __ANDROID__
+              if (sensdata->hasLibrePatchInfo() && !sensdata->isAiDex() && sensdata->getsensorgen()==1) {
+                // A history-only upload must not consume unsent viewed rows.
+                if (managedCurrent && sensdata==currentsensor && !currentRows.empty())
+                  std::erase_if(sensdata->viewed,[&](int slot) {
+                    return slot>=0 && uint32_t(slot)<nextCurrent;
+                  });
+              } else
+#endif
               sensdata->viewed.clear();
               if (newcurrent == i ||
                   sensdata->getinfo()->libreviewScan != scanids[i] ||
