@@ -658,8 +658,8 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
           // Keep the entire batch pending rather than use an unconverted cursor.
           if (sensdata->hasLibrePatchInfo() && !sensdata->isAiDex() &&
               sensdata->getsensorgen()==1 && bool(info->realHistory)!=userealhistory) {
-            lists[i] = {};
-            continue;
+            for (int prepared=i+1;prepared<=last;++prepared) delete[] lists[prepared].list;
+            return false;
           }
           const auto el = lists[i] =
               (userealhistory ? libreRealHistory
