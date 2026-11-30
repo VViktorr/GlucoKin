@@ -22,6 +22,18 @@ class LegacyWidgetFrameTests {
         assertEquals(110f, history.last().value, 0f)
     }
 
+    @Test fun compactWidgetUsesDisplayedRateEvenWhenMeasuredDeltaPointsTheOtherWay() {
+        for (rate in listOf(-2.4f, -0.8f, 0f, 0.8f, 2.4f)) {
+            val shown = deltaSnapshot(at = now, auto = 80f).copy(rate = rate)
+            val frame = WidgetDisplaySource.resolveWidgetFrame(true, 5, { now }, 330_000L) {
+                CurrentDisplaySource.ResolvedReading(shown, history, history)
+            }
+            assertSame(shown, frame.snapshot)
+            assertEquals(rate, requireNotNull(frame.snapshot).rate, 0f)
+            assertEquals("+10", frame.deltaText)
+        }
+    }
+
     @Test fun missingOrStaleFramesNeverProvideADelta() {
         assertEquals("", WidgetDisplaySource.resolveWidgetFrame(true, 5, { now }, 330_000L) { null }.deltaText)
         val reading = CurrentDisplaySource.ResolvedReading(deltaSnapshot(at = now), history, history)

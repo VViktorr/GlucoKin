@@ -224,11 +224,19 @@ fun DashboardCombinedHeader(
     val sensorContainerColor = glucoseBaseContainerColor
     val sensorContentColor = glucoseContentColor
 
+    // 1. Resolve Values using shared logic (with calibration if active)
+    val refreshRevision by UiRefreshBus.revision.collectAsStateWithLifecycle(initialValue = 0L)
+    val resolvedCurrentSnapshot = currentSnapshot ?: remember(refreshRevision, sensorName, currentGlucose, currentRate, latestPoint?.timestamp, viewMode) {
+        CurrentDisplaySource.resolveCurrent(
+            maxAgeMillis = Notify.glucosetimeout,
+            preferredSensorId = sensorName.ifBlank { null }
+        )
+    }
     // The arrow and Δ describe the shown value, so they end at its reading. With Fewer
     // readings on the current value, that is the last completed interval's reading, older
     // than the newest stored one; readings after it must not move the arrow or the Δ.
-    val movementHistory = remember(history, currentSnapshot?.timeMillis) {
-        val shownAt = currentSnapshot?.timeMillis
+    val movementHistory = remember(history, resolvedCurrentSnapshot?.timeMillis) {
+        val shownAt = resolvedCurrentSnapshot?.timeMillis
         if (shownAt == null || (history.lastOrNull()?.timestamp ?: Long.MIN_VALUE) <= shownAt) {
             history
         } else {
@@ -236,13 +244,13 @@ fun DashboardCombinedHeader(
         }
     }
     // Advanced Trend
-    val trendResult = remember(movementHistory, latestPoint, currentSnapshot) {
+    val trendResult = remember(movementHistory, latestPoint, resolvedCurrentSnapshot, viewMode, isMmol) {
         if (movementHistory.isNotEmpty()) {
              // Map Kotlin UI points to Native Java points for shared TrendEngine
              val nativeList = movementHistory.map { tk.glucodata.GlucosePoint(it.timestamp, it.value, it.rawValue) }
              // The canonical trend list (live-augmented, newest-anchored window) —
              // the same points the notification and broadcast arrows regress over.
-             val trendPoints = tk.glucodata.DisplayTrendSource.resolveTrendPoints(nativeList, currentSnapshot, null)
+             val trendPoints = tk.glucodata.DisplayTrendSource.resolveTrendPoints(nativeList, resolvedCurrentSnapshot, resolvedCurrentSnapshot?.sensorId)
              tk.glucodata.logic.TrendEngine.calculateTrend(trendPoints, useRaw = (viewMode == 1 || viewMode == 3), isMmol = isMmol)
         } else if (latestPoint != null) {
             // Fallback
@@ -252,7 +260,7 @@ fun DashboardCombinedHeader(
             tk.glucodata.logic.TrendEngine.TrendResult(tk.glucodata.logic.TrendEngine.TrendState.Unknown, 0f, 0f, 0f, 0f)
         }
     }
-    val heroTrend = currentSnapshot?.rate?.takeIf { it.isFinite() }?.let { rate ->
+    val heroTrend = resolvedCurrentSnapshot?.rate?.takeIf { it.isFinite() }?.let { rate ->
         trendResult.copy(state = tk.glucodata.logic.TrendEngine.stateFor(rate), velocity = rate)
     } ?: trendResult
     // Signed change over the selected interval — a raw
@@ -297,14 +305,6 @@ fun DashboardCombinedHeader(
     val sensorBottomEnd = 16.dp
     val sensorBottomStart = 16.dp
 
-    // 1. Resolve Values using shared logic (with calibration if active)
-    val refreshRevision by UiRefreshBus.revision.collectAsStateWithLifecycle(initialValue = 0L)
-    val resolvedCurrentSnapshot = currentSnapshot ?: remember(refreshRevision, sensorName, currentGlucose, currentRate, latestPoint?.timestamp, viewMode) {
-        CurrentDisplaySource.resolveCurrent(
-            maxAgeMillis = Notify.glucosetimeout,
-            preferredSensorId = sensorName.ifBlank { null }
-        )
-    }
     val sensorPresent = sensorName.isNotBlank() || activeSensors.isNotEmpty()
     val sensorDisplayName = remember(refreshRevision, sensorName) {
         tk.glucodata.drivers.ManagedSensorRuntime.resolveUiSnapshot(sensorName)

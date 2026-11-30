@@ -172,19 +172,20 @@ internal fun FloatingGlucoseOverlay(
     val viewMode = viewData.first
     val unitInt = viewData.second
     
-    // Same estimator, window and raw/smoothed choice as every other arrow; the
-    // overlay used to omit useRaw, so in raw view modes it regressed over the
-    // smoothed series and tilted differently from the hero it floats next to.
+    // The value and arrow must describe the same resolved reading as the phone hero.
     val trendResult = remember(sensorHistory, viewMode, unitInt, currentSnapshot) {
-        if (sensorHistory.isNotEmpty()) {
-            TrendEngine.calculateTrend(
-                sensorHistory,
-                useRaw = (viewMode == 1 || viewMode == 3),
-                isMmol = (unitInt == 1)
-            )
+        val shownRate = currentSnapshot?.rate?.takeIf { it.isFinite() }
+        val points = tk.glucodata.DisplayTrendSource.resolveTrendPoints(
+            tk.glucodata.DisplayTrendSource.endingAtShown(sensorHistory, currentSnapshot),
+            currentSnapshot, currentSnapshot?.sensorId
+        )
+        val estimated = if (points.isNotEmpty()) {
+            TrendEngine.calculateTrend(points, useRaw = (viewMode == 1 || viewMode == 3),
+                isMmol = (unitInt == 1))
         } else {
-            TrendEngine.TrendResult(TrendEngine.TrendState.Unknown, currentSnapshot?.rate ?: 0f, 0f, 0f, 0f)
+            TrendEngine.TrendResult(TrendEngine.TrendState.Unknown, 0f, 0f, 0f, 0f)
         }
+        shownRate?.let { estimated.copy(state = TrendEngine.stateFor(it), velocity = it) } ?: estimated
     }
     
     // Gap Calculation

@@ -248,7 +248,7 @@ class RemoteGlucose {
       final float usedensity = density;
       final int canvasWidth = canvas.getWidth();
       final int canvasHeight = canvas.getHeight();
-      float rate = snapshot.getRate();
+      final float rate = snapshot.getRate();
 
       drawWidgetBackground();
       glucosePaint.setColor(glucoseColor);
@@ -263,12 +263,13 @@ class RemoteGlucose {
       final boolean showArrow = basicWidgetBoolean("showArrow", true);
       final boolean showTime = basicWidgetBoolean("showTime", true);
       Bitmap arrowBitmap = null;
-      if (showArrow && !isNaN(rate)) {
+      if (showArrow && Float.isFinite(rate)) {
          try {
             float displayDensity = Applic.app.getResources().getDisplayMetrics().density;
             float arrowScale = Math.max(0.85f, Math.min(2.05f, useglsize / (30f * displayDensity)));
             arrowBitmap = NotificationChartDrawer.drawArrow(Applic.app, rate, isMmol, glucoseColor, arrowScale);
          } catch (Throwable t) {
+            Log.stack("RemoteGlucose", "widget trend bitmap", t);
             arrowBitmap = null;
          }
       }
@@ -324,9 +325,6 @@ class RemoteGlucose {
             final Rect dst = new Rect(arrowRight - drawArrowWidth, arrowTop,
                   arrowRight, arrowTop + drawArrowHeight);
             canvas.drawBitmap(arrowBitmap, null, dst, null);
-         } else if (showArrow && !isNaN(rate)) {
-            drawarrow(canvas, glucosePaint, usedensity, rate,
-                  canvasWidth - compactInset * 3f, compactInset * 3f);
          }
 
          if (showTime) {
@@ -420,8 +418,6 @@ class RemoteGlucose {
          float arrowLeft = clusterCenterX - arrowWidth / 2f;
          canvas.drawBitmap(arrowBitmap, null,
                new android.graphics.RectF(arrowLeft, clusterTop, arrowLeft + arrowWidth, clusterTop + arrowHeight), null);
-      } else if (showArrow && arrowBitmap == null && !isNaN(rate)) {
-         drawarrow(canvas, glucosePaint, usedensity, rate, clusterCenterX, clusterTop + arrowHeight / 2f);
       }
 
       if (showTime) {

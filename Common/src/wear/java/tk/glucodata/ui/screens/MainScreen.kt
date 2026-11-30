@@ -234,7 +234,10 @@ fun MainScreen(
                             stale = status.isStale,
                             deltaText = if (showDelta && status.isFresh) deltaText else "",
                             sensorId = snap?.sensorId,
-                            velocity = velocities[newestReading.timestamp] ?: 0f,
+                            // Do not borrow the rate of a different (newer/older) reading.
+                            velocity = snap?.takeIf { it.timeMillis == newestReading.timestamp &&
+                                it.viewMode == viewMode }?.rate?.takeIf { it.isFinite() }
+                                ?: velocities[newestReading.timestamp] ?: 0f,
                             peers = peerReadings,
                             onClick = { onCalibrateReading(newestReading) },
                             // As on the phone's hero: a peer's chip promotes it.
