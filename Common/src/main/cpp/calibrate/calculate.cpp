@@ -230,6 +230,9 @@ const ScanData *findNextStream(const ScanData *startsen,const ScanData *endsen,u
          return after;
          }
 
+#ifdef __ANDROID__
+static int gen1ReferenceEligibility(const SensorGlucoseData *sens,std::span<const ScanData> stream,uint32_t time);
+#endif
 bool shouldexclude(const uint32_t time) {
    uint32_t starttime=time-maxdifference;
    uint32_t endtime=time+maxdifference;
@@ -241,7 +244,17 @@ bool shouldexclude(const uint32_t time) {
     bool exclude=true;
     for(int index:indices) {
         auto *sens=sensors->getSensorData(index);
+        if (!sens) continue;
         std::span<const ScanData> stream=sens->getPolldata();
+#ifdef __ANDROID__
+        if (managedGen1Calibration(sens)) {
+            const int eligible=gen1ReferenceEligibility(sens,stream,time);
+            if (eligible>=0) {
+                if (eligible==1) exclude=false;
+                continue;
+            }
+        }
+#endif
         if(stream.size()) {
             if(const ScanData *el=findNextStream(&stream.begin()[0],&stream.end()[0],time)) {
                 const int mgdL=el->getmgdL();
@@ -268,6 +281,7 @@ extern JNIEnv *getenv();
 namespace {
 jclass gen1CalibrationClass=nullptr;
 jmethodID gen1FitReadingsMethod=nullptr;
+jmethodID gen1ReferenceMethod=nullptr;
 jmethodID gen1MutateRecordsMethod=nullptr;
 }
 void initGen1UserCalibration(JNIEnv *env) {
@@ -276,11 +290,14 @@ void initGen1UserCalibration(JNIEnv *env) {
         const auto fit=env->GetStaticMethodID(local,"fitReadings","([D[DJIIZ)[D");
         const auto mutate=fit && !env->ExceptionCheck() ?
             env->GetStaticMethodID(local,"mutateRecords","(Ljava/nio/ByteBuffer;IIIJFDD)I") : nullptr;
-        if (fit && mutate && !env->ExceptionCheck()) {
+        const auto eligible=mutate && !env->ExceptionCheck() ?
+            env->GetStaticMethodID(local,"referenceEligibility","([DJII)I") : nullptr;
+        if (fit && mutate && eligible && !env->ExceptionCheck()) {
             gen1CalibrationClass=static_cast<jclass>(env->NewGlobalRef(local));
             if (gen1CalibrationClass) {
                 gen1FitReadingsMethod=fit;
                 gen1MutateRecordsMethod=mutate;
+                gen1ReferenceMethod=eligible;
             }
         }
         env->DeleteLocalRef(local);
@@ -310,6 +327,32 @@ int mutateGen1Calibration(SensorGlucoseData *sens,int op,uint32_t key,float weig
     }
     return result;
 }
+static int gen1ReferenceEligibility(const SensorGlucoseData *sens,std::span<const ScanData> stream,uint32_t time) {
+    if (!gen1CalibrationClass || !gen1ReferenceMethod ||
+        stream.size()>std::size_t(std::numeric_limits<jsize>::max()/4)) return -1;
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck()) return -1;
+    std::vector<jdouble> rows;
+    rows.reserve(stream.size()*4);
+    for (const auto &row:stream) {
+        rows.push_back(row.gettime());
+        rows.push_back(row.getmgdL());
+        rows.push_back(row.getchange());
+        rows.push_back(row.valid());
+    }
+    const auto input=env->NewDoubleArray(jsize(rows.size()));
+    if (input && !rows.empty()) env->SetDoubleArrayRegion(input,0,jsize(rows.size()),rows.data());
+    const jint result=input && !env->ExceptionCheck() ?
+        env->CallStaticIntMethod(gen1CalibrationClass,gen1ReferenceMethod,input,jlong(time),
+            jint(sens->getminmgdL()),jint(sens->getmaxmgdL())) : -1;
+    env->DeleteLocalRef(input);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return -1;
+    }
+    return result==0 || result==1 ? result : -1;
+}
+
 static bool fitGen1Readings(const SensorGlucoseData *sens,std::span<const ScanData> stream,
         uint32_t oldtime,uint32_t newtime,int bloodvar,CalcPara &out) {
     if (!gen1CalibrationClass || !gen1FitReadingsMethod) return false;
