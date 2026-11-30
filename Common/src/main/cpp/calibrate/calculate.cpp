@@ -316,17 +316,24 @@ void initGen1UserCalibration(JNIEnv *env) {
 }
 int mutateGen1Calibration(SensorGlucoseData *sens,int op,uint32_t key,float weight,double a,double b) {
     if (!managedGen1Calibration(sens) || !gen1CalibrationClass || !gen1MutateRecordsMethod) return -2;
-    using Info=SensorGlucoseData::Info;
     static_assert(sizeof(CaliPara)==24 && offsetof(CaliPara,time)==0 &&
         offsetof(CaliPara,weight)==4 && offsetof(CaliPara,a)==8 && offsetof(CaliPara,b)==16);
-    static_assert(offsetof(Info,caliNr)==offsetof(Info,caliPara)+sizeof(Info::caliPara) &&
-        offsetof(Info,caliUpdated)==offsetof(Info,caliNr)+sizeof(Info::caliNr));
     auto *info=sens->getinfo();
     const int peers=std::clamp<int>(getgetsendnr(),0,std::size(info->caliUpdated));
+    constexpr auto countAt=sizeof(info->caliPara);
+    constexpr auto peerAt=countAt+sizeof(info->caliNr);
+    const auto oldCount=info->caliNr;
+    if (oldCount>std::size(info->caliPara)) return -1;
+    // The managed ABI is independent of offsets in Info. Stage the complete
+    // table and active peer cursors; only publish a validated result.
+    std::array<std::uint8_t,peerAt+sizeof(info->caliUpdated)> staged{};
+    std::memcpy(staged.data(),info->caliPara,oldCount*sizeof(CaliPara));
+    std::memcpy(staged.data()+countAt,&oldCount,sizeof(oldCount));
+    std::memcpy(staged.data()+peerAt,info->caliUpdated,peers*sizeof(uint32_t));
+    const auto before=staged;
     auto *env=getenv();
     if (!env || env->ExceptionCheck()) return -2;
-    const auto view=env->NewDirectByteBuffer(info->caliPara,
-        sizeof(info->caliPara)+sizeof(info->caliNr)+sizeof(info->caliUpdated));
+    const auto view=env->NewDirectByteBuffer(staged.data(),peerAt+peers*sizeof(uint32_t));
     const auto result=view && !env->ExceptionCheck() ?
         env->CallStaticIntMethod(gen1CalibrationClass,gen1MutateRecordsMethod,view,
             jint(std::size(info->caliPara)),jint(peers),jint(op),jlong(key),jfloat(weight),jdouble(a),jdouble(b)) : -2;
@@ -335,6 +342,40 @@ int mutateGen1Calibration(SensorGlucoseData *sens,int op,uint32_t key,float weig
         env->ExceptionClear();
         return -2;
     }
+    if (result<0) return result==-2 || result==-1 ? result : -1;
+    uint32_t nextCount=0;
+    std::memcpy(&nextCount,staged.data()+countAt,sizeof(nextCount));
+    if (nextCount>std::size(info->caliPara) || unsigned(result)>std::size(info->caliPara) ||
+        (op==0 && (unsigned(result)>=nextCount || nextCount>oldCount+1)) ||
+        ((op==1 || op==2) && (nextCount>oldCount || (op==2 && nextCount+1!=oldCount))) ||
+        ((op==3 || op==4) && nextCount!=oldCount)) return -1;
+    uint32_t previous=0;
+    for (unsigned i=0;i<nextCount;++i) {
+        CaliPara row;
+        std::memcpy(&row,staged.data()+i*sizeof(row),sizeof(row));
+        if ((i && row.time<previous) || !std::isfinite(row.weight) ||
+            !std::isfinite(row.a) || !std::isfinite(row.b)) return -1;
+        previous=row.time;
+    }
+    if (op==4 && std::memcmp(staged.data(),before.data(),peerAt)!=0) return -1;
+    for (int i=0;i<peers;++i) {
+        uint32_t oldCursor,newCursor;
+        std::memcpy(&oldCursor,before.data()+peerAt+i*4,4);
+        std::memcpy(&newCursor,staged.data()+peerAt+i*4,4);
+        if (newCursor>oldCursor) return -1;
+    }
+    // A concurrent incoming Clone update must not be overwritten by this
+    // earlier snapshot. Return refusal, not permission for a native retry.
+    if (info->caliNr!=oldCount ||
+        std::memcmp(info->caliPara,before.data(),oldCount*sizeof(CaliPara))!=0) return -1;
+    if (op!=4) std::memcpy(info->caliPara,staged.data(),nextCount*sizeof(CaliPara));
+    for (int i=0;i<peers;++i) {
+        uint32_t oldCursor,newCursor;
+        std::memcpy(&oldCursor,before.data()+peerAt+i*4,4);
+        std::memcpy(&newCursor,staged.data()+peerAt+i*4,4);
+        if (newCursor<oldCursor) info->caliUpdated[i]=std::min(info->caliUpdated[i],newCursor);
+    }
+    info->caliNr=nextCount;
     return result;
 }
 static bool gen1CalibrateAt(const SensorGlucoseData *sens,uint32_t time,double value,bool latest,double &out) {
