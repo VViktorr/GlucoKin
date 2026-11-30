@@ -393,12 +393,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
             return
         }
         val uid = ByteArray(8)
-        val patch = ByteArray(6)
-        val unlock = Libre2Gen1Login.create(
-            uid, patch,
-            read = { id, info, parameters -> Natives.readLibre2Gen1Unlock(dataptr, id, info, parameters) },
-            commit = { enabledAt, counter -> Natives.commitLibre2Gen1Unlock(dataptr, enabledAt, patch, counter, Libre2Gen1Login::class.java) },
-        )
+        val unlock = Natives.reserveLibre2Gen1Unlock(dataptr, uid, Libre2Gen1Login::class.java)
         if (unlock == null) {
             fail(gatt, "unlock-unavailable")
             return

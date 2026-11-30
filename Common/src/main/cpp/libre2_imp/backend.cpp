@@ -379,10 +379,6 @@ jbyteArray enable_payload(JNIEnv *env,jobject,jint,jbyteArray uid,jbyteArray pat
     ar::SensorUid u{};ar::PatchInfo p{};if(!classic_ble_identity(env,uid,patch,u,p))return nullptr;
     return array(env,ar::enable_streaming_payload_eu(u,p,std::uint32_t(code)));
 }
-jbyteArray unlock_payload(JNIEnv *env,jobject,jint,jbyteArray uid,jbyteArray patch,jbyte,jint code,jint count,jbyteArray){
-    ar::SensorUid u{};ar::PatchInfo p{};if(!classic_ble_identity(env,uid,patch,u,p))return nullptr;
-    return array(env,ar::streaming_unlock_payload_eu(u,p,std::uint32_t(code),std::uint32_t(count)));
-}
 jbyteArray activate_state(JNIEnv *env,jobject,jbyteArray uid,jint day,jint start,jbyteArray mess,jbyteArray,const BleWindowMerger *processor){
     ar::SensorUid u{};ar::PersistentState old{};if(!read_array(env,uid,u)||!read_array(env,mess,old))return nullptr;
     const auto r=ar::activation_complete_eu(old,day,std::uint32_t(start),processor);return r.accepted?array(env,r.state):nullptr;

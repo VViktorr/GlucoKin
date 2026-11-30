@@ -184,17 +184,23 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
-    fun loginCounterRejectsOldCredentialsAndWrapsAt32Bits() {
-        val counter = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder()).putInt(0, -1)
-        val patch = ByteArray(6)
-        val differentPatch = patch.copyOf().also { it[5] = 1 }
-        assertFalse(Libre2Gen1Login.commitCounter(10, 11, patch, patch, -1, counter))
-        assertFalse(Libre2Gen1Login.commitCounter(10, 10, patch, differentPatch, -1, counter))
-        assertEquals(-1, counter.getInt(0))
-        assertTrue(Libre2Gen1Login.commitCounter(10, 10, patch, patch, -1, counter))
+    fun loginReservationMatchesLegacyPayloadAndOnlyAdvancesOnSuccess() {
+        fun hex(value: String) = value.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val counter = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder()).putInt(0, 5000)
+        val uid = hex("eacc040200a407e0")
+        val patch = hex("9d083001b531")
+        val activatedAt = 1617028422L
+        assertEquals(null, Libre2Gen1Login.reserve(uid, patch, -1, counter))
+        assertEquals(null, Libre2Gen1Login.reserve(uid, patch.copyOf(5), activatedAt, counter))
+        assertEquals(null, Libre2Gen1Login.reserve(uid, patch, activatedAt, counter.asReadOnlyBuffer()))
+        assertEquals(5000, counter.getInt(0))
+        assertArrayEquals(hex("cebd241507cda9dfca0c314a"), Libre2Gen1Login.reserve(uid, patch, activatedAt, counter))
+        assertEquals(5001, counter.getInt(0))
+        counter.putInt(0, -1)
+        assertTrue(Libre2Gen1Login.reserve(uid, patch, activatedAt, counter) != null)
         assertEquals(0, counter.getInt(0))
-        assertFalse(Libre2Gen1Login.commitCounter(10, 10, patch, patch, -1, counter))
     }
+
     @Test
     fun scanRewindUsesCommittedRowsAndBleBoundary() {
         val words = ShortArray(Libre2Gen1ScanHistory.SCAN_COMMIT_MESSAGE_WORDS)

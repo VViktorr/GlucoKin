@@ -47,6 +47,5 @@ jboolean times(JNIEnv *,jobject,jint,jbyteArray,jobject,jobject,jbyteArray);
 jbyte activation_command(JNIEnv *,jobject,jint,jbyteArray,jbyteArray);
 jbyteArray activation_payload(JNIEnv *,jobject,jint,jbyteArray,jbyteArray,jbyte,jbyteArray);
 jbyteArray enable_payload(JNIEnv *,jobject,jint,jbyteArray,jbyteArray,jbyte,jint,jbyteArray);
-jbyteArray unlock_payload(JNIEnv *,jobject,jint,jbyteArray,jbyteArray,jbyte,jint,jint,jbyteArray);
 jbyteArray activate_state(JNIEnv *,jobject,jbyteArray,jint,jint,jbyteArray,jbyteArray,const BleWindowMerger *processor=nullptr);
 }

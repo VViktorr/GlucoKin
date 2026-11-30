@@ -495,24 +495,8 @@ bool streamHistory() {
     return true;
     }
 
-//info and startsincebase should be the same as used by getEnableStreamingPayload
-#define MODTIME
 std::mutex libre2StreamingRecordMutex;
 
-data_t * unlockKeySensor( SensorGlucoseData *usedhist,scanstate *stateptr) {
-    std::lock_guard guard(libre2StreamingRecordMutex);
-    jbyte person=0;
-const auto [bluestart,info]= usedhist->getbluedata();
-
-    jint startsincebase= bluestart-basesecs; 
-jnidata_t  hierjnidata={&envbuf,stateptr};
-JNIEnv *hiersubenv=(JNIEnv *) &hierjnidata;
-    auto lock= usedhist->nextlock();
-    LOGSTRING("LIBRE2_DIAG stage=gen1-unlock-payload\n");
-    data_t *res= reinterpret_cast<data_t *>(libre2_imp::unlock_payload(hiersubenv,nullptr, parsertype, (jbyteArray)usedhist->getsensorident(), (jbyteArray)info, person, startsincebase, lock,nullptr));
-    LOGAR(" end getStreamingUnlockPayload");
-    return res;
-    }
 static AlgorithmResults * processBlue(data_t * bluedata, jbyte person,
 
 const data_t *ident,

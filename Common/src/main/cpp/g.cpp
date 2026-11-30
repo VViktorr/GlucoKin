@@ -591,9 +591,6 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
 extern Sensoren *sensors;
 
 // #define fromjava(x) Java_tk_glucodata_Natives_ ##x
-// extern data_t * unlockKeySensor(const SensorGlucoseData *usedhist) ;
-extern data_t *unlockKeySensor(SensorGlucoseData *usedhist,
-                               scanstate *stateptr);
 // public static native long getdataptr(String sensorname);
 // int  nusensornr=0,maxsens=4;; SensorGlucoseData ** nusensors=new
 // SensorGlucoseData *[maxsens];
@@ -1445,80 +1442,36 @@ extern "C" JNIEXPORT void JNICALL fromjava(resetbluetooth)(JNIEnv *envin,
   backup->wakebackup(Backup::wakestream);
 }
 
-extern "C" JNIEXPORT jbyteArray JNICALL
-fromjava(sensorUnlockKey)(JNIEnv *envin, jclass cl, jlong dataptr) {
-  streamdata *const streamptr = reinterpret_cast<streamdata *>(dataptr);
-  LOGGER("sensorUnlockKey %p\n", streamptr);
-  setthreadname("sensorUnlockKey");
-  if (!dataptr) {
-    return nullptr;
-  }
-  if (streamptr->libreversion != 2) {
-    LOGGER("libreversion=%d\n", streamptr->libreversion);
-    return nullptr;
-  }
-  scanstate state;
-  if (data_t *key = unlockKeySensor(streamptr->hist, &state)) {
-    const int uitlen = key->size();
-    jbyteArray uit = envin->NewByteArray(uitlen);
-    envin->SetByteArrayRegion(uit, 0, uitlen, key->data());
-    //        data_t::deleteex(key); //IN map don't delete
-    return uit;
-  }
-  LOGAR("unlockKeySensor==null");
-  return nullptr;
-}
 extern std::mutex libre2StreamingRecordMutex;
 
-// Snapshot the credentials and shared counter. Kotlin commits the counter under the same record lock.
-extern "C" JNIEXPORT jboolean JNICALL fromjava(readLibre2Gen1Unlock)(
-    JNIEnv *env, jclass, jlong dataptr, jbyteArray uidOut, jbyteArray patchOut, jlongArray parametersOut) {
-  const auto *stream = reinterpret_cast<streamdata *>(dataptr);
-  if (!stream || stream->libreversion != 2 || !stream->hist ||
-      stream->hist->getsensorgen() != 1 ||
-      !uidOut || env->GetArrayLength(uidOut) != 8 ||
-      !patchOut || env->GetArrayLength(patchOut) != 6 ||
-      !parametersOut || env->GetArrayLength(parametersOut) != 2) {
-    return false;
-  }
+extern "C" JNIEXPORT jbyteArray JNICALL fromjava(reserveLibre2Gen1Unlock)(
+    JNIEnv *env,jclass,jlong dataptr,jbyteArray uidOut,jclass policy) {
+  if (!policy || !uidOut || env->GetArrayLength(uidOut)!=8) return nullptr;
+  const auto reserve=env->GetStaticMethodID(policy,"reserve","([B[BJLjava/nio/ByteBuffer;)[B");
+  if (!reserve) return nullptr;
   std::lock_guard lock(libre2StreamingRecordMutex);
-  auto *history = stream->hist;
-  const auto [enabledAt, patch] = history->getbluedata();
-  const auto *uid = history->getsensorident();
-  if (!uid || uid->size() != 8 || !patch || patch->size() != 6) return false;
-  env->SetByteArrayRegion(uidOut, 0, 8, uid->data());
-  env->SetByteArrayRegion(patchOut, 0, 6, patch->data());
-  if (env->ExceptionCheck()) return false;
-  const jlong parameters[] = {enabledAt, history->currentGen1UnlockCounter()};
-  env->SetLongArrayRegion(parametersOut, 0, 2, parameters);
-  return !env->ExceptionCheck();
-}
-
-extern "C" JNIEXPORT jboolean JNICALL fromjava(commitLibre2Gen1Unlock)(
-    JNIEnv *env, jclass, jlong dataptr, jlong enabledAt, jbyteArray expectedPatch,
-    jint counter,jclass policy) {
-  if (!policy || !expectedPatch || env->GetArrayLength(expectedPatch)!=6) return false;
-  const auto commit=env->GetStaticMethodID(policy,"commitCounter","(JJ[B[BILjava/nio/ByteBuffer;)Z");
-  if (!commit) return false;
-  std::lock_guard lock(libre2StreamingRecordMutex);
-  const auto *stream = reinterpret_cast<streamdata *>(dataptr);
-  if (!stream || stream->libreversion != 2 || !stream->hist ||
-      stream->hist->getsensorgen() != 1) return false;
+  const auto *stream=reinterpret_cast<streamdata *>(dataptr);
+  if (!stream || stream->libreversion!=2 || !stream->hist ||
+      stream->hist->getsensorgen()!=1) return nullptr;
   auto *history=stream->hist;
-  const auto [currentStart,currentPatch]=history->getbluedata();
-  if (!currentPatch || currentPatch->size()!=6) return false;
-  const auto patch=env->NewByteArray(6);
-  if (!patch) return false;
+  const auto [enabledAt,patch]=history->getbluedata();
+  const auto *uid=history->getsensorident();
+  if (!uid || uid->size()!=8 || !patch || patch->size()!=6) return nullptr;
+
+  const auto patchBytes=env->NewByteArray(6);
+  if (!patchBytes) return nullptr;
   auto &stored=history->getinfo()->lockcount;
-  const auto view=env->NewDirectByteBuffer(&stored,sizeof(stored));
-  const destruct locals([&] {
-    env->DeleteLocalRef(patch);
-    env->DeleteLocalRef(view);
+  const auto counter=env->NewDirectByteBuffer(&stored,sizeof(stored));
+  const destruct release([&] {
+    env->DeleteLocalRef(patchBytes);
+    env->DeleteLocalRef(counter);
   });
-  if (!view || env->ExceptionCheck()) return false;
-  env->SetByteArrayRegion(patch,0,6,currentPatch->data());
-  return !env->ExceptionCheck() && env->CallStaticBooleanMethod(policy,commit,
-      enabledAt,jlong(currentStart),expectedPatch,patch,counter,view);
+  if (!counter || env->ExceptionCheck()) return nullptr;
+  env->SetByteArrayRegion(uidOut,0,8,uid->data());
+  if (!env->ExceptionCheck()) env->SetByteArrayRegion(patchBytes,0,6,patch->data());
+  if (env->ExceptionCheck()) return nullptr;
+  return static_cast<jbyteArray>(
+      env->CallStaticObjectMethod(policy,reserve,uidOut,patchBytes,jlong(enabledAt),counter));
 }
 
 extern "C" JNIEXPORT jbyteArray JNICALL
