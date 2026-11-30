@@ -227,6 +227,7 @@ internal object Libre2Gen1RecordLifecycle {
             !hadState -> 2 // Initialize the sensor from NFC.
             else -> 0 // Continue with the loaded state.
         }
+        words[3] = 1
     }
 
     const val RECOVERY_MESSAGE_WORDS = 9

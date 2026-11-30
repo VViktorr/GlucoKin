@@ -321,10 +321,14 @@ Abbott::scanresult_t Abbott::ProcessOne(scandata *data) {
         state=nullptr;
         }
     const bool knownStart=hist&&hist->getstarttime()>basesecs;
-    int action=knownStart ? 1 : (hadState ? 0 : 2);
+    int action;
     if (data->gen1NfcProcessor) {
         std::array<std::int16_t,4> words{hadState,knownStart,0,0};
-        if ((*data->gen1NfcProcessor)(words) && words[2]>=0 && words[2]<=2) action=words[2];
+        if (!(*data->gen1NfcProcessor)(words) || words[3]!=1 || words[2]<0 || words[2]>2)
+            return {nullptr,nullptr};
+        action=words[2];
+    } else {
+        action=knownStart ? 1 : (hadState ? 0 : 2);
     }
     if(action==1) {
         const auto res=callAbbottAlg(data);
@@ -766,7 +770,7 @@ if(alg) {
                gid,wearBands[wearBand],warmupMinutes,nominalMinutes,
                unsigned(libre2_processing::wear_grace_minutes),qual,gluc>0,std::isfinite(gl.rate()));
         if(saveCurrent) {
-            setGen1FrameError(*hist,nutime,0,processor,false,true);
+            if (!processor) setGen1FrameError(*hist,nutime,0,nullptr,false,true);
 #ifndef NOLOG
             const bool firstPoll = hist->pollcount() == 0;
             const auto previousStart = hist->getstarttime();
@@ -782,6 +786,7 @@ if(alg) {
             }
 #endif
             if(poll==Gen1PollOutcome::saved) {
+                if (processor) setGen1FrameError(*hist,nutime,0,processor,false,true);
                 if(saveHistoryAfterPoll) {
                          historySaved = addStreamHistory(alg->history(), nutime,gid, *hist,gen1Samples ? gen1Merger : nullptr);
                     }

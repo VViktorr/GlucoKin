@@ -12,6 +12,19 @@ import org.junit.Test
 class Libre2Gen1StorageTests {
 
     @Test
+    fun nfcRouteConfirmsTheActionIncludingTheZeroCase() {
+        val processor = Libre2Gen1Samples.nfcProcessor(null, null)
+        for ((state, knownStart, action) in listOf(
+            Triple(1, 0, 0), Triple(0, 1, 1), Triple(1, 1, 1), Triple(0, 0, 2),
+        )) {
+            val plan = shortArrayOf(state.toShort(), knownStart.toShort(), -1, 0)
+            processor.accept(plan)
+            assertEquals(action, plan[2].toInt())
+            assertEquals(1, plan[3].toInt())
+        }
+    }
+
+    @Test
     fun scanStartRejectsAStalePlan() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         val cursor = ByteBuffer.allocateDirect(4).order(ByteOrder.LITTLE_ENDIAN)
