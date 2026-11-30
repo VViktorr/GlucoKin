@@ -2855,8 +2855,15 @@ jlong glucoseback(uint32_t nu, uint32_t glval, float drate,
   return res;
 }
 
+struct Gen1PublicationPlan {
+  bool managed{};
+  bool clearError{};
+  bool reactivate{};
+  bool notify{};
+};
+
 static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGlucoseData *history,
-        const libre2_imp::BleWindowMerger &pack) {
+        const libre2_imp::BleWindowMerger &pack,const sensor &entry,Gen1PublicationPlan &plan) {
   if (!glucose) return 0;
   history->setbluetoothOn(1);
   const auto *config=settings->data();
@@ -2866,7 +2873,7 @@ static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGluc
   unsigned flags=0;
   for(unsigned i=0;i<std::size(enabled);++i) if(enabled[i]) flags|=1u<<i;
   const auto rateBits=std::bit_cast<std::uint32_t>(rate);
-  std::array<std::int16_t,38> words{
+  std::array<std::int16_t,52> words{
       std::int16_t(glucose),std::int16_t(glucose>>16),std::int16_t(rateBits),std::int16_t(rateBits>>16),
       std::int16_t(flags),
   };
@@ -2889,8 +2896,11 @@ static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGluc
     store(30,std::bit_cast<std::uint64_t>(calibration.a),4);
     store(34,std::bit_cast<std::uint64_t>(calibration.b),4);
   }
+  words[38]=entry.finished!=0;
+  words[39]=entry.wasRemovedByUser();
   jlong result;
-  if (pack(words)) {
+  if (pack(words) && words[43]==1) {
+    plan={true,words[40]!=0,words[41]!=0,words[42]!=0};
     std::uint64_t bits=0;
     for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[21+i]))<<(16*i);
     result=std::bit_cast<jlong>(bits);
@@ -3032,18 +3042,23 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
     decltype(auto) gluc = algres->currentglucose();
     const uint32_t glval = gluc.getValue();
     const float drate = gluc.rate();
-    if (jlong res = merger ? gen1GlucoseBack(nu,glval,drate,sdata->hist,merger) :
+    Gen1PublicationPlan plan{};
+    sensor *senso = merger ? sensors->getsensor(sdata->sensorindex) : nullptr;
+    if (jlong res = merger ? gen1GlucoseBack(nu,glval,drate,sdata->hist,merger,*senso,plan) :
         glucoseback(nu, glval, drate, sdata->hist)) {
-      sensor *senso = sensors->getsensor(sdata->sensorindex);
-      sdata->hist->clearSensorError();
-      if (senso->finished) {
+      if (!senso) senso = sensors->getsensor(sdata->sensorindex);
+      if (!plan.managed || plan.clearError) sdata->hist->clearSensorError();
+      if ((!plan.managed || plan.reactivate) && senso->finished) {
         LOGGER("processTooth finished=%d\n", senso->finished);
+        // Keep the shared native guard against an intervening explicit removal.
         if (senso->reactivateFromData())
           backup->resensordata(sdata->sensorindex);
       }
 
-      backup->wakebackup(Backup::wakestream);
-      wakewithcurrent();
+      if (!plan.managed || plan.notify) {
+        backup->wakebackup(Backup::wakestream);
+        wakewithcurrent();
+      }
 
       return res;
     }

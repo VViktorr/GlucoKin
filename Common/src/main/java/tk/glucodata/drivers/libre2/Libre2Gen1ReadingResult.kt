@@ -32,6 +32,27 @@ internal object Libre2Gen1ReadingResult {
         words[8] = 1
     }
 
+    const val PUBLICATION_LIFECYCLE_WORDS = 52
+
+    /** Extend the existing result packet with the Gen1 roster recovery decision.
+     * A sensor explicitly removed by its user must never be restored by a reading.
+     */
+    fun packPublicationLifecycle(words: ShortArray) {
+        words[43] = 0
+        if (word(words, 0) == 0 && word(words, 1) == 0) {
+            words.fill(0, 21, 25)
+        } else {
+            packPublication(words)
+        }
+        val published = (21..24).any { words[it].toInt() != 0 }
+        val finished = words[38].toInt() != 0
+        val removedByUser = words[39].toInt() != 0
+        words[40] = if (published) 1 else 0
+        words[41] = if (published && finished && !removedByUser) 1 else 0
+        words[42] = if (published) 1 else 0
+        words[43] = 1
+    }
+
     const val PUBLICATION_MESSAGE_WORDS = 38
 
     fun packPublication(words: ShortArray) {

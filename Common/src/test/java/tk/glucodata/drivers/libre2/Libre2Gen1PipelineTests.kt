@@ -678,6 +678,33 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun publicationLifecycleDoesNotRestoreExplicitlyRemovedSensor() {
+        val processor = Libre2Gen1Samples.windowMerger(IntArray(45))
+        fun plan(glucose: Int, finished: Boolean, removed: Boolean): ShortArray {
+            val words = ShortArray(Libre2Gen1ReadingResult.PUBLICATION_LIFECYCLE_WORDS)
+            words[0] = glucose.toShort()
+            words[5] = 400
+            words[7] = 5000
+            words[38] = if (finished) 1 else 0
+            words[39] = if (removed) 1 else 0
+            val legacy = words.copyOf(Libre2Gen1ReadingResult.PUBLICATION_MESSAGE_WORDS)
+            if (glucose != 0) processor.accept(legacy)
+            processor.accept(words)
+            assertEquals(1, words[43].toInt())
+            assertEquals(legacy.slice(21..24), words.slice(21..24))
+            return words
+        }
+        val active = plan(123, false, false)
+        assertEquals(listOf<Short>(1, 0, 1), active.slice(40..42))
+        val recovered = plan(123, true, false)
+        assertEquals(listOf<Short>(1, 1, 1), recovered.slice(40..42))
+        val removed = plan(123, true, true)
+        assertEquals(listOf<Short>(1, 0, 1), removed.slice(40..42))
+        val empty = plan(0, true, false)
+        assertEquals(listOf<Short>(0, 0, 0), empty.slice(40..42))
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130
