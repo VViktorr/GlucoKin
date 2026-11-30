@@ -24,6 +24,11 @@
 #include <math.h>
 #include <algorithm>
 #include <numeric>
+#include <limits>
+#include <cmath>
+#ifdef __ANDROID__
+#include <jni.h>
+#endif
 #include "secs.h"
 #include "calculate.hpp"
 #include "SensorGlucoseData.hpp"
@@ -242,6 +247,59 @@ struct CalcPara {
     float64_t  b;
     float32_t weight;
     };
+#ifdef __ANDROID__
+extern JNIEnv *getenv();
+namespace {
+jclass gen1CalibrationClass=nullptr;
+jmethodID gen1CalibrationMethod=nullptr;
+}
+void initGen1UserCalibration(JNIEnv *env) {
+    const auto local=env->FindClass("tk/glucodata/drivers/libre2/Libre2Gen1UserCalibration");
+    if (local) {
+        const auto method=env->GetStaticMethodID(local,"coefficients","([DDZ)[D");
+        if (method) {
+            gen1CalibrationClass=static_cast<jclass>(env->NewGlobalRef(local));
+            if (gen1CalibrationClass) gen1CalibrationMethod=method;
+        }
+        env->DeleteLocalRef(local);
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+}
+static bool calculateGen1Coefficients(const std::vector<double> &x,const std::vector<double> &y,
+        const std::vector<double> &w,double streamDeviation,bool offsetOnly,CalcPara &out) {
+    if (!gen1CalibrationClass || !gen1CalibrationMethod || x.size()!=y.size() ||
+        x.size()!=w.size() || x.empty() ||
+        x.size()>std::size_t(std::numeric_limits<jsize>::max()/3)) return false;
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck()) return false;
+    std::vector<jdouble> rows;
+    rows.reserve(3*x.size());
+    for (std::size_t i=0;i<x.size();++i) {
+        rows.push_back(x[i]);
+        rows.push_back(y[i]);
+        rows.push_back(w[i]);
+    }
+    const auto input=env->NewDoubleArray(jsize(rows.size()));
+    if (input) env->SetDoubleArrayRegion(input,0,jsize(rows.size()),rows.data());
+    const auto result=input && !env->ExceptionCheck() ?
+        static_cast<jdoubleArray>(env->CallStaticObjectMethod(gen1CalibrationClass,gen1CalibrationMethod,
+            input,jdouble(streamDeviation),jboolean(offsetOnly))) : nullptr;
+    jdouble values[3]{};
+    bool valid=result && !env->ExceptionCheck() && env->GetArrayLength(result)==3;
+    if (valid) {
+        env->GetDoubleArrayRegion(result,0,3,values);
+        valid=!env->ExceptionCheck() && std::isfinite(values[0]) &&
+            std::isfinite(values[1]) && std::isfinite(values[2]) && values[2]>0;
+    }
+    env->DeleteLocalRef(input);
+    env->DeleteLocalRef(result);
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    if (!valid) return false;
+    out={values[0],values[1],static_cast<float>(values[2])};
+    return true;
+}
+#endif
+
 static CalcPara calculate(const SensorGlucoseData *sens, const uint32_t newtime) {
     const auto oldtime=sens->firstpolltime();
     const int bloodvar=settings->data()->bloodvar;
@@ -312,6 +370,21 @@ static CalcPara calculate(const SensorGlucoseData *sens, const uint32_t newtime)
         return {nan,nan,(float)NAN};
         }
     const long double totweight=std::reduce(std::begin(w),std::end(w),(long double){});
+#ifdef __ANDROID__
+    // Only Libre 2 Gen1 delegates coefficient fitting. Keep the existing
+    // worker's sample matching, database writes and compatibility fallback.
+    if (sens->isLibre2() && !sens->isAiDex() && sens->hasLibrePatchInfo() && sens->getsensorgen()==1) {
+        const bool offsetOnly=settings->data()->DoNotCalibrateA;
+        double streamDeviation=NAN;
+        if (totweight>=4 && !offsetOnly) {
+            const auto [mean,count]=mean_mgdL(stream);
+            if (count>0) streamDeviation=sd_mgdL(mean,count,stream);
+        }
+        CalcPara managed{};
+        if (calculateGen1Coefficients(x,y,w,streamDeviation,offsetOnly,managed)) return managed;
+        LOGAR("GEN1 calibration worker bridge unavailable; using shared coefficient calculation");
+    }
+#endif
     if(totweight>=4&&!settings->data()->DoNotCalibrateA) {
         const auto [meanstream,count]=mean_mgdL(stream);
         const double sdstream=sd_mgdL(meanstream,count,stream);
