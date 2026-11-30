@@ -98,13 +98,15 @@ inline Configuration apply_ble_payload(Configuration c,std::span<const std::uint
 inline bool calibrate_ble_payload(Configuration &configuration,
         std::span<const std::uint8_t,44> plain, std::uint32_t algorithm_timestamp,
         NumericResult &numeric, bool *past_wear = nullptr, const int *gen1_samples = nullptr,
-        const libre2_imp::BleWindowMerger *gen1_merger=nullptr) {
+        const libre2_imp::BleWindowMerger *gen1_merger=nullptr,
+        Gen1ResultProjection *projection=nullptr) {
+    if (projection) projection->available=false;
     // The Gen1 Kotlin decoder supplies samples only after verifying the frame CRC.
     auto next=configuration;
     if (gen1_samples && gen1_merger) {
         InputDisposition frame_disposition{};
         const auto frame=process_gen1_frame(next,numeric,algorithm_timestamp,false,false,
-            frame_disposition,gen1_merger);
+            frame_disposition,gen1_merger,projection);
         if (frame==ManagedConfigurationUpdate::rejected) {
             if (past_wear && frame_disposition==InputDisposition::sensor_past_wear) *past_wear=true;
             return false;
@@ -156,7 +158,7 @@ inline NfcProcessingResult process_active_ble_payload(std::span<const std::uint8
     NfcProcessingResult out{};
     if (!has_state_header(previous)) return out;
     auto configuration = configuration_from_state(previous);
-    if (!calibrate_ble_payload(configuration, plain, algorithm_timestamp, out.numeric, &out.past_wear, gen1_samples,gen1_merger)) return out;
+    if (!calibrate_ble_payload(configuration, plain, algorithm_timestamp, out.numeric, &out.past_wear, gen1_samples,gen1_merger,&out.projection)) return out;
     out.state = replace_configuration(previous, configuration);
     out.accepted = true;
     return out;

@@ -153,13 +153,8 @@ AlgorithmResults *makeResults(jniHistory *history,GlucoseValue value,int trend,f
         .alarm=alarm,.isActionable=JNI_FALSE,.esaMinutesToWait=0,.lsaDetected=JNI_FALSE,.inserted=true,.removed=false};
 }
 
-AlgorithmResults *project_gen1_results(const ar::PersistentState &state,ResultKind kind,const BleWindowMerger &processor) {
-    static_assert(ar::persisted_result_size==360);
-    std::array<std::int16_t,182> words{};
-    const auto *result=state.data()+ar::persisted_result_offset;
-    for (unsigned i=0;i<ar::persisted_result_size/2;++i) words[i]=std::int16_t(ar::read_state_u16(result+2*i));
-    words[180]=static_cast<std::int16_t>(kind);
-    if (!processor(words) || words[181]!=1 || words[0]<0 || words[0]>32) return nullptr;
+AlgorithmResults *decode_gen1_projection(std::span<const std::int16_t,138> words) {
+    if (words[0]<0 || words[0]>32) return nullptr;
     const auto word=[&](unsigned i) { return std::uint16_t(words[i]); };
     const auto dword=[&](unsigned i) { return std::uint32_t(word(i)) | (std::uint32_t(word(i+1))<<16); };
     const auto count=word(0);
@@ -174,8 +169,21 @@ AlgorithmResults *project_gen1_results(const ar::PersistentState &state,ResultKi
     return makeResults(history,{word(1),word(2),word(3)},int(dword(4)),std::bit_cast<float>(dword(6)),int(dword(8)));
 }
 
+AlgorithmResults *project_gen1_results(const ar::PersistentState &state,ResultKind kind,const BleWindowMerger &processor) {
+    static_assert(ar::persisted_result_size==360);
+    std::array<std::int16_t,182> words{};
+    const auto *result=state.data()+ar::persisted_result_offset;
+    for (unsigned i=0;i<ar::persisted_result_size/2;++i) words[i]=std::int16_t(ar::read_state_u16(result+2*i));
+    words[180]=static_cast<std::int16_t>(kind);
+    if (!processor(words) || words[181]!=1 || words[0]<0 || words[0]>32) return nullptr;
+    return decode_gen1_projection(std::span<const std::int16_t,138>(words.data(),138));
+}
+
 AlgorithmResults *results(const ar::PersistentState&state,ResultKind kind=ResultKind::scan,
-        const BleWindowMerger *processor=nullptr) {
+        const BleWindowMerger *processor=nullptr,const ar::Gen1ResultProjection *projection=nullptr) {
+    if (projection && projection->available) {
+        if (auto *managed=decode_gen1_projection(projection->words)) return managed;
+    }
     if (processor) {
         if (auto *managed=project_gen1_results(state,kind,*processor)) return managed;
     }
@@ -273,7 +281,7 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
     end->ptr=reinterpret_cast<void*>(std::uintptr_t(clock.reading_time));
     save(next,processed.state);
     // JugglucoNG: upstream also fills AlgorithmResults::scanTrendMgL here, which this fork does not have.
-    return results(processed.state,ResultKind::scan,gen1_processor);
+    return results(processed.state,ResultKind::scan,gen1_processor,&processed.projection);
 }
 AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *packet,
         scanstate *previous,scanstate *next,unsigned now,unsigned known_start,bool plaintext,const char **why,bool *past_wear,const int *gen1_samples,const BleWindowMerger *gen1_merger){
@@ -308,7 +316,7 @@ AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *pack
             "frame checksum":"frame time or wear check");
     }
     save(next,processed.state);
-    return results(processed.state,ResultKind::stream,verified_samples ? gen1_merger : nullptr);
+    return results(processed.state,ResultKind::stream,verified_samples ? gen1_merger : nullptr,&processed.projection);
 }
 jint family(JNIEnv *env,jobject,jint,jbyteArray patch,jbyteArray){
     ar::PatchInfo p{};if(!read_array(env,patch,p))return 0;

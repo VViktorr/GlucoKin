@@ -5,6 +5,9 @@ internal object Libre2Gen1NumericPipeline {
     const val MESSAGE_WORDS = 1200
     const val CONFIGURATION_PIPELINE_WORDS = 1830
     const val FRAME_PIPELINE_WORDS = 1840
+    const val PROJECTED_FRAME_WORDS = 1980
+    const val FRAME_PROJECTION_OFFSET = 1840
+    const val FRAME_PROJECTION_MARKER = 1978
 
     /** Validate and update the decoded cache, then evaluate and persist the frame.
      * A rejected frame leaves the original configuration untouched.
@@ -12,6 +15,8 @@ internal object Libre2Gen1NumericPipeline {
      */
     fun processFrame(words: ShortArray, update: (ShortArray) -> Unit) {
         words[1825] = 0
+        val project = words.size == PROJECTED_FRAME_WORDS
+        if (project) words[FRAME_PROJECTION_MARKER] = 0
         if (!Libre2Gen1ActivationState.configurationChecksumValid(words)) {
             words[1824] = 4
             words[1825] = 1
@@ -28,6 +33,15 @@ internal object Libre2Gen1NumericPipeline {
         if (working[1824].toInt() == 0) {
             working.copyInto(words, 0, 0, 1824)
             words[1826] = working[1826]
+            if (project) {
+                val projection = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
+                // Configuration's persisted result is at byte 0x374, length 360.
+                working.copyInto(projection, 0, 0x374 / 2, 0x374 / 2 + 180)
+                projection[180] = if ((scanFlags.toInt() and 1) != 0) 0 else 1
+                Libre2Gen1ReadingResult.projectPersisted(projection)
+                projection.copyInto(words, FRAME_PROJECTION_OFFSET, 0, 138)
+                words[FRAME_PROJECTION_MARKER] = projection[181]
+            }
         }
         words[1825] = 1
     }

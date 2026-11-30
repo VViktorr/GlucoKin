@@ -70,7 +70,8 @@ internal object Libre2Gen1Samples {
 
     fun windowMerger(samples: IntArray): Consumer<ShortArray> = Processor { state ->
         if (processNumericMessage(state)) return@Processor
-        if (state.size == Libre2Gen1NumericPipeline.FRAME_PIPELINE_WORDS) {
+        if (state.size == Libre2Gen1NumericPipeline.FRAME_PIPELINE_WORDS ||
+            state.size == Libre2Gen1NumericPipeline.PROJECTED_FRAME_WORDS) {
             Libre2Gen1NumericPipeline.processFrame(state) { mergeBleConfiguration(it, samples) }
             return@Processor
         }
@@ -125,7 +126,8 @@ internal object Libre2Gen1Samples {
 
     fun nfcProcessor(records: ShortArray, divisors: FloatArray): Consumer<ShortArray> =
         Processor { state ->
-            if (state.size == Libre2Gen1NumericPipeline.FRAME_PIPELINE_WORDS) {
+            if (state.size == Libre2Gen1NumericPipeline.FRAME_PIPELINE_WORDS ||
+            state.size == Libre2Gen1NumericPipeline.PROJECTED_FRAME_WORDS) {
                 Libre2Gen1NumericPipeline.processFrame(state) {
                     Libre2Gen1NfcConfiguration.apply(it, records, divisors)
                 }

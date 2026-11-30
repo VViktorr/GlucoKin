@@ -507,13 +507,26 @@ class Libre2Gen1PipelineTests {
             assertEquals(sequential.take(1827), frame.take(1827))
             assertTrue(Libre2Gen1ActivationState.configurationChecksumValid(frame))
 
-            val corrupt = active.copyOf(Libre2Gen1NumericPipeline.FRAME_PIPELINE_WORDS)
+            val projected = active.copyOf(Libre2Gen1NumericPipeline.PROJECTED_FRAME_WORDS)
+            projected[624] = 6400
+            projected[626] = flags.toShort()
+            processor.accept(projected)
+            assertEquals(frame.take(1827), projected.take(1827))
+            val expectedProjection = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
+            frame.copyInto(expectedProjection, 0, 0x374 / 2, 0x374 / 2 + 180)
+            expectedProjection[180] = if (flags and 1 != 0) 0 else 1
+            processor.accept(expectedProjection)
+            assertEquals(1, projected[Libre2Gen1NumericPipeline.FRAME_PROJECTION_MARKER].toInt())
+            assertEquals(expectedProjection.take(138), projected.slice(1840..1977))
+
+            val corrupt = active.copyOf(Libre2Gen1NumericPipeline.PROJECTED_FRAME_WORDS)
             corrupt[40] = (corrupt[40].toInt() xor 1).toShort()
             val original = corrupt.take(624)
             processor.accept(corrupt)
             assertEquals(4, corrupt[1824].toInt())
             assertEquals(1, corrupt[1825].toInt())
             assertEquals(original, corrupt.take(624))
+            assertEquals(0, corrupt[Libre2Gen1NumericPipeline.FRAME_PROJECTION_MARKER].toInt())
 
             val old = active.copyOf(629)
             old[0x374 / 2] = 91

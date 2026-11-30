@@ -206,11 +206,16 @@ inline bool process_gen1_numeric_configuration(Configuration &configuration,Nume
 }
 // Verified Gen1 samples are already owned by the managed callback. No partial
 // update is published when the checksum or numeric input window is rejected.
+struct Gen1ResultProjection {
+    std::array<std::int16_t,138> words{};
+    bool available{};
+};
 inline ManagedConfigurationUpdate process_gen1_frame(Configuration &configuration,NumericResult &numeric,
         std::uint32_t timestamp,bool is_scan,bool final_scan,InputDisposition &disposition,
-        const libre2_imp::BleWindowMerger *processor) {
+        const libre2_imp::BleWindowMerger *processor,Gen1ResultProjection *projection=nullptr) {
     if (!processor) return ManagedConfigurationUpdate::unavailable;
-    std::array<std::int16_t,1840> words{};
+    std::array<std::int16_t,1980> words{};
+    if (projection) projection->available=false;
     for (unsigned i=0;i<624;++i) words[i]=std::int16_t(read_state_u16(configuration.data()+2*i));
     words[624]=std::int16_t(timestamp);
     words[625]=std::int16_t(timestamp>>16);
@@ -223,6 +228,10 @@ inline ManagedConfigurationUpdate process_gen1_frame(Configuration &configuratio
     read_gen1_numeric_result(numeric,std::span<const std::int16_t,1200>(words.data()+624,1200),
         std::uint16_t(words[1826]));
     for (unsigned i=0;i<624;++i) write_state_u16(configuration.data()+2*i,std::uint16_t(words[i]));
+    if (projection && words[1978]==1 && words[1840]>=0 && words[1840]<=32) {
+        std::copy_n(words.begin()+1840,projection->words.size(),projection->words.begin());
+        projection->available=true;
+    }
     return ManagedConfigurationUpdate::applied;
 }
 struct NfcProcessingResult {
@@ -231,6 +240,7 @@ struct NfcProcessingResult {
     bool past_wear{};
     NumericResult numeric{};
     PersistentState state{};
+    Gen1ResultProjection projection{};
 };
 // Active EU decrypted NFC path with an initialized state for this same sensor.
 // Timestamp is the native algorithm's seconds since 2010-01-01.
@@ -243,7 +253,7 @@ inline NfcProcessingResult process_active_nfc(std::span<const std::uint8_t,344>f
     InputDisposition frame_disposition{};
     if (payload.prepared_cache && processor && !gen1_divisors.empty()) {
         const auto frame=process_gen1_frame(c,out.numeric,algorithm_timestamp,true,
-            payload.final_readings(),frame_disposition,processor);
+            payload.final_readings(),frame_disposition,processor,&out.projection);
         if (frame==ManagedConfigurationUpdate::rejected) return out;
         if (frame==ManagedConfigurationUpdate::applied) {
             out.state=replace_configuration(previous,c);
