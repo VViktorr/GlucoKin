@@ -98,6 +98,7 @@ jclass gen1HistoryClass=nullptr;
 jmethodID gen1HistoryPlan=nullptr;
 jmethodID gen1ModePlan=nullptr;
 jmethodID gen1PollBuckets=nullptr;
+jmethodID gen1BucketAggregate=nullptr;
 jmethodID gen1AckHistory=nullptr;
 }
 void initGen1LibreViewHistory(JNIEnv *env) {
@@ -111,6 +112,7 @@ void initGen1LibreViewHistory(JNIEnv *env) {
                 gen1ModePlan=env->GetStaticMethodID(local,"planLibreViewMode","([I[IIIZ)I");
                 if (!env->ExceptionCheck()) gen1PollBuckets=env->GetStaticMethodID(local,"planLibreViewPollBuckets","([JIJJ)[I");
                 if (!env->ExceptionCheck()) gen1AckHistory=env->GetStaticMethodID(local,"markLibreViewSent","([ILjava/nio/ByteBuffer;)Z");
+                if (!env->ExceptionCheck()) gen1BucketAggregate=env->GetStaticMethodID(local,"aggregateLibreViewPollBuckets","([J[I)[J");
             }
         }
         env->DeleteLocalRef(local);
@@ -166,7 +168,7 @@ static bool switchGen1LibreViewMode(SensorGlucoseData *sens,bool torealhistory) 
 }
 
 bool managedGen1LibreViewPollHistory(SensorGlucoseData *sens,uint32_t start,LibreHist &out) {
-    if (!gen1HistoryClass || !gen1PollBuckets) return false;
+    if (!gen1HistoryClass || !gen1PollBuckets || !gen1BucketAggregate) return false;
     const auto stream=sens->getPolldata();
     const auto first=std::size_t(sens->getinfo()->libreviewnotsend);
     if (stream.size()>std::size_t(INT32_MAX/3)) return false;
@@ -218,51 +220,74 @@ bool managedGen1LibreViewPollHistory(SensorGlucoseData *sens,uint32_t start,Libr
         return true;
     }
     if (plan[0]>0x3fff) return false;
-    auto list=std::make_unique<LibreHistEl[]>(count);
+    if (stream.size()>std::size_t(INT32_MAX/6)) return false;
+    std::vector<jlong> aggregateRows(stream.size()*6);
     int priorEnd=int(first),priorId=-1;
     for (std::size_t i=0;i<count;++i) {
         const auto id=plan[2+3*i],begin=plan[3+3*i],end=plan[4+3*i];
         if (id<=priorId || id>UINT16_MAX || id%15 || begin<priorEnd ||
             end<=begin || end>plan[0]) return false;
-        uint64_t timeSum=0;
-        double glucoseSum=0,rawSum=0;
-        int num=0,rawNum=0;
         bool hasFinal=false;
         for (int j=begin;j<end;++j) {
             if (!rows[3*j+2]) continue;
             const auto &row=stream[j];
             if (row.gettime()!=rows[3*j] || row.getid()!=rows[3*j+1] ||
                 row.gettime()>cutoff || row.getid()<id-7 || row.getid()>id+7) return false;
-            timeSum+=row.gettime();
-            glucoseSum+=row.getmgdL();
             hasFinal|=row.hasResolvedGlucose();
-            if (const int raw=sens->getRawForPoll(&row);raw>0) {
-                rawSum+=raw;
-                ++rawNum;
-            }
-            ++num;
+            auto *dest=aggregateRows.data()+6*j;
+            dest[0]=row.gettime();
+            dest[1]=row.getid();
+            dest[2]=1;
+            dest[3]=row.getmgdL();
+            dest[4]=std::max<int>(0,sens->getRawForPoll(&row));
+            dest[5]=-1;
         }
-        if (!num) return false;
-        const auto time=uint32_t(timeSum/num);
-        int glucose=0;
+        // Preserve the shared resolver's smoothing/view mode and final-value policy.
         if (hasFinal) {
-            double sum=0;
             for (int j=begin;j<end;++j) {
                 if (!rows[3*j+2]) continue;
                 const auto &row=stream[j];
-                sum+=libreviewExportedMgdl(sens,row.gettime(),row.getmgdL(),
-                    sens->getRawForPoll(&row),row.hasResolvedGlucose());
+                auto *dest=aggregateRows.data()+6*j;
+                dest[5]=libreviewExportedMgdl(sens,row.gettime(),row.getmgdL(),
+                    int(dest[4]),row.hasResolvedGlucose());
             }
-            glucose=int(std::lround(sum/num));
-        } else {
-            glucose=libreviewExportedMgdl(sens,time,int(std::lround(glucoseSum/num)),
-                rawNum ? int(std::lround(rawSum/rawNum)) : 0);
         }
-        list[i]={.ti=time,.mgdL=uint16_t(glucose),.id=uint16_t(id)};
         priorEnd=end;
         priorId=id;
     }
     if (priorEnd!=plan[0] || plan[1]!=priorId/15+1) return false;
+    const auto aggregateInput=env->NewLongArray(jsize(aggregateRows.size()));
+    const auto planInput=env->ExceptionCheck()?nullptr:env->NewIntArray(jsize(plan.size()));
+    if (aggregateInput && planInput && !env->ExceptionCheck()) {
+        env->SetLongArrayRegion(aggregateInput,0,jsize(aggregateRows.size()),aggregateRows.data());
+        if (!env->ExceptionCheck()) env->SetIntArrayRegion(planInput,0,jsize(plan.size()),plan.data());
+    }
+    const auto aggregates=aggregateInput && planInput && !env->ExceptionCheck() ?
+        static_cast<jlongArray>(env->CallStaticObjectMethod(gen1HistoryClass,gen1BucketAggregate,
+            aggregateInput,planInput)) : nullptr;
+    std::vector<jlong> values(count*4);
+    const bool sized=aggregates && !env->ExceptionCheck() &&
+        std::size_t(env->GetArrayLength(aggregates))==values.size();
+    if (sized) env->GetLongArrayRegion(aggregates,0,jsize(values.size()),values.data());
+    env->DeleteLocalRef(aggregateInput);
+    env->DeleteLocalRef(planInput);
+    env->DeleteLocalRef(aggregates);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return false;
+    }
+    if (!sized) return false;
+    auto list=std::make_unique<LibreHistEl[]>(count);
+    for (std::size_t i=0;i<count;++i) {
+        const auto *value=values.data()+4*i;
+        if (value[0]<0 || value[0]>cutoff || value[1]<=0 || value[1]>UINT16_MAX ||
+            value[2]<0 || value[2]>INT32_MAX || (value[3]!=0 && value[3]!=1)) return false;
+        const auto time=uint32_t(value[0]);
+        const int glucose=value[3] ? int(value[1]) :
+            libreviewExportedMgdl(sens,time,int(value[1]),int(value[2]));
+        if (glucose<=0 || glucose>UINT16_MAX) return false;
+        list[i]={.ti=time,.mgdL=uint16_t(glucose),.id=uint16_t(plan[2+3*i])};
+    }
     extern int64_t libreviewHistor(const sensorname_t *);
     out={.histor=libreviewHistor(sens->shortsensorname()),.list=list.release(),.size=int32_t(count),
         .starttime=sens->getstarttime(),.msec=0,.notsend=uint32_t(plan[0]),
