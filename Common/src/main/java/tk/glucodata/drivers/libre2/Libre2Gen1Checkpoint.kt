@@ -25,12 +25,15 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
      * checkpoint may have been published while the scan was processing.
      * 1 = invalidated or already absent, 2 = newer/unknown state retained, 0 = failure.
      */
+    @Synchronized
     fun invalidateState(words: ShortArray) {
         if (words.size != INVALIDATE_MESSAGE_WORDS) return
         words[words.lastIndex] = 0
         val directoryLength = words[0].toInt()
         val nameLength = words[1].toInt()
         if (directoryLength !in 1..1024 || nameLength !in 0..255) return
+        if ((0 until directoryLength).any { words[2 + it].toInt() !in -128..255 } ||
+            (0 until nameLength).any { words[INVALIDATE_NAME_OFFSET + it].toInt() !in -128..255 }) return
         val directory = decodePath(ByteArray(directoryLength) { words[2 + it].toByte() }) ?: return
         val expectedBytes = ByteArray(nameLength) { words[INVALIDATE_NAME_OFFSET + it].toByte() }
         val expected = expectedBytes.toString(Charsets.UTF_8)
@@ -91,6 +94,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         return rosterHalfDays(wear)
     }
 
+    @Synchronized
     fun readState(words: ShortArray) {
         if (words.isEmpty()) return
         val length = words[0].toInt()
@@ -339,6 +343,8 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         }
     }
 
+    // Serialize publication, recovery and invalidation within the managed process.
+    @Synchronized
     override fun test(encodedPath: ByteArray, state: ByteArray): Boolean {
         return try {
             val destination = decodePath(encodedPath) ?: return false
@@ -346,6 +352,8 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
             if (state.isEmpty()) return false
             val previous = linkedStateName(directory)
             val current = destination.fileName.toString()
+            if (!current.startsWith("state") || current == "state.lnk" ||
+                current.toByteArray(Charsets.UTF_8).size !in 1..255) return false
             writeAtomically(destination, state)
             writeAtomically(directory.resolve("state.lnk"), current.toByteArray(Charsets.UTF_8))
             // The new state and its link are already committed. Cleanup is best effort;
