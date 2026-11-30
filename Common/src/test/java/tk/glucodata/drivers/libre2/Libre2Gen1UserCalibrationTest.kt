@@ -217,6 +217,32 @@ class Libre2Gen1UserCalibrationTest {
     }
 
     @Test
+    fun replacementIsAtomicAndRewindsCloneWhenTableIsFull() {
+        val model = Libre2Gen1UserCalibration
+        val capacity = 2
+        val countAt = capacity * 24
+        val data = java.nio.ByteBuffer.allocateDirect(countAt + 8)
+            .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        assertEquals(0, model.mutateRecords(data, capacity, 1, 0, 100, 1f, 1.0, 10.0))
+        assertEquals(1, model.mutateRecords(data, capacity, 1, 0, 200, 1f, 1.0, 20.0))
+        data.putInt(countAt + 4, 2)
+        fun bytes() = ByteArray(data.capacity()) { data.get(it) }
+        val before = bytes()
+        assertEquals(-2, model.replaceRecords(data, capacity, 1, 100, 300, 1f, Double.NaN, 30.0))
+        assertArrayEquals(before, bytes())
+        assertEquals(-1, model.replaceRecords(data, capacity, 1, 400, 300, 1f, 1.0, 30.0))
+        assertArrayEquals(before, bytes())
+        assertEquals(0, model.replaceRecords(data, capacity, 1, 100, 300, 1f, 1.0, 30.0))
+        assertEquals(200, data.getInt(0))
+        assertEquals(300, data.getInt(24))
+        assertEquals(30.0, data.getDouble(40), 0.0)
+        assertEquals(2, data.getInt(countAt))
+        assertEquals(0, data.getInt(countAt + 4))
+        assertEquals(1, model.replaceRecords(data, capacity, 1, 300, 300, 1f, 1.0, 35.0))
+        assertEquals(35.0, data.getDouble(40), 0.0)
+    }
+
+    @Test
     fun rejectsMalformedOrNonFiniteInputs() {
         for (samples in listOf(doubleArrayOf(), doubleArrayOf(1.0),
             doubleArrayOf(100.0, Double.NaN, 1.0), doubleArrayOf(100.0, 110.0, 0.0))) {
