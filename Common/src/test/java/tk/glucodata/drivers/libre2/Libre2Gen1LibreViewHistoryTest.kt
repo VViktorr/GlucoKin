@@ -94,6 +94,24 @@ class Libre2Gen1LibreViewHistoryTest {
     }
 
     @Test
+    fun aggregatesStockAndMixedBucketsWithLegacyRounding() {
+        val rows = longArrayOf(
+            480, 8, 1, 100, 1001, -1,
+            540, 9, 1, 101, 1002, -1,
+            600, 10, 0, 0, 0, 0,
+            1380, 23, 1, 120, 0, 125,
+            1440, 24, 1, 130, 800, 132
+        )
+        val plan = intArrayOf(5, 3, 15, 0, 3, 30, 3, 5)
+        assertArrayEquals(longArrayOf(510, 101, 1002, 0, 1410, 129, 800, 1),
+            Libre2Gen1HistoryExport.aggregateLibreViewPollBuckets(rows, plan)!!)
+        val partial = rows.copyOf().also { it[4*6+5] = -1 }
+        assertNull(Libre2Gen1HistoryExport.aggregateLibreViewPollBuckets(partial, plan))
+        assertNull(Libre2Gen1HistoryExport.aggregateLibreViewPollBuckets(rows,
+            intArrayOf(5, 3, 15, 0, 4, 30, 3, 5)))
+    }
+
+    @Test
     fun rejectsMalformedSnapshots() {
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100), 0, 0, 500))
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100, 2), 0, 0, 500))
