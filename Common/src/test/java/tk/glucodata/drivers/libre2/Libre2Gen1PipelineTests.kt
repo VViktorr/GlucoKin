@@ -600,6 +600,53 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun pollRecordCombinesTimingDecisionAndExistingBinaryLayout() {
+        val processor = Libre2Gen1Samples.windowMerger(IntArray(45))
+        fun put(words: ShortArray, at: Int, value: Int) {
+            words[at] = value.toShort()
+            words[at + 1] = (value ushr 16).toShort()
+        }
+        fun plan(id: Int, previous: Int?, now: Int): ShortArray {
+            val words = ShortArray(Libre2Gen1StreamHistory.POLL_RECORD_MESSAGE_WORDS)
+            put(words, 0, id)
+            put(words, 4, now)
+            put(words, 16, 123)
+            put(words, 18, -2)
+            put(words, 20, 0x7fc01234)
+            if (previous != null) {
+                words[22] = 1
+                put(words, 2, previous)
+                put(words, 6, 1000)
+                val interval = 60.0.toRawBits()
+                for (i in 0 until 4) words[8 + i] = (interval ushr (16 * i)).toShort()
+            }
+            val legacy = words.copyOf(16)
+            if (previous != null) processor.accept(legacy)
+            processor.accept(words)
+            assertEquals(1, words[34].toInt())
+            if (previous != null) {
+                assertEquals(legacy[15], words[15])
+                assertEquals(legacy.slice(8..11), words.slice(8..11))
+            }
+            if (words[15].toInt() != 0) {
+                val expected = ShortArray(10)
+                put(expected, 0, now)
+                put(expected, 2, id)
+                put(expected, 4, 123)
+                put(expected, 6, -2)
+                put(expected, 8, 0x7fc01234)
+                assertEquals(expected.toList(), words.slice(24..33))
+            }
+            return words
+        }
+        assertEquals(1, plan(100, null, 1000)[15].toInt())
+        assertEquals(0, plan(100, 100, 1060)[15].toInt())
+        assertEquals(0, plan(99, 100, 1060)[15].toInt())
+        assertEquals(2, plan(101, 100, 1065)[15].toInt())
+        assertEquals(1, plan(101, 100, 1300)[15].toInt())
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130

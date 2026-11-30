@@ -525,39 +525,40 @@ static bool saveGen1Poll(SensorGlucoseData &history,std::uint32_t time,int id,in
         float rate,const libre2_imp::BleWindowMerger *processor) {
     if (!processor || !processor->writeRecord) return history.savepoll(time,id,glucose,trend,rate);
     const std::lock_guard lock(SensorGlucoseData::pollWriteMutex());
-    const auto append=[&] {
-        const auto record=libre2_imp::readingWords(time,id,glucose,trend,rate);
-        return history.appendGen1Poll(time,id,glucose,trend,rate,[&](auto destination) {
-            return processor->writeRecord(record,destination);
-        },*processor);
+    // Validate the mapped capacity before looking up the previous record.
+    if (!history.validPollIndex(history.pollcount())) return false;
+    std::array<std::int16_t,44> words{};
+    const auto store=[&](unsigned slot,std::uint32_t value) {
+        words[slot]=std::int16_t(value);
+        words[slot+1]=std::int16_t(value>>16);
     };
-    const auto *last=history.lastpoll();
-    if (last) {
-        std::array<std::int16_t,16> words{};
-        const auto store=[&](unsigned slot,std::uint32_t value) {
-            words[slot]=std::int16_t(value);
-            words[slot+1]=std::int16_t(value>>16);
-        };
-        store(0,id);
-        store(2,last->id);
-        store(4,time);
+    store(0,std::uint32_t(id));
+    store(4,time);
+    store(16,std::uint32_t(glucose));
+    store(18,std::uint32_t(trend));
+    store(20,std::bit_cast<std::uint32_t>(rate));
+    if (const auto *last=history.lastpoll()) {
+        words[22]=1;
+        store(2,std::uint32_t(last->id));
         store(6,last->t);
         const auto interval=std::bit_cast<std::uint64_t>(history.getinfo()->pollinterval);
         store(8,std::uint32_t(interval));
         store(10,std::uint32_t(interval>>32));
-        if ((*processor)(words) && words[14]==1) {
-            if (words[15]==0) return false;
-            if (words[15]==2) {
-                std::uint64_t bits=0;
-                for(unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[8+i]))<<(16*i);
-                history.getinfo()->pollinterval=std::bit_cast<double>(bits);
-            }
-            return append();
-        }
-    } else {
-        return append();
     }
-    return history.savepoll(time,id,glucose,trend,rate);
+    if (!(*processor)(words) || words[34]!=1 || words[14]!=1 ||
+            words[15]<0 || words[15]>2) {
+        return history.savepoll(time,id,glucose,trend,rate);
+    }
+    if (words[15]==0) return false;
+    if (words[15]==2) {
+        std::uint64_t bits=0;
+        for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[8+i]))<<(16*i);
+        history.getinfo()->pollinterval=std::bit_cast<double>(bits);
+    }
+    const auto record=std::span<const std::int16_t>(words.data()+24,10);
+    return history.appendGen1Poll(time,id,glucose,trend,rate,[&](auto destination) {
+        return processor->writeRecord(record,destination);
+    },*processor);
 }
 
 // The native store owns the shared status fields; Gen1 Kotlin owns the transition.

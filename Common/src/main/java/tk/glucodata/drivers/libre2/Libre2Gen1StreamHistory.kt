@@ -14,6 +14,27 @@ internal object Libre2Gen1StreamHistory {
         words[9] = 1
     }
 
+    const val POLL_RECORD_MESSAGE_WORDS = 44
+
+    /** Plan a BLE append and serialize its existing 20-byte database record.
+     * The shared native writer checks capacity and publishes the index after writing.
+     */
+    fun planPollRecord(words: ShortArray) {
+        words[34] = 0
+        if (words[22].toInt() != 0) {
+            planPollSave(words)
+        } else {
+            words[14] = 1
+            words[15] = 1
+        }
+        if (words[15].toInt() != 0) {
+            words.copyInto(words, 24, 4, 6) // timestamp
+            words.copyInto(words, 26, 0, 2) // sensor minute
+            words.copyInto(words, 28, 16, 22) // glucose, trend, raw rate bits
+        }
+        words[34] = 1
+    }
+
     const val POLL_SAVE_MESSAGE_WORDS = 16
 
     fun planPollSave(words: ShortArray) {
