@@ -362,19 +362,29 @@ static bool gen1CalibrateAt(const SensorGlucoseData *sens,uint32_t time,double v
     return true;
 }
 
+static std::vector<jdouble> captureGen1CalibrationStream(std::span<const ScanData> stream) {
+    std::vector<jdouble> rows;
+    rows.reserve(stream.size()*4);
+    uint32_t previousTime=0;
+    for (const auto &row:stream) {
+        const auto timestamp=row.gettime();
+        // valid() normally repairs holes in place. Do not mutate the mapped
+        // poll store or dereference the preceding slot during a read snapshot.
+        rows.push_back(timestamp ? timestamp : previousTime);
+        rows.push_back(row.getmgdL());
+        rows.push_back(row.getchange());
+        rows.push_back(row.valid(0));
+        if (timestamp) previousTime=timestamp;
+    }
+    return rows;
+}
+
 static int gen1ReferenceEligibility(const SensorGlucoseData *sens,std::span<const ScanData> stream,uint32_t time) {
     if (!gen1CalibrationClass || !gen1ReferenceMethod ||
         stream.size()>std::size_t(std::numeric_limits<jsize>::max()/4)) return -1;
     auto *env=getenv();
     if (!env || env->ExceptionCheck()) return -1;
-    std::vector<jdouble> rows;
-    rows.reserve(stream.size()*4);
-    for (const auto &row:stream) {
-        rows.push_back(row.gettime());
-        rows.push_back(row.getmgdL());
-        rows.push_back(row.getchange());
-        rows.push_back(row.valid());
-    }
+    auto rows=captureGen1CalibrationStream(stream);
     const auto input=env->NewDoubleArray(jsize(rows.size()));
     if (input && !rows.empty()) env->SetDoubleArrayRegion(input,0,jsize(rows.size()),rows.data());
     const jint result=input && !env->ExceptionCheck() ?
@@ -394,14 +404,8 @@ static bool fitGen1Readings(const SensorGlucoseData *sens,std::span<const ScanDa
     auto *env=getenv();
     if (!env || env->ExceptionCheck() ||
         stream.size()>std::size_t(std::numeric_limits<jsize>::max()/4)) return false;
-    std::vector<jdouble> readings, references;
-    readings.reserve(stream.size()*4);
-    for (const auto &row:stream) {
-        readings.push_back(row.gettime());
-        readings.push_back(row.getmgdL());
-        readings.push_back(row.getchange());
-        readings.push_back(row.valid());
-    }
+    auto readings=captureGen1CalibrationStream(stream);
+    std::vector<jdouble> references;
     unsigned group=0;
     for (const Numdata *source:numdatas) {
         const auto *begin=source->begin();
