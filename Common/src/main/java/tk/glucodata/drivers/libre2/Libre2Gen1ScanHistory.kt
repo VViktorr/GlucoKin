@@ -278,7 +278,7 @@ internal object Libre2Gen1ScanHistory {
         val end = dword(words, 8)
         val maximum = dword(words, 10)
         val size = destination.capacity()
-        if (maximum <= 0 || end !in 0..maximum || count > 32 ||
+        if (maximum !in 1..65535 || end !in 0..maximum || count > 32 ||
             (peers > 0 && stride < Int.SIZE_BYTES)) return false
         val fields = mutableListOf(endAt to 4, streamEndAt to 2, streamStartAt to 2, pendingAt to 2)
         if (peers > 0) {
@@ -298,7 +298,6 @@ internal object Libre2Gen1ScanHistory {
         }
         val data = destination.duplicate().order(ByteOrder.LITTLE_ENDIAN)
         val currentEnd = data.getInt(endAt)
-        if (currentEnd !in end..maximum) data.putInt(endAt, end)
         if (oldest >= 0 && data.getShort(streamEndAt).toInt() != 0) {
             val target = oldest.toUInt()
             for (i in 0 until peers) {
@@ -310,6 +309,8 @@ internal object Libre2Gen1ScanHistory {
             val rewind = maxOf(oldest, streamStart)
             if (pending > rewind) data.putShort(pendingAt, rewind.toShort())
         }
+        // Publish the scan-end cursor after the peer rewind has been applied.
+        if (currentEnd !in end..maximum) data.putInt(endAt, end)
         return true
     }
 
