@@ -118,60 +118,6 @@ static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
     }
 }
 
-static int prepareScanHistoryStart(SensorGlucoseData &save,int first,
-        const libre2_imp::BleWindowMerger *processor) {
-    if (processor) {
-        const auto previousEnd=save.getScanendhistory();
-        const auto previousStart=save.getstarthistory();
-        std::array<std::int16_t,28> words{};
-        const auto store=[&](unsigned at,std::int32_t value) {
-            words[at]=std::int16_t(value);
-            words[at+1]=std::int16_t(std::uint32_t(value)>>16);
-        };
-        store(0,first);
-        store(2,previousEnd);
-        store(4,previousStart);
-        if ((*processor)(words) && words[9]==1) {
-            const auto next=std::int32_t(std::uint32_t(std::uint16_t(words[6])) |
-                (std::uint32_t(std::uint16_t(words[7]))<<16));
-            if (next!=previousStart) {
-                libre2_imp::writeRecordIndex(*processor,save.getinfo()->starthistory,next);
-            }
-            if (words[8]) save.setsendhiststart();
-            return previousEnd;
-        }
-    }
-    const int previousEnd=save.getlastpos(first);
-    if(first>=previousEnd && save.getstarthistory()<=0) save.setstarthistory(first);
-    return previousEnd;
-}
-
-static bool gen1ScanPositions(const jniHistory &hist,int interval,int count,
-        std::array<int,32> &positions,const libre2_imp::BleWindowMerger &processor) {
-    if (count<1 || count>32 || interval<=0) return false;
-    std::array<std::int16_t,68> words{};
-    const auto store=[&](unsigned at,std::uint32_t value) {
-        words[at]=std::int16_t(value);
-        words[at+1]=std::int16_t(value>>16);
-    };
-    words[0]=count;
-    store(1,interval);
-    for(int i=0;i<count;++i) {
-        const int id=hist.get(i).getId();
-        if(id<0 || id>UINT16_MAX) return false;
-        store(4+2*i,id);
-    }
-    if (!processor(words) || words[3]!=1) return false;
-    for(int i=0;i<count;++i) {
-        const auto slot=4+2*i;
-        const auto position=std::uint32_t(std::uint16_t(words[slot])) |
-            (std::uint32_t(std::uint16_t(words[slot+1]))<<16);
-        if (position>UINT16_MAX) return false;
-        positions[i]=int(position);
-    }
-    return true;
-}
-
 static bool prepareGen1ScanLayout(const jniHistory &hist,int interval,int count,
         SensorGlucoseData &save,std::array<int,32> &positions,int &previousEnd,
         const libre2_imp::BleWindowMerger &processor) {
@@ -214,12 +160,11 @@ static bool prepareGen1ScanLayout(const jniHistory &hist,int interval,int count,
 }
 
 static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentId,
-        SensorGlucoseData &save, int minInterval, int count,
-        int first, int previousEnd, const libre2_imp::BleWindowMerger &processor,
-        const std::array<int,32> *positions) {
+        SensorGlucoseData &save, int count, int previousEnd,
+        const libre2_imp::BleWindowMerger &processor,const std::array<int,32> &positions) {
     constexpr int header=10, stride=8, capacity=32;
     const auto maximum=save.maxpos();
-    if (count>capacity || first<0 || maximum<=0 || maximum>UINT16_MAX || save.glucosebytes()<12) return false;
+    if (count<1 || count>capacity || positions[0]<0 || maximum<=0 || maximum>UINT16_MAX || save.glucosebytes()<12) return false;
     previousEnd=std::clamp(previousEnd,0,maximum);
     constexpr int batchFirstWord=header+stride*capacity;
     constexpr int batchLastWord=batchFirstWord+1;
@@ -230,7 +175,7 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
         words[at+1]=std::int16_t(value>>16);
     };
     words[0]=count;
-    words[1]=std::int16_t(std::min(first,maximum));
+    words[1]=std::int16_t(std::min(positions[0],maximum));
     words[2]=std::int16_t(previousEnd);
     words[3]=std::int16_t(maximum);
     store(4,currentId);
@@ -239,7 +184,7 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
         const auto point=hist.get(i);
         const auto id=point.getId(), quality=point.getQuality(), value=point.getValue();
         if(id<0 || id>65535 || quality<0 || quality>65535 || value<0 || value>65535) return false;
-        const int position=positions ? (*positions)[i] : int(round(id/double(minInterval)));
+        const int position=positions[i];
         const int slot=header+stride*i;
         words[slot]=std::int16_t(id);
         words[slot+1]=std::int16_t(position);
@@ -346,20 +291,16 @@ if(mininterval<=0) {
 	LOGGER("saveSputnik_PG2 mininterval=%d\n",mininterval);
 	return false;
 	}
-decltype(auto)  first=hist.get(0);
-    int fid=first.getId();
-    const int uselen=std::min(history::num,len);
+const int uselen=std::min(history::num,len);
+if (processor) {
     std::array<int,32> positions{};
-    int prevend=0;
-    const bool combinedLayout=processor && prepareGen1ScanLayout(hist,mininterval,uselen,save,positions,prevend,*processor);
-    const bool plannedPositions=combinedLayout ||
-        (processor && gen1ScanPositions(hist,mininterval,uselen,positions,*processor));
-    int pos=plannedPositions ? positions[0] : int(round(fid/(double)mininterval));
-/* Gen1 plans the positions and start index under the shared history lock. */
-    if (!combinedLayout) prevend=prepareScanHistoryStart(save,pos,processor);
-if (processor && planGen1ScanHistory(hist,nutime,nuid,save,mininterval,uselen,pos,prevend,*processor,
-        plannedPositions ? &positions : nullptr)) return true;
-if (processor) return false;
+    int previousEnd=0;
+    if (!prepareGen1ScanLayout(hist,mininterval,uselen,save,positions,previousEnd,*processor)) return false;
+    return planGen1ScanHistory(hist,nutime,nuid,save,uselen,previousEnd,*processor,positions);
+}
+const int pos=int(round(hist.get(0).getId()/double(mininterval)));
+const int prevend=save.getlastpos(pos);
+if (pos>=prevend && save.getstarthistory()<=0) save.setstarthistory(pos);
 const int histmaxpos=save.maxpos();
 int lastgood=std::max(prevend,pos)-1;
 int firstchanged=-1;
@@ -506,7 +447,13 @@ int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlucoseDat
     std::vector<NfcRawSample> rows;
     rows.reserve(trend::num-1);
     int invalid=0, empty=0, anchored=0;
-    if (!processor || generation!=1 || !planGen1RawTrend(nutime,nuid,save,rows,invalid,empty,anchored,*processor)) {
+    const bool managedGen1=processor && generation==1;
+    if (managedGen1) {
+        if (!writer || !planGen1RawTrend(nutime,nuid,save,rows,invalid,empty,anchored,*processor)) {
+            LOGSTRING("NFC_DIAG trend-history gen=1 result=managed-writer-unavailable\n");
+            return 0;
+        }
+    } else {
         const auto polls=save.getPolldata();
         for(int i=0;i<trend::num-1;i++) {
             const uint16_t raw=nfcptr->gettrendglucose(i);
@@ -539,7 +486,7 @@ int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlucoseDat
     }
     // Do not use savepoll(): its duplicate guard protects the live BLE/parser cursor.
     // This separate file is keyed by sensor-life minute, not by the last BLE id.
-    const auto result=writer && generation==1 ? (*writer)(save,rows) : save.saveNfcRawHistory(rows);
+    const auto result=managedGen1 ? (*writer)(save,rows) : save.saveNfcRawHistory(rows);
     const int firstMinute=rows.empty()?-1:rows.front().id;
     const int lastMinute=rows.empty()?-1:rows.back().id;
     LOGGER("NFC_DIAG trend-history gen=%d firstMinute=%d lastMinute=%d candidate=%zu "
