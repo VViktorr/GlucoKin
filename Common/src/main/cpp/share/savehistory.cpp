@@ -61,7 +61,7 @@ static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
     const auto maximum=save.maxpos();
     // Kotlin plans publication from a compact snapshot. No unrelated Info
     // fields are accessible through the direct buffer.
-    if (committed.size()<=32 && processor.writeRecord && end>=0 && end<=maximum) {
+    if (committed.size()<=32 && processor.writeRecord && maximum>0 && maximum<=UINT16_MAX && end>=0 && end<=maximum) {
         static_assert(sizeof(info->endhistory)==4 && sizeof(info->endStreamhistory)==2 &&
             sizeof(info->startedwithStreamhistory)==2 && sizeof(info->libreviewnotsendHistory)==2 &&
             sizeof(info->update[0].histstart)==4);
@@ -71,8 +71,11 @@ static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
         put(0,info->endhistory);
         put(4,info->endStreamhistory);
         put(6,info->startedwithStreamhistory);
-        put(8,info->libreviewnotsendHistory);
-        for (int i=0;i<peers;++i) put(10+4*i,info->update[i].histstart);
+        // Ask Kotlin for the rewind ceiling rather than for a snapshot of
+        // each live cursor. The sender may advance a cursor while JNI runs;
+        // even a peer already below the ceiling must then be rewound.
+        put(8,std::uint16_t(UINT16_MAX));
+        for (int i=0;i<peers;++i) put(10+4*i,std::uint32_t(UINT32_MAX));
         const auto before=staged;
         std::array<std::int16_t,48> sync{
             0,4,6,8,10,std::int16_t(peers),4,std::int16_t(committed.size()),
@@ -89,24 +92,28 @@ static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
             const auto newEnd=read.template operator()<std::int32_t>(0,staged);
             const auto oldEnd=read.template operator()<std::int32_t>(0,before);
             const auto pending=read.template operator()<std::uint16_t>(8,staged);
+            const auto streamEnd=read.template operator()<std::uint16_t>(4,before);
+            const auto streamStart=read.template operator()<std::uint16_t>(6,before);
+            const bool rewind=!committed.empty() && streamEnd;
+            const auto first=rewind ? std::uint32_t(*std::min_element(committed.begin(),committed.end())) : UINT32_MAX;
+            const auto expectedPending=rewind ? std::max(first,std::uint32_t(streamStart)) : std::uint32_t(UINT16_MAX);
             bool valid=newEnd>=end && newEnd<=maximum &&
                 newEnd==((oldEnd>=end && oldEnd<=maximum)?oldEnd:end) &&
                 std::memcmp(staged.data()+4,before.data()+4,4)==0 &&
-                pending<=read.template operator()<std::uint16_t>(8,before);
+                (!rewind || first<unsigned(maximum)) && pending==expectedPending;
             for (int i=0;i<peers && valid;++i)
-                valid=read.template operator()<std::uint32_t>(10+4*i,staged)<=
-                    read.template operator()<std::uint32_t>(10+4*i,before);
-            if (valid && info->endStreamhistory==read.template operator()<std::uint16_t>(4,before) &&
-                info->startedwithStreamhistory==read.template operator()<std::uint16_t>(6,before)) {
-                // Merge only actual rewinds. Do not overwrite another peer's
-                // already earlier cursor with a stale snapshot.
-                for (int i=0;i<peers;++i) {
-                    const auto value=read.template operator()<std::uint32_t>(10+4*i,staged);
-                    if (value<read.template operator()<std::uint32_t>(10+4*i,before))
+                valid=read.template operator()<std::uint32_t>(10+4*i,staged)==first;
+            if (valid && info->endStreamhistory==streamEnd &&
+                info->startedwithStreamhistory==streamStart) {
+                // Merge the managed rewind ceilings with live cursors, not
+                // with the pre-JNI cursors. No change when no rows committed.
+                if (rewind) {
+                    for (int i=0;i<peers;++i) {
+                        const auto value=read.template operator()<std::uint32_t>(10+4*i,staged);
                         info->update[i].histstart=std::min(info->update[i].histstart,value);
-                }
-                if (pending<read.template operator()<std::uint16_t>(8,before))
+                    }
                     info->libreviewnotsendHistory=std::min(info->libreviewnotsendHistory,pending);
+                }
                 if (info->endhistory<newEnd || info->endhistory>maximum) info->endhistory=newEnd;
                 return;
             }
