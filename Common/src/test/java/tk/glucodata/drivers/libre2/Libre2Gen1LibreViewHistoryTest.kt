@@ -112,6 +112,23 @@ class Libre2Gen1LibreViewHistoryTest {
     }
 
     @Test
+    fun acknowledgesOnlyValidCursorAndFlagBatches() {
+        val flags = java.nio.ByteBuffer.allocateDirect(8)
+        val ids = intArrayOf(30, 45)
+        val model = Libre2Gen1HistoryExport
+        assertEquals(-1L, model.planLibreViewAcknowledgement(ids, flags, 17, 2, 0x4000, 4))
+        assertEquals(0, flags.get(2).toInt())
+        assertEquals(-1L, model.planLibreViewAcknowledgement(intArrayOf(30, 120), flags, 17, 2, 20, 4))
+        assertEquals(0, flags.get(2).toInt())
+        assertEquals((4L shl 16) or 17L,
+            model.planLibreViewAcknowledgement(ids, flags, 17, 2, 0, 4))
+        assertEquals(1, flags.get(2).toInt())
+        assertEquals(1, flags.get(3).toInt())
+        assertEquals((4L shl 16) or 20L,
+            model.planLibreViewAcknowledgement(ids, flags, 17, 4, 20, 0))
+    }
+
+    @Test
     fun rejectsMalformedSnapshots() {
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100), 0, 0, 500))
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100, 2), 0, 0, 500))
