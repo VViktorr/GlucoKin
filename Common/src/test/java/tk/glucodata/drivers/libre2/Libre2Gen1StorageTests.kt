@@ -271,6 +271,40 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun gen1RosterLinkInsertionPreservesChronologyAndRejectsBrokenLinks() {
+        val data = ByteBuffer.allocateDirect(4 * 32).order(ByteOrder.LITTLE_ENDIAN)
+        val sentinel = 0xffff.toShort()
+        fun view(count: Int) = data.duplicate().apply { limit(count * 32) }.slice()
+        fun links(index: Int, tail: Int) = Libre2Gen1RecordLifecycle.linkRosterRecord(
+            ShortArray(Libre2Gen1RecordLifecycle.ROSTER_LINK_WORDS).apply {
+                this[0] = index.toShort()
+                this[1] = tail.toShort()
+            }, view(index + 1))
+        fun next(i: Int) = data.getShort(i * 32 + 28).toInt() and 0xffff
+        fun previous(i: Int) = data.getShort(i * 32 + 30).toInt() and 0xffff
+        data.putInt(0, 100)
+        data.putInt(32, 300)
+        data.putInt(64, 200)
+        data.putInt(96, 50)
+        assertTrue(links(0, 0xffff))
+        assertEquals(0xffff, next(0))
+        assertTrue(links(1, 0))
+        assertTrue(links(2, 1))
+        assertEquals(2, next(0))
+        assertEquals(1, next(2))
+        assertEquals(2, previous(1))
+        data.putShort(2 * 32 + 28, sentinel)
+        val before = ByteArray(data.capacity()) { data.get(it) }
+        assertFalse(links(3, 1))
+        assertArrayEquals(before, ByteArray(data.capacity()) { data.get(it) })
+        data.putShort(2 * 32 + 28, 1)
+        assertTrue(links(3, 1))
+        assertEquals(0, next(3))
+        assertEquals(3, previous(0))
+        assertEquals(0xffff, previous(3))
+    }
+
+    @Test
     fun gen1RosterWriterInitializesOnlyRecordPrefix() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         val store = ByteBuffer.allocateDirect(32).order(ByteOrder.LITTLE_ENDIAN)
