@@ -78,6 +78,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
     @JvmStatic
     fun writeBluetoothRoster(words: ShortArray, destination: ByteBuffer): Boolean =
         when (words.size) {
+            Libre2Gen1RecordLifecycle.ROSTER_LINK_WORDS -> Libre2Gen1RecordLifecycle.linkRosterRecord(words, destination)
             Libre2Gen1RecordLifecycle.ROSTER_RECORD_WORDS -> Libre2Gen1RecordLifecycle.writeRosterRecord(words, destination)
             1 -> if (writable(destination, 1) && words[0].toInt() in 1..255) {
                 destination.put(0, words[0].toByte())
