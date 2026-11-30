@@ -102,6 +102,7 @@ jmethodID gen1BucketAggregate=nullptr;
 jmethodID gen1AckHistory=nullptr;
 jmethodID gen1AckPlan=nullptr;
 jmethodID gen1ResetPlan=nullptr;
+jmethodID gen1ScanPlan=nullptr;
 }
 void initGen1LibreViewHistory(JNIEnv *env) {
     const auto local=env->FindClass("tk/glucodata/drivers/libre2/Libre2Gen1HistoryExport");
@@ -117,11 +118,56 @@ void initGen1LibreViewHistory(JNIEnv *env) {
                 if (!env->ExceptionCheck()) gen1BucketAggregate=env->GetStaticMethodID(local,"aggregateLibreViewPollBuckets","([J[I)[J");
                 if (!env->ExceptionCheck()) gen1AckPlan=env->GetStaticMethodID(local,"planLibreViewAcknowledgement","([ILjava/nio/ByteBuffer;IIII)J");
                 if (!env->ExceptionCheck()) gen1ResetPlan=env->GetStaticMethodID(local,"planLibreViewResetRows","([J[J[JJI)[I");
+                if (!env->ExceptionCheck()) gen1ScanPlan=env->GetStaticMethodID(local,"planLibreViewScans","([JIIZJJJ)[I");
             }
         }
         env->DeleteLocalRef(local);
     }
     if (env->ExceptionCheck()) env->ExceptionClear();
+}
+
+bool planGen1LibreViewScans(const SensorGlucoseData *sens,uint32_t after,uint32_t start,
+        std::vector<int> &plan) {
+    const auto *info=sens->getinfo();
+    const auto scans=sens->getScandata();
+    if (!gen1HistoryClass || !gen1ScanPlan || scans.size()>INT32_MAX-2) return false;
+    const int id=info->libreviewScan,offset=info->scanoff;
+    const bool initialized=info->newscan;
+    const auto cutoff=libreviewCutoff(sens);
+    std::vector<jlong> times;
+    times.reserve(scans.size());
+    for (const auto &row:scans) times.push_back(row.valid(0)?jlong(row.gettime()):-1);
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck()) return false;
+    const auto input=env->NewLongArray(jsize(times.size()));
+    if (input && !times.empty()) env->SetLongArrayRegion(input,0,jsize(times.size()),times.data());
+    const auto result=input && !env->ExceptionCheck() ?
+        static_cast<jintArray>(env->CallStaticObjectMethod(gen1HistoryClass,gen1ScanPlan,input,
+            jint(id),jint(offset),jboolean(initialized),jlong(after),jlong(start),jlong(cutoff))) : nullptr;
+    bool ok=false;
+    if (result && !env->ExceptionCheck()) {
+        const auto size=env->GetArrayLength(result);
+        if (size>=2 && std::size_t(size-2)<=scans.size()) {
+            plan.resize(size);
+            env->GetIntArrayRegion(result,0,size,plan.data());
+            if (!env->ExceptionCheck() && plan[0]>=INT16_MIN && plan[0]<=INT16_MAX &&
+                plan[1]>=id && plan[1]<=UINT16_MAX) {
+                const int begin=id+plan[0];
+                const int end=begin+plan[1]-id;
+                ok=begin>=0 && end>=begin && std::size_t(end)<=times.size();
+                int previous=begin-1;
+                for (int i=2;ok && i<size;++i) {
+                    const int slot=plan[i];
+                    ok=slot>previous && slot<end && times[slot]>(id?0:start) && times[slot]<=cutoff;
+                    previous=slot;
+                }
+            }
+        }
+    }
+    env->DeleteLocalRef(input);
+    env->DeleteLocalRef(result);
+    if (env->ExceptionCheck()) { env->ExceptionClear(); return false; }
+    return ok && info->libreviewScan==id && info->scanoff==offset && bool(info->newscan)==initialized;
 }
 
 bool resetGen1LibreViewDate(SensorGlucoseData *sens,uint32_t start) {
