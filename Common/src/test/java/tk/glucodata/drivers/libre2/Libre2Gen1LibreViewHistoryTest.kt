@@ -151,6 +151,46 @@ class Libre2Gen1LibreViewHistoryTest {
     }
 
     @Test
+    fun continuesAfterLegacyPollCursorSaturatesUsingAcknowledgedBuckets() {
+        val model = Libre2Gen1HistoryExport
+        val flags = ByteArray(1920)
+        val firstPlan = model.planStoredLibreViewBuckets(polls(1..16402), 0, 0, 0xffffffffL, flags)!!
+        assertEquals(16402, firstPlan[0])
+        assertEquals(1094, firstPlan[1])
+        for (i in 2 until firstPlan.size step 3) flags[firstPlan[i] / 15] = 1
+        assertArrayEquals(intArrayOf(16383, 0),
+            model.planStoredLibreViewBuckets(polls(1..16402), 16383, 0, 0xffffffffL, flags)!!)
+        assertArrayEquals(intArrayOf(16417, 1095, 16410, 16402, 16417),
+            model.planStoredLibreViewBuckets(polls(1..16417), 16383, 0, 0xffffffffL, flags)!!)
+        assertEquals(1094, model.planLibreViewMode(IntArray(16383) { it }, intArrayOf(), 16383, 1094, true))
+    }
+
+    @Test
+    fun sendsRepresentablePrefixBeforeDeferringUnrepresentableHistory() {
+        val model = Libre2Gen1HistoryExport
+        val flags = ByteArray(2)
+        assertArrayEquals(intArrayOf(22, 2, 15, 7, 22),
+            model.planStoredLibreViewBuckets(polls(1..37), 0, 0, 0xffffffffL, flags)!!)
+        assertNull(model.planStoredLibreViewBuckets(polls(1..37), 22, 0, 0xffffffffL, flags))
+        flags[0] = 2
+        assertNull(model.planStoredLibreViewBuckets(polls(1..37), 0, 0, 0xffffffffL, flags))
+    }
+
+    @Test
+    fun dateResetUsesSparseSnapshotsAndAvoidsWrappingPollPosition() {
+        val model = Libre2Gen1HistoryExport
+        assertArrayEquals(intArrayOf(2, 2, 1, 2),
+            model.planLibreViewResetRows(longArrayOf(10, -1, 30, 25), longArrayOf(-1, 10, 30),
+                longArrayOf(10, 30), 20, 1920)!!)
+        assertArrayEquals(intArrayOf(0, 0, 0, 16389),
+            model.planLibreViewResetRows(LongArray(16400) { it.toLong()+1 }, longArrayOf(),
+                longArrayOf(), 16390, 1920)!!)
+        assertNull(model.planLibreViewResetRows(longArrayOf(-2), longArrayOf(), longArrayOf(), 20, 1920))
+        assertNull(model.planLibreViewReset(10, 1921, 0, 1920))
+        assertNull(model.planLibreViewReset(10, 0, 65536, 1920))
+    }
+
+    @Test
     fun rejectsMalformedSnapshots() {
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100), 0, 0, 500))
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100, 2), 0, 0, 500))
