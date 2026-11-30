@@ -507,8 +507,15 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
       if ((*datptr->gen1NfcProcessor)(std::span(words).first(wordCount)) && words[15]==1) {
         enum Effect { markInitialized=1, publishScan=2, reactivate=4,
                       clearFinishedAndEnable=8, removeState=16, markFinished=32 };
-        const auto effects = words[14];
+        const auto effects = std::uint16_t(words[14]);
         std::unique_ptr<const AlgorithmResults> owned(hasAlgorithm ? alg : nullptr);
+        if ((effects & ~std::uint16_t(63)) ||
+            ((effects & publishScan) && (!hasAlgorithm || !scanda)) ||
+            ((effects & (markInitialized | reactivate | clearFinishedAndEnable | markFinished)) && !entry) ||
+            ((effects & (reactivate | markFinished)) && !ab.hist)) {
+          LOGSTRING("NFC_DIAG Gen1 completion rejected: invalid effects\n");
+          return 2 << 16;
+        }
         if (hasAlgorithm && scanda) logscanresult(alg);
         if (effects & publishScan) {
           scantoshow = {ab.sensorindex, scanda, static_cast<uint32_t>(tim)};
@@ -3062,7 +3069,7 @@ static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merg
     env->DeleteLocalRef(input);
     if (!env->ExceptionCheck()) return true;
     env->ExceptionClear();
-    LOGSTRING("Gen1 Kotlin BLE window merge failed, using native merge\n");
+    LOGSTRING("Gen1 Kotlin processing callback failed\n");
     return false;
   };
   if (write) {
@@ -3104,6 +3111,7 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
   LOGGER("processTooth %ld\n", syscall(SYS_gettid));
   libre2stream *sdata = reinterpret_cast<libre2stream *>(dataptr);
   const bool managed = decodedFrame || gen1Samples || gen1WindowMerger || gen1Checkpoint;
+  if (!sdata || !sdata->hist || !bluetoothdata) return 0LL;
   // Never reuse diagnostics from an earlier managed frame, including JNI failures.
   if (managed && frameStats && envin->GetArrayLength(frameStats) >= 2) {
     const jlong stats[]{0, 0};
@@ -3115,9 +3123,16 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
       envin->GetArrayLength(decodedFrame) == 46 &&
       envin->GetArrayLength(gen1Samples) == std::size(decodedSamples);
   const auto merger = hasSamples ? makeBleWindowMerger(envin, gen1WindowMerger) : libre2_imp::BleWindowMerger{};
-  if (managed && (!sdata || !sdata->hist || !bluetoothdata ||
-          envin->GetArrayLength(bluetoothdata) != 46 || !hasSamples || !merger)) {
+  if (managed && (envin->GetArrayLength(bluetoothdata) != 46 || !hasSamples || !merger ||
+          !merger.writeRecord || !merger.writeHistoryResolved)) {
     LOGSTRING("LIBRE2_DIAG stage=native-frame result=refused reason=invalid Gen1 bridge\n");
+    return 0LL;
+  }
+  // A real Gen1 sensor must not silently enter the legacy numeric driver.
+  // The checkpoint callback remains optional because Kotlin schedules its writes.
+  if (sdata->hist->isLibre2() && !sdata->hist->isAiDex() &&
+      sdata->hist->hasLibrePatchInfo() && sdata->hist->getsensorgen()==1 && !managed) {
+    LOGSTRING("LIBRE2_DIAG stage=native-frame result=refused reason=missing Gen1 input\n");
     return 0LL;
   }
   if (hasSamples) {
