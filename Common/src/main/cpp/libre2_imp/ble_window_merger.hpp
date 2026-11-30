@@ -1,5 +1,7 @@
 #pragma once
 #include <array>
+#include <algorithm>
+#include <vector>
 #include <bit>
 #include <cstdint>
 #include <functional>
@@ -25,6 +27,44 @@ inline bool stageRecordWords(const BleWindowMerger &processor,
     for (std::size_t i=0;i<staged.size();++i)
         if (staged[i]!=std::uint8_t(std::uint16_t(words[i/2])>>(8*(i%2)))) return false;
     return true;
+}
+
+// Gen1 scan batch ABI: 4 header words, up to 32 entries of 7 words.
+// Resolve the conflicts in Kotlin on a private copy, then verify every byte
+// against the returned commit mask before publishing any mapped row.
+inline std::int64_t stageHistoryBatch(const BleWindowMerger &processor,
+        std::span<const std::int16_t> words,std::span<std::uint8_t> destination) {
+    if (words.size()!=228 || destination.empty()) return -1;
+    const auto count=std::uint16_t(words[0]);
+    const auto stride=std::uint16_t(words[2]);
+    const auto first=std::uint16_t(words[3]);
+    if (!count || count>32 || stride<12 || destination.size()%stride ||
+        destination.size()/stride>65535) return -1;
+    std::array<std::size_t,32> offsets{};
+    for (unsigned i=0;i<count;++i) {
+        const auto position=std::uint16_t(words[4+7*i]);
+        if (position<first || std::size_t(position-first)>=destination.size()/stride) return -1;
+        offsets[i]=std::size_t(position-first)*stride;
+    }
+    const std::vector<std::uint8_t> original(destination.begin(),destination.end());
+    auto staged=original;
+    std::int64_t mask=-1;
+    if (processor.writeHistoryResolved) mask=processor.writeHistoryResolved(words,staged);
+    else if (processor.writeRecord && processor.writeRecord(words,staged))
+        mask=std::int64_t((std::uint64_t(1)<<count)-1);
+    if (mask<0 || (std::uint64_t(mask)>>count)) return -1;
+    auto expected=original;
+    for (unsigned i=0;i<count;++i) {
+        if (!(std::uint64_t(mask)&(std::uint64_t(1)<<i))) continue;
+        for (unsigned j=0;j<12;++j)
+            expected[offsets[i]+j]=std::uint8_t(std::uint16_t(words[5+7*i+j/2])>>(8*(j%2)));
+    }
+    if (staged!=expected || !std::equal(original.begin(),original.end(),destination.begin())) return -1;
+    for (unsigned i=0;i<count;++i) {
+        if (std::uint64_t(mask)&(std::uint64_t(1)<<i))
+            std::copy_n(staged.data()+offsets[i],12,destination.data()+offsets[i]);
+    }
+    return mask;
 }
 
 // The ABI has adjacent uint16_t timing fields. On the managed path a single
