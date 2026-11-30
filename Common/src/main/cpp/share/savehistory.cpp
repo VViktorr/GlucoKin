@@ -256,20 +256,14 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
         }
         auto destination=save.gen1HistoryRange(firstSlot,lastSlot-firstSlot+1);
         if (committedCount==batchCount && !destination.empty()) {
-            if (processor.writeHistoryResolved) {
-                const auto mask=processor.writeHistoryResolved(batch,destination);
-                if (mask>=0 && (std::uint64_t(mask)>>committedCount)==0) {
-                    unsigned written=0;
-                    for (unsigned i=0;i<committedCount;++i)
-                        if (std::uint64_t(mask)&(std::uint64_t(1)<<i))
-                            committed[written++]=committed[i];
-                    finishGen1ScanHistory(save,nextEnd,
-                        std::span<const std::uint16_t>(committed.data(),written),processor);
-                    return true;
-                }
-            } else if (processor.writeRecord(batch,destination)) {
+            const auto mask=libre2_imp::stageHistoryBatch(processor,batch,destination);
+            if (mask>=0) {
+                unsigned written=0;
+                for (unsigned i=0;i<committedCount;++i)
+                    if (std::uint64_t(mask)&(std::uint64_t(1)<<i))
+                        committed[written++]=committed[i];
                 finishGen1ScanHistory(save,nextEnd,
-                    std::span<const std::uint16_t>(committed.data(),committedCount),processor);
+                    std::span<const std::uint16_t>(committed.data(),written),processor);
                 return true;
             }
         }
