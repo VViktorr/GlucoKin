@@ -253,7 +253,7 @@ internal object Libre2Gen1UserCalibration {
                       operation: Int, key: Long, weight: Float, a: Double, b: Double): Int {
         val stride = 24
         if (capacity !in 1..50 || peers < 0 || buffer.isReadOnly ||
-            buffer.limit() != buffer.capacity() || operation !in 0..3 ||
+            buffer.limit() != buffer.capacity() || operation !in 0..4 ||
             key !in 0L..0xffffffffL) return -2
         val countAt = capacity * stride
         val cursorAt = countAt + 4
@@ -326,6 +326,11 @@ internal object Libre2Gen1UserCalibration {
                 if (index + 1 < count) rewind(index)
                 data.putInt(countAt, count - 1)
                 return index
+            }
+            4 -> { // A Clone receiver rewinds downstream peers after a coefficient update.
+                if (key > capacity.toLong()) return -1
+                rewind(key.toInt())
+                return key.toInt()
             }
             else -> { // Recalculated coefficients, with stable timestamp.
                 if (key >= count.toLong()) return -1
