@@ -771,6 +771,58 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun combinedNfcOpenMatchesSeparateCompatibilityRecoveryAndClock() {
+        val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
+        val initial = ShortArray(626)
+        initial[1] = 60
+        initial[2] = 20160
+        initial[3] = 70
+        initial[4] = 240
+        initial[10] = 1
+        Libre2Gen1ActivationState.initialize(initial)
+        val active = initial.copyOf(629)
+        active[624] = 1000
+        Libre2Gen1ActivationState.restoreStart(active)
+        fun put(words: ShortArray, at: Int, value: Int) {
+            words[at] = value.toShort()
+            words[at + 1] = (value ushr 16).toShort()
+        }
+        for (type in listOf(0x30, 0x31)) for (header in listOf(false, true))
+            for (legacy in listOf(false, true)) for (start in listOf(0, 1000, 90000000))
+                for (corrupt in listOf(false, true)) {
+                    val words = active.copyOf(Libre2Gen1RecordLifecycle.NFC_OPEN_MESSAGE_WORDS)
+                    if (corrupt) words[40] = (words[40].toInt() xor 1).toShort()
+                    words[624] = type.toShort()
+                    words[625] = if (header) 0 else 1
+                    words[626] = if (header) 1 else 0
+                    words[627] = if (legacy) 1 else 0
+                    put(words, 628, start)
+                    put(words, 630, 5000)
+                    words[632] = 3
+                    val validation = words.copyOf(Libre2Gen1ActivationState.VALIDATE_PATCH_MESSAGE_WORDS)
+                    processor.accept(validation)
+                    val recovery = ShortArray(Libre2Gen1RecordLifecycle.RECOVERY_MESSAGE_WORDS)
+                    recovery[0] = words[625]
+                    recovery[1] = if (header) validation[625] else 0
+                    recovery[2] = words[627]
+                    words.copyInto(recovery, 3, 628, 632)
+                    processor.accept(recovery)
+                    val clock = ShortArray(Libre2Gen1RecordLifecycle.SCAN_CLOCK_MESSAGE_WORDS)
+                    words.copyInto(clock, 0, 630, 632)
+                    words.copyInto(clock, 2, 628, 630)
+                    clock[4] = words[632]
+                    processor.accept(clock)
+                    val original = words.take(624)
+                    processor.accept(words)
+                    assertEquals(1, words[641].toInt())
+                    assertEquals(Libre2Gen1RecordLifecycle.nominalWearMinutes(type), words[633].toInt() and 0xffff)
+                    assertEquals(recovery[7], words[634])
+                    assertEquals(clock.slice(5..8), words.slice(635..638))
+                    assertEquals(original, words.take(624))
+                }
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130

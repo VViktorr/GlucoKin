@@ -203,6 +203,34 @@ internal object Libre2Gen1RecordLifecycle {
         words[8] = 1
     }
 
+    const val NFC_OPEN_MESSAGE_WORDS = 642
+
+    /** Validate saved Gen1 state, select the recovery path, and derive its scan clock.
+     * The caller supplies only the configuration bytes from a recognized native header.
+     */
+    fun planNfcOpen(words: ShortArray) {
+        words[641] = 0
+        val wear = nominalWearMinutes(words[624].toInt() and 0xffff) ?: return
+        val compatible = words[626].toInt() != 0 &&
+            Libre2Gen1ActivationState.savedConfigurationMatches(
+                words, words[0x14 / 2].toInt() and 0xffff, wear)
+        val recovery = ShortArray(RECOVERY_MESSAGE_WORDS)
+        recovery[0] = words[625] // absent state
+        recovery[1] = if (compatible) 1 else 0
+        recovery[2] = words[627] // legacy activation timestamp
+        words.copyInto(recovery, 3, 628, 632) // saved start and current time
+        selectNfcStateRecovery(recovery)
+        val clock = ShortArray(SCAN_CLOCK_MESSAGE_WORDS)
+        words.copyInto(clock, 0, 630, 632)
+        words.copyInto(clock, 2, 628, 630)
+        clock[4] = words[632]
+        planScanClock(clock)
+        words[633] = wear.toShort()
+        words[634] = recovery[7]
+        clock.copyInto(words, 635, 5, 9)
+        words[641] = 1
+    }
+
     const val SCAN_CLOCK_MESSAGE_WORDS = 12
 
     /** NFC reading timestamp and activation-day conversion, in algorithm seconds. */

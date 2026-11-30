@@ -96,7 +96,7 @@ internal object Libre2Gen1ActivationState {
         words[626] = 1
     }
 
-    private fun savedConfigurationMatches(words: ShortArray, storedWear: Int, nominalWear: Int): Boolean =
+    internal fun savedConfigurationMatches(words: ShortArray, storedWear: Int, nominalWear: Int): Boolean =
         readDword(words, 0) != 0 && storedWear == nominalWear && configurationChecksumValid(words)
 
     const val VALIDATE_PATCH_MESSAGE_WORDS = 636

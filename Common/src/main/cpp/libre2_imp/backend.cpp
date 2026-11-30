@@ -120,6 +120,37 @@ ScanClock scan_clock(const ar::NfcPayload &decoded,std::uint32_t now,std::uint32
     }
     return {decoded.reading_time(now),ar::activation_day_from_start(start)};
 }
+bool plan_gen1_nfc_open(View old,std::uint8_t type,bool legacy_start,
+        std::uint32_t known_start,std::uint32_t now,const ar::NfcPayload &decoded,
+        const BleWindowMerger &processor,ar::ActivationOptions &options,
+        NfcStateAction &action,ScanClock &clock) {
+    if (!decoded.prepared_cache) return false;
+    std::array<std::int16_t,642> words{};
+    words[624]=type;
+    words[625]=old.empty();
+    words[626]=ar::has_state_header(old);
+    words[627]=legacy_start;
+    if (words[626]) {
+        const auto *config=old.data()+ar::state_header_size;
+        for (unsigned i=0;i<624;++i) words[i]=std::int16_t(ar::read_state_u16(config+2*i));
+    }
+    words[628]=std::int16_t(known_start);
+    words[629]=std::int16_t(known_start>>16);
+    words[630]=std::int16_t(now);
+    words[631]=std::int16_t(now>>16);
+    words[632]=std::int16_t(decoded.prepared_reading_delay_minutes);
+    if (!processor(words) || words[641]!=1 || words[634]<0 || words[634]>4)
+        return false;
+    const auto load=[&](unsigned at) {
+        return std::uint32_t(std::uint16_t(words[at])) |
+            (std::uint32_t(std::uint16_t(words[at+1]))<<16);
+    };
+    options.wear_minutes=std::uint16_t(words[633]);
+    action=static_cast<NfcStateAction>(words[634]);
+    clock={load(635),std::int32_t(load(637))};
+    return true;
+}
+
 void restore_activation_start(View old,ar::PersistentState &state,unsigned start,
         const BleWindowMerger *processor){
     // Legacy FAKE states can use a start shifted by 24 hours. Keep their
@@ -249,12 +280,19 @@ AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data, scanst
     const auto old=bytes(previous?previous->get(MESS):nullptr);
     ar::ActivationOptions options{};
     options.warmup_minutes=std::uint16_t(warmup);
-    options.wear_minutes=std::uint16_t(managed_nominal_wear(p,gen1_processor));
-    const auto action=select_nfc_state_action(old.empty(),
-        compatible_state(old,options.wear_minutes,gen1_processor),
-        previous && previous->datpos(FAKE)==1,known_start,now,gen1_processor);
+    const bool legacy_start=previous && previous->datpos(FAKE)==1;
+    NfcStateAction action{};
+    ScanClock clock{};
+    if (!(generation==1 && gen1_processor && plan_gen1_nfc_open(old,p[2],legacy_start,
+            known_start,now,decoded,*gen1_processor,options,action,clock))) {
+        options.wear_minutes=std::uint16_t(managed_nominal_wear(p,gen1_processor));
+        action=select_nfc_state_action(old.empty(),
+            compatible_state(old,options.wear_minutes,gen1_processor),
+            legacy_start,known_start,now,gen1_processor);
+        if(action!=NfcStateAction::reject)
+            clock=scan_clock(decoded,now,known_start,generation==1 ? gen1_processor : nullptr);
+    }
     if(action==NfcStateAction::reject)return nullptr;
-    const auto clock=scan_clock(decoded,now,known_start,generation==1 ? gen1_processor : nullptr);
     if(action==NfcStateAction::initialize){
         const auto initial=ar::make_initial_state_eu(plain,options,gen1_records,gen1_processor);if(!initial.accepted)return nullptr;
         start->ptr=reinterpret_cast<void*>(std::uintptr_t(ar::estimate_activation_start_eu(plain,now,gen1_processor)));

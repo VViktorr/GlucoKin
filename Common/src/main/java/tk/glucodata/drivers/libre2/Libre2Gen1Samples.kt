@@ -162,6 +162,7 @@ internal object Libre2Gen1Samples {
             Libre2Gen1RecordLifecycle.PATCH_TIMING_MESSAGE_WORDS -> Libre2Gen1RecordLifecycle.planPatchTiming(state)
             Libre2Gen1RecordLifecycle.SCAN_IDENTITY_MESSAGE_WORDS -> Libre2Gen1RecordLifecycle.planScanIdentity(state)
             Libre2Gen1RecordLifecycle.SCAN_CLOCK_MESSAGE_WORDS -> Libre2Gen1RecordLifecycle.planScanClock(state)
+            Libre2Gen1RecordLifecycle.NFC_OPEN_MESSAGE_WORDS -> Libre2Gen1RecordLifecycle.planNfcOpen(state)
             Libre2Gen1RecordLifecycle.ERROR_EPISODE_MESSAGE_WORDS -> Libre2Gen1RecordLifecycle.planErrorEpisode(state)
             14 -> Libre2Gen1StreamHistory.apply(state)
             Libre2Gen1ScanHistory.SYNC_MESSAGE_WORDS -> Libre2Gen1ScanHistory.planSync(state)
