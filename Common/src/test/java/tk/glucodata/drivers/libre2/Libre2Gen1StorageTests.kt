@@ -12,6 +12,22 @@ import org.junit.Test
 class Libre2Gen1StorageTests {
 
     @Test
+    fun scanEndPreservesAnAlreadyAdvancedCursor() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val cursor = ByteBuffer.allocateDirect(4).order(ByteOrder.LITTLE_ENDIAN)
+        cursor.putInt(0, 10)
+        assertTrue(processor.writeRecord(shortArrayOf(12, 0, 20, 0), cursor))
+        assertEquals(12, cursor.getInt(0))
+        assertTrue(processor.writeRecord(shortArrayOf(11, 0, 20, 0), cursor))
+        assertEquals(12, cursor.getInt(0))
+        assertFalse(processor.writeRecord(shortArrayOf(21, 0, 20, 0), cursor))
+        assertEquals(12, cursor.getInt(0))
+        cursor.putInt(0, 25)
+        assertTrue(processor.writeRecord(shortArrayOf(13, 0, 20, 0), cursor))
+        assertEquals(13, cursor.getInt(0))
+    }
+
+    @Test
     fun historyBaselineUsesTheCurrentMappedCursor() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         val cursor = ByteBuffer.allocateDirect(2).order(ByteOrder.LITTLE_ENDIAN)

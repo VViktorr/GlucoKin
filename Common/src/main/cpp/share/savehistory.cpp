@@ -67,10 +67,15 @@ static bool rewindGen1Cursors(const libre2_imp::BleWindowMerger &processor,
 static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
         std::span<const std::uint16_t> committed,
         const libre2_imp::BleWindowMerger &processor) {
-    const auto *info=save.getinfo();
+    auto *info=save.getinfo();
+    const auto maximum=save.maxpos();
+    const auto safeEnd=[&] {
+        const auto current=info->endhistory;
+        return current>=end && current<=maximum ? current : end;
+    };
     const auto fallback=[&] {
         const int first=committed.empty() ? -1 : int(*std::min_element(committed.begin(),committed.end()));
-        finishScanHistory(save,end,first);
+        finishScanHistory(save,safeEnd(),first);
     };
     if (committed.size()>32) {
         fallback();
@@ -95,7 +100,13 @@ static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
         fallback();
         return;
     }
-    libre2_imp::writeRecordIndex(processor,save.getinfo()->endhistory,std::int32_t(end));
+    const std::array<std::int16_t,4> advance{
+        std::int16_t(end),std::int16_t(std::uint32_t(end)>>16),
+        std::int16_t(maximum),std::int16_t(std::uint32_t(maximum)>>16)};
+    if (!processor.writeRecord || !processor.writeRecord(advance,
+            {reinterpret_cast<std::uint8_t *>(&info->endhistory),sizeof(info->endhistory)})) {
+        info->endhistory=safeEnd();
+    }
     if (words[40]) {
         // Other publishers still own these shared cursors: apply a monotonic rewind
         // against the current values, not a stale snapshot of the destination list.

@@ -201,6 +201,19 @@ internal object Libre2Gen1ScanHistory {
         return committed
     }
 
+    const val SCAN_END_CURSOR_WORDS = 4
+
+    fun advanceScanEnd(words: ShortArray, destination: ByteBuffer): Boolean {
+        if (destination.capacity() != Int.SIZE_BYTES) return false
+        val target = dword(words, 0)
+        val maximum = dword(words, 2)
+        if (maximum <= 0 || target !in 0..maximum) return false
+        val cursor = destination.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        val current = cursor.getInt(0)
+        if (current !in target..maximum) cursor.putInt(0, target)
+        return true
+    }
+
     const val REWIND_CURSORS_WORDS = 5
 
     /** Rewind shared sync cursors in place, never advancing a cursor that is already earlier.
