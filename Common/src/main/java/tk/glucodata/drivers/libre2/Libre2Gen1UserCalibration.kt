@@ -158,6 +158,91 @@ internal object Libre2Gen1UserCalibration {
             records[selected+1], records[selected+2])
     }
 
+    /** Graph output consists of (input index, calibrated value) pairs.
+     * NaN preserves the original record, including its resolved-glucose flag.
+     * Keep the legacy graph's distinct forward/latest and historical policies.
+     */
+    @JvmStatic
+    fun planGraph(records: DoubleArray, rows: DoubleArray, latest: Boolean, allValues: Boolean): DoubleArray? {
+        if (records.size % 3 != 0 || records.size > 150 || rows.size % 4 != 0) return null
+        val count = rows.size / 4
+        var previous = -1.0
+        for (i in records.indices step 3) {
+            val t = records[i]
+            if (!t.isFinite() || t < 0 || t > 4294967295.0 || t != t.toLong().toDouble() ||
+                t < previous || !records[i+1].isFinite() || !records[i+2].isFinite()) return null
+            previous = t
+        }
+        fun time(i: Int) = rows[4*i].toLong()
+        fun valid(i: Int) = rows[4*i+2] == 1.0
+        fun resolved(i: Int) = rows[4*i+3] == 1.0
+        for (i in 0 until count) {
+            val t = rows[4*i]
+            if (!t.isFinite() || t < 0 || t > 4294967295.0 || t != t.toLong().toDouble() ||
+                !rows[4*i+1].isFinite() || rows[4*i+2] !in listOf(0.0,1.0) ||
+                rows[4*i+3] !in listOf(0.0,1.0)) return null
+        }
+        fun original() = if (allValues) DoubleArray(count*2) {
+            if (it%2 == 0) (it/2).toDouble() else Double.NaN
+        } else DoubleArray(0)
+        if (records.isEmpty() || count == 0) return original()
+        fun value(i: Int, at: Int) = Libre2Gen1ReadingResult.calibrate(rows[4*i+1],
+            time(i).toUInt(), records[at].toLong().toUInt(), records[at+1], records[at+2])
+        val output = ArrayList<Pair<Int,Double>>()
+        var at = records.size - 3
+        if (latest) {
+            for (i in 0 until count) {
+                if (!valid(i)) continue
+                val v = if (resolved(i)) Double.NaN else value(i, at)
+                if (resolved(i) || v.isFinite()) output.add(i to v)
+            }
+        } else {
+            var i = count - 1
+            while (i >= 0 && !valid(i)) i--
+            if (i < 0) return DoubleArray(0)
+            while (at >= 0 && records[at] >= time(i)) at -= 3
+            if (at < 0) return original()
+            while (i >= 0) {
+                if (valid(i)) {
+                    if (resolved(i)) output.add(i to Double.NaN)
+                    else {
+                        while (at >= 0 && records[at] > time(i)) at -= 3
+                        if (at < 0) {
+                            if (allValues) for (j in i downTo 0) output.add(j to Double.NaN)
+                            break
+                        }
+                        val v = value(i, at)
+                        if (v.isFinite() || allValues) output.add(i to if (v.isFinite()) v else Double.NaN)
+                    }
+                }
+                i--
+            }
+            output.reverse()
+        }
+        return DoubleArray(output.size*2) { if (it%2 == 0) output[it/2].first.toDouble() else output[it/2].second }
+    }
+
+    /** Count coefficients strictly before a Clone restart timestamp. */
+    @JvmStatic
+    fun cloneCursorAt(times: LongArray, time: Long): Int {
+        if (times.size > 50 || time !in 0L..0xffffffffL) return -1
+        var previous = -1L
+        var count = 0
+        for (t in times) {
+            if (t !in 0L..0xffffffffL || t < previous) return -1
+            if (t < time) count++
+            previous = t
+        }
+        return count
+    }
+
+    /** Clone sends the suffix [first,count), or just the new count after deletion. */
+    @JvmStatic
+    fun cloneSendStart(count: Int, cursor: Long): Int {
+        if (count !in 0..50 || cursor !in 0L..0xffffffffL) return -1
+        return minOf(count.toLong(),cursor).toInt()
+    }
+
     /** Shared calibration ABI: timestamp (u32), weight (f32), a and b (f64).
      * Native callers serialize writers with the calibration mutex and lend only
      * the calibration table, its count and the adjacent Clone cursor array.
