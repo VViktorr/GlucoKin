@@ -166,7 +166,7 @@ internal object Libre2Gen1RecordLifecycle {
      */
     fun writeRosterRecord(words: ShortArray, destination: ByteBuffer): Boolean {
         if (words.size != ROSTER_RECORD_WORDS || destination.isReadOnly ||
-            destination.capacity() != 26 || destination.limit() != 26) return false
+            destination.capacity() !in 26..27 || destination.limit() != destination.capacity()) return false
         val name = words.copyOfRange(2, 18)
         if (name.any { it.toInt() !in 0..127 }) return false
         val serial = name.map { it.toInt().toChar() }.joinToString("")
@@ -177,6 +177,7 @@ internal object Libre2Gen1RecordLifecycle {
         name.forEachIndexed { index, char -> data.put(8 + index, char.toByte()) }
         data.put(24, 0)
         data.put(25, 1)
+        if (data.capacity() == 27) data.put(26, 0) // finished and initialized flags
         return true
     }
 
