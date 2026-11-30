@@ -392,6 +392,25 @@ scanstate *Abbott::initnewsensor( scandata *data) {
     const auto registerSensor=[&]() {
         int index=sensors->sensorindex(serial.data());
         const bool existing=index>=0;
+        const auto *processor=data->gen1NfcProcessor;
+        auto *previous=existing ? sensors->getSensorData(index) : nullptr;
+        if (existing && !previous) return false;
+        const auto end=previous ? std::uint32_t(previous->getinfo()->endhistory) : 0u;
+        bool initializeHistory=false;
+        bool planned=false;
+        std::array<std::int16_t,22> metadata{};
+        if (processor) {
+            metadata[0]=existing;
+            metadata[1]=previous ? previous->streamingIsEnabled() : 0;
+            metadata[2]=!existing && streamHistory();
+            metadata[3]=std::int16_t(times.wear);
+            metadata[4]=std::int16_t(end);
+            metadata[5]=std::int16_t(end>>16);
+            metadata[11]=std::int16_t(startminbase);
+            metadata[12]=std::int16_t(std::uint32_t(startminbase)>>16);
+            planned=(*processor)(metadata) && metadata[10]==1;
+            if (!planned) return false;
+        }
         if (!existing) {
             const auto *patch=reinterpret_cast<const char *>(data->info->data());
             const auto bluetoothStart=bluetoothCapable ? 0 : SensorGlucoseData::bluestartunknown;
@@ -402,26 +421,10 @@ scanstate *Abbott::initnewsensor( scandata *data) {
             index=sensors->addsensor(std::string_view(serial),0,data->gen1NfcProcessor);
         }
 
-        hist=sensors->getSensorData(index);
+        hist=existing ? previous : sensors->getSensorData(index);
         if (!hist) return false;
         sensorindex=index;
-        const auto *processor=data->gen1NfcProcessor;
         auto *entry=sensors->getsensor(index);
-        const auto end=std::uint32_t(hist->getinfo()->endhistory);
-        bool initializeHistory=false;
-        bool planned=false;
-        std::array<std::int16_t,22> metadata{};
-        if (processor) {
-            metadata[0]=existing;
-            metadata[1]=hist->streamingIsEnabled();
-            metadata[2]=!existing && streamHistory();
-            metadata[3]=std::int16_t(times.wear);
-            metadata[4]=std::int16_t(end);
-            metadata[5]=std::int16_t(end>>16);
-            metadata[11]=std::int16_t(startminbase);
-            metadata[12]=std::int16_t(std::uint32_t(startminbase)>>16);
-            planned=(*processor)(metadata) && metadata[10]==1;
-        }
         if (planned) {
             activationDay=std::int32_t(std::uint32_t(std::uint16_t(metadata[13])) |
                 (std::uint32_t(std::uint16_t(metadata[14]))<<16));
@@ -475,6 +478,12 @@ scanstate *Abbott::initnewsensor( scandata *data) {
         newstateptr->makenull(ATTE);    
         }
     else {
+        if (data->gen1NfcProcessor) {
+            LOGSTRING("GEN1 activation completion rejected; retaining previous checkpoint\n");
+            delete newstateptr;
+            delete alg;
+            return nullptr;
+        }
         newstateptr->reset();
         data_t *messwas=newstate.get(MESS);
         messuit=newstateptr->alloc(messwas->length());
