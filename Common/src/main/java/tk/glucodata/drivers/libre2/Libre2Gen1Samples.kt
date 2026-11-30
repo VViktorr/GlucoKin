@@ -51,6 +51,8 @@ internal object Libre2Gen1Samples {
         // The buffer is a single mapped database record and must never escape this call.
         fun writeRecord(words: ShortArray, destination: ByteBuffer): Boolean {
             if (destination.isReadOnly || destination.limit() != destination.capacity()) return false
+            if (words.size == Libre2Gen1RecordLifecycle.ROSTER_LINK_WORDS)
+                return Libre2Gen1RecordLifecycle.linkRosterRecord(words, destination)
             if (words.size == Libre2Gen1RecordLifecycle.ROSTER_RECORD_WORDS)
                 return Libre2Gen1RecordLifecycle.writeRosterRecord(words, destination)
             if (words.size == Libre2Gen1StreamHistory.HISTORY_BASELINE_WORDS)
