@@ -77,9 +77,11 @@ template<std::size_t N> jbyteArray array(JNIEnv *env,const std::array<std::uint8
     if(out)env->SetByteArrayRegion(out,0,N,reinterpret_cast<const jbyte*>(a.data()));
     return out;
 }
+#ifndef __ANDROID__
 bool classic_ble_identity(JNIEnv *env,jbyteArray uid,jbyteArray patch,ar::SensorUid&u,ar::PatchInfo&p){
     return read_array(env,uid,u)&&read_array(env,patch,p)&&ar::classic_ble_patch(p);
 }
+#endif
 bool identity(const data_t *uid,const data_t *info){return bytes(uid).size()==8&&bytes(info).size()==6;}
 enum class NfcStateAction : std::int16_t { reject, initialize, rebuild, restore_start, use_saved };
 
@@ -385,12 +387,21 @@ jbyte activation_command(JNIEnv *env,jobject,jint,jbyteArray patch,jbyteArray){
 }
 jbyteArray activation_payload(JNIEnv *env,jobject,jint,jbyteArray uid,jbyteArray patch,jbyte,jbyteArray){
     ar::SensorUid u{};ar::PatchInfo p{};if(!read_array(env,uid,u)||!read_array(env,patch,p))return nullptr;
+    #ifdef __ANDROID__
+    if(ar::libre_security_generation(p[2])==1)return nullptr; // Kotlin activation API owns Gen1.
+    #endif
     if(ar::patch_metadata(p).activation_command==0xa1)return array(env,ar::activation_payload_eu(u));
     return array(env,std::array<std::uint8_t,4>{0xc2,0xad,0x75,0x21});
 }
 jbyteArray enable_payload(JNIEnv *env,jobject,jint,jbyteArray uid,jbyteArray patch,jbyte,jint code,jbyteArray){
+#ifdef __ANDROID__
+    // This helper only accepted classic (Gen1) BLE patches. The Android path
+    // is now Libre2Gen1RecordLifecycle.enableStreaming + Libre2Gen1Crypto.
+    return nullptr;
+#else
     ar::SensorUid u{};ar::PatchInfo p{};if(!classic_ble_identity(env,uid,patch,u,p))return nullptr;
     return array(env,ar::enable_streaming_payload_eu(u,p,std::uint32_t(code)));
+#endif
 }
 jbyteArray activate_state(JNIEnv *env,jobject,jbyteArray uid,jint day,jint start,jbyteArray mess,jbyteArray,const BleWindowMerger *processor){
     ar::SensorUid u{};ar::PersistentState old{};if(!read_array(env,uid,u)||!read_array(env,mess,old))return nullptr;
