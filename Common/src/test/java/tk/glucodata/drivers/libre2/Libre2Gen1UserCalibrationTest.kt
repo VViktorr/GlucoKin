@@ -145,6 +145,17 @@ class Libre2Gen1UserCalibrationTest {
     }
 
     @Test
+    fun selectsHistoricalCalibrationStrictlyBeforeReadingOrLatestForPast() {
+        val records = doubleArrayOf(1000.0, 1.0, 10.0, 2000.0, 1.0, 20.0)
+        val model = Libre2Gen1UserCalibration
+        assertEquals(true, model.calibrateAt(records, 1000, 100.0, false).isNaN())
+        assertEquals(120.0, model.calibrateAt(records, 1000, 100.0, true), 1e-10)
+        assertEquals(100.0 + 10.0 * 2.0 / (1.0 + exp(2.3148148148148148e-6 * 1000.0)),
+            model.calibrateAt(records, 2000, 100.0, false), 1e-10)
+        assertEquals(true, model.calibrateAt(records.reversedArray(), 3000, 100.0, false).isNaN())
+    }
+
+    @Test
     fun rejectsMalformedOrNonFiniteInputs() {
         for (samples in listOf(doubleArrayOf(), doubleArrayOf(1.0),
             doubleArrayOf(100.0, Double.NaN, 1.0), doubleArrayOf(100.0, 110.0, 0.0))) {
