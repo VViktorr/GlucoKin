@@ -21,6 +21,8 @@
 
 
 #include <vector>
+#include <array>
+#include <cstring>
 #include <math.h>
 #include <algorithm>
 #include <numeric>
@@ -385,23 +387,46 @@ static int mutateGen1CalibrationImpl(SensorGlucoseData *sens,int op,uint32_t key
 int mutateGen1Calibration(SensorGlucoseData *sens,int op,uint32_t key,float weight,double a,double b) {
     return mutateGen1CalibrationImpl(sens,op,key,weight,a,b,0);
 }
+// The same compact coefficient snapshot is used by scalar and graph readers.
+// Keep the original table for validation without retaining a mapped pointer
+// across a managed call.
+struct Gen1CoefficientSnapshot {
+    std::array<CaliPara,maxcaliNr> original{};
+    std::array<jdouble,3*maxcaliNr> words{};
+    unsigned count=0;
+
+    bool capture(const SensorGlucoseData *sens) {
+        const auto *info=sens->getinfo();
+        count=info->caliNr;
+        if (count>original.size()) return false;
+        std::memcpy(original.data(),info->caliPara,count*sizeof(CaliPara));
+        for (unsigned i=0;i<count;++i) {
+            words[3*i]=original[i].time;
+            words[3*i+1]=original[i].a;
+            words[3*i+2]=original[i].b;
+        }
+        return unchanged(sens);
+    }
+    bool unchanged(const SensorGlucoseData *sens) const {
+        const auto *info=sens->getinfo();
+        return count<=original.size() && info->caliNr==count &&
+            std::memcmp(original.data(),info->caliPara,count*sizeof(CaliPara))==0;
+    }
+    jdoubleArray toJava(JNIEnv *env) const {
+        const auto result=env->NewDoubleArray(jsize(3*count));
+        if (result && count) env->SetDoubleArrayRegion(result,0,jsize(3*count),words.data());
+        return result;
+    }
+};
+
 static bool gen1CalibrateAt(const SensorGlucoseData *sens,uint32_t time,double value,bool latest,double &out) {
     if (!gen1CalibrationClass || !gen1CalibrateAtMethod) return false;
-    const auto *info=sens->getinfo();
-    const auto count=info->caliNr;
-    if (count>std::size(info->caliPara)) { out=NAN; return true; }
-    if (!count) { out=NAN; return true; }
-    std::array<jdouble,3*maxcaliNr> rows{};
-    for (unsigned i=0;i<count;++i) {
-        const auto record=info->caliPara[i];
-        rows[3*i]=record.time;
-        rows[3*i+1]=record.a;
-        rows[3*i+2]=record.b;
-    }
+    Gen1CoefficientSnapshot snapshot;
+    if (!snapshot.capture(sens)) return false;
+    if (!snapshot.count) { out=NAN; return true; }
     auto *env=getenv();
     if (!env || env->ExceptionCheck()) return false;
-    const auto input=env->NewDoubleArray(jsize(3*count));
-    if (input) env->SetDoubleArrayRegion(input,0,jsize(3*count),rows.data());
+    const auto input=snapshot.toJava(env);
     const bool ready=input && !env->ExceptionCheck();
     const auto result=ready ? env->CallStaticDoubleMethod(gen1CalibrationClass,
         gen1CalibrateAtMethod,input,jlong(time),jdouble(value),
@@ -411,18 +436,18 @@ static bool gen1CalibrateAt(const SensorGlucoseData *sens,uint32_t time,double v
         env->ExceptionClear();
         return false;
     }
-    if (!ready) return false;
+    if (!ready || !snapshot.unchanged(sens)) return false;
     out=std::isfinite(result)?result:NAN;
     return true;
 }
 
 int gen1CloneCalibrationCursor(const SensorGlucoseData *sens,uint32_t time) {
     if (!gen1CalibrationClass || !gen1CloneCursorMethod) return -1;
-    const auto *info=sens->getinfo();
-    const auto count=info->caliNr;
-    if (count>std::size(info->caliPara)) return -1;
+    Gen1CoefficientSnapshot snapshot;
+    if (!snapshot.capture(sens)) return -1;
+    const auto count=snapshot.count;
     std::array<jlong,maxcaliNr> times{};
-    for (unsigned i=0;i<count;++i) times[i]=info->caliPara[i].time;
+    for (unsigned i=0;i<count;++i) times[i]=snapshot.original[i].time;
     auto *env=getenv();
     if (!env || env->ExceptionCheck()) return -1;
     const auto array=env->NewLongArray(jsize(count));
@@ -431,7 +456,7 @@ int gen1CloneCalibrationCursor(const SensorGlucoseData *sens,uint32_t time) {
         env->CallStaticIntMethod(gen1CalibrationClass,gen1CloneCursorMethod,array,jlong(time)) : -1;
     env->DeleteLocalRef(array);
     if (env->ExceptionCheck()) { env->ExceptionClear(); return -1; }
-    return cursor>=0 && unsigned(cursor)<=count ? cursor : -1;
+    return cursor>=0 && unsigned(cursor)<=count && snapshot.unchanged(sens) ? cursor : -1;
 }
 
 int gen1CloneCalibrationStart(unsigned count,uint32_t cursor) {
@@ -446,20 +471,15 @@ int gen1CloneCalibrationStart(unsigned count,uint32_t cursor) {
 static bool gen1GraphCalibration(const SensorGlucoseData *sens,const ScanData *input,ScanData *output,
         int nr,bool latest,bool allValues,std::pair<const ScanData *,const ScanData *> &range) {
     if (nr<=0) { range={}; return true; }
-    if (!gen1CalibrationClass || !gen1GraphMethod || nr>INT32_MAX/4) return false;
-    const auto *info=sens->getinfo();
-    const auto count=info->caliNr;
-    if (count>std::size(info->caliPara)) return false;
-    std::array<jdouble,3*maxcaliNr> coefficients{};
-    for (unsigned i=0;i<count;++i) {
-        const auto row=info->caliPara[i];
-        coefficients[3*i]=row.time;
-        coefficients[3*i+1]=row.a;
-        coefficients[3*i+2]=row.b;
-    }
+    if (!gen1CalibrationClass || !gen1GraphMethod || !input || !output || nr>INT32_MAX/4) return false;
+    Gen1CoefficientSnapshot snapshot;
+    if (!snapshot.capture(sens)) return false;
+    // A selected record may be overwritten by output when caller's buffers
+    // overlap; use a stable copy for both the numeric plan and publication.
+    const std::vector<ScanData> source(input,input+nr);
     std::vector<jdouble> readings(std::size_t(nr)*4);
     for (int i=0;i<nr;++i) {
-        const auto &row=input[i];
+        const auto &row=source[i];
         readings[4*i]=row.gettime();
         readings[4*i+1]=row.getmgdL();
         readings[4*i+2]=row.valid(0);
@@ -467,12 +487,10 @@ static bool gen1GraphCalibration(const SensorGlucoseData *sens,const ScanData *i
     }
     auto *env=getenv();
     if (!env || env->ExceptionCheck()) return false;
-    const auto jc=env->NewDoubleArray(jsize(count*3));
+    const auto jc=snapshot.toJava(env);
     const auto jr=env->ExceptionCheck()?nullptr:env->NewDoubleArray(jsize(readings.size()));
-    if (jc && jr && !env->ExceptionCheck()) {
-        if (count) env->SetDoubleArrayRegion(jc,0,jsize(count*3),coefficients.data());
-        if (!env->ExceptionCheck()) env->SetDoubleArrayRegion(jr,0,jsize(readings.size()),readings.data());
-    }
+    if (jc && jr && !env->ExceptionCheck())
+        env->SetDoubleArrayRegion(jr,0,jsize(readings.size()),readings.data());
     const auto result=jc && jr && !env->ExceptionCheck() ?
         static_cast<jdoubleArray>(env->CallStaticObjectMethod(gen1CalibrationClass,gen1GraphMethod,
             jc,jr,jboolean(latest),jboolean(allValues))) : nullptr;
@@ -490,20 +508,21 @@ static bool gen1GraphCalibration(const SensorGlucoseData *sens,const ScanData *i
     env->DeleteLocalRef(jr);
     env->DeleteLocalRef(result);
     if (env->ExceptionCheck()) { env->ExceptionClear(); return false; }
-    if (!ok) return false;
+    if (!ok || !snapshot.unchanged(sens)) return false;
     int previous=-1;
     for (std::size_t i=0;i<plan.size();i+=2) {
         const auto slot=plan[i],value=plan[i+1];
         if (!std::isfinite(slot) || slot<0 || slot>=nr || slot!=int(slot) ||
             slot<=previous || (!std::isnan(value) && (!std::isfinite(value) ||
             value<0 || value>UINT16_MAX))) return false;
+        if (!std::isnan(value) && source[int(slot)].hasResolvedGlucose()) return false;
         previous=int(slot);
     }
     if (plan.empty()) { range={}; return true; }
     // Callers consume the returned range; pack the chosen rows in order.
     for (std::size_t i=0;i<plan.size();i+=2) {
         auto &row=output[i/2];
-        row=input[int(plan[i])];
+        row=source[int(plan[i])];
         if (!std::isnan(plan[i+1])) row.g=int32_t(plan[i+1]);
     }
     range={output,output+plan.size()/2};
@@ -1136,7 +1155,9 @@ int     caliPosAfter(const SensorGlucoseData *sens,const uint32_t time) {
     if (managedGen1Calibration(sens)) {
         const int cursor=gen1CloneCalibrationCursor(sens,time);
         if (cursor>=0) return cursor;
-        if (sens->getinfo()->caliNr>maxcaliNr) return 0;
+        // Restart requests are conservative: a failed managed lookup can
+        // only trigger a full resend, not a second coefficient search.
+        return 0;
     }
 #endif
     const auto *info=sens->getinfo();
