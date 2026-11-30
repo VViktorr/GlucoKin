@@ -49,9 +49,7 @@ static bool writeGen1HistorySlot(SensorGlucoseData &save,int position,
     static_assert(offsetof(Glucose,time)==0 && offsetof(Glucose,id)==4 && offsetof(Glucose,glu)==6);
     if (!processor.writeRecord || position<0 || position>=save.maxpos() || save.glucosebytes()<12) return false;
     std::array<std::uint8_t,12> staged{};
-    if (!processor.writeRecord(std::span<const std::int16_t>(words,6),staged)) return false;
-    for (unsigned i=0;i<staged.size();++i)
-        if (staged[i]!=std::uint8_t(std::uint16_t(words[i/2])>>(8*(i%2)))) return false;
+    if (!libre2_imp::stageRecordWords(processor,std::span<const std::int16_t>(words,6),staged)) return false;
     std::memcpy(save.elstart(position),staged.data(),staged.size());
     return true;
 }
