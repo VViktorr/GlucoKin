@@ -98,7 +98,6 @@ jclass gen1HistoryClass=nullptr;
 jmethodID gen1HistoryPlan=nullptr;
 jmethodID gen1ModePlan=nullptr;
 jmethodID gen1PollBuckets=nullptr;
-jmethodID gen1StoragePlan=nullptr;
 jmethodID gen1BucketAggregate=nullptr;
 jmethodID gen1AckHistory=nullptr;
 jmethodID gen1AckPlan=nullptr;
@@ -112,11 +111,10 @@ void initGen1LibreViewHistory(JNIEnv *env) {
             if (gen1HistoryClass) {
                 gen1HistoryPlan=method;
                 gen1ModePlan=env->GetStaticMethodID(local,"planLibreViewMode","([I[IIIZ)I");
-                if (!env->ExceptionCheck()) gen1PollBuckets=env->GetStaticMethodID(local,"planLibreViewPollBuckets","([JIJJ)[I");
+                if (!env->ExceptionCheck()) gen1PollBuckets=env->GetStaticMethodID(local,"planStoredLibreViewBuckets","([JIJJ[B)[I");
                 if (!env->ExceptionCheck()) gen1AckHistory=env->GetStaticMethodID(local,"markLibreViewSent","([ILjava/nio/ByteBuffer;)Z");
                 if (!env->ExceptionCheck()) gen1BucketAggregate=env->GetStaticMethodID(local,"aggregateLibreViewPollBuckets","([J[I)[J");
                 if (!env->ExceptionCheck()) gen1AckPlan=env->GetStaticMethodID(local,"planLibreViewAcknowledgement","([ILjava/nio/ByteBuffer;IIII)J");
-                if (!env->ExceptionCheck()) gen1StoragePlan=env->GetStaticMethodID(local,"fitsLibreViewStorage","([III)Z");
             }
         }
         env->DeleteLocalRef(local);
@@ -172,7 +170,7 @@ static bool switchGen1LibreViewMode(SensorGlucoseData *sens,bool torealhistory) 
 }
 
 bool managedGen1LibreViewPollHistory(SensorGlucoseData *sens,uint32_t start,LibreHist &out) {
-    if (!gen1HistoryClass || !gen1PollBuckets || !gen1BucketAggregate || !gen1StoragePlan) return false;
+    if (!gen1HistoryClass || !gen1PollBuckets || !gen1BucketAggregate) return false;
     const auto stream=sens->getPolldata();
     const auto first=std::size_t(sens->getinfo()->libreviewnotsend);
     if (stream.size()>std::size_t(INT32_MAX/3)) return false;
@@ -198,10 +196,17 @@ bool managedGen1LibreViewPollHistory(SensorGlucoseData *sens,uint32_t start,Libr
     auto *env=getenv();
     if (!env || env->ExceptionCheck()) return false;
     const auto input=env->NewLongArray(jsize(rows.size()));
-    if (input) env->SetLongArrayRegion(input,0,jsize(rows.size()),rows.data());
-    const auto result=input && !env->ExceptionCheck() ?
+    const auto &flags=sens->getinfo()->sendLibre;
+    std::array<jbyte,sizeof(flags)> flagsSnapshot{};
+    for (std::size_t i=0;i<flagsSnapshot.size();++i) flagsSnapshot[i]=flags[i]?1:0;
+    const auto jf=env->ExceptionCheck()?nullptr:env->NewByteArray(jsize(flagsSnapshot.size()));
+    if (input && jf && !env->ExceptionCheck()) {
+        env->SetLongArrayRegion(input,0,jsize(rows.size()),rows.data());
+        if (!env->ExceptionCheck()) env->SetByteArrayRegion(jf,0,jsize(flagsSnapshot.size()),flagsSnapshot.data());
+    }
+    const auto result=input && jf && !env->ExceptionCheck() ?
         static_cast<jintArray>(env->CallStaticObjectMethod(gen1HistoryClass,gen1PollBuckets,
-            input,jint(first),jlong(start),jlong(cutoff))) : nullptr;
+            input,jint(first),jlong(start),jlong(cutoff),jf)) : nullptr;
     std::vector<jint> plan;
     if (result && !env->ExceptionCheck()) {
         const auto size=env->GetArrayLength(result);
@@ -210,31 +215,30 @@ bool managedGen1LibreViewPollHistory(SensorGlucoseData *sens,uint32_t start,Libr
             env->GetIntArrayRegion(result,0,size,plan.data());
         }
     }
-    const bool fits=result && !plan.empty() && !env->ExceptionCheck() &&
-        env->CallStaticBooleanMethod(gen1HistoryClass,gen1StoragePlan,result,jint(first),
-            jint(std::size(sens->getinfo()->sendLibre)));
+    env->DeleteLocalRef(jf);
     env->DeleteLocalRef(input);
     env->DeleteLocalRef(result);
     if (env->ExceptionCheck()) {
         env->ExceptionClear();
         return false;
     }
-    if (!fits) return false;
-    if (plan.size()<2 || plan[0]<0 || std::size_t(plan[0])<first ||
-        std::size_t(plan[0])>stream.size() || plan[1]<0 || plan[1]>UINT16_MAX) return false;
+    const bool saturated=first==0x3fff;
+    if (plan.size()<2 || plan[0]<0 || (!saturated && std::size_t(plan[0])<first) ||
+        std::size_t(plan[0])>stream.size() || plan[1]<0 || std::size_t(plan[1])>flagsSnapshot.size()) return false;
+    const auto persistedPoll=uint32_t(std::max(first,std::min<std::size_t>(plan[0],0x3fff)));
     const auto count=(plan.size()-2)/3;
     if (!count) {
         if (plan[1]!=0) return false;
-        out={.notsend=uint32_t(plan[0])};
+        out={.notsend=persistedPoll};
         return true;
     }
-    if (plan[0]>0x3fff) return false;
     if (stream.size()>std::size_t(INT32_MAX/6)) return false;
     std::vector<jlong> aggregateRows(stream.size()*6);
-    int priorEnd=int(first),priorId=-1;
+    int priorEnd=saturated?0:int(first),priorId=-1;
     for (std::size_t i=0;i<count;++i) {
         const auto id=plan[2+3*i],begin=plan[3+3*i],end=plan[4+3*i];
-        if (id<=priorId || id>UINT16_MAX || id%15 || begin<priorEnd ||
+        if (id<=priorId || id>UINT16_MAX || id%15 || std::size_t(id/15)>=flagsSnapshot.size() ||
+            (saturated && flagsSnapshot[id/15]) || begin<priorEnd ||
             end<=begin || end>plan[0]) return false;
         bool hasFinal=false;
         for (int j=begin;j<end;++j) {
@@ -286,6 +290,8 @@ bool managedGen1LibreViewPollHistory(SensorGlucoseData *sens,uint32_t start,Libr
         return false;
     }
     if (!sized) return false;
+    for (std::size_t i=0;i<flagsSnapshot.size();++i)
+        if (bool(flagsSnapshot[i])!=flags[i]) return false;
     auto list=std::make_unique<LibreHistEl[]>(count);
     for (std::size_t i=0;i<count;++i) {
         const auto *value=values.data()+4*i;
@@ -299,7 +305,7 @@ bool managedGen1LibreViewPollHistory(SensorGlucoseData *sens,uint32_t start,Libr
     }
     extern int64_t libreviewHistor(const sensorname_t *);
     out={.histor=libreviewHistor(sens->shortsensorname()),.list=list.release(),.size=int32_t(count),
-        .starttime=sens->getstarttime(),.msec=0,.notsend=uint32_t(plan[0]),
+        .starttime=sens->getstarttime(),.msec=0,.notsend=persistedPoll,
         .notsendHistory=uint32_t(plan[1]),.sendstart=sens->getinfo()->sendsensorstart};
     return true;
 }
