@@ -238,8 +238,10 @@ class Libre2Gen1UserCalibrationTest {
         assertEquals(30.0, data.getDouble(40), 0.0)
         assertEquals(2, data.getInt(countAt))
         assertEquals(0, data.getInt(countAt + 4))
+        data.putInt(countAt + 4, 2)
         assertEquals(1, model.replaceRecords(data, capacity, 1, 300, 300, 1f, 1.0, 35.0))
         assertEquals(35.0, data.getDouble(40), 0.0)
+        assertEquals(1, data.getInt(countAt + 4))
     }
 
     @Test
