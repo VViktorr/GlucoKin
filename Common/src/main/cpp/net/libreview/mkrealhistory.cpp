@@ -128,6 +128,7 @@ bool resetGen1LibreViewDate(SensorGlucoseData *sens,uint32_t start) {
     auto *info=sens->getinfo();
     const auto polls=sens->getPolldata();
     const auto scans=sens->getScandata();
+    const auto pollBase=std::min<std::size_t>(sens->getinfo()->pollstart,sens->pollcount());
     const int historyEnd=sens->getAllendhistory();
     if (!gen1HistoryClass || !gen1ResetPlan || polls.size()>INT32_MAX ||
         scans.size()>INT32_MAX || historyEnd<0 || historyEnd>sens->maxpos()) return false;
@@ -166,12 +167,16 @@ bool resetGen1LibreViewDate(SensorGlucoseData *sens,uint32_t start) {
         plan[2]<0 || plan[2]>UINT16_MAX || std::size_t(plan[2])>scans.size() ||
         plan[3]<0 || std::size_t(plan[3])>polls.size() ||
         plan[0]!=(plan[3]>0x3fff?0:plan[3])) return false;
-    info->clearLibreSendEnd(plan[1]);
+    // A date reset may intersect a synthetic bucket missing from the real
+    // history store. Clear its flags as well; libreStarttime filters replay.
+    info->clearLibreSendAll();
     info->realHistory=false;
     info->libreviewnotsend=plan[0];
     info->libreviewnotsendHistory=plan[1];
     info->libreviewScan=plan[2];
-    info->libreCurrentIter=plan[3];
+    // Current measurements use the absolute mapped index; synthesized
+    // history uses the getPolldata() slice relative to pollstart.
+    info->libreCurrentIter=uint32_t(pollBase+std::size_t(plan[3]));
     info->scanoff=0;
     info->libreStarttime=start;
     info->newscan=true;
@@ -497,16 +502,26 @@ LibreHist  libreRealHistory(SensorGlucoseData *sens,uint32_t starttime,uint32_t 
 #ifdef __ANDROID__
     if (sens->isLibre2() && !sens->isAiDex() && sens->hasLibrePatchInfo() && sens->getsensorgen()==1) {
         // Never expose a malformed history bound to either implementation.
-        const auto maximum=std::min<std::size_t>(std::max(0,sens->maxpos()),std::size(sens->getinfo()->sendLibre));
-        if (endpos>maximum || notsend>maximum) {
-            LOGAR("GEN1 real history exceeds persistent LibreView capacity");
+        const auto maximum=std::size(sens->getinfo()->sendLibre);
+        if (sens->maxpos()<0 || endpos>unsigned(sens->maxpos()) || notsend>maximum) {
+            LOGAR("GEN1 invalid real history bounds");
             return {.size=-1};
         }
-        if (notsend>=endpos) return {.notsendHistory=endpos};
+        const auto boundedEnd=uint32_t(std::min<std::size_t>(endpos,maximum));
+        if (notsend>=boundedEnd) {
+            if (endpos>boundedEnd) {
+                LOGAR("GEN1 remaining real history exceeds persistent LibreView capacity");
+                return {.size=-1};
+            }
+            return {.notsendHistory=boundedEnd};
+        }
         std::vector<jint> plan;
-        if (planGen1LibreViewHistory(sens,notsend,endpos,starttime,cutoff,plan)) {
+        if (planGen1LibreViewHistory(sens,notsend,boundedEnd,starttime,cutoff,plan)) {
             const auto next=uint32_t(plan[0]);
-            if (plan.size()==1) return {.notsendHistory=next};
+            if (plan.size()==1) {
+                if (next==boundedEnd && endpos>boundedEnd) return {.size=-1};
+                return {.notsendHistory=next};
+            }
             const auto count=int32_t(plan.size()-1);
             auto list=std::make_unique<LibreHistEl[]>(count);
             for (int i=0;i<count;++i) {
