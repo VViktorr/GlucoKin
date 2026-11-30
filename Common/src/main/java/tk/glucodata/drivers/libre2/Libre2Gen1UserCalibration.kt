@@ -99,6 +99,17 @@ internal object Libre2Gen1UserCalibration {
         return selected.toDoubleArray()
     }
 
+    /** Check whether the reference-entry UI can use a stable Gen1 reading.
+     * -1: malformed snapshot; 0: no matching sample; 1: usable sample.
+     * Use the same selection policy as the coefficient worker.
+     */
+    @JvmStatic
+    fun referenceEligibility(stream: DoubleArray, timestamp: Long, minimum: Int, maximum: Int): Int {
+        val samples = selectSamples(stream, doubleArrayOf(0.0, timestamp.toDouble(), 0.0),
+            timestamp, minimum, maximum) ?: return -1
+        return if (samples.isEmpty()) 0 else 1
+    }
+
     /** Fit directly from the store snapshot, with no native sample-selection pass. */
     @JvmStatic
     fun fitReadings(stream: DoubleArray, references: DoubleArray, now: Long,
