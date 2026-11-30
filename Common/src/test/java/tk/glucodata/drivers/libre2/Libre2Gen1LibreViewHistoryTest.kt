@@ -220,7 +220,7 @@ class Libre2Gen1LibreViewHistoryTest {
         val rows = longArrayOf(800,1,1, 850,1,1, 900,0,0, 950,1,1, 1000,1,1)
         assertArrayEquals(intArrayOf(15,14,11,10),
             model.planLibreViewCurrents(rows,10,9,intArrayOf(11,12,10,14,99),1000,1000)!!)
-        assertArrayEquals(intArrayOf(15,13,11),
+        assertArrayEquals(intArrayOf(14,13,11),
             model.planLibreViewCurrents(rows,10,11,intArrayOf(11,12,14),1000,950)!!)
         assertArrayEquals(intArrayOf(15,-1),
             model.planLibreViewCurrents(rows,10,15,intArrayOf(11),1000,1000)!!)
@@ -237,6 +237,18 @@ class Libre2Gen1LibreViewHistoryTest {
             model.planLibreViewCurrents(longArrayOf(700,1,0),10,10,intArrayOf(10),1000,1000)!!)
         assertNull(model.planLibreViewCurrents(longArrayOf(700,0,1),10,10,intArrayOf(),1000,1000))
         assertNull(model.planLibreViewCurrents(longArrayOf(700,1,1),Int.MAX_VALUE,0,intArrayOf(),1000,1000))
+    }
+
+    @Test
+    fun currentCursorKeepsWearDeferredRowsForLaterExport() {
+        val model = Libre2Gen1HistoryExport
+        val rows = longArrayOf(800,1,1, 900,1,1, 1000,1,1)
+        val beforeEnd = model.planLibreViewCurrents(rows,10,10,intArrayOf(10,12),1000,900)!!
+        assertArrayEquals(intArrayOf(12,11,10), beforeEnd)
+        assertArrayEquals(intArrayOf(13,12),
+            model.planLibreViewCurrents(rows,10,beforeEnd[0].toLong(),intArrayOf(12),1000,1000)!!)
+        assertArrayEquals(intArrayOf(10,-1),
+            model.planLibreViewCurrents(rows,10,10,intArrayOf(),1000,799)!!)
     }
 
     @Test
