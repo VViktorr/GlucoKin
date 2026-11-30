@@ -69,7 +69,7 @@ public class Natives {
 
         public static boolean hasBluetooth(byte[] sensorident, byte[] patchinfo) {
             if (patchinfo == null || patchinfo.length != 6) return false;
-            if (tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle.securityGeneration(patchinfo) == 1)
+            if (tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle.supportsBluetooth(patchinfo))
                 return true;
             return hasBluetoothLegacy(sensorident, patchinfo);
         }
@@ -134,7 +134,7 @@ public class Natives {
         public static byte activationcommand(byte[] info) {
             if (info == null || info.length != 6) return 0;
             if (info != null && tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle.securityGeneration(info) == 1)
-                return (byte) 0xa1;
+                return tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle.activationCommand(info);
             return activationcommandLegacy(info);
         }
         private static native byte activationcommandLegacy(byte[] info);
@@ -142,8 +142,7 @@ public class Natives {
         public static byte[] activationpayload(byte[] id, byte[] info, byte person) {
             if (id == null || id.length != 8 || info == null || info.length != 6) return null;
             if (info != null && tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle.securityGeneration(info) == 1)
-                return id != null && info.length == 6 ?
-                    tk.glucodata.drivers.libre2.Libre2Gen1Crypto.activationPayload(id) : null;
+                return tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle.activationPayload(id, info);
             return activationpayloadLegacy(id, info, person);
         }
         private static native byte[] activationpayloadLegacy(byte[] id, byte[] info, byte person);
