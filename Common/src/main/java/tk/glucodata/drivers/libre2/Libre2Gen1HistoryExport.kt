@@ -237,6 +237,38 @@ internal object Libre2Gen1HistoryExport {
         return planLibreViewReset(first(polls), first(history), first(scans), flagCount)
     }
 
+    /** Select NFC scans for LibreView. The first two results are the signed
+     * offset and next record number; subsequent entries are absolute scan slots.
+     * Invalid slots consume record numbers but do not produce an upload row.
+     */
+    @JvmStatic
+    fun planLibreViewScans(times: LongArray, startId: Int, offset: Int,
+                           initialized: Boolean, after: Long, start: Long, cutoff: Long): IntArray? {
+        if (startId !in 0..65535 || offset !in -32768..32767 ||
+            after !in 0L..0xffffffffL || start !in 0L..0xffffffffL ||
+            cutoff !in 0L..0xffffffffL || times.any { it !in -1L..0xffffffffL }) return null
+        var begin = startId + offset
+        if (!initialized || begin !in 0..times.size) {
+            begin = times.indexOfFirst { it >= after }.let { if (it < 0) times.size else it }
+        }
+        val nextOffset = begin - startId
+        if (nextOffset !in -32768..32767) return null
+        val filter = if (startId != 0) 0L else start
+        val output = ArrayList<Int>()
+        output.add(nextOffset)
+        output.add(startId)
+        var id = startId
+        for (i in begin until times.size) {
+            val time = times[i]
+            if (time >= 0 && time > cutoff) break
+            if (id == 65535) return null
+            id++
+            if (time > filter) output.add(i)
+        }
+        output[1] = id
+        return output.toIntArray()
+    }
+
     /** Aggregate planned buckets. Input rows: time, minute, valid, stored mg/dL,
      * raw counterpart, resolved export mg/dL (-1 for stock-only buckets).
      * Output per bucket: average timestamp, rounded mg/dL, average raw, mixed flag.
