@@ -516,7 +516,8 @@ bool acknowledgeGen1LibreView(SensorGlucoseData *sens,const LibreHist &hists) {
     const bool realHistory=info->realHistory;
     if (!hists.gen1Snapshot || poll!=hists.expectedPoll || history!=hists.expectedHistory ||
         realHistory!=hists.expectedReal || info->libreviewsendall ||
-        info->libreStarttime!=hists.expectedStartDate || hists.notsendHistory>std::size(flags)) return false;
+        info->libreStarttime!=hists.expectedStartDate || hists.notsendHistory>std::size(flags) ||
+        !std::equal(hists.expectedFlags.begin(),hists.expectedFlags.end(),std::begin(flags))) return false;
     std::vector<jint> minutes;
     minutes.reserve(hists.size);
     for (int i=0;i<hists.size;++i) {
@@ -526,12 +527,16 @@ bool acknowledgeGen1LibreView(SensorGlucoseData *sens,const LibreHist &hists) {
     }
     const unsigned nextPoll=hists.notsend ? hists.notsend : poll;
     const unsigned nextHistory=hists.notsendHistory ? hists.notsendHistory : history;
+    if (history>std::size(flags) || nextHistory>std::size(flags)) return false;
     const auto expected=(jlong(nextHistory)<<16)|nextPoll;
+    auto expectedFlags=hists.expectedFlags;
+    static_assert(sizeof(flags)/sizeof(flags[0])==20*24*4);
+    for (const auto minute:minutes) expectedFlags[minute/15]=1;
     auto *env=getenv();
     bool planned=false;
     if (env && !env->ExceptionCheck() && gen1HistoryClass && gen1AckPlan) {
         // Stage only acknowledgement bits, never copy unrelated mapped metadata.
-        std::array<std::uint8_t,sizeof(flags)> staged{};
+        auto staged=hists.expectedFlags;
         const auto input=env->NewIntArray(jsize(minutes.size()));
         const auto view=env->ExceptionCheck()?nullptr:env->NewDirectByteBuffer(staged.data(),staged.size());
         if (input && view && !env->ExceptionCheck())
@@ -540,7 +545,7 @@ bool acknowledgeGen1LibreView(SensorGlucoseData *sens,const LibreHist &hists) {
             env->CallStaticLongMethod(gen1HistoryClass,gen1AckPlan,input,view,jint(poll),jint(history),
                 jint(hists.notsend),jint(hists.notsendHistory)) : jlong(-1);
         planned=!env->ExceptionCheck() && result==expected;
-        for (const auto minute:minutes) if (staged[minute/15]!=1) planned=false;
+        if (staged!=expectedFlags) planned=false;
         env->DeleteLocalRef(input);
         env->DeleteLocalRef(view);
         if (env->ExceptionCheck()) env->ExceptionClear();
@@ -548,9 +553,12 @@ bool acknowledgeGen1LibreView(SensorGlucoseData *sens,const LibreHist &hists) {
     if (!planned) LOGAR("GEN1 acknowledgement planner unavailable; retaining bounded recovery");
     if (info->libreviewnotsend!=poll || info->libreviewnotsendHistory!=history ||
         bool(info->realHistory)!=realHistory || info->libreviewsendall ||
-        info->libreStarttime!=hists.expectedStartDate) return false;
+        info->libreStarttime!=hists.expectedStartDate ||
+        !std::equal(hists.expectedFlags.begin(),hists.expectedFlags.end(),std::begin(flags))) return false;
     // Publication remains in the shared store. An acknowledged batch must not
     // be lost when the managed bridge itself is unavailable.
+    // A successful HTTP response may use bounded recovery if JNI is unavailable.
+    // In either case publish only the exact expected flag changes.
     for (const auto minute:minutes) info->setLibreSend(minute/15);
     info->libreviewnotsend=nextPoll;
     info->libreviewnotsendHistory=nextHistory;
