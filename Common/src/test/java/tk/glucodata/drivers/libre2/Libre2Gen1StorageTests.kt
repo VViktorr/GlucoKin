@@ -197,6 +197,10 @@ class Libre2Gen1StorageTests {
         assertEquals(0.toByte(), store.get(24))
         assertEquals(1.toByte(), store.get(25))
         for (i in 26 until 32) assertEquals(0x55.toByte(), store.get(i))
+        val flagsView = store.duplicate().apply { limit(27) }.slice()
+        assertTrue(processor.writeRecord(words, flagsView))
+        assertEquals(0.toByte(), store.get(26))
+        for (i in 27 until 32) assertEquals(0x55.toByte(), store.get(i))
     }
 
     @Test
