@@ -62,6 +62,18 @@ internal object Libre2Gen1ScanHistory {
     const val BATCH_FIRST_WORD = 266
     const val BATCH_LAST_WORD = 267
     const val BATCH_COUNT_WORD = 268
+    const val RAW_INPUT_MESSAGE_WORDS = MESSAGE_WORDS + 1
+
+    /** Gen1 supplies the raw FRAM history directly; the store supplies only slot metadata. */
+    fun applyRawInput(words: ShortArray, rawHistory: ShortArray?) {
+        words[MESSAGE_WORDS] = 0
+        words[9] = 0
+        val count = word(words, 0)
+        if (rawHistory?.size != 32 || count !in 1..32) return
+        for (i in 0 until count) words[10 + 8 * i + 5] = rawHistory[i]
+        apply(words)
+        words[MESSAGE_WORDS] = 1
+    }
 
     fun apply(words: ShortArray) {
         words[9] = 0

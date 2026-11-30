@@ -136,7 +136,8 @@ internal object Libre2Gen1Samples {
         else -> 2
     }
 
-    fun nfcProcessor(records: ShortArray?, divisors: FloatArray?, rawTrend: ShortArray? = null): Consumer<ShortArray> =
+    fun nfcProcessor(records: ShortArray?, divisors: FloatArray?, rawTrend: ShortArray? = null,
+                     rawHistory: ShortArray? = null): Consumer<ShortArray> =
         Processor { state ->
             if (state.size == NFC_FRAME_ADMISSION_WORDS) {
                 state[0] = admission(records, divisors != null && divisors.isNotEmpty()).toShort()
@@ -156,6 +157,10 @@ internal object Libre2Gen1Samples {
                 state[626] = 0
                 state[627] = 0
                 if (records != null && divisors != null) Libre2Gen1NfcConfiguration.applyChecked(state, records, divisors)
+            } else if (state.size == Libre2Gen1ScanHistory.RAW_INPUT_MESSAGE_WORDS) {
+                Libre2Gen1ScanHistory.applyRawInput(state, rawHistory)
+            } else if (state.size == Libre2Gen1RawTrend.RAW_INPUT_MESSAGE_WORDS) {
+                Libre2Gen1RawTrend.applyRawInput(state, rawTrend)
             } else if (state.size == Libre2Gen1RecordLifecycle.SCAN_RECORD_WORDS) {
                 Libre2Gen1RecordLifecycle.planScanRecord(state)
                 state[28] = 0
@@ -302,12 +307,17 @@ internal object Libre2Gen1Samples {
     /** Existing trends.dat layout: all sixteen 14-bit ADC samples in ring-pointer order.
      * Unlike the numeric input window, this also retains the unused slots of a young sensor.
      */
-    fun rawScanTrend(fram: ByteArray): ShortArray? {
+    fun rawScanTrend(fram: ByteArray): ShortArray? = rawRing(fram, 26, 28, 16)
+
+    /** All 32 raw history slots in the same ring order used by the legacy store. */
+    fun rawScanHistory(fram: ByteArray): ShortArray? = rawRing(fram, 27, 124, 32)
+
+    private fun rawRing(fram: ByteArray, pointerOffset: Int, start: Int, count: Int): ShortArray? {
         if (fram.size != Libre2Gen1Crypto.FRAM_SIZE || !validFramChecksums(fram)) return null
-        val pointer = unsigned(fram, 26)
-        if (pointer >= 16) return null
-        return ShortArray(16) { index ->
-            (word(fram, 28 + 6 * ((pointer + index) % 16)) and 0x3fff).toShort()
+        val pointer = unsigned(fram, pointerOffset)
+        if (pointer >= count) return null
+        return ShortArray(count) { index ->
+            (word(fram, start + 6 * ((pointer + index) % count)) and 0x3fff).toShort()
         }
     }
 

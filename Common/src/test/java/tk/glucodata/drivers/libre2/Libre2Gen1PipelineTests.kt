@@ -1252,6 +1252,60 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun nfcRawHistoryUsesAllRingPositionsAndManagedPlannerInput() {
+        for (pointer in 0..31) {
+            val fram = ByteArray(344)
+            fram[27] = pointer.toByte()
+            for (i in 0..31) {
+                val value = 0xc000 or (1000 + i)
+                fram[124 + 6 * i] = value.toByte()
+                fram[125 + 6 * i] = (value ushr 8).toByte()
+            }
+            for ((start, end) in listOf(0 to 24, 24 to 320, 320 to 344)) {
+                val crc = Libre2Gen2Crypto.crc16(fram, start + 2, end - start - 2)
+                fram[start] = crc.toByte()
+                fram[start + 1] = (crc ushr 8).toByte()
+            }
+            val raw = requireNotNull(Libre2Gen1Samples.rawScanHistory(fram))
+            assertEquals(List(32) { (1000 + (pointer + it) % 32).toShort() }, raw.toList())
+            val plan = ShortArray(Libre2Gen1ScanHistory.RAW_INPUT_MESSAGE_WORDS)
+            plan[0] = 1
+            plan[3] = 32
+            plan[4] = 15
+            plan[10] = 15
+            plan[11] = 1
+            plan[13] = 100
+            plan[15] = 99
+            Libre2Gen1Samples.nfcProcessor(null, null, null, raw).accept(plan)
+            assertEquals(1, plan[269].toInt())
+            assertEquals(1, plan[9].toInt())
+            assertEquals(raw[0], plan[15])
+            Libre2Gen1Samples.nfcProcessor(null, null).accept(plan)
+            assertEquals(0, plan[269].toInt())
+            assertEquals(0, plan[9].toInt())
+            fram[130] = (fram[130].toInt() xor 1).toByte()
+            assertEquals(null, Libre2Gen1Samples.rawScanHistory(fram))
+        }
+    }
+
+    @Test
+    fun nfcRawTrendPlannerConsumesVerifiedRingWithoutNativeSamples() {
+        val raw = ShortArray(16) { (1000 + it).toShort() }
+        val words = ShortArray(Libre2Gen1RawTrend.RAW_INPUT_MESSAGE_WORDS)
+        words[0] = 100
+        val now = 1700000000
+        words[2] = now.toShort()
+        words[3] = (now ushr 16).toShort()
+        words[4] = 25000
+        Libre2Gen1Samples.nfcProcessor(null, null, raw).accept(words)
+        assertEquals(1, words[406].toInt())
+        assertEquals(15, words[0].toInt())
+        for (i in 0..14) assertEquals(raw[i], words[8 + 5 * i])
+        Libre2Gen1Samples.nfcProcessor(null, null).accept(words)
+        assertEquals(0, words[406].toInt())
+    }
+
+    @Test
     fun nfcAdmissionKeepsActivationFramWithoutRequiringNumericInputs() {
         fun admission(records: ShortArray?, divisors: FloatArray?): Int {
             val message = ShortArray(31)

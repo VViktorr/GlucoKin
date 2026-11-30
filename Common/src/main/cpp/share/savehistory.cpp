@@ -204,7 +204,7 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
     constexpr int batchFirstWord=header+stride*capacity;
     constexpr int batchLastWord=batchFirstWord+1;
     constexpr int batchCountWord=batchFirstWord+2;
-    std::array<std::int16_t,batchCountWord+1> words{};
+    std::array<std::int16_t,batchCountWord+2> words{};
     const auto store=[&](unsigned at,std::uint32_t value) {
         words[at]=std::int16_t(value);
         words[at+1]=std::int16_t(value>>16);
@@ -225,14 +225,14 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
         words[slot+1]=std::int16_t(position);
         words[slot+2]=std::int16_t(quality);
         words[slot+3]=std::int16_t(value);
-        words[slot+5]=nfc ? nfc->gethistoryglucose(i) : 0;
+        // Raw FRAM history is supplied by the Gen1 Kotlin processor.
         if(position>=0 && position<maximum) {
             auto *item=save.getglucose(position);
             words[slot+6]=std::int16_t(item->glu[2]);
             if(item->valid()) words[slot+4]=item->isStreamed()?2:1;
         }
     }
-    if (!processor(words) || words[9]!=1) return false;
+    if (!processor(words) || words[9]!=1 || words[batchCountWord+1]!=1) return false;
     const auto nextEnd=std::clamp(int(std::uint16_t(words[8])),previousEnd,maximum);
     std::array<std::uint16_t,32> committed{};
     unsigned committedCount=0;
@@ -420,7 +420,7 @@ static bool planGen1RawTrend(const nfcdata &nfc,time_t now,int currentId,SensorG
         std::vector<NfcRawSample> &rows,int &invalid,int &empty,int &anchored,
         const libre2_imp::BleWindowMerger &processor) {
     if (now<0 || std::uint64_t(now)>UINT32_MAX) return false;
-    std::array<std::int16_t,406> words{};
+    std::array<std::int16_t,407> words{};
     const auto store=[&](unsigned index,std::uint32_t value) {
         words[index]=std::int16_t(value);
         words[index+1]=std::int16_t(value>>16);
@@ -428,7 +428,7 @@ static bool planGen1RawTrend(const nfcdata &nfc,time_t now,int currentId,SensorG
     store(0,std::uint32_t(currentId));
     store(2,std::uint32_t(now));
     store(4,maxminutes);
-    for (unsigned i=0;i<15;++i) words[7+i]=std::int16_t(nfc.gettrendglucose(i));
+    // Kotlin already owns the verified raw FRAM trend ring.
     unsigned anchors=0;
     for (const auto &poll:save.getPolldata()) {
         // Keep only candidates within 30 minutes of any recovered trend minute.
@@ -440,7 +440,7 @@ static bool planGen1RawTrend(const nfcdata &nfc,time_t now,int currentId,SensorG
         store(at+2,poll.t);
     }
     words[6]=std::int16_t(anchors);
-    if (!processor(words)) return false;
+    if (!processor(words) || words[406]!=1 || words[0]<0 || words[0]>15) return false;
     const auto load=[&](unsigned index) {
         return std::uint32_t(std::uint16_t(words[index])) |
             (std::uint32_t(std::uint16_t(words[index+1]))<<16);

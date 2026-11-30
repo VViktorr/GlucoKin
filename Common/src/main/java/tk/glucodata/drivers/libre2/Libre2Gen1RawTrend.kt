@@ -2,6 +2,16 @@ package tk.glucodata.drivers.libre2
 
 /** Aligns raw NFC trend minutes with nearby BLE readings without advancing the BLE cursor. */
 internal object Libre2Gen1RawTrend {
+    const val RAW_INPUT_MESSAGE_WORDS = 407
+
+    fun applyRawInput(words: ShortArray, rawTrend: ShortArray?) {
+        words[406] = 0
+        if (rawTrend?.size != 16 || word(words, 6) > 96) return
+        rawTrend.copyInto(words, 7, 0, 15)
+        apply(words)
+        words[406] = 1
+    }
+
     fun apply(words: ShortArray) {
         val currentId = dword(words, 0)
         val now = dword(words, 2).toLong() and 0xffffffffL
