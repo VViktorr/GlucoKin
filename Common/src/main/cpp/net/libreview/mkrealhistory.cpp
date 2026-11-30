@@ -19,7 +19,19 @@ uint32_t libreviewCutoff(const SensorGlucoseData *sens) {
 bool startedwithStreamhistory(const SensorGlucoseData *sensdata) {
 	const bool userealhistory= (sensdata->getinfo()->libreviewnotsendHistory>= sensdata->getinfo()->startedwithStreamhistory)||!sensdata->pollcount();
 	} */
+#ifdef __ANDROID__
+static bool switchGen1LibreViewMode(SensorGlucoseData *sens,bool torealhistory);
+#endif
 void switchrealhistory(SensorGlucoseData *sensdata,bool torealhistory) {
+#ifdef __ANDROID__
+    if (sensdata->isLibre2() && !sensdata->isAiDex() && sensdata->hasLibrePatchInfo() && sensdata->getsensorgen()==1) {
+        if (switchGen1LibreViewMode(sensdata,torealhistory)) return;
+        // A failed plan must not advance an acknowledged cursor or read an
+        // unbounded legacy index. Retry the transition on the next upload.
+        LOGAR("GEN1 LibreView mode transition deferred");
+        return;
+    }
+#endif
 	if(torealhistory) {
 		if(!sensdata->getinfo()->realHistory) {
 			LOGAR("switchrealhistory ON");
@@ -82,6 +94,7 @@ extern JNIEnv *getenv();
 namespace {
 jclass gen1HistoryClass=nullptr;
 jmethodID gen1HistoryPlan=nullptr;
+jmethodID gen1ModePlan=nullptr;
 }
 void initGen1LibreViewHistory(JNIEnv *env) {
     const auto local=env->FindClass("tk/glucodata/drivers/libre2/Libre2Gen1HistoryExport");
@@ -89,11 +102,61 @@ void initGen1LibreViewHistory(JNIEnv *env) {
         const auto method=env->GetStaticMethodID(local,"planLibreViewHistory","([JIJJ)[I");
         if (method) {
             gen1HistoryClass=static_cast<jclass>(env->NewGlobalRef(local));
-            if (gen1HistoryClass) gen1HistoryPlan=method;
+            if (gen1HistoryClass) {
+                gen1HistoryPlan=method;
+                gen1ModePlan=env->GetStaticMethodID(local,"planLibreViewMode","([I[IIIZ)I");
+            }
         }
         env->DeleteLocalRef(local);
     }
     if (env->ExceptionCheck()) env->ExceptionClear();
+}
+
+static bool switchGen1LibreViewMode(SensorGlucoseData *sens,bool torealhistory) {
+    auto *info=sens->getinfo();
+    if (bool(info->realHistory)==torealhistory) return true;
+    if (!gen1HistoryClass || !gen1ModePlan) return false;
+    const auto stream=sens->getPolldata();
+    const unsigned pollCursor=info->libreviewnotsend;
+    const unsigned historyCursor=info->libreviewnotsendHistory;
+    if (stream.size()>INT32_MAX || (torealhistory && pollCursor>stream.size()) ||
+        (!torealhistory && (sens->maxpos()<0 || historyCursor>unsigned(sens->maxpos())))) return false;
+    const auto pollCount=torealhistory ? std::size_t(pollCursor) : stream.size();
+    const auto historyCount=torealhistory ? 0u : historyCursor;
+    std::vector<jint> polls,history;
+    polls.reserve(pollCount);
+    history.reserve(historyCount);
+    for (std::size_t i=0;i<pollCount;++i)
+        polls.push_back(stream[i].valid()?jint(stream[i].getid()):-1);
+    for (unsigned i=0;i<historyCount;++i) {
+        const auto *row=sens->getglucose(i);
+        history.push_back(row->valid()?jint(row->getid()):-1);
+    }
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck()) return false;
+    const auto jp=env->NewIntArray(jsize(polls.size()));
+    const auto jh=env->ExceptionCheck()?nullptr:env->NewIntArray(jsize(history.size()));
+    if (jp && jh && !env->ExceptionCheck()) {
+        if (!polls.empty()) env->SetIntArrayRegion(jp,0,jsize(polls.size()),polls.data());
+        if (!history.empty() && !env->ExceptionCheck())
+            env->SetIntArrayRegion(jh,0,jsize(history.size()),history.data());
+    }
+    const jint cursor=jp && jh && !env->ExceptionCheck() ?
+        env->CallStaticIntMethod(gen1HistoryClass,gen1ModePlan,jp,jh,jint(pollCursor),
+            jint(historyCursor),jboolean(torealhistory)) : -1;
+    env->DeleteLocalRef(jp);
+    env->DeleteLocalRef(jh);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return false;
+    }
+    if (cursor<0 || (torealhistory ? cursor>UINT16_MAX : cursor>0x3fff) ||
+        bool(info->realHistory)==torealhistory || info->libreviewnotsend!=pollCursor ||
+        info->libreviewnotsendHistory!=historyCursor) return false;
+    if (torealhistory) info->libreviewnotsendHistory=cursor;
+    else info->libreviewnotsend=cursor;
+    info->realHistory=torealhistory;
+    return true;
 }
 
 static bool planGen1LibreViewHistory(SensorGlucoseData *sens,uint32_t first,uint32_t end,
