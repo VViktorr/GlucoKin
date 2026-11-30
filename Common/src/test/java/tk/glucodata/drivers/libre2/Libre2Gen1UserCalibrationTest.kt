@@ -156,6 +156,47 @@ class Libre2Gen1UserCalibrationTest {
     }
 
     @Test
+    fun graphCalibrationKeepsResolvedRowsAndLegacyHistoricalBoundary() {
+        val records = doubleArrayOf(1000.0, 1.0, 10.0, 2000.0, 1.0, 20.0)
+        val rows = doubleArrayOf(
+            900.0, 100.0, 1.0, 0.0,
+            1000.0, 100.0, 1.0, 0.0,
+            1500.0, 100.0, 0.0, 0.0,
+            2000.0, 100.0, 1.0, 1.0,
+            2100.0, 100.0, 1.0, 0.0,
+            2200.0, 0.0, 0.0, 0.0
+        )
+        val model = Libre2Gen1UserCalibration
+        val last = 100.0 + 20.0 * 2.0 / (1.0 + exp(2.3148148148148148e-6 * 100.0))
+        val historical = model.planGraph(records, rows, false, false)!!
+        assertArrayEquals(doubleArrayOf(1.0, 110.0, 3.0, Double.NaN, 4.0, last), historical, 1e-10)
+        assertArrayEquals(doubleArrayOf(0.0, Double.NaN, 1.0, 110.0, 3.0, Double.NaN, 4.0, last),
+            model.planGraph(records, rows, false, true)!!, 1e-10)
+        assertArrayEquals(doubleArrayOf(0.0, 120.0, 1.0, 120.0, 3.0, Double.NaN, 4.0, last),
+            model.planGraph(records, rows, true, true)!!, 1e-10)
+    }
+
+    @Test
+    fun graphAndCloneHandleEmptyMalformedAndDeletedCalibrationRecords() {
+        val model = Libre2Gen1UserCalibration
+        val rows = doubleArrayOf(1000.0, 100.0, 1.0, 0.0)
+        assertArrayEquals(doubleArrayOf(0.0, Double.NaN),
+            model.planGraph(doubleArrayOf(), rows, false, true)!!, 0.0)
+        assertEquals(0, model.planGraph(doubleArrayOf(1000.0, 1.0, 10.0), rows, false, false)!!.size)
+        assertNull(model.planGraph(doubleArrayOf(1000.0, 1.0, 10.0),
+            doubleArrayOf(1000.0, 100.0, 2.0, 0.0), true, false))
+        val times = longArrayOf(100, 200, 200, 300)
+        assertEquals(0, model.cloneCursorAt(times, 100))
+        assertEquals(1, model.cloneCursorAt(times, 200))
+        assertEquals(3, model.cloneCursorAt(times, 201))
+        assertEquals(-1, model.cloneCursorAt(longArrayOf(200, 100), 300))
+        assertEquals(2, model.cloneSendStart(4, 2))
+        assertEquals(2, model.cloneSendStart(2, 4))
+        assertEquals(0, model.cloneSendStart(0, 4))
+        assertEquals(-1, model.cloneSendStart(51, 0))
+    }
+
+    @Test
     fun rejectsMalformedOrNonFiniteInputs() {
         for (samples in listOf(doubleArrayOf(), doubleArrayOf(1.0),
             doubleArrayOf(100.0, Double.NaN, 1.0), doubleArrayOf(100.0, 110.0, 0.0))) {
