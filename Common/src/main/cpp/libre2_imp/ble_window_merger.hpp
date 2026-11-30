@@ -16,6 +16,18 @@ struct BleWindowMerger : std::function<bool(std::span<std::int16_t>)> {
     std::function<std::int64_t(std::span<const std::int16_t>,std::span<std::uint8_t>)> writeHistoryResolved;
 };
 
+// Validate Kotlin's serialized bytes in a private buffer before a caller
+// publishes any part of a mapped record.
+template <std::size_t N>
+inline bool stageRecordWords(const BleWindowMerger &processor,
+        std::span<const std::int16_t> words,std::array<std::uint8_t,N> &staged) {
+    if (!processor.writeRecord || words.size()!=(N+1)/2 ||
+        !processor.writeRecord(words,staged)) return false;
+    for (std::size_t i=0;i<N;++i)
+        if (staged[i]!=std::uint8_t(std::uint16_t(words[i/2])>>(8*(i%2)))) return false;
+    return true;
+}
+
 // The ABI has adjacent uint16_t timing fields. On the managed path a single
 // Kotlin record write publishes the pair; no other field is in the view.
 // The native fallback is also used for older/non-managed sensors.
@@ -28,7 +40,11 @@ inline bool writeManagedPatchTiming(const BleWindowMerger &processor,Field &warm
         if (processor.writeRecord &&
                 reinterpret_cast<std::uintptr_t>(second)==reinterpret_cast<std::uintptr_t>(first)+2) {
             const std::array<std::int16_t,2> words{std::int16_t(warmupMinutes),std::int16_t(wearMinutes)};
-            return processor.writeRecord(words,{first,4});
+            std::array<std::uint8_t,4> staged{};
+            if (!stageRecordWords(processor,words,staged)) return false;
+            warmup=warmupMinutes;
+            wear=wearMinutes;
+            return true;
         }
     }
     return false;
@@ -49,11 +65,9 @@ inline bool writeManagedRecordIndex(const BleWindowMerger &processor,Field &fiel
     std::array<std::int16_t,(sizeof(Field)+1)/2> words{};
     for (unsigned i=0;i<words.size();++i) words[i]=std::int16_t(std::uint32_t(value)>>(16*i));
     // Stage scalar writes: a failed callback must not alter the published value.
-    Field staged=field;
-    if (!processor.writeRecord || !processor.writeRecord(words,
-            std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(&staged),sizeof(staged))) ||
-            staged!=value) return false;
-    field=staged;
+    std::array<std::uint8_t,sizeof(Field)> staged{};
+    if (!stageRecordWords(processor,words,staged)) return false;
+    field=std::bit_cast<Field>(staged);
     return true;
 }
 
