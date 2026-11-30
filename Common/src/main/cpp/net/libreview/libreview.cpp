@@ -202,6 +202,7 @@ static char *writelibrehists(LibreHist *hists, int size, char *buf) {
 #ifdef __ANDROID__
 extern bool managedGen1LibreViewPollHistory(SensorGlucoseData *,uint32_t,LibreHist &);
 extern bool acknowledgeGen1LibreView(SensorGlucoseData *,const LibreHist &);
+extern bool resetGen1LibreViewDate(SensorGlucoseData *,uint32_t);
 #endif
 static LibreHist librehistory(SensorGlucoseData *sensdata, uint32_t starttime,
                               uint32_t nu) {
@@ -1424,15 +1425,35 @@ void clearfromDate(const uint32_t starttime, bool initall = true) {
 #endif
   if (lastsens >= 0) {
     for (int i = 0; i < index; i++) {
-      SensorGlucoseData *pre = sensors->getSensorData(index);
-      pre->getinfo()->libreviewsendall = true;
+      if (auto *pre=sensors->getSensorData(i)) pre->getinfo()->libreviewsendall=true;
     }
     SensorGlucoseData *firstuse = sensors->getSensorData(index);
+    if (!firstuse) { LOGAR("clearfromDate: missing selected sensor"); return; }
     auto *info = firstuse->getinfo();
     if (initall) {
       info->putsensor = false;
       info->sendsensorstart = false;
     }
+#ifdef __ANDROID__
+    if (firstuse->isLibre2() && firstuse->hasLibrePatchInfo() && !firstuse->isAiDex() &&
+        firstuse->getsensorgen()==1) {
+      if (!resetGen1LibreViewDate(firstuse,starttime)) {
+        // Explicit resend request: prefer a conservative replay to a narrowed
+        // or overflowing cursor. The requested date remains the filter.
+        info->clearLibreSendAll();
+        info->realHistory=false;
+        info->libreviewnotsend=0;
+        info->libreviewnotsendHistory=0;
+        info->libreCurrentIter=0;
+        info->libreviewScan=0;
+        info->scanoff=0;
+        info->libreStarttime=starttime;
+        info->newscan=false;
+        LOGAR("GEN1 date reset planner unavailable; retaining full replay");
+      }
+    } else
+#endif
+    {
     const int streampos = firstuse->getbackuptimestream(starttime);
     uint32_t histpos = firstuse->getbackuptimehistory(starttime);
     if (firstuse->isLibre3()) {
@@ -1461,6 +1482,7 @@ void clearfromDate(const uint32_t starttime, bool initall = true) {
       }
     }
 
+    }
     for (int i = index + 1; i <= lastsens; i++) {
       if (SensorGlucoseData *sens = sensors->getSensorData(i);
           sens && sens->isLibre()) {
@@ -1474,6 +1496,13 @@ void clearfromDate(const uint32_t starttime, bool initall = true) {
         info->libreviewsendall = false;
         info->libreCurrentIter = 0;
         info->scanoff = 0;
+#ifdef __ANDROID__
+        if (sens->isLibre2() && sens->hasLibrePatchInfo() && !sens->isAiDex() && sens->getsensorgen()==1) {
+          info->realHistory=false;
+          info->libreStarttime=0;
+          info->newscan=false;
+        }
+#endif
       } else {
         LOGGER("No Libre or null: getSensorData(%d)\n", i);
       }
@@ -1511,6 +1540,13 @@ static void clearlibregegs() {
       info->libreviewsendall = false;
       info->libreCurrentIter = 0;
       info->scanoff = 0;
+#ifdef __ANDROID__
+      if (sens->isLibre2() && sens->hasLibrePatchInfo() && !sens->isAiDex() && sens->getsensorgen()==1) {
+        info->realHistory=false;
+        info->libreStarttime=0;
+        info->newscan=false;
+      }
+#endif
       //        info->startedwithStreamhistory=0;
     }
   });
