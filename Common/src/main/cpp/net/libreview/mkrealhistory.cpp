@@ -90,11 +90,14 @@ void switchrealhistory(SensorGlucoseData *sensdata,bool torealhistory) {
 #ifdef __ANDROID__
 #include <jni.h>
 #include <vector>
+#include <cmath>
+#include <memory>
 extern JNIEnv *getenv();
 namespace {
 jclass gen1HistoryClass=nullptr;
 jmethodID gen1HistoryPlan=nullptr;
 jmethodID gen1ModePlan=nullptr;
+jmethodID gen1PollBuckets=nullptr;
 }
 void initGen1LibreViewHistory(JNIEnv *env) {
     const auto local=env->FindClass("tk/glucodata/drivers/libre2/Libre2Gen1HistoryExport");
@@ -105,6 +108,7 @@ void initGen1LibreViewHistory(JNIEnv *env) {
             if (gen1HistoryClass) {
                 gen1HistoryPlan=method;
                 gen1ModePlan=env->GetStaticMethodID(local,"planLibreViewMode","([I[IIIZ)I");
+                if (!env->ExceptionCheck()) gen1PollBuckets=env->GetStaticMethodID(local,"planLibreViewPollBuckets","([JIJJ)[I");
             }
         }
         env->DeleteLocalRef(local);
@@ -156,6 +160,111 @@ static bool switchGen1LibreViewMode(SensorGlucoseData *sens,bool torealhistory) 
     if (torealhistory) info->libreviewnotsendHistory=cursor;
     else info->libreviewnotsend=cursor;
     info->realHistory=torealhistory;
+    return true;
+}
+
+bool managedGen1LibreViewPollHistory(SensorGlucoseData *sens,uint32_t start,LibreHist &out) {
+    if (!gen1HistoryClass || !gen1PollBuckets) return false;
+    const auto stream=sens->getPolldata();
+    const auto first=std::size_t(sens->getinfo()->libreviewnotsend);
+    if (stream.size()>std::size_t(INT32_MAX/3)) return false;
+    if (first>=stream.size()) {
+        out={.notsend=uint32_t(stream.size())};
+        return true;
+    }
+    const auto cutoff=libreviewCutoff(sens);
+    std::vector<jlong> rows;
+    rows.reserve(stream.size()*3);
+    uint32_t previousTime=0;
+    for (const auto &row:stream) {
+        // valid() can repair zero timestamps in-place. Snapshot without that
+        // side effect; retain a synthetic sort key for empty slots only.
+        const bool valid=row.valid(0);
+        const auto time=row.gettime();
+        rows.push_back(time ? time : previousTime);
+        rows.push_back(row.getid());
+        rows.push_back(valid);
+        if (time) previousTime=time;
+    }
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck()) return false;
+    const auto input=env->NewLongArray(jsize(rows.size()));
+    if (input) env->SetLongArrayRegion(input,0,jsize(rows.size()),rows.data());
+    const auto result=input && !env->ExceptionCheck() ?
+        static_cast<jintArray>(env->CallStaticObjectMethod(gen1HistoryClass,gen1PollBuckets,
+            input,jint(first),jlong(start),jlong(cutoff))) : nullptr;
+    std::vector<jint> plan;
+    if (result && !env->ExceptionCheck()) {
+        const auto size=env->GetArrayLength(result);
+        if (size>=2 && (size-2)%3==0 && std::size_t((size-2)/3)<=stream.size()) {
+            plan.resize(size);
+            env->GetIntArrayRegion(result,0,size,plan.data());
+        }
+    }
+    env->DeleteLocalRef(input);
+    env->DeleteLocalRef(result);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return false;
+    }
+    if (plan.size()<2 || plan[0]<0 || std::size_t(plan[0])<first ||
+        std::size_t(plan[0])>stream.size() || plan[1]<0 || plan[1]>UINT16_MAX) return false;
+    const auto count=(plan.size()-2)/3;
+    if (!count) {
+        if (plan[1]!=0) return false;
+        out={.notsend=uint32_t(plan[0])};
+        return true;
+    }
+    if (plan[0]>0x3fff) return false;
+    auto list=std::make_unique<LibreHistEl[]>(count);
+    int priorEnd=int(first),priorId=-1;
+    for (std::size_t i=0;i<count;++i) {
+        const auto id=plan[2+3*i],begin=plan[3+3*i],end=plan[4+3*i];
+        if (id<=priorId || id>UINT16_MAX || id%15 || begin<priorEnd ||
+            end<=begin || end>plan[0]) return false;
+        uint64_t timeSum=0;
+        double glucoseSum=0,rawSum=0;
+        int num=0,rawNum=0;
+        bool hasFinal=false;
+        for (int j=begin;j<end;++j) {
+            if (!rows[3*j+2]) continue;
+            const auto &row=stream[j];
+            if (row.gettime()!=rows[3*j] || row.getid()!=rows[3*j+1] ||
+                row.gettime()>cutoff || row.getid()<id-7 || row.getid()>id+7) return false;
+            timeSum+=row.gettime();
+            glucoseSum+=row.getmgdL();
+            hasFinal|=row.hasResolvedGlucose();
+            if (const int raw=sens->getRawForPoll(&row);raw>0) {
+                rawSum+=raw;
+                ++rawNum;
+            }
+            ++num;
+        }
+        if (!num) return false;
+        const auto time=uint32_t(timeSum/num);
+        int glucose=0;
+        if (hasFinal) {
+            double sum=0;
+            for (int j=begin;j<end;++j) {
+                if (!rows[3*j+2]) continue;
+                const auto &row=stream[j];
+                sum+=libreviewExportedMgdl(sens,row.gettime(),row.getmgdL(),
+                    sens->getRawForPoll(&row),row.hasResolvedGlucose());
+            }
+            glucose=int(std::lround(sum/num));
+        } else {
+            glucose=libreviewExportedMgdl(sens,time,int(std::lround(glucoseSum/num)),
+                rawNum ? int(std::lround(rawSum/rawNum)) : 0);
+        }
+        list[i]={.ti=time,.mgdL=uint16_t(glucose),.id=uint16_t(id)};
+        priorEnd=end;
+        priorId=id;
+    }
+    if (priorEnd!=plan[0] || plan[1]!=priorId/15+1) return false;
+    extern int64_t libreviewHistor(const sensorname_t *);
+    out={.histor=libreviewHistor(sens->shortsensorname()),.list=list.release(),.size=int32_t(count),
+        .starttime=sens->getstarttime(),.msec=0,.notsend=uint32_t(plan[0]),
+        .notsendHistory=uint32_t(plan[1]),.sendstart=sens->getinfo()->sendsensorstart};
     return true;
 }
 
