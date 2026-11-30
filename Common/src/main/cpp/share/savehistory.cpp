@@ -54,6 +54,18 @@ static void writeGen1HistorySlot(SensorGlucoseData &save,int position,
     }
 }
 
+// Only expose the cursor range; Kotlin applies a monotonic rewind to the
+// current mapped values, preserving peers which are already further behind.
+static bool rewindGen1Cursors(const libre2_imp::BleWindowMerger &processor,
+        std::uint8_t *first,unsigned count,unsigned stride,unsigned width,std::uint32_t target) {
+    if (!count) return true;
+    if (!processor.writeRecord || !first || count>UINT16_MAX || stride>UINT16_MAX ||
+        (width!=2 && width!=4) || stride<width || (width==2 && target>UINT16_MAX)) return false;
+    const std::array<std::int16_t,5> plan{std::int16_t(count),std::int16_t(stride),
+        std::int16_t(width),std::int16_t(target),std::int16_t(target>>16)};
+    return processor.writeRecord(plan,{first,std::size_t(count-1)*stride+width});
+}
+
 static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
         std::span<const std::uint16_t> committed,
         const libre2_imp::BleWindowMerger &processor) {
@@ -90,11 +102,21 @@ static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
         // Other publishers still own these shared cursors: apply a monotonic rewind
         // against the current values, not a stale snapshot of the destination list.
         if (backup) {
-            const auto peers=std::min<int>(backup->getupdatedata()->sendnr,std::size(info->update));
-            save.setstarthistback(peers,firstChanged);
+            const auto peers=std::clamp<int>(backup->getupdatedata()->sendnr,0,std::size(info->update));
+            auto *updates=save.getinfo()->update;
+            static_assert(sizeof(updates[0].histstart)==4);
+            if (!rewindGen1Cursors(processor,reinterpret_cast<std::uint8_t *>(&updates[0].histstart),
+                    peers,sizeof(updates[0]),sizeof(updates[0].histstart),std::uint32_t(firstChanged))) {
+                // Rows have already been committed. Preserve their sync notification even if
+                // the bridge refuses the mapped view.
+                save.setstarthistback(peers,firstChanged);
+            }
         }
         auto &pending=save.getinfo()->libreviewnotsendHistory;
-        pending=std::min(pending,std::uint16_t(words[41]));
+        if (!rewindGen1Cursors(processor,reinterpret_cast<std::uint8_t *>(&pending),
+                1,sizeof(pending),sizeof(pending),std::uint16_t(words[41]))) {
+            pending=std::min(pending,std::uint16_t(words[41]));
+        }
     }
 }
 

@@ -163,6 +163,37 @@ internal object Libre2Gen1ScanHistory {
         return true
     }
 
+    const val REWIND_CURSORS_WORDS = 5
+
+    /** Rewind shared sync cursors in place, never advancing a cursor that is already earlier.
+     * A native view covers exactly count cursor fields separated by the ABI's stride.
+     * No other fields (including Clone flags) are modified.
+     */
+    fun rewindCursors(words: ShortArray, destination: ByteBuffer): Boolean {
+        if (words.size != REWIND_CURSORS_WORDS || destination.isReadOnly ||
+            destination.limit() != destination.capacity()) return false
+        val count = word(words, 0)
+        val stride = word(words, 1)
+        val width = word(words, 2)
+        val target = dword(words, 3).toUInt().toLong()
+        if (count == 0 || (width != 2 && width != 4) || stride < width ||
+            (width == 2 && target > 0xffffL)) return false
+        val size = (count.toLong() - 1) * stride + width
+        if (size != destination.capacity().toLong()) return false
+        val data = destination.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until count) {
+            val offset = i * stride
+            if (width == 2) {
+                val current = data.getShort(offset).toInt() and 0xffff
+                if (current.toLong() > target) data.putShort(offset, target.toShort())
+            } else {
+                val current = data.getInt(offset).toUInt().toLong()
+                if (current > target) data.putInt(offset, target.toInt())
+            }
+        }
+        return true
+    }
+
     const val SCAN_COMMIT_MESSAGE_WORDS = 84
 
     /** Plan synchronization from the rows actually committed under the native history lock.

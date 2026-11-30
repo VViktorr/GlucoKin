@@ -74,6 +74,37 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun syncCursorRewindNeverAdvancesPeersOrTouchesTheirOtherFields() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val record = ByteBuffer.allocateDirect(40).order(ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until record.capacity()) record.put(i, 0x55)
+        val offsets = listOf(4, 16, 28)
+        listOf(10, 50, -1).forEachIndexed { index, value -> record.putInt(offsets[index], value) }
+        val before = ByteArray(record.capacity()) { record.get(it) }
+        val window = record.duplicate()
+        window.position(4)
+        window.limit(32)
+        val cursors = window.slice()
+        val words = shortArrayOf(3, 12, 4, 20, 0)
+        assertFalse(processor.writeRecord(words, cursors.asReadOnlyBuffer()))
+        assertFalse(processor.writeRecord(shortArrayOf(4, 12, 4, 20, 0), cursors))
+        assertEquals(before.toList(), List(record.capacity()) { record.get(it) })
+        assertTrue(processor.writeRecord(words, cursors))
+        assertEquals(listOf(10, 20, 20), offsets.map { record.getInt(it) })
+        for (i in before.indices) {
+            if (offsets.none { i in it until it + 4 }) assertEquals(before[i], record.get(i))
+        }
+
+        val pending = ByteBuffer.allocateDirect(2).order(ByteOrder.LITTLE_ENDIAN)
+        pending.putShort(0, 0xffff.toShort())
+        assertFalse(processor.writeRecord(shortArrayOf(1, 2, 2, 0, 1), pending))
+        assertTrue(processor.writeRecord(shortArrayOf(1, 2, 2, 123, 0), pending))
+        assertEquals(123.toShort(), pending.getShort(0))
+        assertTrue(processor.writeRecord(shortArrayOf(1, 2, 2, 200, 0), pending))
+        assertEquals(123.toShort(), pending.getShort(0))
+    }
+
+    @Test
     fun historyAndPollWritersPreserveNeighbors() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         for (size in listOf(1, 2, 4, 12, 20, 32)) {
