@@ -318,7 +318,10 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
   const auto callback = makeBleWindowMerger(env, processor);
   if (managedGen1 && (!callback || !callback.writeRecord || !callback.writeHistoryResolved || !checkpoint ||
           !rawHistoryWriter || !infoWriter || !uid || env->GetArrayLength(uid)!=8 ||
-          !info || env->GetArrayLength(info)!=6 || !data || env->GetArrayLength(data)!=344)) {
+          !info || env->GetArrayLength(info)!=6 || !data || env->GetArrayLength(data)!=344 ||
+          (decodedFram && env->GetArrayLength(decodedFram)!=344) ||
+          (records && env->GetArrayLength(records)!=258) ||
+          (divisors && (env->GetArrayLength(divisors)<=0 || env->GetArrayLength(divisors)>1501)))) {
     return 2 << 16;
   }
   nfcdatatid = syscall(SYS_gettid);
@@ -349,7 +352,8 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
   jshort decodedRecords[258];
   if (plain && records && env->GetArrayLength(records) == 258) {
     env->GetShortArrayRegion(records, 0, 258, decodedRecords);
-    if (!env->ExceptionCheck()) datptr->gen1NfcRecords = decodedRecords;
+    if (env->ExceptionCheck()) return 2 << 16;
+    datptr->gen1NfcRecords = decodedRecords;
   }
   std::array<jfloat, 1501> decodedDivisors;
   if (datptr->gen1NfcRecords && divisors) {
@@ -3182,7 +3186,21 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
   bool duplicate = outcome == FrameOutcome::duplicate;
   if (merger) {
     std::array<std::int16_t,19> words{static_cast<std::int16_t>(outcome), gen1Checkpoint != nullptr};
-    if (merger(words) && words[4]==1) {
+    const auto validCompletion=[&] {
+      const auto requested=std::uint16_t(words[2]);
+      if (words[4]!=1 || (words[3]!=0 && words[3]!=1) ||
+          bool(words[3])!=(outcome==FrameOutcome::duplicate) || (requested & ~15u)) return false;
+      switch (outcome) {
+        case FrameOutcome::refused:
+        case FrameOutcome::duplicate: return requested==0;
+        case FrameOutcome::historyOnly: return requested==(retainState | wakeBackup);
+        case FrameOutcome::current:
+          return (requested & (retainState | publish))==(retainState | publish) &&
+              (!(requested & checkpoint) || gen1Checkpoint);
+      }
+      return false;
+    };
+    if (merger(words) && validCompletion()) {
       effects=words[2];
       duplicate=words[3]!=0;
     } else {
@@ -3214,6 +3232,11 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
     const float drate = gluc.rate();
     Gen1PublicationPlan plan{};
     sensor *senso = merger ? sensors->getsensor(sdata->sensorindex) : nullptr;
+    if (merger && !senso) {
+      // The row is committed; leave it available to the shared store.
+      backup->wakebackup(Backup::wakestream);
+      return 0LL;
+    }
     if (jlong res = merger ? gen1GlucoseBack(nu,glval,drate,sdata->hist,merger,*senso,plan) :
         glucoseback(nu, glval, drate, sdata->hist)) {
       if (!senso) senso = sensors->getsensor(sdata->sensorindex);
