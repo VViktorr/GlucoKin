@@ -472,14 +472,14 @@ class NotificationStartupRestoreTests {
         val apply = compiled.declaredMethods.first { it.name == "applyReadingHeaderTimestamp" }
         apply.isAccessible = true
         fun newBuilder(): Any {
-            val ctor = builderClass.getDeclaredConstructor(Object::class.java, String::class.java)
+            val ctor = builderClass.getDeclaredConstructor(Any::class.java, String::class.java)
             ctor.isAccessible = true
             return ctor.newInstance(get(h, "app"), "glucoseNotification")
         }
         fun buildOf(builder: Any): Any {
             val m = builderClass.getDeclaredMethod("build")
             m.isAccessible = true
-            return m.invoke(builder)
+            return checkNotNull(m.invoke(builder))
         }
         val readingTime = 1_700_000_000_123L
         val builder = newBuilder()

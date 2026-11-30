@@ -247,6 +247,18 @@ CI on 54767e0b completed successfully: 139 Gen1 JVM tests, native fixtures,
 ARM64 debug APK and the selected widget regressions. Physical Gen1 and paired
 Clone/LibreView parity have not been established by CI.
 
+**Gen1 replay metadata:** Kotlin now produces the full replay cursor state for
+both date-filtered and full replay, including the scan initialization flag,
+offset and mode. Android routes the selected sensor, subsequent sensors and
+explicit full resets through the managed planner. JNI validates the output
+and observed store before applying it. The conservative full reset remains
+available if JNI cannot prepare a plan, preserving the explicit resend
+request. The existing on-disk fields and upload encoding are unchanged.
+Snapshot validation does not establish a transaction across all writers.
+
+CI on dd4c28d2 completed successfully: 141 host Kotlin tests, native fixtures,
+ARM64 debug build and the selected widget tests. Device parity is still open.
+
 **Remaining boundary:** do not count a retained C++ database, memory-map accessor, shared publisher or network transport as a second Gen1 algorithm. The managed entry points still need compilation, host fixture parity and paired-device tests before removing the defensive fallbacks. No percentage of runtime parity is established by these source changes alone.
 
 The host Libre 2 fixtures check processing, history and state recovery. Before removing a fallback,

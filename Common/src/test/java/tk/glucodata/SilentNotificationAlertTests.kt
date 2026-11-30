@@ -114,7 +114,7 @@ class SilentNotificationAlertTests {
             """.trimIndent())
             val paths = listOf(AlertStateTracker::class.java, AlertConfig::class.java,
                 AlertType::class.java, kotlin.Unit::class.java).map {
-                File(it.protectionDomain.codeSource.location.toURI()).path
+                File(checkNotNull(it.protectionDomain?.codeSource).location.toURI()).path
             }.distinct().joinToString(File.pathSeparator)
             val compiler = checkNotNull(ToolProvider.getSystemJavaCompiler())
             val output = java.io.ByteArrayOutputStream()

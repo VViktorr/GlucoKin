@@ -214,7 +214,7 @@ class AlertNotificationLifetimeTests {
                     }
                 """.trimIndent())
             }
-            val paths = File(AlertDeliveryPolicy::class.java.protectionDomain.codeSource.location.toURI()).path
+            val paths = File(checkNotNull(AlertDeliveryPolicy::class.java.protectionDomain?.codeSource).location.toURI()).path
             val output = java.io.ByteArrayOutputStream()
             val result = checkNotNull(ToolProvider.getSystemJavaCompiler()).run(null, output, output,
                 "-classpath", paths, "-d", dir.path, receiver.path, javaFile.path)

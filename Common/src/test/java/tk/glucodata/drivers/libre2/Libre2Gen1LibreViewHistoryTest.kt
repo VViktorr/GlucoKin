@@ -7,6 +7,23 @@ import org.junit.Test
 
 class Libre2Gen1LibreViewHistoryTest {
     @Test
+    fun fullReplayAndDatedReplayPublishConsistentMetadata() {
+        val model = Libre2Gen1HistoryExport
+        val empty = longArrayOf()
+        assertArrayEquals(longArrayOf(0,0,0,0,0,0,0,0),
+            model.planLibreViewResetState(empty,empty,empty,0,1920,0,true)!!)
+        assertArrayEquals(longArrayOf(0,0,0,0,0,500,0,0),
+            model.planLibreViewResetState(empty,empty,empty,500,1920,0,true)!!)
+        assertArrayEquals(longArrayOf(2,1,0,1002,0,20,0,1),
+            model.planLibreViewResetState(longArrayOf(10,-1,30),longArrayOf(10,30),
+                longArrayOf(30),20,1920,1000,false)!!)
+        assertNull(model.planLibreViewResetState(empty,empty,empty,-1,1920,0,true))
+        assertNull(model.planLibreViewResetState(empty,empty,empty,0,1920,1,true))
+        assertNull(model.planLibreViewResetState(longArrayOf(1),empty,empty,0,1920,0,true))
+        assertNull(model.planLibreViewResetState(empty,empty,empty,0,0,0,true))
+    }
+
+    @Test
     fun historyLaneSelectionMatchesPersistedStreamMarkers() {
         val model=Libre2Gen1HistoryExport
         assertEquals(1,model.selectLibreViewHistoryMode(0,0,0))

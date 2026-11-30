@@ -137,7 +137,7 @@ void initGen1LibreViewHistory(JNIEnv *env) {
         gen1PollBuckets=method("planStoredLibreViewBuckets","([JIJJ[B)[I");
         gen1BucketAggregate=method("aggregateLibreViewPollBuckets","([J[I)[J");
         gen1AckPlan=method("planLibreViewAcknowledgement","([ILjava/nio/ByteBuffer;IIII)J");
-        gen1ResetPlan=method("planLibreViewResetPublication","([J[J[JJIJ)[J");
+        gen1ResetPlan=method("planLibreViewResetState","([J[J[JJIJZ)[J");
         gen1ScanPlan=method("planLibreViewScans","([JIIZJJJ)[I");
         gen1CurrentPlan=method("planLibreViewCurrents","([JIJ[IJJ)[I");
         gen1PublicationPlan=method("planLibreViewPublication","(I[J[J[J[I)J");
@@ -329,7 +329,7 @@ bool planGen1LibreViewScans(const SensorGlucoseData *sens,uint32_t after,uint32_
     return ok && info->libreviewScan==id && info->scanoff==offset && bool(info->newscan)==initialized;
 }
 
-bool resetGen1LibreViewDate(SensorGlucoseData *sens,uint32_t start) {
+bool resetGen1LibreViewDate(SensorGlucoseData *sens,uint32_t start,bool fullReplay) {
     auto *info=sens->getinfo();
     const auto polls=sens->getPolldata();
     const auto scans=sens->getScandata();
@@ -350,11 +350,13 @@ bool resetGen1LibreViewDate(SensorGlucoseData *sens,uint32_t start) {
     pollTimes.reserve(polls.size());
     scanTimes.reserve(scans.size());
     historyTimes.reserve(historyEnd);
-    for (const auto &row:polls) pollTimes.push_back(row.valid(0)?jlong(row.gettime()):-1);
-    for (const auto &row:scans) scanTimes.push_back(row.valid(0)?jlong(row.gettime()):-1);
-    for (int i=0;i<historyEnd;++i) {
-        const auto *row=sens->getglucose(i);
-        historyTimes.push_back(row->valid()?jlong(row->gettime()):-1);
+    if (!fullReplay) {
+        for (const auto &row:polls) pollTimes.push_back(row.valid(0)?jlong(row.gettime()):-1);
+        for (const auto &row:scans) scanTimes.push_back(row.valid(0)?jlong(row.gettime()):-1);
+        for (int i=0;i<historyEnd;++i) {
+            const auto *row=sens->getglucose(i);
+            historyTimes.push_back(row->valid()?jlong(row->gettime()):-1);
+        }
     }
     const auto array=[&](const std::vector<jlong> &rows) -> jlongArray {
         if (env->ExceptionCheck()) return nullptr;
@@ -365,16 +367,21 @@ bool resetGen1LibreViewDate(SensorGlucoseData *sens,uint32_t start) {
     const auto p=array(pollTimes),h=array(historyTimes),q=array(scanTimes);
     const auto result=p && h && q && !env->ExceptionCheck() ?
         static_cast<jlongArray>(env->CallStaticObjectMethod(gen1HistoryClass,gen1ResetPlan,
-            p,h,q,jlong(start),jint(std::size(info->sendLibre)),jlong(pollBase))) : nullptr;
-    jlong plan[4]{};
-    bool ready=result && !env->ExceptionCheck() && env->GetArrayLength(result)==4;
-    if (ready) env->GetLongArrayRegion(result,0,4,plan);
+            p,h,q,jlong(start),jint(std::size(info->sendLibre)),jlong(fullReplay?0:pollBase),
+            jboolean(fullReplay))) : nullptr;
+    jlong plan[8]{};
+    bool ready=result && !env->ExceptionCheck() && env->GetArrayLength(result)==8;
+    if (ready) env->GetLongArrayRegion(result,0,8,plan);
     env->DeleteLocalRef(p);
     env->DeleteLocalRef(h);
     env->DeleteLocalRef(q);
     env->DeleteLocalRef(result);
     if (env->ExceptionCheck()) { env->ExceptionClear(); return false; }
-    if (!ready || plan[0]<0 || plan[0]>0x3fff || plan[1]<0 ||
+    if (!ready || plan[4]!=0 || plan[5]!=jlong(start) || plan[6]!=0 ||
+        plan[7]!=(fullReplay?0:1)) return false;
+    if (fullReplay) {
+        if (plan[0]!=0 || plan[1]!=0 || plan[2]!=0 || plan[3]!=0) return false;
+    } else if (plan[0]<0 || plan[0]>0x3fff || plan[1]<0 ||
         plan[1]>historyEnd || std::size_t(plan[1])>std::size(info->sendLibre) ||
         plan[2]<0 || plan[2]>UINT16_MAX || std::size_t(plan[2])>scans.size() ||
         plan[3]<0 || uint64_t(plan[3])>UINT32_MAX || uint64_t(plan[3])<pollBase ||
@@ -390,16 +397,16 @@ bool resetGen1LibreViewDate(SensorGlucoseData *sens,uint32_t start) {
     // A date reset may intersect a synthetic bucket missing from the real
     // history store. Clear its flags as well; libreStarttime filters replay.
     info->clearLibreSendAll();
-    info->realHistory=false;
+    info->realHistory=bool(plan[6]);
     info->libreviewnotsend=plan[0];
     info->libreviewnotsendHistory=plan[1];
     info->libreviewScan=plan[2];
     // Current measurements use the absolute mapped index; synthesized
     // history uses the getPolldata() slice relative to pollstart.
     info->libreCurrentIter=uint32_t(plan[3]);
-    info->scanoff=0;
-    info->libreStarttime=start;
-    info->newscan=true;
+    info->scanoff=int16_t(plan[4]);
+    info->libreStarttime=uint32_t(plan[5]);
+    info->newscan=bool(plan[7]);
     return true;
 }
 

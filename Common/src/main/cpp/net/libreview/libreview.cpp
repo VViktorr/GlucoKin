@@ -208,7 +208,7 @@ static char *writelibrehists(LibreHist *hists, int size, char *buf) {
 #ifdef __ANDROID__
 extern bool managedGen1LibreViewPollHistory(SensorGlucoseData *,uint32_t,LibreHist &);
 extern bool acknowledgeGen1LibreView(SensorGlucoseData *,const LibreHist &);
-extern bool resetGen1LibreViewDate(SensorGlucoseData *,uint32_t);
+extern bool resetGen1LibreViewDate(SensorGlucoseData *,uint32_t,bool);
 extern bool planGen1LibreViewScans(const SensorGlucoseData *,uint32_t,uint32_t,std::vector<int> &);
 extern bool planGen1LibreViewCurrents(const SensorGlucoseData *,uint32_t,bool,std::vector<int> &);
 extern int selectGen1LibreViewHistoryMode(const SensorGlucoseData *);
@@ -1667,7 +1667,8 @@ void clearfromDate(const uint32_t starttime, bool initall = true) {
 #ifdef __ANDROID__
     if (firstuse->isLibre2() && firstuse->hasLibrePatchInfo() && !firstuse->isAiDex() &&
         firstuse->getsensorgen()==1) {
-      if (!resetGen1LibreViewDate(firstuse,starttime)) {
+      if (!resetGen1LibreViewDate(firstuse,starttime,false) &&
+          !resetGen1LibreViewDate(firstuse,starttime,true)) {
         // Explicit resend request: prefer a conservative replay to a narrowed
         // or overflowing cursor. The requested date remains the filter.
         info->clearLibreSendAll();
@@ -1717,6 +1718,15 @@ void clearfromDate(const uint32_t starttime, bool initall = true) {
       if (SensorGlucoseData *sens = sensors->getSensorData(i);
           sens && sens->isLibre()) {
         auto *info = sens->getinfo();
+#ifdef __ANDROID__
+        if (sens->isLibre2() && sens->hasLibrePatchInfo() && !sens->isAiDex() &&
+            sens->getsensorgen()==1 && resetGen1LibreViewDate(sens,0,true)) {
+          info->putsensor=false;
+          info->sendsensorstart=false;
+          info->libreviewsendall=false;
+          continue;
+        }
+#endif
         info->clearLibreSendAll();
         info->putsensor = false;
         info->libreviewScan = 0;
@@ -1761,6 +1771,15 @@ static void clearlibregegs() {
   sensors->onallsensors([](SensorGlucoseData *sens) {
     if (sens->isLibre()) {
       auto *info = sens->getinfo();
+#ifdef __ANDROID__
+      if (sens->isLibre2() && sens->hasLibrePatchInfo() && !sens->isAiDex() &&
+          sens->getsensorgen()==1 && resetGen1LibreViewDate(sens,0,true)) {
+        info->putsensor=false;
+        info->sendsensorstart=false;
+        info->libreviewsendall=false;
+        return;
+      }
+#endif
       info->clearLibreSendAll();
       info->putsensor = false;
       info->libreviewScan = 0;

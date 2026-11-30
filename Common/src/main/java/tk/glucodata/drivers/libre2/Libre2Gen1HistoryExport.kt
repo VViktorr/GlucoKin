@@ -253,6 +253,27 @@ internal object Libre2Gen1HistoryExport {
             pollBase + plan[3])
     }
 
+    /**
+     * Complete replay state. The first sensor is reset to a requested date;
+     * later sensors and an explicit full reset start at the beginning.
+     * Output: poll, history, scan, absolute current, scan offset, replay date,
+     * real-history mode, scan-initialized flag. The store still owns publication.
+     */
+    @JvmStatic
+    fun planLibreViewResetState(polls: LongArray, history: LongArray, scans: LongArray,
+                               start: Long, flagCount: Int, pollBase: Long, fullReplay: Boolean): LongArray? {
+        if (start !in 0L..0xffffffffL || flagCount !in 1..65536 ||
+            pollBase !in 0L..0xffffffffL) return null
+        if (fullReplay) {
+            if (polls.isNotEmpty() || history.isNotEmpty() || scans.isNotEmpty() || pollBase != 0L)
+                return null
+            return longArrayOf(0, 0, 0, 0, 0, start, 0, 0)
+        }
+        val plan = planLibreViewResetPublication(polls, history, scans, start, flagCount, pollBase)
+            ?: return null
+        return plan + longArrayOf(0, start, 0, 1)
+    }
+
     /** Choose the history lane from the persisted first stream-history marker. */
     @JvmStatic
     fun selectLibreViewHistoryMode(startedWithStream: Int, historyCursor: Int, pollCount: Long): Int {

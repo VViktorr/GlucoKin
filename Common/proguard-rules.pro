@@ -50,6 +50,7 @@
 -keep class tk.glucodata.drivers.libre2.Libre2Gen1HistoryExport {
     public static long planLibreViewPublication(int, long[], long[], long[], int[]);
     public static long[] planLibreViewResetPublication(long[], long[], long[], long, int, long);
+    public static long[] planLibreViewResetState(long[], long[], long[], long, int, long, boolean);
     public static int planStoredLibreViewMode(int[], int[], int, int, boolean, int);
     public static int selectLibreViewHistoryMode(int, int, long);
     public static int[] retainViewedAfterPublication(int[], long, long);
