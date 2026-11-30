@@ -38,6 +38,40 @@ internal object Libre2Gen1HistoryExport {
         }
     }
 
+    /** Translate the acknowledged cursor when LibreView changes history mode.
+     * Each input entry is the sensor minute of a valid row, or -1.
+     * The old uploader deliberately rewinds to the earliest matching poll
+     * when leaving real history; preserve that behavior rather than skip rows.
+     */
+    @JvmStatic
+    fun planLibreViewMode(polls: IntArray, history: IntArray, pollCursor: Int,
+                          historyCursor: Int, toRealHistory: Boolean): Int {
+        if (pollCursor < 0 || historyCursor < 0 ||
+            polls.any { it < -1 || it > 65535 } ||
+            history.any { it < -1 || it > 65535 }) return -1
+        if (toRealHistory) {
+            if (pollCursor > polls.size) return -1
+            for (i in pollCursor - 1 downTo 0) {
+                val minute = polls[i]
+                if (minute >= 0) return 1 + (minute + 6) / 15
+            }
+            return 4
+        }
+        if (historyCursor > history.size) return -1
+        var boundary = 0
+        for (i in historyCursor - 1 downTo 0) {
+            val minute = history[i]
+            if (minute >= 0) {
+                boundary = minute + 8
+                break
+            }
+        }
+        for (i in polls.indices) {
+            if (polls[i] >= 0 && polls[i] < boundary) return i + 1
+        }
+        return 0
+    }
+
     private data class Reading(val time: Long, val id: Long, val raw: Long, val resolved: Boolean)
     private data class Lanes(val auto: Long, val history: Long)
 
