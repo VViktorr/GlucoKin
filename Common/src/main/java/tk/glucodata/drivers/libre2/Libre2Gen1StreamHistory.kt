@@ -5,6 +5,19 @@ import java.nio.ByteOrder
 
 /** Plans the completed BLE history point before the shared sensor store is updated. */
 internal object Libre2Gen1StreamHistory {
+    const val HISTORY_BASELINE_WORDS = 3
+
+    fun initializeHistoryBaseline(words: ShortArray, destination: ByteBuffer): Boolean {
+        if (destination.capacity() != Short.SIZE_BYTES || words[2].toInt() !in 0..1)
+            return false
+        val end = (words[0].toInt() and 0xffff) or (words[1].toInt() shl 16)
+        val cursor = destination.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        if (words[2].toInt() == 1 || cursor.getShort(0).toInt() == 0) {
+            cursor.putShort(0, maxOf(end, 1).toShort())
+        }
+        return true
+    }
+
     const val BLE_STATE_MESSAGE_WORDS = 13
 
     /** Selects whether to reuse state, try one checkpoint reload, or wait for a scan. */

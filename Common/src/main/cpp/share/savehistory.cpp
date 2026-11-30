@@ -506,16 +506,12 @@ void initializeLibre2StreamHistory(SensorGlucoseData &sensor,
         const libre2_imp::BleWindowMerger *processor,bool reset) {
     auto *info=sensor.getinfo();
     auto &cursor=info->startedwithStreamhistory;
-    if (processor && sensor.getsensorgen()==1) {
+    if (processor && processor->writeRecord && sensor.getsensorgen()==1) {
         const auto end=std::uint32_t(info->endhistory);
-        std::array<std::int16_t,11> words{0,std::int16_t(end),std::int16_t(end>>16)};
-        words[6]=reset ? 2 : 1;
-        words[7]=std::int16_t(cursor);
-        if ((*processor)(words) && words[5]==1) {
-            if (words[8] && (reset || !cursor))
-                libre2_imp::writeRecordIndex(*processor,cursor,std::uint16_t(words[4]));
+        const std::array<std::int16_t,3> words{std::int16_t(end),std::int16_t(end>>16),reset};
+        static_assert(sizeof(cursor)==2);
+        if (processor->writeRecord(words,{reinterpret_cast<std::uint8_t *>(&cursor),sizeof(cursor)}))
             return;
-        }
     }
     if (reset || !cursor) cursor=std::max(info->endhistory,1);
 }
