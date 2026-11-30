@@ -405,9 +405,36 @@ public:
       if (!gen1Writer->writeRecord(words,std::span(managedPrefix).first<27>()) ||
           !libre2_imp::writeManagedRecordIndex(*gen1Writer,managedPrefix[27],std::uint8_t(gen1Halfdays))) return -1;
     }
+    const auto previousLast=last();
     removeunused();
-    int endindex = getendindex();
-    if (gen1Writer && (last()>=LISTEND-1 || last()<-1)) return -1;
+    if (gen1Writer && last()<previousLast && previousLast<maxhist)
+      hist[previousLast]=nullptr;
+    if (gen1Writer && (last()>=LISTEND-1 || last()<-1 || last()>=capacity())) return -1;
+    int endindex=-1;
+    std::vector<sensor> stagedRoster;
+    if (gen1Writer) {
+      // Work on a private roster until Kotlin validates all existing links.
+      // Never enter the unbounded legacy link traversal on malformed records.
+      const auto count=last()+1;
+      stagedRoster.resize(std::size_t(count)+1);
+      if (count) {
+        memcpy(stagedRoster.data(),sensorlist(),std::size_t(count)*sizeof(sensor));
+        endindex=count-1;
+        int visited=0;
+        while (stagedRoster[endindex].next!=LISTEND) {
+          const auto next=stagedRoster[endindex].next;
+          if (next>=count || ++visited>=count) return -1;
+          endindex=next;
+        }
+      }
+      static_assert(sizeof(sensor)==32 && offsetof(sensor,next)==28 && offsetof(sensor,prev)==30);
+      memcpy(&stagedRoster[count],managedPrefix.data(),managedPrefix.size());
+      const std::array<std::int16_t,12> words{std::int16_t(count),std::int16_t(endindex<0 ? LISTEND : endindex)};
+      if (!gen1Writer->writeRecord(words,{reinterpret_cast<std::uint8_t *>(stagedRoster.data()),
+          stagedRoster.size()*sizeof(sensor)})) return -1;
+    } else {
+      endindex=getendindex();
+    }
     auto stagedCurrent=infoblockptr()->current;
     const bool chooseMain=gen1Writer && stagedCurrent<0;
     if (chooseMain && !libre2_imp::writeManagedRecordIndex(*gen1Writer,stagedCurrent,
@@ -464,14 +491,17 @@ public:
       // Multi-sensor fix: Only auto-set the new sensor as main if there is no current
       // main sensor. This prevents silently overriding the user's selection when a
       // second sensor is added (e.g., adding Sibionics while AiDex is already main).
-      bool linked=false;
-      if (gen1Writer && lastpos>=0 && lastpos<LISTEND && endindex<LISTEND) {
-          static_assert(sizeof(sensor)==32 && offsetof(sensor,next)==28 && offsetof(sensor,prev)==30);
-          const std::array<std::int16_t,12> words{std::int16_t(lastpos),std::int16_t(endindex<0 ? LISTEND : endindex)};
-          linked=gen1Writer->writeRecord(words,{reinterpret_cast<std::uint8_t *>(sensorlist()),
-              std::size_t(lastpos+1)*sizeof(sensor)});
+      if (gen1Writer) {
+          // Existing records may carry unrelated live metadata. Publish only
+          // their planned links; never copy their entire staged prefix back.
+          for (int i=0;i<=lastpos;++i) {
+              auto &slot=sensorlist()[i];
+              slot.next=stagedRoster[i].next;
+              slot.prev=stagedRoster[i].prev;
+          }
+      } else {
+          makelinks(lastpos, endindex);
       }
-      if (!linked) makelinks(lastpos, endindex);
       // Publish the prevalidated main selection only after linking the new slot.
       if (infoblockptr()->current<0) {
           if (chooseMain) infoblockptr()->current=stagedCurrent;
