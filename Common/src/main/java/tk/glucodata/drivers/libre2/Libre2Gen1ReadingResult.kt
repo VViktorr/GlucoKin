@@ -149,15 +149,26 @@ internal object Libre2Gen1ReadingResult {
         for (i in 0 until 4) words[21 + i] = (result ushr (16 * i)).toShort()
     }
 
-    private fun calibratedMgL(raw: UInt, now: UInt, calibratedAt: UInt, slope: Double, offset: Double): Int {
-        val value = raw.toDouble()
+    private fun calibrate(value: Double, now: UInt, calibratedAt: UInt, slope: Double, offset: Double): Double {
         val adjusted = value * slope + offset
-        val calibrated = if (now <= calibratedAt) {
-            adjusted
-        } else {
-            val weight = 2.0 / (1.0 + kotlin.math.exp(2.3148148148148148e-6 * (now - calibratedAt).toDouble()))
-            if (weight > 0.0) weight * adjusted + (1.0 - weight) * value else Double.NaN
+        if (now <= calibratedAt) return adjusted
+        val weight = 2.0 / (1.0 + kotlin.math.exp(2.3148148148148148e-6 * (now - calibratedAt).toDouble()))
+        return if (weight > 0.0) weight * adjusted + (1.0 - weight) * value else Double.NaN
+    }
+
+    /** Export uses truncation, not the live publication's rounding. One JNI call per batch. */
+    @JvmStatic
+    fun calibrateHistoryBatch(rows: LongArray, calibratedAt: Long, slope: Double, offset: Double): LongArray {
+        require(rows.size % 2 == 0)
+        return LongArray(rows.size / 2) { index ->
+            val raw = rows[2 * index + 1]
+            val value = calibrate(raw / 10.0, rows[2 * index].toUInt(), calibratedAt.toUInt(), slope, offset)
+            if (value.isNaN()) raw else (value * 10.0).toLong()
         }
+    }
+
+    private fun calibratedMgL(raw: UInt, now: UInt, calibratedAt: UInt, slope: Double, offset: Double): Int {
+        val calibrated = calibrate(raw.toDouble(), now, calibratedAt, slope, offset)
         if (calibrated.isNaN()) return (raw * 10u).toInt()
         val scaled = calibrated * 10.0
         return (if (scaled < 0.0) ceil(scaled - 0.5) else floor(scaled + 0.5)).toLong().toInt()

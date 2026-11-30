@@ -2590,14 +2590,86 @@ static bool coveredByStream(const std::vector<uint32_t> &times, uint32_t t) {
   return coveredBefore && coveredAfter;
 }
 
-// The stored history value in JNI units (mg/dL * 10), through the same native
-// calibration appendPollHistory gives the stream, so the two lanes differ by
-// what the sensor reported rather than by which of them was calibrated.
+// Snapshot the latest calibration and all distinct (time, raw tenths) pairs
+// once. Gen1 history export uses the same Kotlin math as live publication,
+// while the shared store still owns the data and the lane merge.
+class Gen1HistoryCalibration {
+  using Key=std::pair<jlong,jlong>;
+  std::map<Key,jlong> values;
+public:
+  bool managed{};
+  bool prepare(JNIEnv *env,jclass codec,const SensorGlucoseData *hist,bool laneOnly=false) {
+    managed=hist->isLibre2() && !hist->isAiDex() && hist->hasLibrePatchInfo() &&
+        hist->getsensorgen()==1;
+    if (!managed || !settings->data()->DoCalibrate) return true;
+    const auto *info=hist->getinfo();
+    const auto count=info->caliNr;
+    if (!count || count>std::size(info->caliPara)) return true;
+    const auto calibration=info->caliPara[count-1];
+    const auto collect=[&](jlong time,jlong raw) { values.try_emplace({time,raw},raw); };
+    const int first=std::max(0,hist->getstarthistory());
+    const int end=std::min(hist->getAllendhistory(),hist->maxpos());
+    for (int pos=first;pos<end;++pos) {
+      const auto *item=hist->getglucose(pos);
+      if (item->valid()) collect(item->gettime(),item->getsputnik());
+    }
+    if (!laneOnly) {
+      const auto collectReadings=[&](auto readings) {
+        for (const auto &item:readings)
+          if (item.valid() && !item.hasResolvedGlucose()) collect(item.t,jlong(item.getmgdL())*10);
+      };
+      collectReadings(hist->getPolldata());
+      collectReadings(hist->getScandata());
+    }
+    if (values.empty()) return true;
+    if (!codec || values.size()>std::size_t(INT32_MAX/2)) return false;
+    const auto method=env->GetStaticMethodID(codec,"calibrateHistoryBatch","([JJDD)[J");
+    if (!method) return false;
+    std::vector<jlong> input;
+    input.reserve(values.size()*2);
+    for (const auto &[key,value]:values) {
+      input.push_back(key.first);
+      input.push_back(key.second);
+    }
+    const auto array=env->NewLongArray(jsize(input.size()));
+    if (!array) return false;
+    env->SetLongArrayRegion(array,0,jsize(input.size()),input.data());
+    if (env->ExceptionCheck()) { env->DeleteLocalRef(array); return false; }
+    const auto result=static_cast<jlongArray>(env->CallStaticObjectMethod(codec,method,array,
+        jlong(calibration.time),jdouble(calibration.a),jdouble(calibration.b)));
+    env->DeleteLocalRef(array);
+    if (env->ExceptionCheck() || !result) return false;
+    if (env->GetArrayLength(result)!=jsize(values.size())) {
+      env->DeleteLocalRef(result);
+      return false;
+    }
+    std::vector<jlong> calibrated(values.size());
+    env->GetLongArrayRegion(result,0,jsize(calibrated.size()),calibrated.data());
+    env->DeleteLocalRef(result);
+    if (env->ExceptionCheck()) return false;
+    auto it=calibrated.begin();
+    for (auto &[key,value]:values) value=*it++;
+    return true;
+  }
+  jlong value(jlong time,jlong raw) const {
+    const auto it=values.find({time,raw});
+    return it==values.end()?raw:it->second;
+  }
+};
+
 static jlong calibratedHistoryValue(const SensorGlucoseData *hist,
-                                    const Glucose *item) {
-  const double cali =
-      calibrateNow(hist, item->gettime(), item->getsputnik() / 10.0);
-  return !isnan(cali) ? (jlong)(cali * 10) : (jlong)item->getsputnik();
+        const Glucose *item,const Gen1HistoryCalibration &calibration) {
+  if (calibration.managed) return calibration.value(item->gettime(),item->getsputnik());
+  const double cali=calibrateNow(hist,item->gettime(),item->getsputnik()/10.0);
+  return !isnan(cali)?jlong(cali*10):jlong(item->getsputnik());
+}
+static jlong calibratedReadingValue(const SensorGlucoseData *hist,
+        const ScanData &item,const Gen1HistoryCalibration &calibration) {
+  const jlong raw=jlong(item.getmgdL())*10;
+  if (calibration.managed)
+    return item.hasResolvedGlucose()?raw:calibration.value(item.t,raw);
+  const double cali=calibrateNow(hist,item);
+  return !isnan(cali)?jlong(cali*10):raw;
 }
 
 // Minute ids that hold a valid stream reading, ascending.
@@ -2632,7 +2704,7 @@ struct LibreHistoryPairs {
   std::map<uint32_t, jlong> byClockMinute;
 };
 
-static LibreHistoryPairs historyPairs(const SensorGlucoseData *hist) {
+static LibreHistoryPairs historyPairs(const SensorGlucoseData *hist,const Gen1HistoryCalibration &calibration) {
   LibreHistoryPairs pairs;
   const std::vector<int> streamed = streamIds(hist);
   const int start = std::max(0, hist->getstarthistory());
@@ -2641,7 +2713,7 @@ static LibreHistoryPairs historyPairs(const SensorGlucoseData *hist) {
     const Glucose *item = hist->getglucose(pos);
     if (!item->valid())
       continue;
-    const jlong value = calibratedHistoryValue(hist, item);
+    const jlong value = calibratedHistoryValue(hist, item, calibration);
     if (std::binary_search(streamed.begin(), streamed.end(), (int)item->getid()))
       pairs.byId[(int)item->getid()] = value;
     else
@@ -2658,7 +2730,7 @@ static LibreHistoryPairs historyPairs(const SensorGlucoseData *hist) {
 // in the Raw lane, and in the Auto lane too where no stream reading is near
 // enough to stand for it.
 static void appendStoredHistory(const SensorGlucoseData *hist, jlong starttime,
-                                HistorySamples &samples) {
+                                HistorySamples &samples,const Gen1HistoryCalibration &calibration) {
   // Dexcom historydata contains saveDexFuture forecasts, including forecasts
   // whose timestamps are now in the past. Actual readings/backfill live in polls.
   // Keep this independent of the graph's prediction visibility setting.
@@ -2687,7 +2759,7 @@ static void appendStoredHistory(const SensorGlucoseData *hist, jlong starttime,
         std::binary_search(streamMinutes.begin(), streamMinutes.end(),
                            item->gettime() / 60))
       continue;
-    const jlong value = calibratedHistoryValue(hist, item);
+    const jlong value = calibratedHistoryValue(hist, item, calibration);
     const bool covered = coveredByStream(stream, item->gettime());
     samples[item->gettime()] = {covered ? 0 : value, value};
   }
@@ -2700,7 +2772,7 @@ static bool rawOnlyPollValid(const ScanData &item, uint16_t rawVal,
 }
 
 static void appendPollHistory(const SensorGlucoseData *hist, jlong starttime,
-                              HistorySamples &samples) {
+                              HistorySamples &samples,const Gen1HistoryCalibration &calibration) {
   auto polls = hist->getPolldata();
   static const double convfactordL = 18.0182;
   // Libre 1/2: the Raw lane is the sensor's history at the poll's own minute.
@@ -2708,7 +2780,7 @@ static void appendPollHistory(const SensorGlucoseData *hist, jlong starttime,
   // which are neither the stream nor the history and stay out of both lanes.
   const bool libreLanes = hasLibreHistoryLane(hist);
   const LibreHistoryPairs history =
-      libreLanes ? historyPairs(hist) : LibreHistoryPairs{};
+      libreLanes ? historyPairs(hist, calibration) : LibreHistoryPairs{};
 
   for (const auto &item : polls) {
     const uint16_t rawVal = libreLanes ? 0 : hist->getRawForPoll(&item);
@@ -2720,8 +2792,7 @@ static void appendPollHistory(const SensorGlucoseData *hist, jlong starttime,
 
     jlong valAuto = 0;
     if (autoValid) {
-      double cali = calibrateNow(hist, item);
-      valAuto = !isnan(cali) ? (jlong)(cali * 10) : (jlong)item.getmgdL() * 10;
+      valAuto = calibratedReadingValue(hist,item,calibration);
     }
 
     jlong valRaw = rawVal > 0 ? (jlong)(rawVal * convfactordL) : 0;
@@ -2744,15 +2815,14 @@ static void appendPollHistory(const SensorGlucoseData *hist, jlong starttime,
 }
 
 static void appendScanHistory(const SensorGlucoseData *hist, jlong starttime,
-                              HistorySamples &samples) {
+                              HistorySamples &samples,const Gen1HistoryCalibration &calibration) {
   const auto scans = hist->getScandata();
   const bool libreLanes = hasLibreHistoryLane(hist);
   for (const auto &item : scans) {
     if (!item.valid() || item.t <= starttime)
       continue;
 
-    const double cali = calibrateNow(hist, item);
-    const jlong valAuto = !isnan(cali) ? (jlong)(cali * 10) : (jlong)item.getmgdL() * 10;
+    const jlong valAuto = calibratedReadingValue(hist,item,calibration);
 
     // Scans have no dedicated raw lane like rawpolls.dat. Assignment is
     // intentional: a scan is a newer source than the periodic history point.
@@ -2795,7 +2865,7 @@ static jlongArray historySamplesToJava(JNIEnv *env,
 }
 
 extern "C" JNIEXPORT jlongArray JNICALL
-fromjava(getGlucoseHistory)(JNIEnv *env, jclass cl, jlong starttime) {
+fromjava(getGlucoseHistoryManaged)(JNIEnv *env, jclass cl, jlong starttime,jclass codec) {
   // Use the user-selected main sensor instead of getlaststream() which picks
   // whichever sensor updated most recently — causing cross-sensor
   // contamination.
@@ -2806,10 +2876,12 @@ fromjava(getGlucoseHistory)(JNIEnv *env, jclass cl, jlong starttime) {
   if (!hist)
     return nullptr;
 
+  Gen1HistoryCalibration calibration;
+  if (!calibration.prepare(env,codec,hist)) return nullptr;
   HistorySamples samples;
-  appendStoredHistory(hist, starttime, samples);
-  appendScanHistory(hist, starttime, samples);
-  appendPollHistory(hist, starttime, samples);
+  appendStoredHistory(hist, starttime, samples, calibration);
+  appendScanHistory(hist, starttime, samples, calibration);
+  appendPollHistory(hist, starttime, samples, calibration);
   return historySamplesToJava(env, samples);
 }
 
@@ -2821,8 +2893,8 @@ fromjava(getGlucoseHistory)(JNIEnv *env, jclass cl, jlong starttime) {
  * Returns the same format: [time_sec, auto_mgdl*10, raw_mgdl*10, ...]
  * Returns null if sensor not found or has no data.
  */
-extern "C" JNIEXPORT jlongArray JNICALL fromjava(getGlucoseHistoryForSensor)(
-    JNIEnv *env, jclass cl, jstring sensorName, jlong starttime) {
+extern "C" JNIEXPORT jlongArray JNICALL fromjava(getGlucoseHistoryForSensorManaged)(
+    JNIEnv *env, jclass cl, jstring sensorName, jlong starttime,jclass codec) {
   if (!sensorName)
     return nullptr;
 
@@ -2840,10 +2912,12 @@ extern "C" JNIEXPORT jlongArray JNICALL fromjava(getGlucoseHistoryForSensor)(
   if (!hist)
     return nullptr;
 
+  Gen1HistoryCalibration calibration;
+  if (!calibration.prepare(env,codec,hist)) return nullptr;
   HistorySamples samples;
-  appendStoredHistory(hist, starttime, samples);
-  appendScanHistory(hist, starttime, samples);
-  appendPollHistory(hist, starttime, samples);
+  appendStoredHistory(hist, starttime, samples, calibration);
+  appendScanHistory(hist, starttime, samples, calibration);
+  appendPollHistory(hist, starttime, samples, calibration);
   return historySamplesToJava(env, samples);
 }
 
@@ -2852,8 +2926,8 @@ extern "C" JNIEXPORT jlongArray JNICALL fromjava(getGlucoseHistoryForSensor)(
  * every stored point after [starttime], whether or not the stream covers it.
  * Null for anything but a Libre 1/2 with history.
  */
-extern "C" JNIEXPORT jlongArray JNICALL fromjava(getSensorHistoryLane)(
-    JNIEnv *env, jclass cl, jstring sensorName, jlong starttime) {
+extern "C" JNIEXPORT jlongArray JNICALL fromjava(getSensorHistoryLaneManaged)(
+    JNIEnv *env, jclass cl, jstring sensorName, jlong starttime,jclass codec) {
   if (!sensors || !sensorName)
     return nullptr;
 
@@ -2870,6 +2944,8 @@ extern "C" JNIEXPORT jlongArray JNICALL fromjava(getSensorHistoryLane)(
   if (!hist || hist->error() || !hasLibreHistoryLane(hist))
     return nullptr;
 
+  Gen1HistoryCalibration calibration;
+  if (!calibration.prepare(env,codec,hist,true)) return nullptr;
   std::vector<jlong> result;
   const int start = std::max(0, hist->getstarthistory());
   const int end = std::min(hist->getAllendhistory(), hist->maxpos());
@@ -2880,7 +2956,7 @@ extern "C" JNIEXPORT jlongArray JNICALL fromjava(getSensorHistoryLane)(
     if (!item->valid() || item->gettime() <= starttime)
       continue;
     result.push_back(item->gettime());
-    result.push_back(calibratedHistoryValue(hist, item));
+    result.push_back(calibratedHistoryValue(hist, item, calibration));
   }
   if (result.empty())
     return nullptr;

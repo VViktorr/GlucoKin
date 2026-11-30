@@ -738,14 +738,20 @@ public class Natives {
         /** Latest valid stream reading for this sensor only; never falls back to a peer. */
         public static native strGlucose lastglucoseForSensor(String sensorName);
 
-        public static native long[] getGlucoseHistory(long starttime);
+        public static long[] getGlucoseHistory(long starttime) {
+            return getGlucoseHistoryManaged(starttime, tk.glucodata.drivers.libre2.Libre2Gen1ReadingResult.class);
+        }
+        private static native long[] getGlucoseHistoryManaged(long starttime, Class<?> codec);
 
         /**
          * Multi-sensor variant: get glucose history for a specific sensor by its short name.
          * Returns same format as getGlucoseHistory: [time_sec, auto_mgdl*10, raw_mgdl*10, ...]
          * Returns null if sensor not found or has no data.
          */
-        public static native long[] getGlucoseHistoryForSensor(String sensorName, long starttime);
+        public static long[] getGlucoseHistoryForSensor(String sensorName, long starttime) {
+            return getGlucoseHistoryForSensorManaged(sensorName, starttime, tk.glucodata.drivers.libre2.Libre2Gen1ReadingResult.class);
+        }
+        private static native long[] getGlucoseHistoryForSensorManaged(String sensorName, long starttime, Class<?> codec);
 
         /**
          * Libre 1/2 only: the sensor's own 15-minute history (FRAM, or the history
@@ -753,7 +759,10 @@ public class Natives {
          * any other sensor. getGlucoseHistoryForSensor already exports it as the Raw
          * lane; this tells a re-sync which stored rows were history rows.
          */
-        public static native long[] getSensorHistoryLane(String sensorName, long starttime);
+        public static long[] getSensorHistoryLane(String sensorName, long starttime) {
+            return getSensorHistoryLaneManaged(sensorName, starttime, tk.glucodata.drivers.libre2.Libre2Gen1ReadingResult.class);
+        }
+        private static native long[] getSensorHistoryLaneManaged(String sensorName, long starttime, Class<?> codec);
 
         /** Whether getGlucoseHistoryForSensor exports this sensor as Stream (Auto) and History (Raw). */
         public static native boolean hasSensorHistoryLane(long dataptr);

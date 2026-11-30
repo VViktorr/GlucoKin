@@ -1161,6 +1161,25 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun historyCalibrationBatchPreservesExportUnitsAndTruncation() {
+        val at = 1_700_000_000L
+        val rows = longArrayOf(at - 60, 1000, at, 1015, at + 86400, 1200, at + 90000000, 1234)
+        val actual = Libre2Gen1ReadingResult.calibrateHistoryBatch(rows, at, 1.15, 2.35)
+        val expected = LongArray(rows.size / 2) { index ->
+            val raw = rows[2 * index + 1] / 10.0
+            val elapsed = rows[2 * index] - at
+            val adjusted = raw * 1.15 + 2.35
+            val weight = if (elapsed <= 0) 1.0 else
+                2.0 / (1.0 + kotlin.math.exp(2.3148148148148148e-6 * elapsed))
+            ((weight * adjusted + (1.0 - weight) * raw) * 10.0).toLong()
+        }
+        org.junit.Assert.assertArrayEquals(expected, actual)
+        org.junit.Assert.assertArrayEquals(longArrayOf(1000, 1015, 1200, 1234),
+            Libre2Gen1ReadingResult.calibrateHistoryBatch(rows, at, Double.NaN, 0.0))
+        assertEquals(0, Libre2Gen1ReadingResult.calibrateHistoryBatch(LongArray(0), at, 1.0, 0.0).size)
+    }
+
+    @Test
     fun nfcAdmissionKeepsActivationFramWithoutRequiringNumericInputs() {
         fun admission(records: ShortArray?, divisors: FloatArray?): Int {
             val message = ShortArray(31)
