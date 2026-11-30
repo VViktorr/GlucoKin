@@ -8,23 +8,33 @@
 extern "C" JNIEXPORT jint JNICALL   fromjava(calibrateNR)(JNIEnv *env, jclass cl,jlong sensorptr) {
     if(!sensorptr)
         return 0;
-    return reinterpret_cast<const SensorGlucoseData*>(sensorptr)->getinfo()->caliNr;
+    const auto *sensor=reinterpret_cast<const SensorGlucoseData*>(sensorptr);
+#ifdef __ANDROID__
+    if (sensor->isLibre2() && !sensor->isAiDex() && sensor->hasLibrePatchInfo() && sensor->getsensorgen()==1) {
+        const auto count=sensor->getinfo()->caliNr;
+        return count<=maxcaliNr ? jint(count) : 0;
+    }
+#endif
+    return sensor->getinfo()->caliNr;
     }
 extern "C" JNIEXPORT jboolean JNICALL   fromjava(getCalibrator)(JNIEnv *env, jclass cl,jlong sensorptr,jint pos,jobject jcalip) {
-    if(!sensorptr)
+    if(!sensorptr || !jcalip || pos<0)
         return false;
-    const auto *info=reinterpret_cast<const SensorGlucoseData*>(sensorptr)->getinfo();
-    const int caliNr=info->caliNr;
-    if(pos>=caliNr)
+    const auto *sensor=reinterpret_cast<const SensorGlucoseData*>(sensorptr);
+    const auto *info=sensor->getinfo();
+    const auto caliNr=info->caliNr;
+    if(unsigned(pos)>=caliNr || unsigned(pos)>=std::size(info->caliPara))
         return false;
 
-    static jclass jcaliC=env->GetObjectClass(jcalip);
-    static jfieldID jtime=env->GetFieldID(jcaliC,"time","J");
-    static jfieldID ja=env->GetFieldID(jcaliC,"a","D");
-    static jfieldID jb=env->GetFieldID(jcaliC,"b","D");
-
-
-    const CaliPara &item = info->caliPara[pos];
+    // A JNI local class reference cannot be retained across calls.
+    const jclass jcaliC=env->GetObjectClass(jcalip);
+    if(!jcaliC) return false;
+    const jfieldID jtime=env->GetFieldID(jcaliC,"time","J");
+    const jfieldID ja=jtime && !env->ExceptionCheck() ? env->GetFieldID(jcaliC,"a","D") : nullptr;
+    const jfieldID jb=ja && !env->ExceptionCheck() ? env->GetFieldID(jcaliC,"b","D") : nullptr;
+    env->DeleteLocalRef(jcaliC);
+    if(!jtime || !ja || !jb || env->ExceptionCheck()) return false;
+    const CaliPara item = info->caliPara[pos];
 
     env->SetLongField(jcalip,jtime,item.time*1000LL);
     env->SetDoubleField(jcalip,ja,item.a);
