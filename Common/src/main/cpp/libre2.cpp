@@ -446,6 +446,7 @@ scanstate *Abbott::initnewsensor( scandata *data) {
                 nullptr,SensorGlucoseData::defaultinterval,data->gen1InfoWriter);
             if (data->gen1InfoWriter && !prepared) return false;
             index=sensors->addsensor(std::string_view(serial),0,data->gen1NfcProcessor);
+            if (index<0) return false;
         }
 
         hist=existing ? previous : sensors->getSensorData(index);
@@ -914,6 +915,7 @@ static bool createBluetoothRecord(const string &serial, const data_t *uid,
             reinterpret_cast<const char *>(info->data()),SensorGlucoseData::defaultinterval,writer);
     if (writer && !prepared) return false;
     const int index = sensors->addsensor(std::string_view(serial),0,rosterWriter);
+    if (index<0) return false;
     auto &wear=sensors->getsensor(index)->halfdays;
     const auto value=std::uint8_t(halfdays>=0 ? halfdays : times.wear / (30 * 24) + 1);
     if (rosterWriter) libre2_imp::writeRecordIndex(*rosterWriter,wear,value);
