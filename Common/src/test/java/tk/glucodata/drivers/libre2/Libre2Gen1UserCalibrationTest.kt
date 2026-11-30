@@ -133,6 +133,18 @@ class Libre2Gen1UserCalibrationTest {
     }
 
     @Test
+    fun referenceAdmissionUsesTheSameStabilityRulesAsFitting() {
+        val stable = doubleArrayOf(3600.0, 100.0, 0.0, 1.0, 3660.0, 104.0, 0.0, 1.0)
+        assertEquals(1, Libre2Gen1UserCalibration.referenceEligibility(stable, 3600, 40, 500))
+        assertEquals(0, Libre2Gen1UserCalibration.referenceEligibility(stable, 4000, 40, 500))
+        assertEquals(0, Libre2Gen1UserCalibration.referenceEligibility(stable, 3600, 110, 500))
+        val unstable = stable.copyOf().also { it[5] = 125.0 }
+        assertEquals(0, Libre2Gen1UserCalibration.referenceEligibility(unstable, 3600, 40, 500))
+        val malformed = stable.copyOf().also { it[3] = 3.0 }
+        assertEquals(-1, Libre2Gen1UserCalibration.referenceEligibility(malformed, 3600, 40, 500))
+    }
+
+    @Test
     fun rejectsMalformedOrNonFiniteInputs() {
         for (samples in listOf(doubleArrayOf(), doubleArrayOf(1.0),
             doubleArrayOf(100.0, Double.NaN, 1.0), doubleArrayOf(100.0, 110.0, 0.0))) {
