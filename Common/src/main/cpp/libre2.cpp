@@ -933,7 +933,7 @@ static bool createBluetoothRecord(const string &serial, const data_t *uid,
     if (writer && !prepared) return false;
     const int index = sensors->addsensor(std::string_view(serial),0,rosterWriter,halfdays);
     if (index<0) return false;
-    if (!rosterWriter) sensors->getsensor(index)->halfdays=std::uint8_t(times.wear / (30 * 24) + 1);
+    if (!rosterWriter) sensors->getsensor(index)->halfdays=std::uint8_t(halfdays>=0 ? halfdays : times.wear / (30 * 24) + 1);
     return true;
 }
 
