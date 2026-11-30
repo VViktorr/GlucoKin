@@ -252,6 +252,29 @@ class Libre2Gen1LibreViewHistoryTest {
     }
 
     @Test
+    fun acknowledgementRejectsCorruptFlagsAndUnrepresentableHistoryWithoutMutation() {
+        val model = Libre2Gen1HistoryExport
+        val flags = java.nio.ByteBuffer.allocateDirect(8)
+        flags.put(1,1)
+        fun bytes() = ByteArray(flags.capacity()) { flags.get(it) }
+        val before = bytes()
+        assertEquals(-1L,model.planLibreViewAcknowledgement(intArrayOf(30),flags,17,9,20,4))
+        assertArrayEquals(before,bytes())
+        assertEquals(-1L,model.planLibreViewAcknowledgement(intArrayOf(30),flags,17,2,20,9))
+        assertArrayEquals(before,bytes())
+        assertEquals(-1L,model.planLibreViewAcknowledgement(intArrayOf(30,120),flags,17,2,20,8))
+        assertArrayEquals(before,bytes())
+        flags.put(7,2)
+        val corrupt = bytes()
+        assertEquals(-1L,model.planLibreViewAcknowledgement(intArrayOf(30),flags,17,2,20,8))
+        assertArrayEquals(corrupt,bytes())
+        flags.put(7,0)
+        assertEquals((8L shl 16) or 20L,
+            model.planLibreViewAcknowledgement(intArrayOf(30,45),flags,17,2,20,8))
+        assertArrayEquals(byteArrayOf(0,1,1,1,0,0,0,0),bytes())
+    }
+
+    @Test
     fun rejectsMalformedSnapshots() {
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100), 0, 0, 500))
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100, 2), 0, 0, 500))
