@@ -98,6 +98,7 @@ jclass gen1HistoryClass=nullptr;
 jmethodID gen1HistoryPlan=nullptr;
 jmethodID gen1ModePlan=nullptr;
 jmethodID gen1PollBuckets=nullptr;
+jmethodID gen1StoragePlan=nullptr;
 jmethodID gen1BucketAggregate=nullptr;
 jmethodID gen1AckHistory=nullptr;
 jmethodID gen1AckPlan=nullptr;
@@ -115,6 +116,7 @@ void initGen1LibreViewHistory(JNIEnv *env) {
                 if (!env->ExceptionCheck()) gen1AckHistory=env->GetStaticMethodID(local,"markLibreViewSent","([ILjava/nio/ByteBuffer;)Z");
                 if (!env->ExceptionCheck()) gen1BucketAggregate=env->GetStaticMethodID(local,"aggregateLibreViewPollBuckets","([J[I)[J");
                 if (!env->ExceptionCheck()) gen1AckPlan=env->GetStaticMethodID(local,"planLibreViewAcknowledgement","([ILjava/nio/ByteBuffer;IIII)J");
+                if (!env->ExceptionCheck()) gen1StoragePlan=env->GetStaticMethodID(local,"fitsLibreViewStorage","([III)Z");
             }
         }
         env->DeleteLocalRef(local);
@@ -129,7 +131,7 @@ static bool switchGen1LibreViewMode(SensorGlucoseData *sens,bool torealhistory) 
     const auto stream=sens->getPolldata();
     const unsigned pollCursor=info->libreviewnotsend;
     const unsigned historyCursor=info->libreviewnotsendHistory;
-    if (stream.size()>INT32_MAX || (torealhistory && pollCursor>stream.size()) ||
+    if (stream.size()>INT32_MAX || historyCursor>std::size(info->sendLibre) || (torealhistory && pollCursor>stream.size()) ||
         (!torealhistory && (sens->maxpos()<0 || historyCursor>unsigned(sens->maxpos())))) return false;
     const auto pollCount=torealhistory ? std::size_t(pollCursor) : stream.size();
     const auto historyCount=torealhistory ? 0u : historyCursor;
@@ -137,7 +139,7 @@ static bool switchGen1LibreViewMode(SensorGlucoseData *sens,bool torealhistory) 
     polls.reserve(pollCount);
     history.reserve(historyCount);
     for (std::size_t i=0;i<pollCount;++i)
-        polls.push_back(stream[i].valid()?jint(stream[i].getid()):-1);
+        polls.push_back(stream[i].valid(0)?jint(stream[i].getid()):-1);
     for (unsigned i=0;i<historyCount;++i) {
         const auto *row=sens->getglucose(i);
         history.push_back(row->valid()?jint(row->getid()):-1);
@@ -160,7 +162,7 @@ static bool switchGen1LibreViewMode(SensorGlucoseData *sens,bool torealhistory) 
         env->ExceptionClear();
         return false;
     }
-    if (cursor<0 || (torealhistory ? cursor>UINT16_MAX : cursor>0x3fff) ||
+    if (cursor<0 || (torealhistory ? unsigned(cursor)>std::size(info->sendLibre) : cursor>0x3fff) ||
         bool(info->realHistory)==torealhistory || info->libreviewnotsend!=pollCursor ||
         info->libreviewnotsendHistory!=historyCursor) return false;
     if (torealhistory) info->libreviewnotsendHistory=cursor;
@@ -170,11 +172,12 @@ static bool switchGen1LibreViewMode(SensorGlucoseData *sens,bool torealhistory) 
 }
 
 bool managedGen1LibreViewPollHistory(SensorGlucoseData *sens,uint32_t start,LibreHist &out) {
-    if (!gen1HistoryClass || !gen1PollBuckets || !gen1BucketAggregate) return false;
+    if (!gen1HistoryClass || !gen1PollBuckets || !gen1BucketAggregate || !gen1StoragePlan) return false;
     const auto stream=sens->getPolldata();
     const auto first=std::size_t(sens->getinfo()->libreviewnotsend);
     if (stream.size()>std::size_t(INT32_MAX/3)) return false;
     if (first>=stream.size()) {
+        if (first!=stream.size() || first>0x3fff) return false;
         out={.notsend=uint32_t(stream.size())};
         return true;
     }
@@ -207,12 +210,16 @@ bool managedGen1LibreViewPollHistory(SensorGlucoseData *sens,uint32_t start,Libr
             env->GetIntArrayRegion(result,0,size,plan.data());
         }
     }
+    const bool fits=result && !plan.empty() && !env->ExceptionCheck() &&
+        env->CallStaticBooleanMethod(gen1HistoryClass,gen1StoragePlan,result,jint(first),
+            jint(std::size(sens->getinfo()->sendLibre)));
     env->DeleteLocalRef(input);
     env->DeleteLocalRef(result);
     if (env->ExceptionCheck()) {
         env->ExceptionClear();
         return false;
     }
+    if (!fits) return false;
     if (plan.size()<2 || plan[0]<0 || std::size_t(plan[0])<first ||
         std::size_t(plan[0])>stream.size() || plan[1]<0 || plan[1]>UINT16_MAX) return false;
     const auto count=(plan.size()-2)/3;
@@ -306,6 +313,8 @@ bool acknowledgeGen1LibreView(SensorGlucoseData *sens,const LibreHist &hists) {
         hists.notsend>0x3fff || hists.notsendHistory>UINT16_MAX) return false;
     const unsigned poll=info->libreviewnotsend,history=info->libreviewnotsendHistory;
     const bool realHistory=info->realHistory;
+    if (!hists.gen1Snapshot || poll!=hists.expectedPoll || history!=hists.expectedHistory ||
+        realHistory!=hists.expectedReal || hists.notsendHistory>std::size(flags)) return false;
     std::vector<jint> minutes;
     minutes.reserve(hists.size);
     for (int i=0;i<hists.size;++i) {
@@ -427,25 +436,31 @@ LibreHist  libreRealHistory(SensorGlucoseData *sens,uint32_t starttime,uint32_t 
     if (sens->isLibre2() && !sens->isAiDex() && sens->hasLibrePatchInfo() && sens->getsensorgen()==1) {
         // Never expose a malformed history bound to either implementation.
         const auto maximum=std::min<std::size_t>(std::max(0,sens->maxpos()),std::size(sens->getinfo()->sendLibre));
-        if (endpos>maximum) return {.notsendHistory=notsend};
+        if (endpos>maximum || notsend>maximum) {
+            LOGAR("GEN1 real history exceeds persistent LibreView capacity");
+            return {.size=-1};
+        }
         if (notsend>=endpos) return {.notsendHistory=endpos};
         std::vector<jint> plan;
         if (planGen1LibreViewHistory(sens,notsend,endpos,starttime,cutoff,plan)) {
             const auto next=uint32_t(plan[0]);
             if (plan.size()==1) return {.notsendHistory=next};
             const auto count=int32_t(plan.size()-1);
-            auto *list=new LibreHistEl[count];
+            auto list=std::make_unique<LibreHistEl[]>(count);
             for (int i=0;i<count;++i) {
                 const auto *gl=sens->getglucose(plan[i+1]);
-                list[i]={.ti=gl->gettime(),
-                    .mgdL=uint16_t(libreviewExportedMgdl(sens,gl->gettime(),gl->getmgdL())),
-                    .id=uint16_t(gl->getid())};
+                if (!gl->valid() || gl->gettime()>cutoff || gl->getid()/15>=std::size(sens->getinfo()->sendLibre))
+                    return {.size=-1};
+                const auto value=libreviewExportedMgdl(sens,gl->gettime(),gl->getmgdL());
+                if (value<=0 || value>UINT16_MAX) return {.size=-1};
+                list[i]={.ti=gl->gettime(),.mgdL=uint16_t(value),.id=uint16_t(gl->getid())};
             }
             extern int64_t libreviewHistor(const sensorname_t *);
-            return {.histor=libreviewHistor(sens->shortsensorname()),.list=list,.size=count,
+            return {.histor=libreviewHistor(sens->shortsensorname()),.list=list.release(),.size=count,
                 .starttime=sens->getstarttime(),.msec=0,.notsendHistory=next,.sendstart=sens->getinfo()->sendsensorstart};
         }
-        LOGAR("GEN1 LibreView history planner unavailable; using shared selection");
+        LOGAR("GEN1 LibreView history planner unavailable; deferring upload");
+        return {.size=-1};
     }
 #endif
 	auto iter=notsend;
