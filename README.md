@@ -6,14 +6,32 @@ GlucoKin is an independent fork of [JugglucoNG](https://github.com/ctqvva/Jugglu
 
 The `main` branch combines the newer upstream codebase with personal changes from [`main5`](https://github.com/VViktorr/JugglucoNG-personal/tree/main5). It includes a Material 3 Expressive interface on Android and Wear OS, a sensor-independent data layer, and a treatment journal with IOB/eIOB/COB tracking.
 
-![Screenshot](docs/assets/juggluco_screenshot.png)
-
 <sub>English · Беларуская · 中文 · Deutsch · Español · Français · Italiano · Nederlands · Polski · Português · Русский · Svenska · Soomaali · Türkçe · Українська · Монгол</sub>
 
 > [!WARNING]
 > **Experimental software — not a medical device.**
 >
 > GlucoKin may contain bugs and may display incorrect, delayed, or missing data. Do not rely on it as the sole basis for treatment, insulin dosing, diagnosis, or other medical decisions. Always verify clinically significant readings using the manufacturer's official system or another appropriate method.
+
+## Screenshots — Libre 2 Gen1 Kotlin
+
+### Android phone
+
+| Dashboard – side by side | Dashboard – stacked | Statistics |
+| :---: | :---: | :---: |
+| <a href="docs/assets/kotlin/phone-dashboard-side-by-side.webp"><img src="docs/assets/kotlin/phone-dashboard-side-by-side.webp" width="240" alt="Dashboard – side by side"></a> | <a href="docs/assets/kotlin/phone-dashboard-stacked.webp"><img src="docs/assets/kotlin/phone-dashboard-stacked.webp" width="240" alt="Dashboard – stacked"></a> | <a href="docs/assets/kotlin/phone-statistics.webp"><img src="docs/assets/kotlin/phone-statistics.webp" width="240" alt="Statistics"></a> |
+
+| Settings | Card proportions | Chart settings |
+| :---: | :---: | :---: |
+| <a href="docs/assets/kotlin/phone-settings.webp"><img src="docs/assets/kotlin/phone-settings.webp" width="240" alt="Settings"></a> | <a href="docs/assets/kotlin/phone-card-proportions.webp"><img src="docs/assets/kotlin/phone-card-proportions.webp" width="240" alt="Card proportions"></a> | <a href="docs/assets/kotlin/phone-chart-settings.webp"><img src="docs/assets/kotlin/phone-chart-settings.webp" width="240" alt="Chart settings"></a> |
+
+### Wear OS
+
+| Wear OS dashboard | Watch face complication | Notification icon settings |
+| :---: | :---: | :---: |
+| <a href="docs/assets/kotlin/wear-dashboard.webp"><img src="docs/assets/kotlin/wear-dashboard.webp" width="200" alt="Wear OS dashboard"></a> | <a href="docs/assets/kotlin/wear-watchface.webp"><img src="docs/assets/kotlin/wear-watchface.webp" width="200" alt="Watch face complication"></a> | <a href="docs/assets/kotlin/wear-notification-settings.webp"><img src="docs/assets/kotlin/wear-notification-settings.webp" width="200" alt="Notification icon settings"></a> |
+
+Click any screenshot to view it at full size.
 
 ## Changes in this fork
 
