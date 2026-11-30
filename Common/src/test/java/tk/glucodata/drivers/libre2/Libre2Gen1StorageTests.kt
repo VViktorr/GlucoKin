@@ -201,6 +201,25 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun gen1RadioResetWritesOnlyTheStreamingStatusByte() {
+        val record = ByteBuffer.allocateDirect(3)
+        record.put(0, 42)
+        record.put(1, 1)
+        record.put(2, 43)
+        val window = record.duplicate()
+        window.position(1)
+        window.limit(2)
+        val status = window.slice()
+        assertFalse(Libre2Gen1Checkpoint.resetBluetoothRecord(status.asReadOnlyBuffer()))
+        assertFalse(Libre2Gen1Checkpoint.resetBluetoothRecord(record))
+        assertEquals(1.toByte(), record.get(1))
+        assertTrue(Libre2Gen1Checkpoint.resetBluetoothRecord(status))
+        assertEquals(0.toByte(), record.get(1))
+        assertEquals(42.toByte(), record.get(0))
+        assertEquals(43.toByte(), record.get(2))
+    }
+
+    @Test
     fun failedOrStaleActivationLeavesSharedRecordUnchanged() {
         val directory = Files.createTempDirectory("gen1-activation")
         try {

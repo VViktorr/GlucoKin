@@ -193,6 +193,13 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
     }
 
     @JvmStatic
+    fun resetBluetoothRecord(status: ByteBuffer): Boolean {
+        if (!writable(status, 1)) return false
+        status.put(0, 0)
+        return true
+    }
+
+    @JvmStatic
     fun finishBluetoothRecord(
         currentStart: Long,
         expectedStart: Long,

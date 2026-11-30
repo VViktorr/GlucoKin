@@ -203,7 +203,7 @@ public class Libre2GattCallback extends SuperGattCallback {
 			closeGattTransport();
 			resetConnectionState();
 			justenablednotification = failedbefore = false;
-			Natives.resetbluetooth(dataptr);
+			resetLibre2RadioRecord();
 		} catch (Throwable e) {
 			libre2Diag("hard-recovery-failed", "type=" + e.getClass().getSimpleName());
 		} finally {
@@ -455,6 +455,11 @@ public class Libre2GattCallback extends SuperGattCallback {
 
 
 	boolean pack1 = false, pack2 = false;
+	private void resetLibre2RadioRecord() {
+        if (sensorgen == 1) Natives.resetGen1Bluetooth(dataptr);
+        else Natives.resetbluetooth(dataptr);
+    }
+
 	final byte[] packet = new byte[46];
 	private final Libre2Gen1FrameAssembler gen1Frames = new Libre2Gen1FrameAssembler();
 
@@ -625,7 +630,7 @@ private boolean connected=false;
 					logLinkEnd("status=" + status);
 					// Keep the existing Libre 2 notification/authentication recovery policy.
 					if (status == 19 && justenablednotification) {
-						Natives.resetbluetooth(dataptr);
+						resetLibre2RadioRecord();
 						justenablednotification = false;
 					}
 					retryAfterDisconnect(bluetoothGatt);
@@ -798,7 +803,7 @@ private   boolean failedbefore=false;
 				Log.e(LOG_ID, SerialNumber + " enabling notification failed, write status:" + status
 						+ " (" + gattStatusText(status) + ")");
                 if(failedbefore) {
-                   Natives.resetbluetooth(dataptr);
+                   resetLibre2RadioRecord();
                    failedbefore=false;
                    }
                 else failedbefore=true;

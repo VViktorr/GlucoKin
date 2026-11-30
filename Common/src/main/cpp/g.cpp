@@ -1484,6 +1484,30 @@ extern "C" JNIEXPORT void JNICALL fromjava(resetbluetooth)(JNIEnv *envin,
 
 extern std::mutex libre2StreamingRecordMutex;
 
+extern "C" JNIEXPORT jboolean JNICALL fromjava(resetGen1BluetoothRecord)(
+        JNIEnv *env,jclass,jlong dataptr,jclass codec) {
+  if (!dataptr || !codec) return false;
+  auto *history=reinterpret_cast<streamdata *>(dataptr)->hist;
+  if (!history || history->getsensorgen()!=1 || !history->getinfo()) return false;
+  const auto method=env->GetStaticMethodID(codec,"resetBluetoothRecord","(Ljava/nio/ByteBuffer;)Z");
+  if (!method) return false;
+  {
+    std::lock_guard lock(libre2StreamingRecordMutex);
+    auto *info=history->getinfo();
+    const auto status=env->NewDirectByteBuffer(&info->streamingIsEnabled,sizeof(info->streamingIsEnabled));
+    if (!status) return false;
+    const bool saved=env->CallStaticBooleanMethod(codec,method,status);
+    env->DeleteLocalRef(status);
+    if (!saved || env->ExceptionCheck()) return false;
+  }
+  // The shared backup transport remains native; the Gen1 record transition is Kotlin.
+  if (backup) {
+    history->sendbluetoothOn(backup->getupdatedata()->sendnr);
+    backup->wakebackup(Backup::wakestream);
+  }
+  return true;
+}
+
 extern "C" JNIEXPORT jbyteArray JNICALL fromjava(reserveLibre2Gen1Unlock)(
     JNIEnv *env,jclass,jlong dataptr,jbyteArray uidOut,jclass policy) {
   if (!policy || !uidOut || env->GetArrayLength(uidOut)!=8) return nullptr;

@@ -166,6 +166,10 @@ public class Natives {
         public static native byte[] reserveLibre2Gen1Unlock(long dataptr, byte[] uid, Class<?> policy);
 
         public static native void resetbluetooth(long dataptr);
+        public static boolean resetGen1Bluetooth(long dataptr) {
+            return resetGen1BluetoothRecord(dataptr, tk.glucodata.drivers.libre2.Libre2Gen1Checkpoint.class);
+        }
+        private static native boolean resetGen1BluetoothRecord(long dataptr, Class<?> codec);
         // public static native void saveState(long dataptr);
 
         public static native long processTooth(long dataptr, byte[] bluetoothdata, byte[] decodedFrame, long[] frameStats, int[] gen1Samples,

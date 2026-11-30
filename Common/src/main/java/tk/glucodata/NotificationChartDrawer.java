@@ -2364,7 +2364,7 @@ public class NotificationChartDrawer {
         if (widgetAxes) {
             // Axes live outside the trace area. Cap dense chart text at 1.3x,
             // following the dashboard, while keeping its physical size legible.
-            float fontScale = Math.min(1.3f, dm.scaledDensity / dm.density);
+            float fontScale = Math.min(1.3f, context.getResources().getConfiguration().fontScale);
             textPaint.setTextSize(11f * dm.density * fontScale);
             textPaint.setColor(isDark ? 0xFFE3E5EF : 0xFF1D1B20);
             String unit = context.getString(isMmol ? R.string.mmolL : R.string.mgdL);

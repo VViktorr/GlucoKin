@@ -512,8 +512,19 @@ if(!DontTalk) {
             focus.release(utteranceId);
             }
 
+        // The one-argument callback is still abstract in the platform API.
+        @Deprecated
         @Override
         public void onError(String utteranceId) {
+            handleSpeechError(utteranceId);
+        }
+
+        @Override
+        public void onError(String utteranceId, int errorCode) {
+            handleSpeechError(utteranceId);
+        }
+
+        private void handleSpeechError(String utteranceId) {
             if(doLog) {Log.i(LOG_ID,"onError "+utteranceId);};
             // A lead-in that failed to play is skipped; the words queued after it still play.
             if(LeadIn.isLeadIn(utteranceId))

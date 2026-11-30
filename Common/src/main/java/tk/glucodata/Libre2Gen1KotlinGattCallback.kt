@@ -182,7 +182,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         if (newState == BluetoothProfile.STATE_DISCONNECTED) {
             super.onConnectionStateChange(gatt, status, newState)
             if (Policy.shouldResetRadio(status, subscriptionQueued)) {
-                Natives.resetbluetooth(dataptr)
+                Natives.resetGen1Bluetooth(dataptr)
             }
             endAttempt("status=$status")
             retryAfterDisconnect(gatt, "gatt-status-$status")
@@ -261,7 +261,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         try {
             endAttempt("hard-recovery")
             closeTransport("hard-recovery")
-            Natives.resetbluetooth(dataptr)
+            Natives.resetGen1Bluetooth(dataptr)
         } catch (error: RuntimeException) {
             Log.stack(TAG, "recovery failed", error)
         } finally {

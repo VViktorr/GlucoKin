@@ -38,11 +38,11 @@ internal class GattLinkLifecycle(
 
     // Called under the callback's monitor.
     fun acceptAttemptCallback(gatt: BluetoothGatt?, state: Int): Boolean {
-        if (gatt !== callback.mBluetoothGatt) {
+        if (gatt == null || gatt !== callback.mBluetoothGatt) {
             Log.i(TAG, "${callback.SerialNumber} ignore retired connection callback")
             return false
         }
-        if (gatt != null && (state == BluetoothProfile.STATE_CONNECTED || state == BluetoothProfile.STATE_DISCONNECTED)) {
+        if (state == BluetoothProfile.STATE_CONNECTED || state == BluetoothProfile.STATE_DISCONNECTED) {
             deadline.completed(gatt)
         }
         return !callback.stop
