@@ -282,6 +282,7 @@ jclass gen1CalibrationClass=nullptr;
 jmethodID gen1FitReadingsMethod=nullptr;
 jmethodID gen1ReferenceMethod=nullptr;
 jmethodID gen1CalibrateAtMethod=nullptr;
+jmethodID gen1ExportBatchMethod=nullptr;
 jmethodID gen1GraphMethod=nullptr;
 jmethodID gen1CloneCursorMethod=nullptr;
 jmethodID gen1CloneStartMethod=nullptr;
@@ -309,6 +310,7 @@ void initGen1UserCalibration(JNIEnv *env) {
                 if (!env->ExceptionCheck()) gen1CloneCursorMethod=env->GetStaticMethodID(local,"cloneCursorAt","([JJ)I");
                 if (!env->ExceptionCheck()) gen1CloneStartMethod=env->GetStaticMethodID(local,"cloneSendStart","(IJ)I");
                 if (!env->ExceptionCheck()) gen1ReplaceRecordsMethod=env->GetStaticMethodID(local,"replaceRecords","(Ljava/nio/ByteBuffer;IIJJFDD)I");
+                if (!env->ExceptionCheck()) gen1ExportBatchMethod=env->GetStaticMethodID(local,"calibrateExportBatch","([D[JZ)[I");
             }
         }
         env->DeleteLocalRef(local);
@@ -418,6 +420,34 @@ struct Gen1CoefficientSnapshot {
         return result;
     }
 };
+
+bool calibrateGen1ExportBatch(const SensorGlucoseData *sens,std::span<const jlong> rows,
+        std::vector<int> &output) {
+    if (!managedGen1Calibration(sens) || !gen1CalibrationClass || !gen1ExportBatchMethod ||
+        rows.size()%2 || rows.size()>std::size_t(INT32_MAX)) return false;
+    Gen1CoefficientSnapshot snapshot;
+    if (!snapshot.capture(sens)) return false;
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck()) return false;
+    const auto coefficients=snapshot.toJava(env);
+    const auto input=env->ExceptionCheck()?nullptr:env->NewLongArray(jsize(rows.size()));
+    if (input && !rows.empty()) env->SetLongArrayRegion(input,0,jsize(rows.size()),rows.data());
+    const bool latest=settings->data()->CalibratePast;
+    const auto result=coefficients && input && !env->ExceptionCheck() ?
+        static_cast<jintArray>(env->CallStaticObjectMethod(gen1CalibrationClass,gen1ExportBatchMethod,
+            coefficients,input,jboolean(latest))) : nullptr;
+    bool ok=false;
+    if (result && !env->ExceptionCheck() && std::size_t(env->GetArrayLength(result))==rows.size()/2) {
+        output.resize(rows.size()/2);
+        if (!output.empty()) env->GetIntArrayRegion(result,0,jsize(output.size()),output.data());
+        ok=!env->ExceptionCheck();
+    }
+    env->DeleteLocalRef(coefficients);
+    env->DeleteLocalRef(input);
+    env->DeleteLocalRef(result);
+    if (env->ExceptionCheck()) { env->ExceptionClear(); return false; }
+    return ok && snapshot.unchanged(sens) && bool(settings->data()->CalibratePast)==latest;
+}
 
 static bool gen1CalibrateAt(const SensorGlucoseData *sens,uint32_t time,double value,bool latest,double &out) {
     if (!gen1CalibrationClass || !gen1CalibrateAtMethod) return false;
