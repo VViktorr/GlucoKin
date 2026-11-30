@@ -55,7 +55,9 @@ class SensorRemovalRedrawTests {
         // The shared broadcast already passed its own throttle. Its frame
         // must be rendered even within the classic widget's local interval.
         val app: Application = ApplicationProvider.getApplicationContext()
-        ShadowSystemClock.advanceBy(Duration.ofHours(1))
+        // A distinct elapsed time from the ordinary-send test avoids
+        // sharing the same static throttle timestamp between test sandboxes.
+        ShadowSystemClock.advanceBy(Duration.ofHours(2))
         GlucoseUpdateBroadcaster.send(app)
         val delivered = shadowOf(app).broadcastIntents.last {
             it.action == GlucoseUpdateBroadcaster.ACTION_GLUCOSE_UPDATE
@@ -88,7 +90,7 @@ class SensorRemovalRedrawTests {
     }
 
     @Test
-    fun ordinarySendLeavesWidgetsThrottled() {
+    fun ordinarySendCarriesDeliveredTickWithoutForcedRedraw() {
         val app: Application = ApplicationProvider.getApplicationContext()
         // The broadcast throttle is static: step past any send from an earlier test.
         ShadowSystemClock.advanceBy(Duration.ofHours(1))
@@ -98,6 +100,7 @@ class SensorRemovalRedrawTests {
             .filter { it.action == GlucoseUpdateBroadcaster.ACTION_GLUCOSE_UPDATE }
         assertEquals(1, sent.size)
         assertFalse(sent.single().getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_REDRAW_NOW, true))
+        assertTrue(sent.single().getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_TICK_DELIVERED, false))
     }
 
     /** removeDevice needs real JNI and live callbacks, so its order is checked in the source. */

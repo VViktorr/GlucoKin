@@ -29,11 +29,8 @@ internal object Libre2Gen1RecordLifecycle {
                 prepare(serial, enabledAt, wear, create)
             }) {
             // Best-effort cleanup; the prepare failure remains authoritative.
-            @Suppress("UNUSED_RETURN_VALUE")
-            fun releaseUnpreparedRecord() {
-                finish(serial, enabledAt, false, null)
-            }
-            releaseUnpreparedRecord()
+            @Suppress("UNUSED_VARIABLE")
+            val cleanupSucceeded = finish(serial, enabledAt, false, null)
             return StreamingResult.RECORD_UNAVAILABLE
         }
 
