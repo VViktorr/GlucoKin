@@ -174,6 +174,46 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun scanSynchronizationCommitsEndAndRewindsOnlyAffectedCursors() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val data = ByteBuffer.allocateDirect(64).order(ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until data.capacity()) data.put(i, 0x55)
+        data.putInt(0, 170)
+        data.putShort(4, 160)
+        data.putShort(6, 120)
+        data.putShort(8, 200)
+        data.putInt(16, 50)
+        data.putInt(28, 180)
+        data.putInt(40, -1)
+        val words = ShortArray(Libre2Gen1ScanHistory.SYNC_COMMIT_WORDS)
+        shortArrayOf(0, 4, 6, 8, 16, 3, 12, 2, 180, 0, 250, 0, 140, 100).copyInto(words)
+        val before = ByteArray(data.capacity()) { data.get(it) }
+        val invalid = words.copyOf().also { it[13] = 250 }
+        assertFalse(processor.writeRecord(invalid, data))
+        val overlap = words.copyOf().also { it[3] = 2 }
+        assertFalse(processor.writeRecord(overlap, data))
+        assertFalse(processor.writeRecord(words, data.asReadOnlyBuffer()))
+        assertArrayEquals(before, ByteArray(data.capacity()) { data.get(it) })
+        assertTrue(processor.writeRecord(words, data))
+        assertEquals(180, data.getInt(0))
+        assertEquals(50, data.getInt(16))
+        assertEquals(100, data.getInt(28))
+        assertEquals(100, data.getInt(40))
+        assertEquals(120.toShort(), data.getShort(8))
+        for (i in before.indices) {
+            if (i !in 0..3 && i !in 8..9 && i !in 28..31 && i !in 40..43)
+                assertEquals(before[i], data.get(i))
+        }
+        // A subsequent scan with no BLE history must not rewind any peer.
+        data.putShort(4, 0)
+        data.putInt(28, 200)
+        words[8] = 150
+        assertTrue(processor.writeRecord(words, data))
+        assertEquals(180, data.getInt(0))
+        assertEquals(200, data.getInt(28))
+    }
+
+    @Test
     fun appendMetadataValidatesExpectedCountAndPreservesPadding() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         val record = ByteBuffer.allocateDirect(16).order(ByteOrder.LITTLE_ENDIAN)
