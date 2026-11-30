@@ -3030,6 +3030,8 @@ static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merg
   const auto accept = env->GetMethodID(type, "accept", "(Ljava/lang/Object;)V");
   const auto write = accept ? env->GetMethodID(type,"writeRecord","([SLjava/nio/ByteBuffer;)Z") : nullptr;
   if (!write && env->ExceptionCheck() && accept) env->ExceptionClear();
+  const auto resolve = accept ? env->GetMethodID(type,"writeHistoryResolved","([SLjava/nio/ByteBuffer;)J") : nullptr;
+  if (!resolve && env->ExceptionCheck() && accept) env->ExceptionClear();
   env->DeleteLocalRef(type);
   if (!accept) {
     if (env->ExceptionCheck()) env->ExceptionClear();
@@ -3063,6 +3065,22 @@ static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merg
       if (!env->ExceptionCheck()) return saved;
       env->ExceptionClear();
       return false;
+    };
+  }
+  if (resolve) {
+    processor.writeHistoryResolved=[env,merger,resolve](std::span<const std::int16_t> words,
+        std::span<std::uint8_t> destination)->std::int64_t {
+      if (env->ExceptionCheck() || words.size()!=228 || destination.empty()) return -1;
+      const auto input=env->NewShortArray(jsize(words.size()));
+      const auto view=env->ExceptionCheck()?nullptr:env->NewDirectByteBuffer(destination.data(),destination.size());
+      if (input && view && !env->ExceptionCheck()) env->SetShortArrayRegion(input,0,jsize(words.size()),words.data());
+      const jlong result=input && view && !env->ExceptionCheck() ?
+          env->CallLongMethod(merger,resolve,input,view) : -1;
+      env->DeleteLocalRef(input);
+      env->DeleteLocalRef(view);
+      if (!env->ExceptionCheck()) return result;
+      env->ExceptionClear();
+      return -1;
     };
   }
   return processor;

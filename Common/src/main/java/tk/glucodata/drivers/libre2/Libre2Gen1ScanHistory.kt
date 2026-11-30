@@ -163,6 +163,44 @@ internal object Libre2Gen1ScanHistory {
         return true
     }
 
+    /** Resolves conflicts against the current mapped rows in their original order.
+     * Return a bit per committed candidate, or -1 if the whole view is invalid.
+     * Validate every address before writing anything. A duplicate below the old
+     * end is skipped only if the previous write really created a valid record.
+     */
+    fun writeHistoryResolved(words: ShortArray, destination: ByteBuffer): Long {
+        if (words.size != HISTORY_BATCH_WORDS || destination.isReadOnly) return -1
+        val count = word(words, 0)
+        val previousEnd = word(words, 1)
+        val stride = word(words, 2)
+        val first = word(words, 3)
+        if (count !in 1..32 || stride < 12 || destination.limit() != destination.capacity() ||
+            destination.capacity() % stride != 0) return -1
+        val slots = destination.capacity() / stride
+        val offsets = IntArray(count)
+        for (i in 0 until count) {
+            val row = 4 + 7 * i
+            val index = word(words, row) - first
+            if (index !in 0 until slots) return -1
+            offsets[i] = index * stride
+        }
+        val data = destination.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        var committed = 0L
+        for (i in 0 until count) {
+            val row = 4 + 7 * i
+            val position = word(words, row)
+            val offset = offsets[i]
+            val time = data.getInt(offset).toUInt().toLong()
+            val value = data.getShort(offset + 8).toInt() and 0xffff
+            val flags = data.getShort(offset + 10).toInt() and 0xffff
+            val valid = time in 1598911201L..2145909599L && value in 381..5019
+            if (valid && (flags and 0x4000 != 0 || position < previousEnd)) continue
+            for (j in 0 until 6) data.putShort(offset + 2 * j, words[row + 1 + j])
+            committed = committed or (1L shl i)
+        }
+        return committed
+    }
+
     const val REWIND_CURSORS_WORDS = 5
 
     /** Rewind shared sync cursors in place, never advancing a cursor that is already earlier.

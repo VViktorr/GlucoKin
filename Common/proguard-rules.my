@@ -128,6 +128,7 @@
 
 -keepclassmembers class tk.glucodata.drivers.libre2.Libre2Gen1Samples$Processor {
     public boolean writeRecord(short[], java.nio.ByteBuffer);
+    public long writeHistoryResolved(short[], java.nio.ByteBuffer);
 }
 
 # Gen1 history calibration is called by JNI using a class literal and method name.

@@ -328,6 +328,41 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun resolvedHistoryBatchKeepsBleAndReportsOnlyActuallyWrittenRows() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val storage = ByteBuffer.allocateDirect(64).order(ByteOrder.LITTLE_ENDIAN)
+        storage.putInt(16, 1700000000)
+        storage.putShort(24, 1200)
+        storage.putShort(26, 0x4000)
+        for (i in 0 until 4) storage.putInt(i * 16 + 12, 0x11223344)
+        val words = ShortArray(Libre2Gen1ScanHistory.HISTORY_BATCH_WORDS)
+        words[0] = 5
+        words[1] = 12
+        words[2] = 16
+        words[3] = 10
+        listOf(10, 11, 10, 13, 13).forEachIndexed { index, position ->
+            val row = 4 + index * 7
+            words[row] = position.toShort()
+            words[row + 1] = 1700000000.toShort()
+            words[row + 2] = (1700000000 ushr 16).toShort()
+            words[row + 3] = (position * 15).toShort()
+            words[row + 4] = 1000
+            words[row + 5] = (1100 + index).toShort()
+        }
+        fun bytes() = ByteArray(storage.capacity()) { storage.get(it) }
+        val before = bytes()
+        assertEquals(-1L, processor.writeHistoryResolved(words.copyOf().also { it[32] = 14 }, storage))
+        assertEquals(-1L, processor.writeHistoryResolved(words, storage.asReadOnlyBuffer()))
+        assertArrayEquals(before, bytes())
+        assertEquals(25L, processor.writeHistoryResolved(words, storage))
+        assertEquals(1100.toShort(), storage.getShort(8))
+        assertEquals(1200.toShort(), storage.getShort(24))
+        assertEquals(0x4000.toShort(), storage.getShort(26))
+        assertEquals(1104.toShort(), storage.getShort(56))
+        for (i in 0 until 4) assertEquals(0x11223344, storage.getInt(i * 16 + 12))
+    }
+
+    @Test
     fun provisioningRequiresMatchingGen1IdentityAndWear() {
         val uid = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
         val patch = byteArrayOf(0, 0, 0x32, 0, 0, 0)

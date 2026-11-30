@@ -13,6 +13,7 @@ struct BleWindowMerger : std::function<bool(std::span<std::int16_t>)> {
     using std::function<bool(std::span<std::int16_t>)>::operator=;
 
     std::function<bool(std::span<const std::int16_t>,std::span<std::uint8_t>)> writeRecord;
+    std::function<std::int64_t(std::span<const std::int16_t>,std::span<std::uint8_t>)> writeHistoryResolved;
 };
 
 inline std::array<std::int16_t,10> readingWords(std::uint32_t time,int id,int glucose,int trend,float rate) {

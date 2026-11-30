@@ -44,6 +44,10 @@ internal object Libre2Gen1Samples {
     internal class Processor(private val merge: (ShortArray) -> Unit) : Consumer<ShortArray> {
         override fun accept(words: ShortArray) = merge(words)
 
+        // The mapped range is borrowed only for this synchronous call.
+        fun writeHistoryResolved(words: ShortArray, destination: ByteBuffer): Long =
+            Libre2Gen1ScanHistory.writeHistoryResolved(words, destination)
+
         // The buffer is a single mapped database record and must never escape this call.
         fun writeRecord(words: ShortArray, destination: ByteBuffer): Boolean {
             if (destination.isReadOnly || destination.limit() != destination.capacity()) return false
