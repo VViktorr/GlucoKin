@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <array>
 struct LibreHistEl {
 	uint32_t ti;
 	uint16_t mgdL;
@@ -22,4 +23,6 @@ struct LibreHist {
 	uint32_t expectedHistory=0;
 	bool expectedReal=false;
 	uint32_t expectedStartDate=0;
+	// Transient only: capture acknowledgement flags before network I/O.
+	std::array<uint8_t,20*24*4> expectedFlags{};
 	};
