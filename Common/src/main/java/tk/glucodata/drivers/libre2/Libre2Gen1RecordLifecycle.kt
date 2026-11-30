@@ -208,15 +208,25 @@ internal object Libre2Gen1RecordLifecycle {
             return true
         }
         if (tail !in 0 until index || next(tail) != sentinel) return false
-        var before = tail
-        var after = sentinel
+        var before = sentinel
+        var after = tail
+        var current = tail
+        var expectedNext = sentinel
         var visited = 0
-        while (before != sentinel) {
-            if (before !in 0 until index || ++visited > index || next(before) != after) return false
-            if (start(before) <= start(index)) break
-            after = before
-            before = previous(before)
+        // Check the entire old chain, not just the suffix needed for insertion.
+        // This rejects cycles, disconnected slots and nonchronological links.
+        while (current != sentinel) {
+            if (current !in 0 until index || ++visited > index || next(current) != expectedNext ||
+                (expectedNext != sentinel && start(current) > start(expectedNext))) return false
+            if (before == sentinel && start(current) <= start(index)) {
+                before = current
+                after = expectedNext
+            }
+            expectedNext = current
+            current = previous(current)
         }
+        if (visited != index) return false
+        if (before == sentinel) after = expectedNext
         if (before != sentinel) putNext(before, index)
         if (after != sentinel) putPrevious(after, index)
         putPrevious(index, before)
