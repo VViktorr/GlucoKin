@@ -151,7 +151,9 @@ internal object Libre2Gen1Samples {
     fun nfcProcessor(records: ShortArray?, divisors: FloatArray?, rawTrend: ShortArray? = null,
                      rawHistory: ShortArray? = null): Consumer<ShortArray> =
         Processor { state ->
-            if (state.size == NFC_FRAME_ADMISSION_WORDS) {
+            if (state.size == Libre2Gen1Checkpoint.INVALIDATE_MESSAGE_WORDS) {
+                Libre2Gen1Checkpoint.invalidateState(state)
+            } else if (state.size == NFC_FRAME_ADMISSION_WORDS) {
                 state[0] = admission(records, divisors != null && divisors.isNotEmpty()).toShort()
                 state[1] = 1
             } else if (state.size == Libre2Gen1NumericPipeline.FRAME_PIPELINE_WORDS ||

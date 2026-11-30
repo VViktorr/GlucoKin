@@ -502,7 +502,7 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
           scantoshow = {ab.sensorindex, scanda, static_cast<uint32_t>(tim)};
           wakeaftermin(0);
         }
-        if (effects & removeState) ab.removestate();
+        if (effects & removeState) ab.removestate(datptr->gen1NfcProcessor);
         if (effects & clearFinishedAndEnable) {
           setbluetoothon = true;
           entry->finished = 0;

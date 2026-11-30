@@ -477,6 +477,46 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun checkpointInvalidationDoesNotDeleteNewerStateOrUnrelatedFiles() {
+        val directory = Files.createTempDirectory("gen1-invalidation")
+        try {
+            val old = directory.resolve("state2026-11-29-09:00:00")
+            val newer = directory.resolve("state2026-11-29-10:00:00")
+            val link = directory.resolve("state.lnk")
+            val info = directory.resolve("info.dat")
+            Files.write(info, byteArrayOf(42))
+            assertTrue(Libre2Gen1Checkpoint.test(old.toString().encodeToByteArray(), byteArrayOf(1)))
+            assertTrue(Libre2Gen1Checkpoint.test(newer.toString().encodeToByteArray(), byteArrayOf(2)))
+            fun request(name: String): ShortArray {
+                val words = ShortArray(Libre2Gen1Checkpoint.INVALIDATE_MESSAGE_WORDS)
+                val path = directory.toString().encodeToByteArray()
+                val encoded = name.encodeToByteArray()
+                words[0] = path.size.toShort()
+                words[1] = encoded.size.toShort()
+                path.forEachIndexed { index, value -> words[2 + index] = value.toShort() }
+                encoded.forEachIndexed { index, value -> words[1026 + index] = value.toShort() }
+                words[words.lastIndex] = 1
+                return words
+            }
+            val processor = Libre2Gen1Samples.nfcProcessor(null, null)
+            fun invalidate(name: String): Int = request(name).also(processor::accept).last().toInt()
+            assertEquals(2, invalidate(old.fileName.toString()))
+            assertEquals(2, invalidate(""))
+            assertEquals(0, invalidate("info.dat"))
+            assertEquals(0, invalidate("state/../info.dat"))
+            assertTrue(Files.exists(newer))
+            assertEquals(newer.fileName.toString(), Files.readString(link))
+            assertEquals(1, invalidate(newer.fileName.toString()))
+            assertFalse(Files.exists(link))
+            assertFalse(Files.exists(newer))
+            assertEquals(1, invalidate(newer.fileName.toString()))
+            assertArrayEquals(byteArrayOf(42), Files.readAllBytes(info))
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
     fun checkpointPublicationRetiresOldStateOnlyAfterSuccess() {
         val directory = Files.createTempDirectory("gen1-checkpoint")
         try {

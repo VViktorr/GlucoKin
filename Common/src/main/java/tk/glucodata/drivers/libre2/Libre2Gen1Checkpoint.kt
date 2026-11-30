@@ -18,6 +18,48 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
     private const val STATE_BYTES = 4 * 4096
     private const val DATA_OFFSET = 1025
     const val READ_MESSAGE_WORDS = DATA_OFFSET + STATE_BYTES / 2 + 1
+    const val INVALIDATE_MESSAGE_WORDS = 1282
+    private const val INVALIDATE_NAME_OFFSET = 1026
+
+    /** Retire only the checkpoint that the scan actually consumed. A newer BLE
+     * checkpoint may have been published while the scan was processing.
+     * 1 = invalidated or already absent, 2 = newer/unknown state retained, 0 = failure.
+     */
+    fun invalidateState(words: ShortArray) {
+        if (words.size != INVALIDATE_MESSAGE_WORDS) return
+        words[words.lastIndex] = 0
+        val directoryLength = words[0].toInt()
+        val nameLength = words[1].toInt()
+        if (directoryLength !in 1..1024 || nameLength !in 0..255) return
+        val directory = decodePath(ByteArray(directoryLength) { words[2 + it].toByte() }) ?: return
+        val expectedBytes = ByteArray(nameLength) { words[INVALIDATE_NAME_OFFSET + it].toByte() }
+        val expected = expectedBytes.toString(Charsets.UTF_8)
+        if (!expected.toByteArray(Charsets.UTF_8).contentEquals(expectedBytes) ||
+            expected.any { it == '\u0000' || it == '/' } ||
+            (expected.isNotEmpty() && (!expected.startsWith("state") || expected == "state.lnk"))) return
+        try {
+            val link = directory.resolve("state.lnk")
+            val current = linkedStateName(directory)
+            if (current == null) {
+                words[words.lastIndex] = if (Files.notExists(link)) 1 else 2
+                return
+            }
+            if (expected.isEmpty() || current != expected) {
+                words[words.lastIndex] = 2
+                return
+            }
+            Files.deleteIfExists(link)
+            words[words.lastIndex] = 1
+            // The link is gone; a stale unreferenced file is safe to retain on failure.
+            try {
+                Files.deleteIfExists(directory.resolve(expected))
+            } catch (_: IOException) {
+            } catch (_: SecurityException) {
+            }
+        } catch (_: IOException) {
+        } catch (_: SecurityException) {
+        }
+    }
 
     @JvmStatic
     fun reader(): Consumer<ShortArray> = Libre2Gen1Samples.Processor { words ->

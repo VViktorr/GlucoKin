@@ -145,6 +145,32 @@ extern void setusedsensors() ;
 
 
 
+void Abbott::removestate(const libre2_imp::BleWindowMerger *processor) {
+    if (!processor) {
+        if (hist) removestatelnk(hist->getsensordir());
+        if (state) state->removefile();
+        return;
+    }
+    if (!hist) return;
+    const auto &directory=hist->getsensordir();
+    const auto filename=state ? state->filename : std::string_view{};
+    const auto slash=filename.find_last_of('/');
+    const auto basename=slash==std::string_view::npos ? filename : filename.substr(slash+1);
+    if (directory.empty() || directory.size()>1024 || basename.size()>255) return;
+    const libre2_imp::NfcTimeoutGuard timeout;
+    if (!timeout) return;
+    std::lock_guard lock(hist->mutex);
+    std::array<std::int16_t,1282> words{};
+    words[0]=std::int16_t(directory.size());
+    words[1]=std::int16_t(basename.size());
+    for (unsigned i=0;i<directory.size();++i) words[2+i]=static_cast<unsigned char>(directory[i]);
+    for (unsigned i=0;i<basename.size();++i) words[1026+i]=static_cast<unsigned char>(basename[i]);
+    if (!(*processor)(words) || words.back()==0) {
+        LOGSTRING("GEN1 checkpoint invalidation failed; retaining shared state link\n");
+    }
+    // Never fall back to unlinking a possibly newer checkpoint on the managed path.
+}
+
 extern     bool    setbluetoothon;
 static void publishGen1NfcState(const scandata &scan, scanstate &state, SensorGlucoseData &history) {
     const auto name=scanstate::makefilename(history.getsensordir(),scan.gettime());

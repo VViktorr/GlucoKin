@@ -139,12 +139,7 @@ AlgorithmResults *callAbbottAlg(int startsincebase,scanstate *state,scandata *da
 //AlgorithmResults *callAbbottAlg(scanstate *state,scandata *data,scanstate *newstate) ;
 scanresult_t callAbbottAlg(scandata *data) ;
 scanstate *initnewsensor( scandata *data) ;
-void removestate() {
-	if(hist)
-		removestatelnk(hist->getsensordir());
-	if(state)
-		state->removefile();
-	}
+void removestate(const libre2_imp::BleWindowMerger *processor=nullptr);
 };
 //AlgorithmResults *callAbbottAlg(ByteArray *uid,scanstate *state,scandata *data,scanstate *newstate);
 //extern "C" JNIEXPORT jint JNICALL Java_tk_glucodata_Glucose_init(JNIEnv *env, jclass thiz,jstring dir) ;
