@@ -99,7 +99,7 @@ string serial;
 // for it. A state that loads but does not fit has a running stream, which loads the rebuilt state on
 // its next frame (libre2stream::processTooth), so its link is left alone.
 bool missingStateRebuilt=false;
-int sensorindex=sensors->sensorindex(serial.data());
+int sensorindex=serial.empty() ? -1 : sensors->sensorindex(serial.data());
 SensorGlucoseData *hist=sensorindex<0?nullptr:sensors->getSensorData(sensorindex);
 
 private:
@@ -110,6 +110,10 @@ int errorcode=0;
 int warmup,wearduration;
 Abbott(string_view basedir,string &&sensor,data_t *uidin,const libre2_imp::BleWindowMerger *reader=nullptr): serial(std::move(sensor)),sensordir(basedir,serial),uid(uidin),state(hist?loadLibre2State(*hist,sensordir,reader):nullptr) {
 	LOGSTRING("Abbott(string_view basedir,string &&sensor,data_t *uidin)\n");
+	if (serial.empty()) {
+		errorcode=1;
+		return;
+	}
 	std::filesystem::path dir( sensordir.cbegin(),sensordir.cend());
 	 if(!((is_directory(dir)||std::filesystem::create_directories(dir) )&&!access(sensordir.data(), W_OK|R_OK|X_OK))) {
 		lerror(sensordir.data());
