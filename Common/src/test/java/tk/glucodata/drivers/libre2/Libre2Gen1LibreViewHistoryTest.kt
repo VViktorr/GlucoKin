@@ -215,6 +215,31 @@ class Libre2Gen1LibreViewHistoryTest {
     }
 
     @Test
+    fun currentExportPreservesAbsoluteIndicesAndViewedOrder() {
+        val model = Libre2Gen1HistoryExport
+        val rows = longArrayOf(800,1,1, 850,1,1, 900,0,0, 950,1,1, 1000,1,1)
+        assertArrayEquals(intArrayOf(15,14,11,10),
+            model.planLibreViewCurrents(rows,10,9,intArrayOf(11,12,10,14,99),1000,1000)!!)
+        assertArrayEquals(intArrayOf(15,13,11),
+            model.planLibreViewCurrents(rows,10,11,intArrayOf(11,12,14),1000,950)!!)
+        assertArrayEquals(intArrayOf(15,-1),
+            model.planLibreViewCurrents(rows,10,15,intArrayOf(11),1000,1000)!!)
+    }
+
+    @Test
+    fun currentExportDefersOldReadingsAndRejectsMalformedRows() {
+        val model = Libre2Gen1HistoryExport
+        assertArrayEquals(intArrayOf(10,-1),
+            model.planLibreViewCurrents(longArrayOf(600,1,1),10,10,intArrayOf(10),1000,1000)!!)
+        assertArrayEquals(intArrayOf(11,10),
+            model.planLibreViewCurrents(longArrayOf(700,1,1),10,10,intArrayOf(),1000,1000)!!)
+        assertArrayEquals(intArrayOf(11,-1,10),
+            model.planLibreViewCurrents(longArrayOf(700,1,0),10,10,intArrayOf(10),1000,1000)!!)
+        assertNull(model.planLibreViewCurrents(longArrayOf(700,0,1),10,10,intArrayOf(),1000,1000))
+        assertNull(model.planLibreViewCurrents(longArrayOf(700,1,1),Int.MAX_VALUE,0,intArrayOf(),1000,1000))
+    }
+
+    @Test
     fun rejectsMalformedSnapshots() {
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100), 0, 0, 500))
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100, 2), 0, 0, 500))
