@@ -52,6 +52,35 @@ class Libre2Gen1LibreViewHistoryTest {
         assertEquals(-1, Libre2Gen1HistoryExport.planLibreViewMode(intArrayOf(-2), history, 1, 0, true))
     }
 
+    private fun polls(minutes: IntRange): LongArray =
+        minutes.flatMap { listOf(it * 60L, it.toLong(), 1L) }.toLongArray()
+
+    @Test
+    fun plansOnlyCompletedPollBuckets() {
+        val rows = polls(1..37)
+        assertArrayEquals(intArrayOf(37, 3, 15, 7, 22, 30, 22, 37),
+            Libre2Gen1HistoryExport.planLibreViewPollBuckets(rows, 0, 0, 0xffffffffL)!!)
+        assertArrayEquals(intArrayOf(22, 2, 15, 7, 22),
+            Libre2Gen1HistoryExport.planLibreViewPollBuckets(rows, 0, 0, 36 * 60L)!!)
+        assertArrayEquals(intArrayOf(37, 3, 30, 22, 37),
+            Libre2Gen1HistoryExport.planLibreViewPollBuckets(rows, 22, 0, 0xffffffffL)!!)
+        assertArrayEquals(intArrayOf(0, 0),
+            Libre2Gen1HistoryExport.planLibreViewPollBuckets(polls(1..6), 0, 0, 0xffffffffL)!!)
+    }
+
+    @Test
+    fun pollBucketsPreserveInvalidSlotsAndRejectMalformedRows() {
+        val rows = polls(1..37)
+        rows[3 * 9 + 2] = 0
+        assertArrayEquals(intArrayOf(37, 3, 15, 7, 22, 30, 22, 37),
+            Libre2Gen1HistoryExport.planLibreViewPollBuckets(rows, 0, 0, 0xffffffffL)!!)
+        assertArrayEquals(intArrayOf(0, 0),
+            Libre2Gen1HistoryExport.planLibreViewPollBuckets(rows, 0, 0, 0)!!)
+        assertNull(Libre2Gen1HistoryExport.planLibreViewPollBuckets(rows, 38, 0, 0xffffffffL))
+        rows[2] = 2
+        assertNull(Libre2Gen1HistoryExport.planLibreViewPollBuckets(rows, 0, 0, 0xffffffffL))
+    }
+
     @Test
     fun rejectsMalformedSnapshots() {
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100), 0, 0, 500))
