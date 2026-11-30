@@ -209,6 +209,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
 
     // These views belong to the native record and are valid only inside the locked JNI call.
     @JvmStatic
+    @Synchronized
     fun updateBluetoothRecord(path: ByteArray, clock: ByteBuffer, info: ByteBuffer, start: Long, patch: ByteArray): Boolean {
         if (!writable(clock, 4) || !writable(info, 10) || patch.size != 6 || start !in 0L..0xffffffffL) return false
         clock.order(ByteOrder.nativeOrder())
@@ -222,6 +223,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
     }
 
     @JvmStatic
+    @Synchronized
     fun restoreBluetoothRecord(path: ByteArray, clock: ByteBuffer, info: ByteBuffer, expectedStart: Long): Boolean {
         if (!writable(clock, 4) || !writable(info, 10)) return false
         clock.order(ByteOrder.nativeOrder())
@@ -235,6 +237,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
     }
 
     @JvmStatic
+    @Synchronized
     fun writeBluetoothBackup(encodedPath: ByteArray, start: Long, patch: ByteArray): Boolean = try {
         if (patch.size != 6 || start !in 0L..0xffffffffL) {
             false
@@ -255,6 +258,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
     }
 
     @JvmStatic
+    @Synchronized
     fun consumeBluetoothBackup(encodedPath: ByteArray, patch: ByteArray): Long {
         if (patch.size != 6) return -1
         val path = decodePath(encodedPath) ?: return -1
@@ -304,9 +308,11 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
     }
 
     @JvmStatic
+    @Synchronized
     fun writeInfoRecord(encodedPath: ByteArray, record: ByteArray, fields: IntArray): Boolean {
-        if (record.isEmpty()) return false
+        if (record.isEmpty() || record.size > 65535) return false
         val destination = decodePath(encodedPath) ?: return false
+        val staged = record.copyOf()
         if (fields.isNotEmpty()) {
             // Legacy callers supplied the resolved Bluetooth timestamp and patch.
             // New Gen1 callers supply the original inputs and an explicit-patch flag.
@@ -315,7 +321,11 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
             if (managedDefaults && fields[34] !in 0..1) return false
             val widths = intArrayOf(4, 4, 2, 2, 2, 4, 12, 10, 10)
             if (widths.indices.any { fields[it] !in 0..record.size - widths[it] }) return false
-            val info = ByteBuffer.wrap(record).order(ByteOrder.nativeOrder())
+            val ordered = widths.indices.sortedBy { fields[it] }
+            if (ordered.zipWithNext().any { (a, b) -> fields[a] + widths[a] > fields[b] }) return false
+            if ((10..12).any { fields[it] !in 0..65535 } ||
+                (14..33).any { fields[it] !in -128..255 }) return false
+            val info = ByteBuffer.wrap(staged).order(ByteOrder.nativeOrder())
             info.putInt(fields[0], fields[9])
             info.putInt(fields[1], fields[9])
             info.putShort(fields[2], fields[10].toShort())
@@ -340,7 +350,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
             }
         }
         return try {
-            writeAtomically(destination, record)
+            writeAtomically(destination, staged)
             true
         } catch (_: IOException) {
             false
@@ -355,7 +365,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         return try {
             val destination = decodePath(encodedPath) ?: return false
             val directory = destination.parent ?: return false
-            if (state.isEmpty()) return false
+            if (state.isEmpty() || state.size > STATE_BYTES) return false
             val previous = linkedStateName(directory)
             val current = destination.fileName.toString()
             if (!current.startsWith("state") || current == "state.lnk" ||
