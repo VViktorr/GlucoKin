@@ -689,7 +689,16 @@ static void setGen1FrameError(SensorGlucoseData &history,std::uint32_t now,std::
         words[13]=history.replacesensor;
         words[15]=pastWear;
         words[16]=clear;
-        if ((*processor)(words) && words[14]==1) {
+        const auto validEpisode=[&] {
+            for (const unsigned flag:{12u,13u,17u,18u})
+                if (words[flag]!=0 && words[flag]!=1) return false;
+            if (words[14]!=1) return false;
+            if (clear) return !load(4) && !load(6) && !load(8) && !load(10) &&
+                !words[12] && !words[13] && !words[17] && words[18]==1;
+            return load(4)==now && words[12]==1 && words[17]==1 && !words[18] &&
+                (!pastWear || words[13]==1);
+        };
+        if ((*processor)(words) && validEpisode()) {
             history.sensorErrorTime=load(4);
             history.sensorErrorStart=load(6);
             history.sensorErrorCode=load(8);
@@ -700,6 +709,8 @@ static void setGen1FrameError(SensorGlucoseData &history,std::uint32_t now,std::
             if (words[18]) history.dexcomWarmingUp=false;
             return;
         }
+        // Keep the existing safety status if the managed transition is invalid.
+        LOGSTRING("GEN1 error episode bridge unavailable; using shared safety recovery\n");
     }
     if (clear) history.clearSensorError();
     else {
