@@ -169,9 +169,21 @@ struct Gen1PublicationPlan { bool managed{},clearError{},reactivate{},notify{}; 
 static jlong gen1GlucoseBack(uint32_t time,uint32_t value,float rate,SensorGlucoseData *history,
         const libre2_imp::BleWindowMerger &,const sensor &,Gen1PublicationPlan &) { return glucoseback(time,value,rate,history); }
 
+static bool rejectSavePlan=false;
+
 static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *, jobject processor) {
     if (!processor) return {};
     libre2_imp::BleWindowMerger bridge=[](std::span<std::int16_t> words) {
+        if (words.size()==17) {
+            if (rejectSavePlan) return false;
+            const bool current=words[0] && !words[1];
+            words[12]=current;
+            words[13]=0;
+            words[14]=words[11] ? (current ? 1 : 2) : 0;
+            words[15]=1;
+            words[16]=1;
+            return true;
+        }
         if (words.size()!=44) return false;
         words[24]=words[4];
         words[25]=words[5];
@@ -324,8 +336,23 @@ static int completion_failure_preserves_committed_frame() {
           "failed Kotlin completion lost the committed reading, matching state or backup notification");
     return 0;
 }
+static int save_plan_failure_keeps_previous_state() {
+    clock_now = 100000 + 2 * 3600;
+    disk = Usable;
+    SensorGlucoseData h;
+    libre2stream s(&h);
+    const auto *previous=s.state;
+    const auto savedHistories=histories;
+    int samples[45]{};
+    rejectSavePlan=true;
+    const auto result=frame(s, Reading, nullptr, &s, samples);
+    rejectSavePlan=false;
+    CHECK(result==0 && h.pollcount()==0 && s.state==previous && histories==savedHistories,
+          "a refused Kotlin save plan changed the poll, history or saved state");
+    return 0;
+}
 int main() {
-    if (kotlin_samples_are_forwarded() || completion_failure_preserves_committed_frame()) return 1;
+    if (kotlin_samples_are_forwarded() || completion_failure_preserves_committed_frame() || save_plan_failure_keeps_previous_state()) return 1;
     if(refused_frames() || unusable_state() || past_wear() || frame_statistics()) return 1;
     std::puts("PASS: Libre 2 refused frames, state rebuilt under a running stream, frames past the wear");
 }

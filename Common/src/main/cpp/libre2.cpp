@@ -739,9 +739,12 @@ if(alg) {
         const bool historyEnabled=streamHistory();
         bool saveHistoryAfterPoll=historyEnabled;
         bool saveHistoryWithoutCurrent=historyEnabled;
-        if (gen1Samples && gen1Merger &&
-                gluc>=0 && gluc<=UINT16_MAX && qual>=0 && qual<=UINT16_MAX &&
-                gid>=0 && gid<=UINT16_MAX) {
+        if (gen1Samples) {
+            if (!gen1Merger || gluc<0 || gluc>UINT16_MAX || qual<0 || qual>UINT16_MAX ||
+                    gid<0 || gid>UINT16_MAX) {
+                delete alg;
+                return nullptr;
+            }
             std::array<std::int16_t,17> words{};
             const auto store=[&](unsigned slot,std::uint32_t value) {
                 words[slot]=std::int16_t(value);
@@ -756,13 +759,18 @@ if(alg) {
             words[9]=std::int16_t(warmupMinutes);
             words[10]=std::int16_t(nominalMinutes);
             words[11]=historyEnabled;
-            if ((*gen1Merger)(words) && words[16]==1 && words[15]>=0 && words[15]<=2) {
-                saveCurrent=words[12]!=0;
-                flagMissingValue=words[13]!=0;
-                saveHistoryAfterPoll=words[14]==1;
-                saveHistoryWithoutCurrent=words[14]==2;
-                wearBand=words[15];
+            if (!(*gen1Merger)(words) || words[16]!=1 ||
+                    words[12]<0 || words[12]>1 || words[13]<0 || words[13]>1 ||
+                    words[14]<0 || words[14]>2 || words[15]<0 || words[15]>2) {
+                LOGSTRING("LIBRE2_DIAG stage=native-frame result=refused reason=invalid Gen1 save plan\n");
+                delete alg;
+                return nullptr;
             }
+            saveCurrent=words[12]!=0;
+            flagMissingValue=words[13]!=0;
+            saveHistoryAfterPoll=words[14]==1;
+            saveHistoryWithoutCurrent=words[14]==2;
+            wearBand=words[15];
         }
         constexpr const char *wearBands[]{"warmup","nominal","grace"};
         LOGGER("LIBRE2_DIAG stage=native-frame minute=%d wearBand=%s warmupMinutes=%d "
