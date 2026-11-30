@@ -903,16 +903,19 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
-    fun liveReadingClearsWaitingWhenCalibrationPacksZero() {
+    fun liveReadingClearsWaitingAndUsesRawWhenCalibrationIsInvalid() {
         val words = ShortArray(Libre2Gen1ReadingResult.PUBLICATION_LIFECYCLE_WORDS)
         words[0] = 100
         words[7] = 5000
         words[27] = 1 // A zero slope and offset give a zero calibrated reading.
         words[48] = 1
         Libre2Gen1ReadingResult.packPublicationLifecycle(words)
-        assertEquals(List(4) { 0.toShort() }, words.slice(21..24))
-        assertEquals(List(3) { 0.toShort() }, words.slice(40..42))
+        // A zero/nonpositive calibration is not a valid glucose value. The
+        // live publication deliberately retains the original 100 mg/dL.
+        assertEquals(listOf<Short>(1000, 0, 0, 0), words.slice(21..24))
+        assertEquals(listOf<Short>(1, 0, 1), words.slice(40..42))
         assertEquals(1, words[49].toInt())
+        assertEquals(1, words[50].toInt())
     }
 
     @Test

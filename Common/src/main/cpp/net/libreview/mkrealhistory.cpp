@@ -94,6 +94,7 @@ void switchrealhistory(SensorGlucoseData *sensdata,bool torealhistory) {
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <span>
 extern JNIEnv *getenv();
 namespace {
 jclass gen1HistoryClass=nullptr;

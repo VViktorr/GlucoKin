@@ -28,6 +28,10 @@
 #include <memory>
 #include <vector>
 #include <algorithm>
+#include <span>
+#ifdef __ANDROID__
+#include <jni.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string_view>

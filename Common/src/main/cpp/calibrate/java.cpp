@@ -43,6 +43,10 @@ extern "C" JNIEXPORT jboolean JNICALL   fromjava(getCalibrator)(JNIEnv *env, jcl
     }
 extern void wakeupall();
 extern void setCalibrates(uint16_t sensorindex) ;
+#ifdef __ANDROID__
+extern std::mutex caliMutex;
+extern int mutateGen1Calibration(SensorGlucoseData *,int,uint32_t,float,double,double);
+#endif
 extern "C" JNIEXPORT jboolean JNICALL   fromjava(removeCalibrator)(JNIEnv *env, jclass cl,jlong sensorptr,jint pos) {
     if(!sensorptr)
         return false;
@@ -51,8 +55,6 @@ extern "C" JNIEXPORT jboolean JNICALL   fromjava(removeCalibrator)(JNIEnv *env, 
     bool removed=false;
 #ifdef __ANDROID__
     if (sensor->isLibre2() && !sensor->isAiDex() && sensor->hasLibrePatchInfo() && sensor->getsensorgen()==1) {
-        extern std::mutex caliMutex;
-        extern int mutateGen1Calibration(SensorGlucoseData *,int,uint32_t,float,double,double);
         const std::lock_guard<std::mutex> lock(caliMutex);
         const int result=mutateGen1Calibration(sensor,2,uint32_t(pos),0,0,0);
         removed=result>=0;
