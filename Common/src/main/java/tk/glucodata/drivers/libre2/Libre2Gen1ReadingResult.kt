@@ -149,7 +149,7 @@ internal object Libre2Gen1ReadingResult {
         for (i in 0 until 4) words[21 + i] = (result ushr (16 * i)).toShort()
     }
 
-    private fun calibrate(value: Double, now: UInt, calibratedAt: UInt, slope: Double, offset: Double): Double {
+    internal fun calibrate(value: Double, now: UInt, calibratedAt: UInt, slope: Double, offset: Double): Double {
         val adjusted = value * slope + offset
         if (now <= calibratedAt) return adjusted
         val weight = 2.0 / (1.0 + kotlin.math.exp(2.3148148148148148e-6 * (now - calibratedAt).toDouble()))
@@ -166,6 +166,11 @@ internal object Libre2Gen1ReadingResult {
             if (value.isNaN()) raw else (value * 10.0).toLong()
         }
     }
+
+    @JvmStatic
+    fun exportHistory(rows: LongArray, start: Long, calibratedAt: Long, slope: Double, offset: Double,
+                      enabled: Boolean, laneOnly: Boolean): LongArray? =
+        Libre2Gen1HistoryExport.export(rows, start, calibratedAt, slope, offset, enabled, laneOnly)
 
     private fun calibratedMgL(raw: UInt, now: UInt, calibratedAt: UInt, slope: Double, offset: Double): Int {
         val calibrated = calibrate(raw.toDouble(), now, calibratedAt, slope, offset)

@@ -1,0 +1,93 @@
+package tk.glucodata.drivers.libre2
+
+import java.util.TreeMap
+
+/** Gen1's Auto/History export from a bounded snapshot of the shared native store. */
+internal object Libre2Gen1HistoryExport {
+    private data class Reading(val time: Long, val id: Long, val raw: Long, val resolved: Boolean)
+    private data class Lanes(val auto: Long, val history: Long)
+
+    fun export(packed: LongArray, start: Long, calibratedAt: Long, slope: Double, offset: Double,
+               enabled: Boolean, laneOnly: Boolean): LongArray? {
+        require(packed.size >= 3 && (packed.size - 3) % 4 == 0)
+        val count = (packed.size - 3) / 4
+        require((0..2).all { packed[it] in 0L..count.toLong() })
+        require(packed[0] + packed[1] + packed[2] == count.toLong())
+        var cursor = 3
+        fun read(n: Int): List<Reading> = List(n) {
+            val row = Reading(packed[cursor], packed[cursor + 1], packed[cursor + 2], packed[cursor + 3] != 0L)
+            cursor += 4
+            row
+        }
+        val history = read(packed[0].toInt())
+        val scans = read(packed[1].toInt())
+        val polls = read(packed[2].toInt())
+        fun value(row: Reading): Long {
+            if (!enabled || row.resolved) return row.raw
+            val v = Libre2Gen1ReadingResult.calibrate(row.raw / 10.0, row.time.toUInt(),
+                calibratedAt.toUInt(), slope, offset)
+            return if (v.isNaN()) row.raw else (v * 10.0).toLong()
+        }
+        if (laneOnly) {
+            val points = history.filter { it.time > start }
+            if (points.isEmpty()) return null
+            return LongArray(points.size * 2).also { result ->
+                points.forEachIndexed { index, point ->
+                    result[2 * index] = point.time
+                    result[2 * index + 1] = value(point)
+                }
+            }
+        }
+
+        val streamIds = polls.mapTo(HashSet()) { it.id }
+        val streamMinutes = polls.mapTo(HashSet()) { it.time / 60 }
+        val streamTimes = polls.map { it.time }.sorted()
+        fun covered(time: Long): Boolean {
+            val found = streamTimes.binarySearch(time)
+            if (found >= 0) return true
+            val after = -found - 1
+            return after > 0 && after < streamTimes.size &&
+                streamTimes[after] - time <= 300 && time - streamTimes[after - 1] <= 300
+        }
+
+        val byId = HashMap<Long, Long>()
+        val byMinute = HashMap<Long, Long>()
+        val samples = TreeMap<Long, Lanes>()
+        for (row in history) {
+            val v = value(row)
+            val minute = row.time / 60
+            if (row.id in streamIds) byId[row.id] = v else byMinute[minute] = v
+            if (row.time <= start || row.id in streamIds || minute in streamMinutes) continue
+            samples[row.time] = Lanes(if (covered(row.time)) 0 else v, v)
+        }
+        for (row in scans) {
+            if (row.time <= start) continue
+            val minute = row.time / 60 * 60
+            var raw = 0L
+            val iterator = samples.subMap(minute, true, minute + 60, false).entries.iterator()
+            while (iterator.hasNext()) {
+                val entry = iterator.next()
+                if (entry.value.history > 0) {
+                    raw = entry.value.history
+                    iterator.remove()
+                }
+            }
+            samples[row.time] = Lanes(value(row), raw)
+        }
+        for (row in polls) {
+            if (row.time <= start) continue
+            // A stream reading wins exact timestamp collisions; sensor id has
+            // priority over the clock-minute match, as in the shared C++ path.
+            samples[row.time] = Lanes(value(row), byId[row.id] ?: byMinute[row.time / 60] ?: 0L)
+        }
+        if (samples.isEmpty()) return null
+        return LongArray(samples.size * 3).also { result ->
+            var index = 0
+            for ((time, lanes) in samples) {
+                result[index++] = time
+                result[index++] = lanes.auto
+                result[index++] = lanes.history
+            }
+        }
+    }
+}

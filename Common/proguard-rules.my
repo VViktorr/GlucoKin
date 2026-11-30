@@ -131,4 +131,5 @@
 # Gen1 history calibration is called by JNI using a class literal and method name.
 -keepclassmembers class tk.glucodata.drivers.libre2.Libre2Gen1ReadingResult {
     public static long[] calibrateHistoryBatch(long[], long, double, double);
+    public static long[] exportHistory(long[], long, long, double, double, boolean, boolean);
 }

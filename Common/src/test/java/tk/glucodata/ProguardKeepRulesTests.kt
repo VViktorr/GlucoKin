@@ -105,7 +105,8 @@ class ProguardKeepRulesTests {
     fun gen1HistoryCalibrationCallbackSurvivesMinification() {
         assertTrue(activeRules().contains(
             "-keepclassmembers class tk.glucodata.drivers.libre2.Libre2Gen1ReadingResult { " +
-                "public static long[] calibrateHistoryBatch(long[], long, double, double); }",
+                "public static long[] calibrateHistoryBatch(long[], long, double, double); " +
+                "public static long[] exportHistory(long[], long, long, double, double, boolean, boolean); }",
         ))
     }
 

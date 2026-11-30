@@ -1180,6 +1180,48 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun gen1HistoryExportMatchesStreamIdClockMinuteAndScanPrecedence() {
+        // Stored history matches stream by id, then by clock minute; a
+        // standalone point inside a stream gap supplies both lanes.
+        val rows = longArrayOf(
+            5, 2, 4,
+            600, 10, 1111, 0,
+            665, 11, 1222, 0,
+            800, 13, 1333, 0,
+            1205, 20, 1444, 0,
+            1805, 30, 1555, 0,
+            1210, 20, 1600, 0,
+            1805, 30, 1700, 1,
+            605, 10, 1000, 0,
+            670, 12, 1100, 0,
+            900, 15, 1200, 0,
+            2400, 40, 1300, 0,
+        )
+        val expected = longArrayOf(
+            605, 1000, 1111,
+            670, 1100, 1222,
+            800, 0, 1333,
+            900, 1200, 0,
+            1210, 1600, 1444,
+            1805, 1700, 1555,
+            2400, 1300, 0,
+        )
+        org.junit.Assert.assertArrayEquals(expected,
+            Libre2Gen1ReadingResult.exportHistory(rows, 0, 0, 1.0, 0.0, false, false))
+        org.junit.Assert.assertArrayEquals(expected.copyOfRange(6, expected.size),
+            Libre2Gen1ReadingResult.exportHistory(rows, 670, 0, 1.0, 0.0, false, false))
+        val calibrated = requireNotNull(Libre2Gen1ReadingResult.exportHistory(
+            rows, 0, 2400, 2.0, 0.0, true, false))
+        assertEquals(2000L, calibrated[1])
+        assertEquals(2222L, calibrated[2])
+        assertEquals(1700L, calibrated[16]) // Resolved scan is not calibrated twice.
+        assertEquals(3110L, calibrated[17])
+        org.junit.Assert.assertArrayEquals(longArrayOf(800, 1333, 1205, 1444, 1805, 1555),
+            Libre2Gen1ReadingResult.exportHistory(rows, 670, 0, 1.0, 0.0, false, true))
+        assertEquals(null, Libre2Gen1ReadingResult.exportHistory(rows, 2400, 0, 1.0, 0.0, false, false))
+    }
+
+    @Test
     fun nfcAdmissionKeepsActivationFramWithoutRequiringNumericInputs() {
         fun admission(records: ShortArray?, divisors: FloatArray?): Int {
             val message = ShortArray(31)
