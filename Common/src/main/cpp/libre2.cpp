@@ -273,14 +273,15 @@ extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlu
             LOGGER("senso->finished was %d, set to 0\n",senso->finished);
         //    senso->finished=0;
             const auto *processor=data->gen1NfcProcessor;
-            if (processor && processor->writeRecord) {
-                const auto fallback=libre2_imp::readingWords(newnu,gid,gl.getValue(),res->trend(),res->RateOfChange());
-                const auto record=managedScan ? std::span<const std::int16_t>(scanPlan.data()+16,10) :
-                    std::span<const std::int16_t>(fallback);
-                hist->appendGen1Scan(data,newnu,gid,gl.getValue(),res->trend(),res->RateOfChange(),
-                    [&](auto destination) { return processor->writeRecord(record,destination); },*processor,
-                    managedScan && scanPlan[28]==1 ?
-                        std::span<const std::int16_t>(scanPlan.data()+32,16) : std::span<const std::int16_t>{});
+            if (processor) {
+                const auto record=std::span<const std::int16_t>(scanPlan.data()+16,10);
+                const auto trend=std::span<const std::int16_t>(scanPlan.data()+32,16);
+                if (!managedScan || scanPlan[28]!=1 || !hist->appendGen1Scan(newnu,
+                        [&](auto destination) { return processor->writeRecord(record,destination); },
+                        *processor,trend)) {
+                    delete newstate;
+                    return {res,nullptr};
+                }
             } else {
                 hist->saveglucose(data,newnu,gid,gl.getValue(),res->trend(),res->RateOfChange());
             }
@@ -553,12 +554,16 @@ scanstate *newstate,uint32_t startsincebase,uint32_t nutime,int warmup,int wear,
 
 extern bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGlucoseData &save, const libre2_imp::BleWindowMerger *processor) ;
 
-static bool saveGen1Poll(SensorGlucoseData &history,std::uint32_t time,int id,int glucose,int trend,
+enum class Gen1PollOutcome { unavailable, duplicate, saved };
+
+static Gen1PollOutcome saveGen1Poll(SensorGlucoseData &history,std::uint32_t time,int id,int glucose,int trend,
         float rate,const libre2_imp::BleWindowMerger *processor) {
-    if (!processor || !processor->writeRecord) return history.savepoll(time,id,glucose,trend,rate);
+    if (!processor) return history.savepoll(time,id,glucose,trend,rate) ?
+        Gen1PollOutcome::saved : Gen1PollOutcome::duplicate;
+    if (!processor->writeRecord) return Gen1PollOutcome::unavailable;
     const std::lock_guard lock(SensorGlucoseData::pollWriteMutex());
     // Validate the mapped capacity before looking up the previous record.
-    if (!history.validPollIndex(history.pollcount())) return false;
+    if (!history.validPollIndex(history.pollcount())) return Gen1PollOutcome::unavailable;
     std::array<std::int16_t,44> words{};
     const auto store=[&](unsigned slot,std::uint32_t value) {
         words[slot]=std::int16_t(value);
@@ -579,9 +584,9 @@ static bool saveGen1Poll(SensorGlucoseData &history,std::uint32_t time,int id,in
     }
     if (!(*processor)(words) || words[34]!=1 || words[14]!=1 ||
             words[15]<0 || words[15]>2) {
-        return history.savepoll(time,id,glucose,trend,rate);
+        return Gen1PollOutcome::unavailable;
     }
-    if (words[15]==0) return false;
+    if (words[15]==0) return Gen1PollOutcome::duplicate;
     double interval=0.0;
     if (words[15]==2) {
         std::uint64_t bits=0;
@@ -589,9 +594,10 @@ static bool saveGen1Poll(SensorGlucoseData &history,std::uint32_t time,int id,in
         interval=std::bit_cast<double>(bits);
     }
     const auto record=std::span<const std::int16_t>(words.data()+24,10);
-    return history.appendGen1Poll(time,id,glucose,trend,rate,[&](auto destination) {
+    const bool saved=history.appendGen1Poll(time,id,[&](auto destination) {
         return processor->writeRecord(record,destination);
     },*processor,words[15]==2,interval);
+    return saved ? Gen1PollOutcome::saved : Gen1PollOutcome::unavailable;
 }
 
 // The native store owns the shared status fields; Gen1 Kotlin owns the transition.
@@ -759,17 +765,17 @@ if(alg) {
             const bool firstPoll = hist->pollcount() == 0;
             const auto previousStart = hist->getstarttime();
 #endif
-            const bool saved = saveGen1Poll(*hist,nutime,gid,gluc,gl.trend(),gl.rate(),
+            const auto poll = saveGen1Poll(*hist,nutime,gid,gluc,gl.trend(),gl.rate(),
                 gen1Samples ? gen1Merger : nullptr);
 #ifndef NOLOG
             if (firstPoll) {
                 LOGGER("LIBRE2_EXPIRY stage=first-ble received=%u readingId=%d previousStart=%u estimatedStart=%lld storedStart=%u saved=%d\n",
                        static_cast<unsigned>(nutime), gid, previousStart,
                        static_cast<long long>(nutime) - 60LL * gid,
-                       hist->getstarttime(), saved);
+                       hist->getstarttime(), poll==Gen1PollOutcome::saved);
             }
 #endif
-            if(saved) {
+            if(poll==Gen1PollOutcome::saved) {
                 if(saveHistoryAfterPoll) {
                          historySaved = addStreamHistory(alg->history(), nutime,gid, *hist,gen1Samples ? gen1Merger : nullptr);
                     }
@@ -777,8 +783,7 @@ if(alg) {
                 }
             else {
                 delete alg;
-                return ALGDUP_VALUE;
-
+                return poll==Gen1PollOutcome::duplicate ? ALGDUP_VALUE : nullptr;
                 }
             }
         else {

@@ -2151,35 +2151,26 @@ uint32_t getlastpolltime() const {
   }
 
   template <typename Writer>
-  void appendGen1Scan(const nfcdata *nfc,time_t tim,int id,int glu,int trendArrow,float change,Writer write,
-      const libre2_imp::BleWindowMerger &processor,std::span<const std::int16_t> managedTrend={}) {
+  bool appendGen1Scan(time_t tim,Writer write,const libre2_imp::BleWindowMerger &processor,
+      std::span<const std::int16_t> trendWords) {
     auto *info=getinfo();
     auto &count=info->scancount;
-    if (count>=scans.size() || count>=trends.size()) return;
+    if (count>=scans.size() || count>=trends.size() ||
+        trendWords.size()!=trend::num || !processor.writeRecord) return false;
     static_assert(sizeof(ScanData)==20 && offsetof(ScanData,t)==0 && offsetof(ScanData,id)==4 &&
         offsetof(ScanData,g)==8 && offsetof(ScanData,tr)==12 && offsetof(ScanData,ch)==16);
     auto &trendSlot=gettrendsbuf(count);
-    std::array<std::int16_t,16> trendWords{};
-    static_assert(trend::num==16);
-    if (managedTrend.size()==trendWords.size()) {
-      std::copy(managedTrend.begin(),managedTrend.end(),trendWords.begin());
-    } else {
-      for (unsigned i=0;i<trendWords.size();++i)
-        trendWords[i]=std::int16_t(nfc->getglucose<trend>(i));
-    }
     auto trendBytes=std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(trendSlot.data()),
         trendSlot.size()*sizeof(trendSlot[0]));
-    if (!processor.writeRecord || !processor.writeRecord(trendWords,trendBytes)) savetrend(nfc,trendSlot);
+    if (!processor.writeRecord(trendWords,trendBytes)) return false;
     auto slot=std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(&scans[count]),sizeof(ScanData));
-    if (write(slot)) {
-      if (!commitGen1AppendMetadata(processor,*info,count,info->lastscantime,std::uint32_t(tim))) {
-        // The row is already committed; preserve its visibility if the bridge refuses.
-        info->lastscantime=std::uint32_t(tim);
-        ++count;
-      }
-    } else if (saveglucosedata(scans,count,tim,id,glu,trendArrow,change)) {
-      setlastscantime(tim);
+    if (!write(slot)) return false;
+    if (!commitGen1AppendMetadata(processor,*info,count,info->lastscantime,std::uint32_t(tim))) {
+      // The row is already committed; preserve its visibility if the bridge refuses.
+      info->lastscantime=std::uint32_t(tim);
+      ++count;
     }
+    return true;
   }
 
   bool savepoll(time_t tim, int id, int glu, int trend, float change,
@@ -2222,7 +2213,7 @@ uint32_t getlastpolltime() const {
   }
 
   template <typename Writer>
-  bool appendGen1Poll(time_t tim,int id,int glu,int trend,float change,Writer write,
+  bool appendGen1Poll(time_t tim,int id,Writer write,
       const libre2_imp::BleWindowMerger &processor,bool updateInterval=false,double interval=0.0) {
     auto *info=getinfo();
     auto &count=info->pollcount;
@@ -2232,9 +2223,7 @@ uint32_t getlastpolltime() const {
     static_assert(sizeof(ScanData)==20 && offsetof(ScanData,t)==0 && offsetof(ScanData,id)==4 &&
         offsetof(ScanData,g)==8 && offsetof(ScanData,tr)==12 && offsetof(ScanData,ch)==16);
     if (!write(std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(&polls[count]),sizeof(ScanData)))) {
-      const bool saved=saveglucosedata(polls,count,tim,id,glu,trend,change);
-      if (saved && updateInterval) info->pollinterval=interval;
-      return saved;
+      return false;
     }
     // Gen1 owns these auxiliary record values through the same bounded
     // Kotlin writer as the glucose row. Retain the shared ABI fallback.

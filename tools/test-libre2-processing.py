@@ -39,7 +39,7 @@ sensor = '\n'.join([fields, constants, methods])
 # From the JNI call down to the backend's verdict on the frame.
 ble_source = (cpp / 'libre2.cpp').read_text()
 frames = '\n'.join([
-    extract('static bool saveGen1Poll(', ble_source),
+    extract('enum class Gen1PollOutcome', ble_source) + ';\n' + extract('static Gen1PollOutcome saveGen1Poll(', ble_source),
     extract('enum class BleStateAction', ble_source) + ';',
     extract('struct BleStatePlan', ble_source) + ';',
     extract('static BleStatePlan planBleState(', ble_source),

@@ -16,16 +16,6 @@ struct BleWindowMerger : std::function<bool(std::span<std::int16_t>)> {
     std::function<std::int64_t(std::span<const std::int16_t>,std::span<std::uint8_t>)> writeHistoryResolved;
 };
 
-inline std::array<std::int16_t,10> readingWords(std::uint32_t time,int id,int glucose,int trend,float rate) {
-    const std::array<std::uint32_t,5> fields{time,std::uint32_t(id),std::uint32_t(glucose),
-        std::uint32_t(trend),std::bit_cast<std::uint32_t>(rate)};
-    std::array<std::int16_t,10> words{};
-    for (unsigned i=0;i<fields.size();++i) {
-        words[2*i]=std::int16_t(fields[i]);
-        words[2*i+1]=std::int16_t(fields[i]>>16);
-    }
-    return words;
-}
 // The ABI has adjacent uint16_t timing fields. On the managed path a single
 // Kotlin record write publishes the pair; no other field is in the view.
 // The native fallback is also used for older/non-managed sensors.

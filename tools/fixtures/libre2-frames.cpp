@@ -24,6 +24,7 @@
 using jlong = int64_t; using jbyte = int8_t; using jlongArray = jlong *; using jint = int; using jintArray = jint *;
 struct JNIEnv {
     bool ExceptionCheck() { return false; }
+    int GetArrayLength(void *) { return 46; }
     int GetArrayLength(jlongArray) { return 2; }
     int GetArrayLength(jintArray) { return 45; }
     void GetIntArrayRegion(jintArray src, int pos, int count, jint *out) {
@@ -106,10 +107,9 @@ struct SensorGlucoseData {
         return mutex;
     }
     template <typename Writer>
-    bool appendGen1Poll(uint32_t time, int id, int glucose, int trend, float rate,Writer write,const libre2_imp::BleWindowMerger &,bool updateInterval=false,double interval=0.0) {
+    bool appendGen1Poll(uint32_t time, int id, Writer write,const libre2_imp::BleWindowMerger &,bool updateInterval=false,double interval=0.0) {
         std::array<std::uint8_t,20> record{};
-        write(std::span<std::uint8_t>(record));
-        return savepoll(time,id,glucose,trend,rate);
+        return write(std::span<std::uint8_t>(record)) && savepoll(time,id,0,0,0);
     }
 /* SENSOR_METHODS */
 };
