@@ -284,6 +284,7 @@ jmethodID gen1GraphMethod=nullptr;
 jmethodID gen1CloneCursorMethod=nullptr;
 jmethodID gen1CloneStartMethod=nullptr;
 jmethodID gen1MutateRecordsMethod=nullptr;
+jmethodID gen1ReplaceRecordsMethod=nullptr;
 }
 void initGen1UserCalibration(JNIEnv *env) {
     const auto local=env->FindClass("tk/glucodata/drivers/libre2/Libre2Gen1UserCalibration");
@@ -305,14 +306,16 @@ void initGen1UserCalibration(JNIEnv *env) {
                 gen1GraphMethod=env->GetStaticMethodID(local,"planGraph","([D[DZZ)[D");
                 if (!env->ExceptionCheck()) gen1CloneCursorMethod=env->GetStaticMethodID(local,"cloneCursorAt","([JJ)I");
                 if (!env->ExceptionCheck()) gen1CloneStartMethod=env->GetStaticMethodID(local,"cloneSendStart","(IJ)I");
+                if (!env->ExceptionCheck()) gen1ReplaceRecordsMethod=env->GetStaticMethodID(local,"replaceRecords","(Ljava/nio/ByteBuffer;IIJJFDD)I");
             }
         }
         env->DeleteLocalRef(local);
     }
     if (env->ExceptionCheck()) env->ExceptionClear();
 }
-int mutateGen1Calibration(SensorGlucoseData *sens,int op,uint32_t key,float weight,double a,double b) {
-    if (!managedGen1Calibration(sens) || !gen1CalibrationClass || !gen1MutateRecordsMethod) return -2;
+static int mutateGen1CalibrationImpl(SensorGlucoseData *sens,int op,uint32_t key,float weight,double a,double b,uint32_t oldTime) {
+    if (!managedGen1Calibration(sens) || !gen1CalibrationClass || !gen1MutateRecordsMethod ||
+        (op==5 && !gen1ReplaceRecordsMethod)) return -2;
     static_assert(sizeof(CaliPara)==24 && offsetof(CaliPara,time)==0 &&
         offsetof(CaliPara,weight)==4 && offsetof(CaliPara,a)==8 && offsetof(CaliPara,b)==16);
     auto *info=sens->getinfo();
@@ -331,9 +334,13 @@ int mutateGen1Calibration(SensorGlucoseData *sens,int op,uint32_t key,float weig
     auto *env=getenv();
     if (!env || env->ExceptionCheck()) return -2;
     const auto view=env->NewDirectByteBuffer(staged.data(),peerAt+peers*sizeof(uint32_t));
-    const auto result=view && !env->ExceptionCheck() ?
-        env->CallStaticIntMethod(gen1CalibrationClass,gen1MutateRecordsMethod,view,
-            jint(std::size(info->caliPara)),jint(peers),jint(op),jlong(key),jfloat(weight),jdouble(a),jdouble(b)) : -2;
+    jint result=-2;
+    if (view && !env->ExceptionCheck()) {
+        if (op==5) result=env->CallStaticIntMethod(gen1CalibrationClass,gen1ReplaceRecordsMethod,view,
+            jint(std::size(info->caliPara)),jint(peers),jlong(oldTime),jlong(key),jfloat(weight),jdouble(a),jdouble(b));
+        else result=env->CallStaticIntMethod(gen1CalibrationClass,gen1MutateRecordsMethod,view,
+            jint(std::size(info->caliPara)),jint(peers),jint(op),jlong(key),jfloat(weight),jdouble(a),jdouble(b));
+    }
     env->DeleteLocalRef(view);
     if (env->ExceptionCheck()) {
         env->ExceptionClear();
@@ -343,7 +350,7 @@ int mutateGen1Calibration(SensorGlucoseData *sens,int op,uint32_t key,float weig
     uint32_t nextCount=0;
     std::memcpy(&nextCount,staged.data()+countAt,sizeof(nextCount));
     if (nextCount>std::size(info->caliPara) || unsigned(result)>std::size(info->caliPara) ||
-        (op==0 && (unsigned(result)>=nextCount || nextCount>oldCount+1)) ||
+        ((op==0 || op==5) && (unsigned(result)>=nextCount || nextCount>oldCount+1)) ||
         ((op==1 || op==2) && (nextCount>oldCount || (op==2 && nextCount+1!=oldCount))) ||
         ((op==3 || op==4) && nextCount!=oldCount)) return -1;
     uint32_t previous=0;
@@ -374,6 +381,9 @@ int mutateGen1Calibration(SensorGlucoseData *sens,int op,uint32_t key,float weig
     }
     info->caliNr=nextCount;
     return result;
+}
+int mutateGen1Calibration(SensorGlucoseData *sens,int op,uint32_t key,float weight,double a,double b) {
+    return mutateGen1CalibrationImpl(sens,op,key,weight,a,b,0);
 }
 static bool gen1CalibrateAt(const SensorGlucoseData *sens,uint32_t time,double value,bool latest,double &out) {
     if (!gen1CalibrationClass || !gen1CalibrateAtMethod) return false;
@@ -744,9 +754,10 @@ static void changeCali(SensorGlucoseData *sens, const uint32_t oldtime,const uin
     bool bridgeUnavailable=false;
     const auto [a,b,weight]=calculate(sens,newtime,&bridgeUnavailable);
     if (managed && bridgeUnavailable) return;
-    if (managed && oldtime) {
+    // Keep an edit atomic when both an old and a new coefficient exist.
+    if (managed && oldtime && (isnan(a) || isnan(b))) {
         rempos=removeCalibrationRecord(sens,oldtime);
-        if (rempos==-2) return;
+        if (rempos<0) return;
     }
     if(isnan(a)) {
         LOGAR("changeCali a is nan");
@@ -765,7 +776,12 @@ static void changeCali(SensorGlucoseData *sens, const uint32_t oldtime,const uin
     if(num<numdata->end()&&num->gettime()==newtime) {
         int calpos=-2;
 #ifdef __ANDROID__
-        if (managedGen1Calibration(sens)) calpos=mutateGen1Calibration(sens,0,newtime,weight,a,b);
+        if (managed) {
+            calpos=mutateGen1CalibrationImpl(sens,oldtime ? 5 : 0,newtime,weight,a,b,oldtime);
+            if (calpos<0) return;
+            reCalcCali(sens,oldtime ? calpos : calpos+1);
+            return;
+        }
 #endif
         if (calpos==-2 && !managed) calpos=sens->addCali(newtime,weight,a,b);
         if(rempos>=0&&oldtime<=newtime)
