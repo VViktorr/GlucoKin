@@ -366,23 +366,27 @@ static int mutateGen1CalibrationImpl(SensorGlucoseData *sens,int op,uint32_t key
         previous=row.time;
     }
     if (op==4 && std::memcmp(staged.data(),before.data(),peerAt)!=0) return -1;
+    // The returned index is the Kotlin rewind boundary. A tail-only deletion
+    // must keep its old cursor so Clone sees the changed count and transmits
+    // it; rewinding it to the new count would falsely mark it acknowledged.
+    const bool rewind=op==3 || op==4 || op==5 ||
+        (op==0 && unsigned(result)<oldCount) ||
+        ((op==1 || op==2) && nextCount<oldCount && unsigned(result)<nextCount);
+    const auto ceiling=rewind ? uint32_t(result) : UINT32_MAX;
     for (int i=0;i<peers;++i) {
         uint32_t oldCursor,newCursor;
         std::memcpy(&oldCursor,before.data()+peerAt+i*4,4);
         std::memcpy(&newCursor,staged.data()+peerAt+i*4,4);
-        if (newCursor>oldCursor) return -1;
+        if (newCursor!=std::min(oldCursor,ceiling)) return -1;
     }
     // A concurrent incoming Clone update must not be overwritten by this
     // earlier snapshot. Return refusal, not permission for a native retry.
     if (info->caliNr!=oldCount ||
         std::memcmp(info->caliPara,before.data(),oldCount*sizeof(CaliPara))!=0) return -1;
     if (op!=4) std::memcpy(info->caliPara,staged.data(),nextCount*sizeof(CaliPara));
-    for (int i=0;i<peers;++i) {
-        uint32_t oldCursor,newCursor;
-        std::memcpy(&oldCursor,before.data()+peerAt+i*4,4);
-        std::memcpy(&newCursor,staged.data()+peerAt+i*4,4);
-        if (newCursor<oldCursor) info->caliUpdated[i]=std::min(info->caliUpdated[i],newCursor);
-    }
+    if (rewind)
+        for (int i=0;i<peers;++i)
+            info->caliUpdated[i]=std::min(info->caliUpdated[i],ceiling);
     info->caliNr=nextCount;
     return result;
 }
