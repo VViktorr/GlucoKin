@@ -359,8 +359,17 @@ internal object Libre2Gen1UserCalibration {
         if (removed < 0) return removed
         val inserted = mutateRecords(staged, capacity, peers, 0, newTime, weight, a, b)
         if (inserted < 0) return inserted
+        val firstChanged = minOf(removed, inserted)
+        // Replacing the final row can leave the count unchanged. A peer that
+        // had already sent the whole table must send that changed row again.
+        staged.order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val cursorAt = capacity * 24 + 4
+        for (i in 0 until peers) {
+            val at = cursorAt + 4 * i
+            if (staged.getInt(at).toUInt() > firstChanged.toUInt()) staged.putInt(at, firstChanged)
+        }
         for (i in 0 until length.toInt()) buffer.put(i, staged.get(i))
-        return minOf(removed, inserted)
+        return firstChanged
     }
 
     /** Each input row is sensor glucose, reference glucose, age weight. */
