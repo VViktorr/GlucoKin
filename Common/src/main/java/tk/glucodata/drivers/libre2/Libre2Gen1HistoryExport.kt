@@ -260,17 +260,26 @@ internal object Libre2Gen1HistoryExport {
         }
         if (cursor >= end) return intArrayOf(end, -1)
         val first = maxOf(base, cursor.toInt())
+        // Do not acknowledge records withheld by the official-wear filter.
+        // A later change of the filter must be able to revisit these slots.
+        var eligibleEnd = end
+        for (i in first until end) {
+            if (valid(i) && time(i) > cutoff) {
+                eligibleEnd = i
+                break
+            }
+        }
         var latest = -1
-        for (i in end - 1 downTo first) {
+        for (i in eligibleEnd - 1 downTo first) {
             if (!current(i) || time(i) > cutoff) continue
             if (time(i) < now - 300L) return intArrayOf(first, -1)
             latest = i
             break
         }
-        val limit = if (latest >= 0) latest else end
+        val limit = if (latest >= 0) latest else eligibleEnd
         val selected = viewed.filter { it in first until limit && valid(it) && time(it) <= cutoff }
         if (latest < 0 && selected.isEmpty()) return intArrayOf(first, -1)
-        return intArrayOf(end, latest) + selected.toIntArray()
+        return intArrayOf(eligibleEnd, latest) + selected.toIntArray()
     }
 
     /** Select NFC scans for LibreView. The first two results are the signed
