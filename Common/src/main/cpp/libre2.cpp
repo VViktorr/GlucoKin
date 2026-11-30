@@ -906,7 +906,7 @@ extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
         rosterWriter.writeRecord=[env,backupCodec,writeRoster](std::span<const std::int16_t> words,
                 std::span<std::uint8_t> destination) {
             if (env->ExceptionCheck() || words.empty() || destination.empty() ||
-                words.size()>18 || destination.size()>26) return false;
+                words.size()>18 || destination.size()>27) return false;
             const auto packet=env->NewShortArray(jsize(words.size()));
             const auto view=env->ExceptionCheck()?nullptr:env->NewDirectByteBuffer(destination.data(),destination.size());
             const destruct locals([&] {
