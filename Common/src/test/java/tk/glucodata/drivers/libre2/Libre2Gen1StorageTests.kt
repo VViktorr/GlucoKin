@@ -95,6 +95,34 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun publicGen1ProfileMatchesActivationAndIdentityForEveryPatchType() {
+        val uid = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
+        val profile = Libre2Gen1RecordLifecycle
+        val expectedPayload = checkNotNull(Libre2Gen1Crypto.activationPayload(uid))
+        for (type in 0..255) {
+            val patch = ByteArray(6).also { it[2] = type.toByte() }
+            val managed = type in 0x30..0x38 || type in 0x70..0x73
+            assertEquals(managed, profile.supportsBluetooth(patch))
+            assertEquals(if (managed) 0xa1.toByte() else 0.toByte(), profile.activationCommand(patch))
+            if (managed) {
+                assertArrayEquals(expectedPayload, profile.activationPayload(uid, patch))
+                val serial = checkNotNull(profile.sensorSerial(uid, patch))
+                assertEquals(serial.substring(5), profile.shortSensorSerial(uid, patch))
+                assertEquals(11, profile.shortSensorSerial(uid, patch)?.length)
+            } else {
+                assertEquals(null, profile.activationPayload(uid, patch))
+                assertEquals(null, profile.shortSensorSerial(uid, patch))
+            }
+        }
+        val gen1 = byteArrayOf(0, 0, 0x30, 0, 0, 0)
+        assertFalse(profile.supportsBluetooth(gen1.copyOf(3)))
+        assertEquals(0.toByte(), profile.activationCommand(gen1.copyOf(3)))
+        assertEquals(null, profile.activationPayload(uid.copyOf(7), gen1))
+        assertEquals(null, profile.activationPayload(uid, gen1.copyOf(3)))
+        assertEquals(null, profile.shortSensorSerial(uid.copyOf(7), gen1))
+    }
+
+    @Test
     fun scanBatchRangeIncludesOnlyWritableHistorySlots() {
         val words = ShortArray(Libre2Gen1ScanHistory.MESSAGE_WORDS)
         words[0] = 5
