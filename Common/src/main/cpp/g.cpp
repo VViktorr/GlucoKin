@@ -316,7 +316,8 @@ extern "C" JNIEXPORT jint JNICALL fromjava(nfcdataGen1)(
 static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
                            jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jclass infoWriter,bool managedGen1) {
   const auto callback = makeBleWindowMerger(env, processor);
-  if (managedGen1 && (!callback || !uid || env->GetArrayLength(uid)!=8 ||
+  if (managedGen1 && (!callback || !callback.writeRecord || !callback.writeHistoryResolved || !checkpoint ||
+          !uid || env->GetArrayLength(uid)!=8 ||
           !info || env->GetArrayLength(info)!=6 || !data || env->GetArrayLength(data)!=344)) {
     return 2 << 16;
   }
@@ -382,6 +383,16 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
         return saved;
       };
     }
+    numericProcessor.writeHistoryResolved = [&callback](std::span<const std::int16_t> words,
+        std::span<std::uint8_t> destination) -> std::int64_t {
+      sigset_t blocked, previous;
+      sigemptyset(&blocked);
+      sigaddset(&blocked,usesig);
+      if (pthread_sigmask(SIG_BLOCK,&blocked,&previous)) return -1;
+      const auto written=callback.writeHistoryResolved(words,destination);
+      pthread_sigmask(SIG_SETMASK,&previous,nullptr);
+      return written;
+    };
     datptr->gen1NfcProcessor = &numericProcessor;
   }
   sigset_t stateBlocked, statePrevious;
@@ -390,7 +401,8 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
   // The checkpoint reader holds the sensor mutex. Defer longjmp until that lock is released.
   const bool blockedStateLoad=datptr->gen1NfcProcessor &&
       pthread_sigmask(SIG_BLOCK, &stateBlocked, &statePrevious)==0;
-  Abbott ab(env, sensorbasedir, uid, datptr->info,blockedStateLoad ? datptr->gen1NfcProcessor : nullptr);
+  if (managedGen1 && !blockedStateLoad) return 2 << 16;
+  Abbott ab(env, sensorbasedir, uid, datptr->info,datptr->gen1NfcProcessor);
   if (blockedStateLoad) pthread_sigmask(SIG_SETMASK, &statePrevious, nullptr);
   LOGSTRING("Na Abbott:Abbott\n");
   if (ab.error()) {
@@ -411,7 +423,7 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
   }
 #endif
   std::function<bool(std::string_view, std::span<const unsigned char>, SensorGlucoseData &)> publishCheckpoint;
-  if (datptr->gen1NfcRecords && checkpoint) {
+  if (managedGen1) {
     publishCheckpoint = [env, checkpoint](std::string_view filename, std::span<const unsigned char> state,
                                               SensorGlucoseData &history) {
       sigset_t blocked, previous;
@@ -3171,7 +3183,9 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
   if (!(effects & publish)) return duplicate ? 1LL : 0LL;
 
   {
-    if (effects & checkpoint) savestate(sdata, envin, gen1Checkpoint);
+    if ((effects & checkpoint) && !savestate(sdata, envin, gen1Checkpoint)) {
+      LOGSTRING("LIBRE2_DIAG stage=checkpoint result=gen1-write-unavailable\n");
+    }
     if (!hasSamples) {
       constexpr unsigned waittime = 60 * 60;
       static time_t savetime = nu + waittime;

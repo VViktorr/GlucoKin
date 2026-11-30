@@ -172,13 +172,16 @@ void Abbott::removestate(const libre2_imp::BleWindowMerger *processor) {
 }
 
 extern     bool    setbluetoothon;
-static void publishGen1NfcState(const scandata &scan, scanstate &state, SensorGlucoseData &history) {
+static bool publishGen1NfcState(const scandata &scan, scanstate &state, SensorGlucoseData &history) {
     const auto name=scanstate::makefilename(history.getsensordir(),scan.gettime());
     std::unique_ptr<const char[]> filename(name.data());
-    if ((*scan.gen1NfcCheckpoint)(name,{state.map.data(),state.map.size()},history)) {
-        state.filename=name;
-        filename.release();
+    if (!(*scan.gen1NfcCheckpoint)(name,{state.map.data(),state.map.size()},history)) {
+        LOGSTRING("NFC_DIAG checkpoint gen=1 result=write-unavailable\n");
+        return false;
     }
+    state.filename=name;
+    filename.release();
+    return true;
 }
 
 // Gen1 owns the patch timing profile. Keep the shared native profile for
@@ -300,7 +303,12 @@ extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlu
 //            lastscan=&last.back();
 
             if (data->gen1NfcCheckpoint) {
-                publishGen1NfcState(*data,*newstate,*hist);
+                if (!publishGen1NfcState(*data,*newstate,*hist)) {
+                    // The scan record is already visible. Keep the previous state
+                    // so failed checkpoint recovery is not reported as a restart.
+                    delete newstate;
+                    return {res,&last.back()};
+                }
             } else {
                 newstate->makelink();
                 if(state) state->removefile();
@@ -492,7 +500,10 @@ scanstate *Abbott::initnewsensor( scandata *data) {
     delete alg;
     newstateptr->setpos(MESS,messuit);
     if (data->gen1NfcCheckpoint) {
-        publishGen1NfcState(*data,*newstateptr,*hist);
+        if (!publishGen1NfcState(*data,*newstateptr,*hist)) {
+            delete newstateptr;
+            return nullptr;
+        }
     } else {
         newstateptr->makelink();
     }
