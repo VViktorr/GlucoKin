@@ -10,6 +10,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class Libre2Gen1StorageTests {
+
+    @Test
+    fun malformedScanCommitClearsPreviousSyncPlan() {
+        val words = ShortArray(Libre2Gen1ScanHistory.SCAN_COMMIT_MESSAGE_WORDS)
+        words[2] = 1
+        words[5] = 1
+        words[6] = 42
+        Libre2Gen1ScanHistory.planScanCommit(words)
+        assertEquals(1, words[42].toInt())
+        assertEquals(42, words[41].toInt())
+        words[5] = 33
+        Libre2Gen1ScanHistory.planScanCommit(words)
+        assertArrayEquals(ShortArray(5), words.copyOfRange(38, 43))
+        Libre2Gen1ScanHistory.planScanCommit(ShortArray(1))
+    }
+
     @Test
     fun patchGenerationMatchesNativeRanges() {
         val patch = ByteArray(6)
