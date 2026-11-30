@@ -236,6 +236,8 @@ static jint nfcStatus(NfcStatusKind kind,int age,int glucose,bool enable,bool re
   }
   return 2<<16;
 }
+extern void initializeLibre2StreamHistory(SensorGlucoseData &,
+    const libre2_imp::BleWindowMerger *,bool);
 static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merger);
 bool writeGen1File(JNIEnv *env, jobject checkpoint, std::string_view path,
                                 const void *state, std::size_t size);
@@ -1144,8 +1146,6 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(getDataPtrWithLibre2StateReader)(JNI
                 libre2_imp::BleWindowMerger{};
             candidate = new libre2stream(sensorindex,sens,reader ? &reader : nullptr);
             if (streamHistory() && !sens->getinfo()->startedwithStreamhistory) {
-              extern void initializeLibre2StreamHistory(SensorGlucoseData &,
-                  const libre2_imp::BleWindowMerger *,bool);
               initializeLibre2StreamHistory(*sens,reader ? &reader : nullptr,false);
             }
           }
