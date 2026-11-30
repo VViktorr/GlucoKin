@@ -342,6 +342,27 @@ internal object Libre2Gen1UserCalibration {
         }
     }
 
+    /** Replace a reference timestamp and its coefficients as one transaction.
+     * Failure leaves the previous table and all Clone cursors untouched.
+     */
+    @JvmStatic
+    fun replaceRecords(buffer: java.nio.ByteBuffer, capacity: Int, peers: Int,
+                       oldTime: Long, newTime: Long, weight: Float, a: Double, b: Double): Int {
+        if (capacity !in 1..50 || peers < 0 || buffer.isReadOnly ||
+            buffer.limit() != buffer.capacity() || oldTime !in 0L..0xffffffffL ||
+            newTime !in 0L..0xffffffffL) return -2
+        val length = capacity * 24L + 4L + peers * 4L
+        if (length > buffer.capacity()) return -2
+        val staged = java.nio.ByteBuffer.allocate(length.toInt())
+        for (i in 0 until length.toInt()) staged.put(i, buffer.get(i))
+        val removed = mutateRecords(staged, capacity, peers, 1, oldTime, 0f, 0.0, 0.0)
+        if (removed < 0) return removed
+        val inserted = mutateRecords(staged, capacity, peers, 0, newTime, weight, a, b)
+        if (inserted < 0) return inserted
+        for (i in 0 until length.toInt()) buffer.put(i, staged.get(i))
+        return minOf(removed, inserted)
+    }
+
     /** Each input row is sensor glucose, reference glucose, age weight. */
     @JvmStatic
     fun coefficients(samples: DoubleArray, streamDeviation: Double, offsetOnly: Boolean): DoubleArray? {
