@@ -157,3 +157,12 @@
     public static long planLibreViewAcknowledgement(int[], java.nio.ByteBuffer, int, int, int, int);
     public static int planLibreViewMode(int[], int[], int, int, boolean);
 }
+
+# Public Gen1 wrappers are ordinary Java/Kotlin calls; non-Gen1 JNI names
+# remain stable when R8 optimizes the legacy dispatch methods.
+-keepclassmembers class tk.glucodata.Natives {
+    private static native byte activationcommandLegacy(byte[]);
+    private static native byte[] activationpayloadLegacy(byte[], byte[], byte);
+    private static native java.lang.String getserialLegacy(byte[], byte[]);
+    private static native boolean hasBluetoothLegacy(byte[], byte[]);
+}
