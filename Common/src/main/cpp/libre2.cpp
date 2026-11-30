@@ -575,13 +575,13 @@ jbyte  getactivationcommand(const data_t *info) {
 extern "C" JNIEXPORT jboolean JNICALL fromjava(hasRootcheck)(JNIEnv* env, jclass obj) {
     return rootcheck;
     }
-extern "C" JNIEXPORT jbyte JNICALL fromjava(activationcommand)(JNIEnv* env, jclass obj,jbyteArray info) {
+extern "C" JNIEXPORT jbyte JNICALL fromjava(activationcommandLegacy)(JNIEnv* env, jclass obj,jbyteArray info) {
     LOGAR("start getActivationCommand");
    jbyte res=  libre2_imp::activation_command(env,obj, parsertype, info,nullptr);
     LOGAR(" end getActivationCommand");
     return res;
     }
-extern "C" JNIEXPORT jbyteArray  JNICALL fromjava(activationpayload)(JNIEnv *env, jclass obj,  jbyteArray patchid, jbyteArray info, jbyte person)  {
+extern "C" JNIEXPORT jbyteArray  JNICALL fromjava(activationpayloadLegacy)(JNIEnv *env, jclass obj,  jbyteArray patchid, jbyteArray info, jbyte person)  {
     LOGSTRING("start getActivationPayload ");
     jbyteArray res=   libre2_imp::activation_payload(env, obj,  parsertype,  patchid,  info, person,nullptr) ;
     LOGSTRING("end getActivationPayload\n");
@@ -1041,7 +1041,21 @@ extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
     return 0;
 }
 
+static int streamingPatchGeneration(JNIEnv *env,jbyteArray patch) {
+    if (!patch || env->GetArrayLength(patch)!=6) return -1;
+    jbyte type=0;
+    env->GetByteArrayRegion(patch,2,1,&type);
+    if (env->ExceptionCheck()) return -1;
+    return libre2_processing::libre_security_generation(std::uint8_t(type));
+}
+
 extern "C" JNIEXPORT jbyteArray  JNICALL fromjava(bluetoothOnKey)(JNIEnv *envin, jclass cl,jbyteArray sensorident, jbyteArray patchinfo) {
+#ifdef __ANDROID__
+    const int generation=streamingPatchGeneration(envin,patchinfo);
+    // Managed Gen1 reserves its login timestamp in Kotlin before sending NFC.
+    // Do not let a stale caller reserve a competing timestamp in native code.
+    if (generation<0 || generation==1 || !sensorident || envin->GetArrayLength(sensorident)!=8) return nullptr;
+#endif
 
       setthreadname( "bluetoothOnKey");
     int fam= libre2_imp::family(envin, cl, parsertype, patchinfo, nullptr);
@@ -1193,6 +1207,10 @@ extern "C" JNIEXPORT jboolean JNICALL fromjava(finishLibre2Gen1StreamingRecord)(
 
 extern "C" JNIEXPORT void JNICALL   fromjava(enabledStreaming)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo,jint val,jbyteArray address) {
     LOGGER("enabledStreaming(%d)\n",val);
+#ifdef __ANDROID__
+    const int generation=streamingPatchGeneration(envin,patchinfo);
+    if (generation<0 || generation==1 || !sensorident || envin->GetArrayLength(sensorident)!=8) return;
+#endif
       setthreadname( "enabledStreaming");
     int fam= libre2_imp::family(envin, cl, parsertype, patchinfo,nullptr);
     const data_t *uid=fromjbyteArray(envin,sensorident);
