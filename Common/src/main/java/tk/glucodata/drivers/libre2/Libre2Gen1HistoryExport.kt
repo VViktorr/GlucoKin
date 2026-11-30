@@ -149,6 +149,31 @@ internal object Libre2Gen1HistoryExport {
         return result.toIntArray()
     }
 
+    /** Validate a proposed batch against the shared persistent format.
+     * Keep planning and validation separate: a valid algorithm result may
+     * still be unrepresentable in an older native store.
+     */
+    @JvmStatic
+    fun fitsLibreViewStorage(plan: IntArray, pollCursor: Int, flagCount: Int): Boolean {
+        if (flagCount !in 1..65536 || pollCursor !in 0..0x3fff ||
+            plan.size < 2 || (plan.size - 2) % 3 != 0 ||
+            plan[0] !in pollCursor..0x3fff || plan[1] !in 0..flagCount) return false
+        var end = pollCursor
+        var previousId = -1
+        for (i in 2 until plan.size step 3) {
+            val id = plan[i]
+            val begin = plan[i+1]
+            val next = plan[i+2]
+            if (id !in 0..65535 || id % 15 != 0 || id <= previousId ||
+                id / 15 >= flagCount || begin < end || next <= begin ||
+                next > plan[0]) return false
+            end = next
+            previousId = id
+        }
+        return if (previousId < 0) plan[1] == 0
+            else end == plan[0] && plan[1] == previousId / 15 + 1
+    }
+
     /** Aggregate planned buckets. Input rows: time, minute, valid, stored mg/dL,
      * raw counterpart, resolved export mg/dL (-1 for stock-only buckets).
      * Output per bucket: average timestamp, rounded mg/dL, average raw, mixed flag.
