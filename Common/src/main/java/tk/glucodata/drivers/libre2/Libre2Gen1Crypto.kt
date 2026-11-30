@@ -89,6 +89,7 @@ internal object Libre2Gen1Crypto {
     }
 
     /** NFC `A1 07` parameters that activate a new sensor. */
+    @JvmStatic
     fun activationPayload(uid: ByteArray): ByteArray? {
         if (!valid(uid)) return null
         return byteArrayOf(CMD_ACTIVATE.toByte()) + usefulFunction(uid, CMD_ACTIVATE, SECRET)
