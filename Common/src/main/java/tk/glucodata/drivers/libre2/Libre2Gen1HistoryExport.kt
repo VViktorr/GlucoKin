@@ -4,6 +4,40 @@ import java.util.TreeMap
 
 /** Gen1's Auto/History export from a bounded snapshot of the shared native store. */
 internal object Libre2Gen1HistoryExport {
+    /** Plan an unsent LibreView history batch without modifying the store.
+     * Each row is timestamp and a flag (valid and not previously sent).
+     * Result starts with the next cursor, followed by selected absolute slots.
+     * Preserve the legacy rule: start is checked when finding the first row;
+     * after that, send all eligible rows up to the official wear cutoff.
+     */
+    @JvmStatic
+    fun planLibreViewHistory(rows: LongArray, first: Int, start: Long, cutoff: Long): IntArray? {
+        if (rows.size % 2 != 0 || first < 0 ||
+            start !in 0L..0xffffffffL || cutoff !in 0L..0xffffffffL ||
+            rows.size / 2 > Int.MAX_VALUE - first) return null
+        val count = rows.size / 2
+        for (i in 0 until count) {
+            if (rows[2 * i] !in 0L..0xffffffffL || rows[2 * i + 1] !in 0L..1L) return null
+        }
+        val slots = ArrayList<Int>()
+        var cursor = first + count
+        var started = false
+        for (i in 0 until count) {
+            val time = rows[2 * i]
+            if (rows[2 * i + 1] == 0L || (!started && time <= start)) continue
+            if (time > cutoff) {
+                cursor = first + i
+                break
+            }
+            started = true
+            slots.add(first + i)
+        }
+        return IntArray(slots.size + 1).also { result ->
+            result[0] = cursor
+            slots.forEachIndexed { index, slot -> result[index + 1] = slot }
+        }
+    }
+
     private data class Reading(val time: Long, val id: Long, val raw: Long, val resolved: Boolean)
     private data class Lanes(val auto: Long, val history: Long)
 
