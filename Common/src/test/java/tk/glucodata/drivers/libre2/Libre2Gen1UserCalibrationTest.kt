@@ -197,6 +197,26 @@ class Libre2Gen1UserCalibrationTest {
     }
 
     @Test
+    fun receivedCloneCalibrationRewindsOnlyAffectedPeers() {
+        val capacity = 4
+        val countAt = capacity * 24
+        val data = java.nio.ByteBuffer.allocateDirect(countAt + 16)
+            .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        data.putInt(countAt, 0)
+        data.putInt(countAt + 4, 4)
+        data.putInt(countAt + 8, 1)
+        data.putInt(countAt + 12, 0x12345678)
+        assertEquals(2, Libre2Gen1UserCalibration.mutateRecords(data, capacity, 2, 4, 2L, 0f, 0.0, 0.0))
+        assertEquals(0, data.getInt(countAt))
+        assertEquals(2, data.getInt(countAt + 4))
+        assertEquals(1, data.getInt(countAt + 8))
+        assertEquals(0x12345678, data.getInt(countAt + 12))
+        val before = ByteArray(data.capacity()) { data.get(it) }
+        assertEquals(-1, Libre2Gen1UserCalibration.mutateRecords(data, capacity, 2, 4, 5L, 0f, 0.0, 0.0))
+        assertArrayEquals(before, ByteArray(data.capacity()) { data.get(it) })
+    }
+
+    @Test
     fun rejectsMalformedOrNonFiniteInputs() {
         for (samples in listOf(doubleArrayOf(), doubleArrayOf(1.0),
             doubleArrayOf(100.0, Double.NaN, 1.0), doubleArrayOf(100.0, 110.0, 0.0))) {
