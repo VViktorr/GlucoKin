@@ -181,6 +181,49 @@ internal object Libre2Gen1RecordLifecycle {
         return true
     }
 
+    const val ROSTER_LINK_WORDS = 12
+
+    /** Insert the new Gen1 slot in the shared chronological roster.
+     * The native store supplies a bounded array of 32-byte sensor records.
+     * Validate the entire insertion path before changing any link.
+     */
+    fun linkRosterRecord(words: ShortArray, destination: ByteBuffer): Boolean {
+        if (words.size != ROSTER_LINK_WORDS || destination.isReadOnly ||
+            destination.limit() != destination.capacity()) return false
+        val index = words[0].toInt() and 0xffff
+        val tail = words[1].toInt() and 0xffff
+        val stride = 32
+        val sentinel = 0xffff
+        if (index == sentinel || destination.capacity() != (index + 1) * stride) return false
+        val data = destination.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        fun start(i: Int) = data.getInt(i * stride).toUInt()
+        fun next(i: Int) = data.getShort(i * stride + 28).toInt() and 0xffff
+        fun previous(i: Int) = data.getShort(i * stride + 30).toInt() and 0xffff
+        fun putNext(i: Int, v: Int) = data.putShort(i * stride + 28, v.toShort())
+        fun putPrevious(i: Int, v: Int) = data.putShort(i * stride + 30, v.toShort())
+        if (index == 0) {
+            if (tail != sentinel) return false
+            putNext(index, sentinel)
+            putPrevious(index, sentinel)
+            return true
+        }
+        if (tail !in 0 until index || next(tail) != sentinel) return false
+        var before = tail
+        var after = sentinel
+        var visited = 0
+        while (before != sentinel) {
+            if (before !in 0 until index || ++visited > index || next(before) != after) return false
+            if (start(before) <= start(index)) break
+            after = before
+            before = previous(before)
+        }
+        if (before != sentinel) putNext(before, index)
+        if (after != sentinel) putPrevious(after, index)
+        putPrevious(index, before)
+        putNext(index, after)
+        return true
+    }
+
     const val ROSTER_METADATA_WORDS = 11
 
     fun planRosterMetadata(words: ShortArray) {
