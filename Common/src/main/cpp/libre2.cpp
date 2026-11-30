@@ -104,6 +104,9 @@ static string gen1ScanSerial(const data_t *uid,const data_t *info,
                 return serial;
         }
     }
+    // A managed Gen1 scan must use the Kotlin identity. Never open a different
+    // sensor directory by falling back to native family detection.
+    if (processor) return {};
     return getserial(getFamily(info),reinterpret_cast<const unsigned char *>(uid->data()));
 }
 
@@ -112,17 +115,29 @@ Abbott::Abbott(string_view basedir,data_t *uidin,const data_t *info,
     : Abbott(basedir,gen1ScanSerial(uidin,info,reader),uidin,reader) {}
 
 Abbott::Abbott(JNIEnv *env,string_view basedir,jbyteArray juid, const data_t *info,const libre2_imp::BleWindowMerger *reader): Abbott(basedir,fromjbyteArray(env,juid),info,reader) {
+    if (error()) return;
     if(hist&&hist->getinfo()->wearduration>(60*7*24)) {
         warmup=hist->getinfo()->warmup;
         wearduration=hist->getinfo()->wearduration;
         }
     else {
         timevalues times=gen1PatchTiming(info,reader);
+        if (reader && (!times.warmup || !times.wear)) {
+            errorcode=1;
+            return;
+        }
         warmup=times.warmup;
         wearduration=times.wear;
       if(hist) {
            auto *record=hist->getinfo();
-           libre2_imp::writePatchTiming(reader,record->warmup,record->wearduration,warmup,wearduration);
+           if (reader) {
+               if (!libre2_imp::writeManagedPatchTiming(*reader,record->warmup,record->wearduration,warmup,wearduration)) {
+                   errorcode=1;
+                   return;
+               }
+           } else {
+               libre2_imp::writePatchTiming(nullptr,record->warmup,record->wearduration,warmup,wearduration);
+           }
           }
         }
     }
@@ -184,8 +199,8 @@ static bool publishGen1NfcState(const scandata &scan, scanstate &state, SensorGl
     return true;
 }
 
-// Gen1 owns the patch timing profile. Keep the shared native profile for
-// other sensor generations and when the managed callback is unavailable.
+// Gen1 owns the patch timing profile. Keep the shared native profile only
+// for callers outside the managed Gen1 path.
 static bool planGen1PatchTiming(const data_t *info,const libre2_imp::BleWindowMerger &processor,
         timevalues &timing,bool *bluetooth=nullptr) {
     if (!info || info->size()!=6) return false;
@@ -199,7 +214,11 @@ static bool planGen1PatchTiming(const data_t *info,const libre2_imp::BleWindowMe
 
 static timevalues gen1PatchTiming(const data_t *info,const libre2_imp::BleWindowMerger *processor,bool *bluetooth) {
     timevalues timing{};
-    if (processor && planGen1PatchTiming(info,*processor,timing,bluetooth)) return timing;
+    if (processor) {
+        if (planGen1PatchTiming(info,*processor,timing,bluetooth)) return timing;
+        if (bluetooth) *bluetooth=false;
+        return {};
+    }
     if (bluetooth) *bluetooth=libre2_imp::bluetooth_supported(info);
     return patchtimevalues(info);
 }
