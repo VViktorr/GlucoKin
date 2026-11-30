@@ -321,7 +321,7 @@ internal object Libre2Gen1HistoryExport {
             break
         }
         val limit = if (latest >= 0) latest else eligibleEnd
-        val selected = viewed.filter { it in first until limit && valid(it) && time(it) <= cutoff }
+        val selected = viewed.filter { it in first until limit && valid(it) && time(it) <= cutoff }.distinct()
         if (latest < 0 && selected.isEmpty()) return intArrayOf(first, -1)
         return intArrayOf(eligibleEnd, latest) + selected.toIntArray()
     }

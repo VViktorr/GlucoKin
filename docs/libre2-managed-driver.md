@@ -236,8 +236,8 @@ testing is still required.
 **Gen1 history lane and viewed queue:** Kotlin now selects the upload history
 lane from the persisted marker and derives the retained viewed queue after
 successful current upload. Native code validates the ordered result, guards
-against a changed queue/cursor and publishes the snapshot. Duplicate current
-upload identifiers are rejected. Scan publication rechecks the prepared
+against a changed queue/cursor and publishes the snapshot. Duplicate viewed slots are removed during selection, preserving first occurrence
+order; duplicate current upload identifiers are rejected during acknowledgement. Scan publication rechecks the prepared
 snapshot immediately before writing, including after history acknowledgement;
 Gen1 does not consume an unplanned legacy scan cursor. The database and wire
 formats are unchanged. This is defensive snapshot validation, not a shared

@@ -79,7 +79,7 @@ class ChartCursorTests {
         )
         val cursor = model.primary!!.cursorAt(NOW)!!
         assertEquals(6f, cursor.line!!.value, 0.001f)
-        assertEquals(ChartLook.MAIN, cursor.line!!.look)
+        assertEquals(ChartLook.MAIN, cursor.line.look)
         assertTrue(cursor.lanes.isEmpty())
     }
 

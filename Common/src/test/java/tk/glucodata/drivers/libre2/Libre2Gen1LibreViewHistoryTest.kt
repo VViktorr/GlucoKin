@@ -304,7 +304,7 @@ class Libre2Gen1LibreViewHistoryTest {
         val model = Libre2Gen1HistoryExport
         val rows = longArrayOf(800,1,1, 850,1,1, 900,0,0, 950,1,1, 1000,1,1)
         assertArrayEquals(intArrayOf(15,14,11,10),
-            model.planLibreViewCurrents(rows,10,9,intArrayOf(11,12,10,14,99),1000,1000)!!)
+            model.planLibreViewCurrents(rows,10,9,intArrayOf(11,12,10,11,14,99,10),1000,1000)!!)
         assertArrayEquals(intArrayOf(14,13,11),
             model.planLibreViewCurrents(rows,10,11,intArrayOf(11,12,14),1000,950)!!)
         assertArrayEquals(intArrayOf(15,-1),
