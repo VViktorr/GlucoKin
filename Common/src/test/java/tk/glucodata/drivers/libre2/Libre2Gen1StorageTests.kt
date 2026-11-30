@@ -255,6 +255,44 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun compactAppendAndSynchronizationViewsRequireNoNativeLayout() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val append = ByteBuffer.allocateDirect(12).order(ByteOrder.LITTLE_ENDIAN)
+        append.putInt(0, 3)
+        append.putDouble(4, 60.0)
+        val interval = 59.95.toRawBits()
+        val words = shortArrayOf(0, 4, 8, 3, 0, 0, 0, 0, 0)
+        for (i in 0 until 4) words[5 + i] = (interval ushr (16 * i)).toShort()
+        assertTrue(processor.writeRecord(words, append))
+        assertEquals(4, append.getInt(0))
+        assertEquals(interval, append.getLong(4))
+        val before = ByteArray(12) { append.get(it) }
+        assertFalse(processor.writeRecord(words, append))
+        assertArrayEquals(before, ByteArray(12) { append.get(it) })
+        val countOnly = ByteBuffer.allocateDirect(4).order(ByteOrder.LITTLE_ENDIAN)
+        countOnly.putInt(0, 4)
+        assertTrue(processor.writeRecord(shortArrayOf(0, 4, 0, 4, 0, 0, 0, 0, 0), countOnly))
+        assertEquals(5, countOnly.getInt(0))
+
+        val sync = ByteBuffer.allocateDirect(18).order(ByteOrder.LITTLE_ENDIAN)
+        sync.putInt(0, 170)
+        sync.putShort(4, 160)
+        sync.putShort(6, 120)
+        sync.putShort(8, 200)
+        sync.putInt(10, 50)
+        sync.putInt(14, 180)
+        val plan = ShortArray(Libre2Gen1ScanHistory.SYNC_COMMIT_WORDS)
+        shortArrayOf(0, 4, 6, 8, 10, 2, 4, 2, 180, 0, 250, 0, 140, 100).copyInto(plan)
+        assertTrue(processor.writeRecord(plan, sync))
+        assertEquals(180, sync.getInt(0))
+        assertEquals(160.toShort(), sync.getShort(4))
+        assertEquals(120.toShort(), sync.getShort(6))
+        assertEquals(120.toShort(), sync.getShort(8))
+        assertEquals(50, sync.getInt(10))
+        assertEquals(100, sync.getInt(14))
+    }
+
+    @Test
     fun patchTimingRecordWritesBothFieldsWithoutChangingNeighbors() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         val record = ByteBuffer.allocateDirect(8).order(ByteOrder.LITTLE_ENDIAN)
