@@ -30,6 +30,17 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
 
     fun rosterHalfDays(wearMinutes: Int): Int = wearMinutes / (30 * 24) + 1
 
+    @JvmStatic
+    fun writeBluetoothRoster(words: ShortArray, destination: ByteBuffer): Boolean =
+        when (words.size) {
+            Libre2Gen1RecordLifecycle.ROSTER_RECORD_WORDS -> Libre2Gen1RecordLifecycle.writeRosterRecord(words, destination)
+            1 -> if (writable(destination, 1) && words[0].toInt() in 1..255) {
+                destination.put(0, words[0].toByte())
+                true
+            } else false
+            else -> false
+        }
+
     /** Validates the reservation against the Gen1 identity and wear profile before native lookup. */
     @JvmStatic
     fun bluetoothReservationHalfDays(uid: ByteArray, patch: ByteArray, serial: String, start: Long, wear: Int): Int {
@@ -136,6 +147,13 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         null
     }
 
+    private fun decodePath(encoded: ByteArray): Path? {
+        if (encoded.isEmpty()) return null
+        val text = encoded.toString(Charsets.UTF_8)
+        if (!text.toByteArray(Charsets.UTF_8).contentEquals(encoded)) return null
+        return try { Path.of(text) } catch (_: InvalidPathException) { null }
+    }
+
     private fun writable(buffer: ByteBuffer, size: Int): Boolean =
         buffer.capacity() == size && buffer.limit() == size && !buffer.isReadOnly
 
@@ -174,8 +192,11 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
             val bytes = ByteArray(10)
             for (i in 0 until 4) bytes[i] = (start ushr (8 * i)).toByte()
             patch.copyInto(bytes, 4)
-            writeAtomically(Path.of(encodedPath.toString(Charsets.UTF_8)), bytes)
-            true
+            val path = decodePath(encodedPath)
+            if (path == null) false else {
+                writeAtomically(path, bytes)
+                true
+            }
         }
     } catch (_: IOException) {
         false
@@ -186,7 +207,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
     @JvmStatic
     fun consumeBluetoothBackup(encodedPath: ByteArray, patch: ByteArray): Long {
         if (patch.size != 6) return -1
-        val path = Path.of(encodedPath.toString(Charsets.UTF_8))
+        val path = decodePath(encodedPath) ?: return -1
         val bytes = readBounded(path, 11) ?: return -1
         if (bytes.size != 10) return -1
         try {
@@ -235,6 +256,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
     @JvmStatic
     fun writeInfoRecord(encodedPath: ByteArray, record: ByteArray, fields: IntArray): Boolean {
         if (record.isEmpty()) return false
+        val destination = decodePath(encodedPath) ?: return false
         if (fields.isNotEmpty()) {
             // Legacy callers supplied the resolved Bluetooth timestamp and patch.
             // New Gen1 callers supply the original inputs and an explicit-patch flag.
@@ -268,7 +290,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
             }
         }
         return try {
-            writeAtomically(Path.of(encodedPath.toString(Charsets.UTF_8)), record)
+            writeAtomically(destination, record)
             true
         } catch (_: IOException) {
             false
@@ -279,7 +301,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
 
     override fun test(encodedPath: ByteArray, state: ByteArray): Boolean {
         return try {
-            val destination = Path.of(encodedPath.toString(Charsets.UTF_8))
+            val destination = decodePath(encodedPath) ?: return false
             val directory = destination.parent ?: return false
             if (state.isEmpty()) return false
             val previous = linkedStateName(directory)
@@ -308,7 +330,8 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
     }
 
     fun writeAtomically(destination: Path, bytes: ByteArray) {
-        val temporary = Files.createTempFile(destination.parent, ".gen1-state-", ".tmp")
+        val parent = destination.parent ?: throw IOException("Missing parent directory")
+        val temporary = Files.createTempFile(parent, ".gen1-state-", ".tmp")
         try {
             FileOutputStream(temporary.toFile()).use { output ->
                 output.write(bytes)

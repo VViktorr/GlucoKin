@@ -117,6 +117,7 @@
     public static boolean resetBluetoothRecord(java.nio.ByteBuffer);
     public static int bluetoothReservationHalfDays(byte[], byte[], java.lang.String, long, int);
     public static boolean writeInfoRecord(byte[], byte[], int[]);
+    public static boolean writeBluetoothRoster(short[], java.nio.ByteBuffer);
     public static boolean updateBluetoothRecord(byte[], java.nio.ByteBuffer, java.nio.ByteBuffer, long, byte[]);
     public static boolean restoreBluetoothRecord(byte[], java.nio.ByteBuffer, java.nio.ByteBuffer, long);
 }

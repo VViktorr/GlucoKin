@@ -789,14 +789,18 @@ JNIEnv *hiersubenv=(JNIEnv *) &hierjnidata;
 
 static bool createBluetoothRecord(const string &serial, const data_t *uid,
                                    const data_t *info, time_t starttime, timevalues times,
-                                   const SensorGlucoseData::InfoFileWriter *writer=nullptr,int halfdays=-1) {
+                                   const SensorGlucoseData::InfoFileWriter *writer=nullptr,int halfdays=-1,
+                                   const libre2_imp::BleWindowMerger *rosterWriter=nullptr) {
     const bool prepared=SensorGlucoseData::mkdatabase(pathconcat(sensorbasedir, serial), starttime,
             reinterpret_cast<const char *>(uid->data()),
             reinterpret_cast<const char *>(info->data()), &times, 3, starttime,
             reinterpret_cast<const char *>(info->data()),SensorGlucoseData::defaultinterval,writer);
     if (writer && !prepared) return false;
-    const int index = sensors->addsensor(serial.data());
-    sensors->getsensor(index)->halfdays = halfdays>=0 ? halfdays : times.wear / (30 * 24) + 1;
+    const int index = sensors->addsensor(std::string_view(serial),0,rosterWriter);
+    auto &wear=sensors->getsensor(index)->halfdays;
+    const auto value=std::uint8_t(halfdays>=0 ? halfdays : times.wear / (30 * 24) + 1);
+    if (rosterWriter) libre2_imp::writeRecordIndex(*rosterWriter,wear,value);
+    else wear=value;
     return true;
 }
 
@@ -870,8 +874,32 @@ extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
                 std::string_view path,const void *record,std::size_t size,std::span<const std::int32_t> fields) {
             return writeGen1Info(env,backupCodec,path,record,size,fields);
         };
+        const auto writeRoster=env->GetStaticMethodID(backupCodec,"writeBluetoothRoster","([SLjava/nio/ByteBuffer;)Z");
+        if (!writeRoster) return -1;
+        libre2_imp::BleWindowMerger rosterWriter;
+        rosterWriter.writeRecord=[env,backupCodec,writeRoster](std::span<const std::int16_t> words,
+                std::span<std::uint8_t> destination) {
+            if (env->ExceptionCheck() || words.empty() || destination.empty() ||
+                words.size()>18 || destination.size()>26) return false;
+            const auto packet=env->NewShortArray(jsize(words.size()));
+            const auto view=env->ExceptionCheck()?nullptr:env->NewDirectByteBuffer(destination.data(),destination.size());
+            const destruct locals([&] {
+                env->DeleteLocalRef(packet);
+                env->DeleteLocalRef(view);
+            });
+            bool saved=false;
+            if (packet && view && !env->ExceptionCheck()) {
+                env->SetShortArrayRegion(packet,0,jsize(words.size()),words.data());
+                if (!env->ExceptionCheck()) saved=env->CallStaticBooleanMethod(backupCodec,writeRoster,packet,view);
+            }
+            if (env->ExceptionCheck()) {
+                env->ExceptionClear();
+                return false;
+            }
+            return saved;
+        };
         return createBluetoothRecord(serial,uid,info,starttime,{60,static_cast<uint16_t>(wearMinutes)},
-            &writer,halfdays) ? 0 : -1;
+            &writer,halfdays,&rosterWriter) ? 0 : -1;
     }
     if (!updateGen1BluetoothRecord(env,backupCodec,*hist,enabledAt,patchinfo) || env->ExceptionCheck()) {
         if (env->ExceptionCheck()) env->ExceptionClear();

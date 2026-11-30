@@ -174,12 +174,35 @@ class Libre2Gen1StorageTests {
         assertFalse(processor.writeRecord(words, prefix.asReadOnlyBuffer()))
         assertEquals(List(32) { 0x55.toByte() }, List(32) { store.get(it) })
         assertTrue(processor.writeRecord(words, prefix))
+        assertTrue(Libre2Gen1Checkpoint.writeBluetoothRoster(words, prefix))
         assertEquals(start, store.getInt(0))
         assertEquals(0, store.getInt(4))
         assertEquals(name, ByteArray(16) { store.get(8 + it) }.toString(Charsets.US_ASCII))
         assertEquals(0.toByte(), store.get(24))
         assertEquals(1.toByte(), store.get(25))
         for (i in 26 until 32) assertEquals(0x55.toByte(), store.get(i))
+    }
+
+    @Test
+    fun bluetoothRosterWearAndFilePathsAreValidated() {
+        val record = ByteBuffer.allocateDirect(3)
+        record.put(0, 0x55)
+        record.put(2, 0x55)
+        val window = record.duplicate()
+        window.position(1)
+        window.limit(2)
+        val wear = window.slice()
+        assertFalse(Libre2Gen1Checkpoint.writeBluetoothRoster(shortArrayOf(256), wear))
+        assertFalse(Libre2Gen1Checkpoint.writeBluetoothRoster(shortArrayOf(29), record))
+        assertTrue(Libre2Gen1Checkpoint.writeBluetoothRoster(shortArrayOf(29), wear))
+        assertEquals(listOf(0x55.toByte(), 29.toByte(), 0x55.toByte()), List(3) { record.get(it) })
+        for (invalid in listOf(ByteArray(0), byteArrayOf(0), byteArrayOf(0xff.toByte()))) {
+            val patch = ByteArray(6)
+            assertFalse(Libre2Gen1Checkpoint.writeBluetoothBackup(invalid, 42, patch))
+            assertEquals(-1L, Libre2Gen1Checkpoint.consumeBluetoothBackup(invalid, patch))
+            assertFalse(Libre2Gen1Checkpoint.writeInfoRecord(invalid, ByteArray(16), IntArray(0)))
+            assertFalse(Libre2Gen1Checkpoint.test(invalid, ByteArray(16)))
+        }
     }
 
     @Test
