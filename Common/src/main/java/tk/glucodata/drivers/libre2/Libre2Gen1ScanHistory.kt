@@ -238,7 +238,8 @@ internal object Libre2Gen1ScanHistory {
      * Each position is an unsigned 16-bit index; no uncommitted candidate may rewind a cursor.
      */
     fun planScanCommit(words: ShortArray) {
-        words[42] = 0
+        if (words.size != SCAN_COMMIT_MESSAGE_WORDS) return
+        words.fill(0, 38, 43)
         val count = word(words, 5)
         if (count > 32) return
         var firstChanged = -1
