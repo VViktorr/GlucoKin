@@ -1222,6 +1222,36 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun gen1ConnectionPolicyPreservesReconnectAndRecoveryBoundaries() {
+        val p = Libre2Gen1ConnectionPolicy
+        assertFalse(p.needsReconnect(true, false, 1000, 150999))
+        assertTrue(p.needsReconnect(true, false, 1000, 151000))
+        assertTrue(p.needsReconnect(false, false, 1000, 1001))
+        assertTrue(p.needsReconnect(true, true, 1000, 1001))
+        assertTrue(p.needsReconnect(true, false, -1, 1001))
+        assertFalse(p.shouldEscalate(2, 0, 150000))
+        assertFalse(p.shouldEscalate(3, 0, 149999))
+        assertTrue(p.shouldEscalate(3, 0, 150000))
+        assertFalse(p.shouldEscalate(3, -1, 150000))
+        assertTrue(p.mayArmEscalation(false, 2, false))
+        assertFalse(p.mayArmEscalation(true, 2, false))
+        assertFalse(p.mayArmEscalation(false, 3, false))
+        assertFalse(p.mayArmEscalation(false, 2, true))
+        assertEquals("outage-limit", p.recoverySkip(3, 1))
+        assertEquals("cooldown", p.recoverySkip(2, 1))
+        assertEquals(null, p.recoverySkip(2, 0))
+        assertEquals(listOf(8000L, 12000L, 24000L), (1..3).map(p::recoveryDelay))
+        assertTrue(p.countFailedAttempt(0, true, false, 0))
+        assertFalse(p.countFailedAttempt(1, true, false, 0))
+        assertFalse(p.countFailedAttempt(0, false, false, 0))
+        assertTrue(p.shouldResetRadio(19, true))
+        assertFalse(p.shouldResetRadio(19, false))
+        assertFalse(p.shouldResetRadio(133, true))
+        assertTrue(p.retryBusyWrite(1))
+        assertFalse(p.retryBusyWrite(2))
+    }
+
+    @Test
     fun nfcAdmissionKeepsActivationFramWithoutRequiringNumericInputs() {
         fun admission(records: ShortArray?, divisors: FloatArray?): Int {
             val message = ShortArray(31)
