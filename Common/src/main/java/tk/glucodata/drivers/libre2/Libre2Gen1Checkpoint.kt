@@ -83,6 +83,11 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
                 destination.put(0, words[0].toByte())
                 true
             } else false
+            2 -> if (writable(destination, 4)) {
+                destination.duplicate().order(ByteOrder.LITTLE_ENDIAN).putInt(0,
+                    (words[0].toInt() and 0xffff) or (words[1].toInt() shl 16))
+                true
+            } else false
             else -> false
         }
 
