@@ -309,7 +309,7 @@ extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlu
                 const auto record=std::span<const std::int16_t>(scanPlan.data()+16,10);
                 const auto trend=std::span<const std::int16_t>(scanPlan.data()+32,16);
                 if (scanPlan[28]!=1 || !hist->appendGen1Scan(newnu,
-                        [&](auto destination) { return processor->writeRecord(record,destination); },
+                        [&](auto destination) { return libre2_imp::stageRecordWords(*processor,record,destination); },
                         *processor,trend)) {
                     delete res;
                     delete newstate;
@@ -661,7 +661,7 @@ static Gen1PollOutcome saveGen1Poll(SensorGlucoseData &history,std::uint32_t tim
     }
     const auto record=std::span<const std::int16_t>(words.data()+24,10);
     const bool saved=history.appendGen1Poll(id,[&](auto destination) {
-        return processor->writeRecord(record,destination);
+        return libre2_imp::stageRecordWords(*processor,record,destination);
     },*processor,words[15]==2,interval);
     return saved ? Gen1PollOutcome::saved : Gen1PollOutcome::unavailable;
 }
