@@ -1061,6 +1061,45 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun preparesGen1NfcWithoutCalibrationForCorruptOrUnstartedFram() {
+        val uid = byteArrayOf(0x90.toByte(), 0xf1.toByte(), 0xa4.toByte(), 5, 0, 0, 7, 0xe0.toByte())
+        val patch = byteArrayOf(0x9d.toByte(), 8, 0x30, 1, 0x55, 0xaa.toByte())
+        fun checksummed(phase: Int): ByteArray {
+            val fram = ByteArray(344)
+            fram[4] = phase.toByte()
+            for ((start, end) in listOf(0 to 24, 24 to 320, 320 to 344)) {
+                val crc = Libre2Gen2Crypto.crc16(fram, start + 2, end - start - 2)
+                fram[start] = crc.toByte()
+                fram[start + 1] = (crc ushr 8).toByte()
+            }
+            return fram
+        }
+        fun prepare(plain: ByteArray): Libre2Gen1ScanInput {
+            val raw = requireNotNull(Libre2Gen1Crypto.decryptFram(uid, patch, plain))
+            return Libre2Gen1ScanInput.prepare(uid, patch, raw)
+        }
+        fun admission(input: Libre2Gen1ScanInput): Int {
+            val words = ShortArray(31)
+            input.processor.accept(words)
+            assertEquals(1, words[1].toInt())
+            return words[0].toInt()
+        }
+        val activation = prepare(checksummed(1))
+        assertEquals(1, admission(activation))
+        assertEquals(null, activation.divisors)
+        assertTrue(Libre2Gen1Samples.needsActivation(requireNotNull(activation.decoded)))
+        val reading = prepare(checksummed(2))
+        assertEquals(2, admission(reading))
+        assertTrue(requireNotNull(reading.divisors).isNotEmpty())
+        val corrupt = prepare(checksummed(2).apply { this[50] = 1 })
+        assertEquals(0, admission(corrupt))
+        assertEquals(null, corrupt.divisors)
+        val other = patch.copyOf().apply { this[2] = 0x39 }
+        assertEquals(null, Libre2Gen1ScanInput.prepare(uid, other, ByteArray(344)).decoded)
+        assertEquals(0, admission(Libre2Gen1ScanInput.prepare(uid, patch, ByteArray(343))))
+    }
+
+    @Test
     fun nfcAdmissionKeepsActivationFramWithoutRequiringNumericInputs() {
         fun admission(records: ShortArray?, divisors: FloatArray?): Int {
             val message = ShortArray(31)

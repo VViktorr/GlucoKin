@@ -128,15 +128,18 @@ internal object Libre2Gen1Samples {
 
     private const val NFC_FRAME_ADMISSION_WORDS = 31
 
+    /** 0: refuse, 1: retain verified FRAM for activation, 2: numeric scan. */
+    fun admission(records: ShortArray?, hasDivisors: Boolean): Int = when {
+        records == null || records.size != 258 || records[253].toInt() != 1 -> 0
+        records[256].toInt() != 1 -> 1
+        !hasDivisors -> 0
+        else -> 2
+    }
+
     fun nfcProcessor(records: ShortArray?, divisors: FloatArray?): Consumer<ShortArray> =
         Processor { state ->
             if (state.size == NFC_FRAME_ADMISSION_WORDS) {
-                state[0] = when {
-                    records == null || records.size != 258 || records[253].toInt() != 1 -> 0
-                    records[256].toInt() != 1 -> 1 // Retain verified FRAM for the activation check.
-                    divisors == null || divisors.isEmpty() -> 0
-                    else -> 2
-                }
+                state[0] = admission(records, divisors != null && divisors.isNotEmpty()).toShort()
                 state[1] = 1
             } else if (state.size == Libre2Gen1NumericPipeline.FRAME_PIPELINE_WORDS ||
                 state.size == Libre2Gen1NumericPipeline.PROJECTED_FRAME_WORDS

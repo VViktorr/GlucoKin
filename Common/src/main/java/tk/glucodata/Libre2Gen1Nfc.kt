@@ -31,9 +31,8 @@ import tk.glucodata.drivers.libre2.Libre2Gen1Crypto
 import tk.glucodata.drivers.libre2.Libre2Gen1FramReader
 import tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle
 import tk.glucodata.drivers.libre2.Libre2Gen1RawHistoryFile
-import tk.glucodata.drivers.libre2.Libre2Gen1Samples
+import tk.glucodata.drivers.libre2.Libre2Gen1ScanInput
 import tk.glucodata.drivers.libre2.Libre2WearEstimates
-import tk.glucodata.drivers.libre2.Libre2WearSample
 
 internal object Libre2Gen1Nfc {
     private const val TAG = "Libre2Gen1Nfc"
@@ -134,13 +133,11 @@ internal object Libre2Gen1Nfc {
     @JvmStatic
     fun processScan(uid: ByteArray, info: ByteArray, fram: ByteArray, scanStartedAt: Long): Int {
         val scannedAt = System.currentTimeMillis()
-        val decoded = Libre2Gen1Crypto.decryptFram(uid, info, fram)
-        val sample = decoded?.let { Libre2WearSample.fromFram(it, scannedAt) }
+        val input = Libre2Gen1ScanInput.prepare(uid, info, fram)
+        val sample = input.wearSample(scannedAt)
         val nativeStartedAt = SystemClock.elapsedRealtime()
-        val records = decoded?.let(Libre2Gen1Samples::prepareFram)
-        val divisors = records?.let(Libre2Gen1Samples::factoryDivisors)
-        val processor = Libre2Gen1Samples.nfcProcessor(records, divisors)
-        val result = Natives.nfcdataGen1(uid, info, fram, decoded, records, divisors, processor, Libre2Gen1Checkpoint, Libre2Gen1RawHistoryFile, Libre2Gen1Checkpoint::class.java)
+        val result = Natives.nfcdataGen1(uid, info, fram, input.decoded, input.records, input.divisors,
+            input.processor, Libre2Gen1Checkpoint, Libre2Gen1RawHistoryFile, Libre2Gen1Checkpoint::class.java)
         if (sample != null) {
             val serial = Libre2Gen1RecordLifecycle.shortSensorSerial(uid, info)
             if (serial != null) Libre2WearEstimates.recordScan(Applic.app, serial, sample)
@@ -148,7 +145,7 @@ internal object Libre2Gen1Nfc {
         logStage(SCAN, "native-scan", if ((result and 0xffff) != 0) "reading" else "no-reading", scanStartedAt) {
             val status = result ushr 16
             val nativeMs = SystemClock.elapsedRealtime() - nativeStartedAt
-            "${sensorDetails(uid, info)} decoded=${decoded != null} nativeStatus=${status and 0xff}" +
+            "${sensorDetails(uid, info)} decoded=${input.decoded != null} nativeStatus=${status and 0xff}" +
                 " nativeMs=$nativeMs restartBle=${(status and ScanNfcV.RESTART_BLE_FLAG) != 0}"
         }
         return result
