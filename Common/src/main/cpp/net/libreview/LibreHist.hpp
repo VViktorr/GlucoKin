@@ -21,4 +21,5 @@ struct LibreHist {
 	uint32_t expectedPoll=0;
 	uint32_t expectedHistory=0;
 	bool expectedReal=false;
+	uint32_t expectedStartDate=0;
 	};
