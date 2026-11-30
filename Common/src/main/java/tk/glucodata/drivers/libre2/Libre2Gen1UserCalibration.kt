@@ -354,9 +354,11 @@ internal object Libre2Gen1UserCalibration {
         }
         when (operation) {
             0 -> { // Insert or replace by timestamp, removing duplicate records.
-                if (count == capacity) return -1
                 val index = lowerBound(key)
                 val after = upperBound(key)
+                // A full table may replace an existing timestamp, but not
+                // insert a new one. Do not evict an unrelated calibration.
+                if (count == capacity && index == after) return -1
                 move(after, index + 1, count - after)
                 put(index, key)
                 if (index < count) rewind(index)
