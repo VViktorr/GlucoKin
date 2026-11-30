@@ -604,13 +604,30 @@ LibreHist  libreRealHistory(SensorGlucoseData *sens,uint32_t starttime,uint32_t 
             }
             const auto count=int32_t(plan.size()-1);
             auto list=std::make_unique<LibreHistEl[]>(count);
+            std::vector<jlong> rows;
+            rows.reserve(std::size_t(count)*2);
             for (int i=0;i<count;++i) {
                 const auto *gl=sens->getglucose(plan[i+1]);
                 if (!gl->valid() || gl->gettime()>cutoff || gl->getid()/15>=std::size(sens->getinfo()->sendLibre))
                     return {.size=-1};
-                const auto value=libreviewExportedMgdl(sens,gl->gettime(),gl->getmgdL());
+                list[i]={.ti=gl->gettime(),.mgdL=uint16_t(gl->getmgdL()),.id=uint16_t(gl->getid())};
+                rows.push_back(list[i].ti);
+                rows.push_back(list[i].mgdL);
+            }
+            extern bool calibrateGen1ExportBatch(const SensorGlucoseData *,std::span<const jlong>,std::vector<int> &);
+            extern int resolveAutoExportedMgdlAt(const SensorGlucoseData *,uint32_t,int,int);
+            std::vector<int> autoValues;
+            const bool enabled=settings->data()->DoCalibrate;
+            const bool batched=enabled && calibrateGen1ExportBatch(sens,rows,autoValues);
+            if (bool(settings->data()->DoCalibrate)!=enabled) return {.size=-1};
+            for (int i=0;i<count;++i) {
+                const auto &row=list[i];
+                const auto resolved=batched ?
+                    resolveAutoExportedMgdlAt(sens,row.ti,autoValues[i],0) :
+                    libreviewExportedMgdl(sens,row.ti,row.mgdL);
+                const auto value=resolved>0 ? resolved : row.mgdL;
                 if (value<=0 || value>UINT16_MAX) return {.size=-1};
-                list[i]={.ti=gl->gettime(),.mgdL=uint16_t(value),.id=uint16_t(gl->getid())};
+                list[i].mgdL=uint16_t(value);
             }
             extern int64_t libreviewHistor(const sensorname_t *);
             return {.histor=libreviewHistor(sens->shortsensorname()),.list=list.release(),.size=count,
