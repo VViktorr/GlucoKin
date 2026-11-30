@@ -45,6 +45,7 @@ static bool ensureexportvalueclass(JNIEnv *env) {
 //no raw counterpart to look up. Those callers pass rawCurrent=0, which leaves a
 //raw-primary sensor on its auto lane rather than calibrating against a value that is not
 //there.
+int resolveAutoExportedMgdlAt(const SensorGlucoseData *,uint32_t,int,int);
 int resolveExportedMgdlAt(const SensorGlucoseData *sens,const sensorname_t *sensorname,
                           const uint32_t tim,const int storedMgdl,const int rawCurrent,const bool primaryIsResolved) {
     if(!sens||!sensorname||storedMgdl<=0)
@@ -58,6 +59,12 @@ int resolveExportedMgdlAt(const SensorGlucoseData *sens,const sensorname_t *sens
         if(double calibrated=calibrateONE(sens,tim,(double)storedMgdl);!isnan(calibrated))
             autoMgdl=(int)round(calibrated);
         }
+    return resolveAutoExportedMgdlAt(sens,tim,autoMgdl,rawCurrent);
+    }
+
+int resolveAutoExportedMgdlAt(const SensorGlucoseData *sens,const uint32_t tim,
+                              const int autoMgdl,const int rawCurrent) {
+    if(!sens) return autoMgdl;
     auto env=getenv();
     if(env==nullptr||!ensureexportvalueclass(env))
         return autoMgdl;
