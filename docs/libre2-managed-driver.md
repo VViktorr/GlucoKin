@@ -182,7 +182,7 @@ mapped fields and locks used by the shared database.
 | --- | --- |
 | Registration | Allocation and publication of the shared sensor entry, native history-object lifetime, main-sensor selection and list links. |
 | Synchronization | Gen1 scan layout, committed-row selection and rewind targets for Clone and LibreView are planned in Kotlin. Native code still applies the rewind to the current shared cursors and sends notifications; moving these writes requires coordination with the other writers. |
-| Calibration | User calibration coefficient selection and persistence. The managed Gen1 BLE publisher applies the selected coefficients in Kotlin. |
+| Calibration | Gen1 coefficient fitting and reference/stream matching run in Kotlin on the Android worker, as does live calibration. Native code still provides store snapshots, reference-unit conversion, eligibility checks outside fitting, coefficient persistence and a compatibility fallback. |
 | Compatibility | Native processing and storage fallbacks, including incompatible state recovery and legacy login. The numeric backend is also used by Libre 1 and Libre 2 Gen2. |
 
 The host Libre 2 fixtures check processing, history and state recovery. Before removing a fallback,
