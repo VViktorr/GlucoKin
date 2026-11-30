@@ -1061,6 +1061,36 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun nfcRawTrendPreservesNativeRingOrderAndAllSixteenSlots() {
+        for (pointer in 0..15) {
+            val fram = ByteArray(344)
+            fram[26] = pointer.toByte()
+            for (i in 0..15) {
+                val value = 0xc000 or (1000 + i)
+                fram[28 + 6 * i] = value.toByte()
+                fram[29 + 6 * i] = (value ushr 8).toByte()
+            }
+            for ((start, end) in listOf(0 to 24, 24 to 320, 320 to 344)) {
+                val crc = Libre2Gen2Crypto.crc16(fram, start + 2, end - start - 2)
+                fram[start] = crc.toByte()
+                fram[start + 1] = (crc ushr 8).toByte()
+            }
+            val trend = requireNotNull(Libre2Gen1Samples.rawScanTrend(fram))
+            val expected = List(16) { (1000 + (pointer + it) % 16).toShort() }
+            assertEquals(expected, trend.toList())
+            val words = ShortArray(Libre2Gen1RecordLifecycle.SCAN_RECORD_WORDS)
+            Libre2Gen1Samples.nfcProcessor(null, null, trend).accept(words)
+            assertEquals(1, words[27].toInt())
+            assertEquals(1, words[28].toInt())
+            assertEquals(expected, words.slice(32..47))
+            Libre2Gen1Samples.nfcProcessor(null, null).accept(words)
+            assertEquals(0, words[28].toInt())
+            fram[40] = (fram[40].toInt() xor 1).toByte()
+            assertEquals(null, Libre2Gen1Samples.rawScanTrend(fram))
+        }
+    }
+
+    @Test
     fun preparesGen1NfcWithoutCalibrationForCorruptOrUnstartedFram() {
         val uid = byteArrayOf(0x90.toByte(), 0xf1.toByte(), 0xa4.toByte(), 5, 0, 0, 7, 0xe0.toByte())
         val patch = byteArrayOf(0x9d.toByte(), 8, 0x30, 1, 0x55, 0xaa.toByte())

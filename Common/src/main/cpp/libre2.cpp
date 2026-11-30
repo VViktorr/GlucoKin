@@ -250,7 +250,9 @@ extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlu
                 const auto record=managedScan ? std::span<const std::int16_t>(scanPlan.data()+16,10) :
                     std::span<const std::int16_t>(fallback);
                 hist->appendGen1Scan(data,newnu,gid,gl.getValue(),res->trend(),res->RateOfChange(),
-                    [&](auto destination) { return processor->writeRecord(record,destination); },*processor);
+                    [&](auto destination) { return processor->writeRecord(record,destination); },*processor,
+                    managedScan && scanPlan[28]==1 ?
+                        std::span<const std::int16_t>(scanPlan.data()+32,16) : std::span<const std::int16_t>{});
             } else {
                 hist->saveglucose(data,newnu,gid,gl.getValue(),res->trend(),res->RateOfChange());
             }

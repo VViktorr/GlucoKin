@@ -6,7 +6,8 @@ internal class Libre2Gen1ScanInput private constructor(
     val records: ShortArray?,
     val divisors: FloatArray?,
 ) {
-    val processor = Libre2Gen1Samples.nfcProcessor(records, divisors)
+    val processor = Libre2Gen1Samples.nfcProcessor(records, divisors,
+        if (divisors != null) decoded?.let(Libre2Gen1Samples::rawScanTrend) else null)
 
     fun wearSample(scannedAtMs: Long): Libre2WearSample? =
         decoded?.let { Libre2WearSample.fromFram(it, scannedAtMs) }

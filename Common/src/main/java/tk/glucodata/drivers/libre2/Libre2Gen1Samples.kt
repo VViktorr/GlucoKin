@@ -136,7 +136,7 @@ internal object Libre2Gen1Samples {
         else -> 2
     }
 
-    fun nfcProcessor(records: ShortArray?, divisors: FloatArray?): Consumer<ShortArray> =
+    fun nfcProcessor(records: ShortArray?, divisors: FloatArray?, rawTrend: ShortArray? = null): Consumer<ShortArray> =
         Processor { state ->
             if (state.size == NFC_FRAME_ADMISSION_WORDS) {
                 state[0] = admission(records, divisors != null && divisors.isNotEmpty()).toShort()
@@ -153,6 +153,13 @@ internal object Libre2Gen1Samples {
                 if (records != null && divisors != null) Libre2Gen1NfcConfiguration.apply(state, records, divisors)
             } else if (state.size == Libre2Gen1NfcConfiguration.CHECKED_MESSAGE_WORDS) {
                 if (records != null && divisors != null) Libre2Gen1NfcConfiguration.applyChecked(state, records, divisors)
+            } else if (state.size == Libre2Gen1RecordLifecycle.SCAN_RECORD_WORDS) {
+                Libre2Gen1RecordLifecycle.planScanRecord(state)
+                state[28] = 0
+                if (rawTrend?.size == 16 && state[27].toInt() == 1) {
+                    rawTrend.copyInto(state, 32)
+                    state[28] = 1
+                }
             } else if (state.size == NFC_ACTIVATION_WORDS) {
                 val offset = Libre2Gen1ReadingResult.NFC_STATUS_MESSAGE_WORDS
                 val fram = ByteArray(Libre2Gen1Crypto.FRAM_SIZE) { index ->
@@ -287,6 +294,18 @@ internal object Libre2Gen1Samples {
         records[256] = if (unsigned(fram, 4) in 2..4) 1 else 0
         records[257] = (framAge - age).toShort()
         return records
+    }
+
+    /** Existing trends.dat layout: all sixteen 14-bit ADC samples in ring-pointer order.
+     * Unlike the numeric input window, this also retains the unused slots of a young sensor.
+     */
+    fun rawScanTrend(fram: ByteArray): ShortArray? {
+        if (fram.size != Libre2Gen1Crypto.FRAM_SIZE || !validFramChecksums(fram)) return null
+        val pointer = unsigned(fram, 26)
+        if (pointer >= 16) return null
+        return ShortArray(16) { index ->
+            (word(fram, 28 + 6 * ((pointer + index) % 16)) and 0x3fff).toShort()
+        }
     }
 
     fun factoryDivisors(records: ShortArray): FloatArray =
