@@ -3148,6 +3148,7 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
   enum FrameEffect { retainState=1, wakeBackup=2, checkpoint=4, publish=8 };
   const auto outcome = !algres ? FrameOutcome::refused : algres == ALGDUP_VALUE ? FrameOutcome::duplicate :
       algres == ALGNO_VALUE ? FrameOutcome::historyOnly : FrameOutcome::current;
+  const std::unique_ptr<const AlgorithmResults> ownedReading(outcome==FrameOutcome::current ? algres : nullptr);
   auto effects = outcome == FrameOutcome::current ? (retainState | publish) :
       outcome == FrameOutcome::historyOnly ? (retainState | wakeBackup) : 0;
   if (outcome == FrameOutcome::current && hasSamples && gen1Checkpoint) effects |= checkpoint;
@@ -3158,8 +3159,9 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
       effects=words[2];
       duplicate=words[3]!=0;
     } else {
-      // The shared store may already have committed this reading. Preserve its
-      // legacy completion on bridge failure rather than dropping a valid update.
+      // An accepted row already owns its matching state. Keep both available
+      // for synchronization, while publication still requires a Kotlin plan.
+      if (outcome==FrameOutcome::current) effects=retainState | wakeBackup;
       LOGSTRING("LIBRE2_DIAG stage=frame-completion result=gen1-bridge-fallback\n");
     }
   }
@@ -3169,7 +3171,6 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
   if (!(effects & publish)) return duplicate ? 1LL : 0LL;
 
   {
-    destruct _algdes([algres] { delete algres; });
     if (effects & checkpoint) savestate(sdata, envin, gen1Checkpoint);
     if (!hasSamples) {
       constexpr unsigned waittime = 60 * 60;
@@ -3202,6 +3203,7 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
 
       return res;
     }
+    if (merger) backup->wakebackup(Backup::wakestream);
   }
   return 0LL;
 }

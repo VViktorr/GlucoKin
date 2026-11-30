@@ -160,7 +160,7 @@ static AlgorithmResults *processBlue(data_t *, jbyte, const data_t *, const data
 
 struct sensor { bool finished = false; bool reactivateFromData() { return true; } };
 struct Sensors { sensor one; sensor *getsensor(int) { return &one; } } sensors_, *sensors = &sensors_;
-struct Backup { enum { wakestream }; void wakebackup(int) {} void resensordata(int) {} } backup_, *backup = &backup_;
+struct Backup { enum { wakestream }; unsigned wakes=0; void wakebackup(int) { ++wakes; } void resensordata(int) {} } backup_, *backup = &backup_;
 static bool savestate(libre2stream *, JNIEnv *, jobject) { return true; }
 static void wakewithcurrent() {}
 static jlong glucoseback(uint32_t, uint32_t value, float, SensorGlucoseData *) { return jlong(value) * 10; }
@@ -171,7 +171,21 @@ static jlong gen1GlucoseBack(uint32_t time,uint32_t value,float rate,SensorGluco
 
 static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *, jobject processor) {
     if (!processor) return {};
-    return [](std::span<std::int16_t>) { return false; };
+    libre2_imp::BleWindowMerger bridge=[](std::span<std::int16_t> words) {
+        if (words.size()!=44) return false;
+        words[24]=words[4];
+        words[25]=words[5];
+        words[14]=1;
+        words[15]=1;
+        words[34]=1;
+        return true;
+    };
+    bridge.writeRecord=[](auto words,auto destination) {
+        if (destination.size()!=words.size_bytes()) return false;
+        std::memcpy(destination.data(),words.data(),destination.size());
+        return true;
+    };
+    return bridge;
 }
 
 /* FRAME_METHODS */
@@ -297,8 +311,21 @@ static int frame_statistics() {
           "refused frame reported history or changed the previous live timestamp");
     return 0;
 }
+static int completion_failure_preserves_committed_frame() {
+    clock_now = 100000 + 2 * 3600;
+    disk = Usable;
+    SensorGlucoseData h;
+    libre2stream s(&h);
+    const auto *previous=s.state;
+    const auto wakes=backup->wakes;
+    int samples[45]{};
+    CHECK(frame(s, Reading, nullptr, &s, samples)==0, "failed Kotlin completion published a reading");
+    CHECK(h.pollcount()==1 && s.state!=previous && backup->wakes==wakes+1,
+          "failed Kotlin completion lost the committed reading, matching state or backup notification");
+    return 0;
+}
 int main() {
-    if (kotlin_samples_are_forwarded()) return 1;
+    if (kotlin_samples_are_forwarded() || completion_failure_preserves_committed_frame()) return 1;
     if(refused_frames() || unusable_state() || past_wear() || frame_statistics()) return 1;
     std::puts("PASS: Libre 2 refused frames, state rebuilt under a running stream, frames past the wear");
 }
