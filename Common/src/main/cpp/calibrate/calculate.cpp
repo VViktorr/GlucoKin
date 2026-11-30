@@ -252,6 +252,7 @@ extern JNIEnv *getenv();
 namespace {
 jclass gen1CalibrationClass=nullptr;
 jmethodID gen1CalibrationMethod=nullptr;
+jmethodID gen1FitReadingsMethod=nullptr;
 }
 void initGen1UserCalibration(JNIEnv *env) {
     const auto local=env->FindClass("tk/glucodata/drivers/libre2/Libre2Gen1UserCalibration");
@@ -259,7 +260,10 @@ void initGen1UserCalibration(JNIEnv *env) {
         const auto method=env->GetStaticMethodID(local,"coefficients","([DDZ)[D");
         if (method) {
             gen1CalibrationClass=static_cast<jclass>(env->NewGlobalRef(local));
-            if (gen1CalibrationClass) gen1CalibrationMethod=method;
+            if (gen1CalibrationClass) {
+                gen1CalibrationMethod=method;
+                gen1FitReadingsMethod=env->GetStaticMethodID(local,"fitReadings","([D[DJIIZ)[D");
+            }
         }
         env->DeleteLocalRef(local);
     }
@@ -298,6 +302,67 @@ static bool calculateGen1Coefficients(const std::vector<double> &x,const std::ve
     out={values[0],values[1],static_cast<float>(values[2])};
     return true;
 }
+static bool fitGen1Readings(const SensorGlucoseData *sens,std::span<const ScanData> stream,
+        uint32_t oldtime,uint32_t newtime,int bloodvar,CalcPara &out) {
+    if (!gen1CalibrationClass || !gen1FitReadingsMethod) return false;
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck() ||
+        stream.size()>std::size_t(std::numeric_limits<jsize>::max()/4)) return false;
+    std::vector<jdouble> readings, references;
+    readings.reserve(stream.size()*4);
+    for (const auto &row:stream) {
+        readings.push_back(row.gettime());
+        readings.push_back(row.getmgdL());
+        readings.push_back(row.getchange());
+        readings.push_back(row.valid());
+    }
+    unsigned group=0;
+    for (const Numdata *source:numdatas) {
+        const auto *begin=source->begin();
+        for (auto *it=source->firstAfter(newtime);it>begin;) {
+            --it;
+            if (!source->valid(it)) continue;
+            const auto time=it->gettime();
+            if (time<oldtime) break;
+            if (!it->calibrator(bloodvar)) continue;
+            if (references.size()>std::size_t(std::numeric_limits<jsize>::max()-3)) return false;
+            references.push_back(group);
+            references.push_back(time);
+            references.push_back(backconvert(it->value)*.1f);
+        }
+        ++group;
+    }
+    const auto input=env->NewDoubleArray(jsize(readings.size()));
+    const auto refs=env->ExceptionCheck()?nullptr:env->NewDoubleArray(jsize(references.size()));
+    if (input && refs && !env->ExceptionCheck()) {
+        if (!readings.empty()) env->SetDoubleArrayRegion(input,0,jsize(readings.size()),readings.data());
+        if (!references.empty() && !env->ExceptionCheck())
+            env->SetDoubleArrayRegion(refs,0,jsize(references.size()),references.data());
+    }
+    const auto result=input && refs && !env->ExceptionCheck() ?
+        static_cast<jdoubleArray>(env->CallStaticObjectMethod(gen1CalibrationClass,gen1FitReadingsMethod,
+            input,refs,jlong(newtime),jint(sens->getminmgdL()),jint(sens->getmaxmgdL()),
+            jboolean(settings->data()->DoNotCalibrateA))) : nullptr;
+    bool valid=false;
+    if (result && !env->ExceptionCheck()) {
+        const auto size=env->GetArrayLength(result);
+        if (!size) {
+            out={NAN,NAN,float(NAN)};
+            valid=true;
+        } else if (size==3) {
+            jdouble values[3]{};
+            env->GetDoubleArrayRegion(result,0,3,values);
+            valid=!env->ExceptionCheck() && std::isfinite(values[0]) &&
+                std::isfinite(values[1]) && std::isfinite(values[2]) && values[2]>0;
+            if (valid) out={values[0],values[1],static_cast<float>(values[2])};
+        }
+    }
+    env->DeleteLocalRef(input);
+    env->DeleteLocalRef(refs);
+    env->DeleteLocalRef(result);
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    return valid;
+}
 #endif
 
 static CalcPara calculate(const SensorGlucoseData *sens, const uint32_t newtime) {
@@ -305,6 +370,13 @@ static CalcPara calculate(const SensorGlucoseData *sens, const uint32_t newtime)
     const int bloodvar=settings->data()->bloodvar;
     std::vector<double> y,x,w;
     std::span<const ScanData> stream=sens->getPolldata();
+#ifdef __ANDROID__
+    if (sens->isLibre2() && !sens->isAiDex() && sens->hasLibrePatchInfo() && sens->getsensorgen()==1) {
+        CalcPara managed{};
+        if (fitGen1Readings(sens,stream,oldtime,newtime,bloodvar,managed)) return managed;
+        LOGAR("GEN1 calibration sample bridge unavailable; using shared sample selection");
+    }
+#endif
     const ScanData *startsen=&stream.begin()[0];
     const int mindistance=30*60;
     uint32_t nexttime=UINT_MAX;
