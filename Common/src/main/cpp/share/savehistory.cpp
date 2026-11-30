@@ -54,27 +54,45 @@ static void writeGen1HistorySlot(SensorGlucoseData &save,int position,
     }
 }
 
-static void finishGen1ScanHistory(SensorGlucoseData &save,int end,int firstChanged,
+static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
+        std::span<const std::uint16_t> committed,
         const libre2_imp::BleWindowMerger &processor) {
     const auto *info=save.getinfo();
-    const bool hasStreamHistory=save.getStreamendhistory()!=0;
-    // Keep large indexes out of the signed 16-bit planning envelope.
-    if (firstChanged>INT16_MAX) {
-        finishScanHistory(save,end,firstChanged);
+    const auto fallback=[&] {
+        const int first=committed.empty() ? -1 : int(*std::min_element(committed.begin(),committed.end()));
+        finishScanHistory(save,end,first);
+    };
+    if (committed.size()>32) {
+        fallback();
         return;
     }
-    std::array<std::int16_t,18> words{std::int16_t(firstChanged),std::int16_t(hasStreamHistory),
-        std::int16_t(info->startedwithStreamhistory),std::int16_t(info->libreviewnotsendHistory)};
-    if (!processor(words)) {
-        finishScanHistory(save,end,firstChanged);
+    std::array<std::int16_t,84> words{};
+    words[0]=std::int16_t(end);
+    words[1]=std::int16_t(std::uint32_t(end)>>16);
+    words[2]=save.getStreamendhistory()!=0;
+    words[3]=std::int16_t(info->startedwithStreamhistory);
+    words[4]=std::int16_t(info->libreviewnotsendHistory);
+    words[5]=std::int16_t(committed.size());
+    std::copy(committed.begin(),committed.end(),words.begin()+6);
+    if (!processor(words) || words[42]!=1) {
+        fallback();
+        return;
+    }
+    const auto firstChanged=std::int32_t(std::uint32_t(std::uint16_t(words[38])) |
+        (std::uint32_t(std::uint16_t(words[39]))<<16));
+    // Reject invalid bridge results before publishing shared cursors.
+    if (words[40] && (firstChanged<0 ||
+            std::find(committed.begin(),committed.end(),firstChanged)==committed.end())) {
+        fallback();
         return;
     }
     libre2_imp::writeRecordIndex(processor,save.getinfo()->endhistory,std::int32_t(end));
-    if (words[4]) {
+    if (words[40]) {
+        // Other publishers still own these shared cursors: apply a monotonic rewind
+        // against the current values, not a stale snapshot of the destination list.
         save.setstarthistback(backup->getupdatedata()->sendnr,firstChanged);
-        // A concurrent publisher can move its cursor while the Kotlin plan is being computed.
         auto &pending=save.getinfo()->libreviewnotsendHistory;
-        pending=std::min(pending,std::uint16_t(words[5]));
+        pending=std::min(pending,std::uint16_t(words[41]));
     }
 }
 
@@ -206,7 +224,8 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
         }
     }
     if (!processor(words)) return false;
-    int firstChanged=-1;
+    std::array<std::uint16_t,32> committed{};
+    unsigned committedCount=0;
     for(int i=0;i<count;++i) {
         const int slot=header+stride*i;
         if(!words[slot]) continue;
@@ -215,9 +234,10 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
         auto *item=save.getglucose(position);
         if(item->valid() && (item->isStreamed() || position<previousEnd)) continue;
         writeGen1HistorySlot(save,position,words.data()+slot+2,processor);
-        if(firstChanged<0 || position<firstChanged) firstChanged=position;
+        committed[committedCount++]=position;
     }
-    finishGen1ScanHistory(save,std::uint16_t(words[8]),firstChanged,processor);
+    finishGen1ScanHistory(save,std::uint16_t(words[8]),
+        std::span<const std::uint16_t>(committed.data(),committedCount),processor);
     return true;
 }
 

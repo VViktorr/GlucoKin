@@ -566,6 +566,40 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun scanCommitUsesOnlyCommittedRowsForCloneAndLibreviewRewinds() {
+        val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
+        fun plan(positions: List<Int>, stream: Boolean, streamStart: Int, pending: Int): ShortArray {
+            val words = ShortArray(Libre2Gen1ScanHistory.SCAN_COMMIT_MESSAGE_WORDS)
+            words[2] = if (stream) 1 else 0
+            words[3] = streamStart.toShort()
+            words[4] = pending.toShort()
+            words[5] = positions.size.toShort()
+            positions.forEachIndexed { index, position -> words[6 + index] = position.toShort() }
+            processor.accept(words)
+            assertEquals(1, words[42].toInt())
+            return words
+        }
+        fun first(words: ShortArray) = (words[38].toInt() and 0xffff) or (words[39].toInt() shl 16)
+        val changed = plan(listOf(42, 12, 31, 12), true, 20, 50)
+        assertEquals(12, first(changed))
+        assertEquals(1, changed[40].toInt())
+        assertEquals(20, changed[41].toInt())
+        assertEquals(5, plan(listOf(12), true, 20, 5)[41].toInt())
+        assertEquals(0, plan(listOf(12), false, 20, 50)[40].toInt())
+        val empty = plan(emptyList(), true, 20, 50)
+        assertEquals(-1, first(empty))
+        assertEquals(0, empty[40].toInt())
+        assertEquals(50, empty[41].toInt())
+        val wide = plan(listOf(65000, 40000), true, 30000, 65535)
+        assertEquals(40000, first(wide))
+        assertEquals(40000, wide[41].toInt() and 0xffff)
+        val invalid = ShortArray(Libre2Gen1ScanHistory.SCAN_COMMIT_MESSAGE_WORDS)
+        invalid[5] = 33
+        processor.accept(invalid)
+        assertEquals(0, invalid[42].toInt())
+    }
+
+    @Test
     fun unknownTrendAndPendingQuarterHourSurviveResultProjection() {
         val result = ShortArray(Libre2Gen1ReadingResult.PERSISTED_RESULT_MESSAGE_WORDS)
         result[0] = 130

@@ -181,7 +181,7 @@ mapped fields and locks used by the shared database.
 | Area | Native responsibilities to review before removing the Gen1 dependency |
 | --- | --- |
 | Registration | Allocation and publication of the shared sensor entry, native history-object lifetime, main-sensor selection and list links. |
-| Synchronization | Clone and LibreView cursors, shared mappings and notification after changes. Moving cursor writes requires coordinating with the other writers to those fields. |
+| Synchronization | Gen1 scan layout, committed-row selection and rewind targets for Clone and LibreView are planned in Kotlin. Native code still applies the rewind to the current shared cursors and sends notifications; moving these writes requires coordination with the other writers. |
 | Calibration | User calibration coefficient selection and persistence. The managed Gen1 BLE publisher applies the selected coefficients in Kotlin. |
 | Compatibility | Native processing and storage fallbacks, including incompatible state recovery and legacy login. The numeric backend is also used by Libre 1 and Libre 2 Gen2. |
 

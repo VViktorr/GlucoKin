@@ -160,6 +160,7 @@ internal object Libre2Gen1Samples {
             Libre2Gen1RecordLifecycle.ERROR_EPISODE_MESSAGE_WORDS -> Libre2Gen1RecordLifecycle.planErrorEpisode(state)
             14 -> Libre2Gen1StreamHistory.apply(state)
             Libre2Gen1ScanHistory.SYNC_MESSAGE_WORDS -> Libre2Gen1ScanHistory.planSync(state)
+            Libre2Gen1ScanHistory.SCAN_COMMIT_MESSAGE_WORDS -> Libre2Gen1ScanHistory.planScanCommit(state)
             Libre2Gen1ScanHistory.MESSAGE_WORDS -> Libre2Gen1ScanHistory.apply(state)
             Libre2Gen1ScanHistory.POSITION_MESSAGE_WORDS -> Libre2Gen1ScanHistory.planPositions(state)
             Libre2Gen1ScanHistory.SCAN_LAYOUT_MESSAGE_WORDS -> Libre2Gen1ScanHistory.planScanLayout(state)

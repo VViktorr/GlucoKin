@@ -95,6 +95,32 @@ internal object Libre2Gen1ScanHistory {
         words[8] = (last + 1).toShort()
     }
 
+    const val SCAN_COMMIT_MESSAGE_WORDS = 84
+
+    /** Plan synchronization from the rows actually committed under the native history lock.
+     * Each position is an unsigned 16-bit index; no uncommitted candidate may rewind a cursor.
+     */
+    fun planScanCommit(words: ShortArray) {
+        words[42] = 0
+        val count = word(words, 5)
+        if (count > 32) return
+        var firstChanged = -1
+        for (i in 0 until count) {
+            val position = word(words, 6 + i)
+            if (firstChanged == -1 || position < firstChanged) firstChanged = position
+        }
+        val hasBleHistory = word(words, 2) != 0
+        val streamStart = word(words, 3)
+        val pendingLibreview = word(words, 4)
+        words[38] = firstChanged.toShort()
+        words[39] = (firstChanged ushr 16).toShort()
+        val rewind = firstChanged >= 0 && hasBleHistory
+        words[40] = if (rewind) 1 else 0
+        words[41] = if (rewind) minOf(pendingLibreview, maxOf(firstChanged, streamStart)).toShort()
+            else words[4]
+        words[42] = 1
+    }
+
     const val SYNC_MESSAGE_WORDS = 18
 
     /** Uses the oldest row actually written, after native storage rechecks BLE precedence. */
