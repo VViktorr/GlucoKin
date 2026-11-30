@@ -282,6 +282,7 @@ namespace {
 jclass gen1CalibrationClass=nullptr;
 jmethodID gen1FitReadingsMethod=nullptr;
 jmethodID gen1ReferenceMethod=nullptr;
+jmethodID gen1CalibrateAtMethod=nullptr;
 jmethodID gen1MutateRecordsMethod=nullptr;
 }
 void initGen1UserCalibration(JNIEnv *env) {
@@ -292,12 +293,15 @@ void initGen1UserCalibration(JNIEnv *env) {
             env->GetStaticMethodID(local,"mutateRecords","(Ljava/nio/ByteBuffer;IIIJFDD)I") : nullptr;
         const auto eligible=mutate && !env->ExceptionCheck() ?
             env->GetStaticMethodID(local,"referenceEligibility","([DJII)I") : nullptr;
-        if (fit && mutate && eligible && !env->ExceptionCheck()) {
+        const auto historical=eligible && !env->ExceptionCheck() ?
+            env->GetStaticMethodID(local,"calibrateAt","([DJDZ)D") : nullptr;
+        if (fit && mutate && eligible && historical && !env->ExceptionCheck()) {
             gen1CalibrationClass=static_cast<jclass>(env->NewGlobalRef(local));
             if (gen1CalibrationClass) {
                 gen1FitReadingsMethod=fit;
                 gen1MutateRecordsMethod=mutate;
                 gen1ReferenceMethod=eligible;
+                gen1CalibrateAtMethod=historical;
             }
         }
         env->DeleteLocalRef(local);
@@ -327,6 +331,37 @@ int mutateGen1Calibration(SensorGlucoseData *sens,int op,uint32_t key,float weig
     }
     return result;
 }
+static bool gen1CalibrateAt(const SensorGlucoseData *sens,uint32_t time,double value,double &out) {
+    if (!gen1CalibrationClass || !gen1CalibrateAtMethod) return false;
+    const auto *info=sens->getinfo();
+    const auto count=info->caliNr;
+    if (count>std::size(info->caliPara)) { out=NAN; return true; }
+    if (!count) { out=NAN; return true; }
+    std::array<jdouble,3*maxcaliNr> rows{};
+    for (unsigned i=0;i<count;++i) {
+        const auto record=info->caliPara[i];
+        rows[3*i]=record.time;
+        rows[3*i+1]=record.a;
+        rows[3*i+2]=record.b;
+    }
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck()) return false;
+    const auto input=env->NewDoubleArray(jsize(3*count));
+    if (input) env->SetDoubleArrayRegion(input,0,jsize(3*count),rows.data());
+    const bool ready=input && !env->ExceptionCheck();
+    const auto result=ready ? env->CallStaticDoubleMethod(gen1CalibrationClass,
+        gen1CalibrateAtMethod,input,jlong(time),jdouble(value),
+        jboolean(settings->data()->CalibratePast)) : NAN;
+    env->DeleteLocalRef(input);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return false;
+    }
+    if (!ready) return false;
+    out=std::isfinite(result)?result:NAN;
+    return true;
+}
+
 static int gen1ReferenceEligibility(const SensorGlucoseData *sens,std::span<const ScanData> stream,uint32_t time) {
     if (!gen1CalibrationClass || !gen1ReferenceMethod ||
         stream.size()>std::size_t(std::numeric_limits<jsize>::max()/4)) return -1;
@@ -733,6 +768,13 @@ const CaliPara *getCaliBefore(const CaliPara *first,const CaliPara *end,uint32_t
     }
 
 double     calibrateONE(const SensorGlucoseData *sens,const uint32_t time, const double value) {
+#ifdef __ANDROID__
+    if (managedGen1Calibration(sens)) {
+        double managed=NAN;
+        if (gen1CalibrateAt(sens,time,value,managed)) return managed;
+        if (sens->getinfo()->caliNr>maxcaliNr) return NAN;
+    }
+#endif
     const auto *info=sens->getinfo();
     const uint32_t nr=info->caliNr;
     if(!nr)  {
