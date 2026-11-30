@@ -389,9 +389,16 @@ internal object Libre2Gen1HistoryExport {
     fun planLibreViewAcknowledgement(minutes: IntArray, flags: java.nio.ByteBuffer,
                                      currentPoll: Int, currentHistory: Int,
                                      nextPoll: Int, nextHistory: Int): Long {
-        if (currentPoll !in 0..0x3fff || currentHistory !in 0..65535 ||
-            nextPoll !in 0..0x3fff || nextHistory !in 0..65535 ||
-            !markLibreViewSent(minutes, flags)) return -1
+        if (flags.capacity() !in 1..65535 ||
+            currentPoll !in 0..0x3fff || currentHistory !in 0..flags.capacity() ||
+            nextPoll !in 0..0x3fff || nextHistory !in 0..flags.capacity() ||
+            flags.isReadOnly || flags.limit() != flags.capacity()) return -1
+        // Reject malformed persisted flags before acknowledging any row.
+        for (i in 0 until flags.capacity()) {
+            val flag = flags.get(i).toInt()
+            if (flag !in 0..1) return -1
+        }
+        if (!markLibreViewSent(minutes, flags)) return -1
         val poll = if (nextPoll == 0) currentPoll else nextPoll
         val history = if (nextHistory == 0) currentHistory else nextHistory
         return (history.toLong() shl 16) or poll.toLong()
