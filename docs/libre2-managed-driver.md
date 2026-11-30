@@ -183,7 +183,9 @@ mapped fields and locks used by the shared database.
 | Registration | Kotlin stages Gen1 roster records and plans chronological insertion. Native code still allocates slots, manages history-object lifetime, publishes main-sensor selection and retains the shared link fallback. |
 | Synchronization | Kotlin commits Gen1 scan history cursors and Clone/LibreView rewinds, selects unsent real-history rows and translates cursors when LibreView changes history mode. Native code still handles network transport, acknowledgement, shared upload state and compatibility fallbacks. |
 | Calibration | Gen1 coefficient fitting, reference/stream matching, live calibration, coefficient table mutations and Clone cursor rewinds run in Kotlin. Native code supplies store snapshots, unit conversion, external eligibility checks, shared locks and compatibility fallbacks. |
-| Compatibility | Native processing and storage fallbacks, including incompatible state recovery and legacy login. The numeric backend is also used by Libre 1 and Libre 2 Gen2. |
+| Compatibility | Android BLE JNI rejects real Gen1 sensors without the Kotlin-decoded frame and managed record callbacks; NFC requires the managed callbacks and checks supplied array dimensions. The shared numeric backend remains for Libre 1 and Gen2. Gen1 still has defensive metadata, calibration, roster and upload fallbacks. |
+
+**Remaining boundary:** do not count a retained C++ database, memory-map accessor, shared publisher or network transport as a second Gen1 algorithm. The managed entry points still need compilation, host fixture parity and paired-device tests before removing the defensive fallbacks. No percentage of runtime parity is established by these source changes alone.
 
 The host Libre 2 fixtures check processing, history and state recovery. Before removing a fallback,
 repeat the device checklist below with an already paired Gen1 sensor and verify that a second
