@@ -199,8 +199,19 @@ static char *writelibrehists(LibreHist *hists, int size, char *buf) {
   return ptr;
 }
 
+#ifdef __ANDROID__
+extern bool managedGen1LibreViewPollHistory(SensorGlucoseData *,uint32_t,LibreHist &);
+#endif
 static LibreHist librehistory(SensorGlucoseData *sensdata, uint32_t starttime,
                               uint32_t nu) {
+#ifdef __ANDROID__
+  if (sensdata->isLibre2() && !sensdata->isAiDex() && sensdata->hasLibrePatchInfo() &&
+      sensdata->getsensorgen()==1) {
+    LibreHist managed{};
+    if (managedGen1LibreViewPollHistory(sensdata,starttime,managed)) return managed;
+    LOGAR("GEN1 LibreView BLE bucket planner unavailable; using shared selection");
+  }
+#endif
   const int notsend = sensdata->getinfo()->libreviewnotsend;
 #ifndef NOLOG
   const time_t tim = starttime;
@@ -721,7 +732,7 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
   }
   destruct _dest([&lists, startsensor, senslen] {
     for (int i = startsensor; i < senslen; i++)
-      delete lists[i].list;
+      delete[] lists[i].list;
   });
 
 #ifdef LIBRENUMBERS
