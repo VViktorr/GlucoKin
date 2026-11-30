@@ -425,7 +425,8 @@ bool acknowledgeGen1LibreView(SensorGlucoseData *sens,const LibreHist &hists) {
     const unsigned poll=info->libreviewnotsend,history=info->libreviewnotsendHistory;
     const bool realHistory=info->realHistory;
     if (!hists.gen1Snapshot || poll!=hists.expectedPoll || history!=hists.expectedHistory ||
-        realHistory!=hists.expectedReal || hists.notsendHistory>std::size(flags)) return false;
+        realHistory!=hists.expectedReal || info->libreviewsendall ||
+        info->libreStarttime!=hists.expectedStartDate || hists.notsendHistory>std::size(flags)) return false;
     std::vector<jint> minutes;
     minutes.reserve(hists.size);
     for (int i=0;i<hists.size;++i) {
@@ -456,7 +457,8 @@ bool acknowledgeGen1LibreView(SensorGlucoseData *sens,const LibreHist &hists) {
     }
     if (!planned) LOGAR("GEN1 acknowledgement planner unavailable; retaining bounded recovery");
     if (info->libreviewnotsend!=poll || info->libreviewnotsendHistory!=history ||
-        bool(info->realHistory)!=realHistory) return false;
+        bool(info->realHistory)!=realHistory || info->libreviewsendall ||
+        info->libreStarttime!=hists.expectedStartDate) return false;
     // Publication remains in the shared store. An acknowledged batch must not
     // be lost when the managed bridge itself is unavailable.
     for (const auto minute:minutes) info->setLibreSend(minute/15);
