@@ -231,9 +231,13 @@ LOGGER("timeleft=%d\n",timeleft);
         bool waiting=!hasGlucose;
         bool finished=newnu<(nutime-60*3);
         std::array<std::int16_t,48> scanPlan{};
-        bool managedScan=false;
-        if (data->gen1NfcProcessor && newnu>=0 && nutime>=0 &&
-                std::uint64_t(newnu)<=UINT32_MAX && std::uint64_t(nutime)<=UINT32_MAX) {
+        const auto *processor=data->gen1NfcProcessor;
+        if (processor) {
+            if (newnu<0 || nutime<0 || std::uint64_t(newnu)>UINT32_MAX || std::uint64_t(nutime)>UINT32_MAX) {
+                delete res;
+                delete newstate;
+                return {nullptr,nullptr};
+            }
             const auto store=[&](unsigned at,std::uint32_t value) {
                 scanPlan[at]=std::int16_t(value);
                 scanPlan[at+1]=std::int16_t(value>>16);
@@ -244,11 +248,13 @@ LOGGER("timeleft=%d\n",timeleft);
             store(10,std::uint32_t(gl.getValue()));
             store(12,std::uint32_t(res->trend()));
             store(14,std::bit_cast<std::uint32_t>(res->RateOfChange()));
-            if ((*data->gen1NfcProcessor)(scanPlan) && scanPlan[27]==1 && scanPlan[7]==1) {
-                managedScan=true;
-                waiting=scanPlan[5]!=0;
-                finished=scanPlan[6]!=0;
+            if (!(*processor)(scanPlan) || scanPlan[27]!=1 || scanPlan[7]!=1) {
+                delete res;
+                delete newstate;
+                return {nullptr,nullptr};
             }
+            waiting=scanPlan[5]!=0;
+            finished=scanPlan[6]!=0;
         }
         hist->waiting=waiting;
         decltype(auto) reshist=res->history();
@@ -272,15 +278,15 @@ extern int saveScanTrend(const nfcdata *nfcptr,time_t nutime,int nuid, SensorGlu
         else {
             LOGGER("senso->finished was %d, set to 0\n",senso->finished);
         //    senso->finished=0;
-            const auto *processor=data->gen1NfcProcessor;
             if (processor) {
                 const auto record=std::span<const std::int16_t>(scanPlan.data()+16,10);
                 const auto trend=std::span<const std::int16_t>(scanPlan.data()+32,16);
-                if (!managedScan || scanPlan[28]!=1 || !hist->appendGen1Scan(newnu,
+                if (scanPlan[28]!=1 || !hist->appendGen1Scan(newnu,
                         [&](auto destination) { return processor->writeRecord(record,destination); },
                         *processor,trend)) {
+                    delete res;
                     delete newstate;
-                    return {res,nullptr};
+                    return {nullptr,nullptr};
                 }
             } else {
                 hist->saveglucose(data,newnu,gid,gl.getValue(),res->trend(),res->RateOfChange());
@@ -594,7 +600,7 @@ static Gen1PollOutcome saveGen1Poll(SensorGlucoseData &history,std::uint32_t tim
         interval=std::bit_cast<double>(bits);
     }
     const auto record=std::span<const std::int16_t>(words.data()+24,10);
-    const bool saved=history.appendGen1Poll(time,id,[&](auto destination) {
+    const bool saved=history.appendGen1Poll(id,[&](auto destination) {
         return processor->writeRecord(record,destination);
     },*processor,words[15]==2,interval);
     return saved ? Gen1PollOutcome::saved : Gen1PollOutcome::unavailable;

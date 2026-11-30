@@ -4,6 +4,7 @@
 // the backend's verdict, with a scripted backend.
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <ctime>
 #include <mutex>
 #include <utility>
@@ -107,9 +108,12 @@ struct SensorGlucoseData {
         return mutex;
     }
     template <typename Writer>
-    bool appendGen1Poll(uint32_t time, int id, Writer write,const libre2_imp::BleWindowMerger &,bool updateInterval=false,double interval=0.0) {
+    bool appendGen1Poll(int id, Writer write,const libre2_imp::BleWindowMerger &,bool updateInterval=false,double interval=0.0) {
         std::array<std::uint8_t,20> record{};
-        return write(std::span<std::uint8_t>(record)) && savepoll(time,id,0,0,0);
+        if (!write(std::span<std::uint8_t>(record))) return false;
+        uint32_t time;
+        std::memcpy(&time,record.data(),sizeof(time));
+        return savepoll(time,id,0,0,0);
     }
 /* SENSOR_METHODS */
 };

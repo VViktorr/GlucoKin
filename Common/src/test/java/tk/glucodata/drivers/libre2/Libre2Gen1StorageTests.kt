@@ -181,6 +181,13 @@ class Libre2Gen1StorageTests {
         assertEquals(updated, record.getDouble(8).toRawBits())
         assertFalse(processor.writeRecord(words, record))
 
+        val countOnly = shortArrayOf(0, 0, 0, 101, 0, 0, 0, 0, 0)
+        assertTrue(processor.writeRecord(countOnly, record))
+        assertFalse(processor.writeRecord(countOnly, record))
+        assertEquals(102, record.getInt(0))
+        assertEquals(0x11223344, record.getInt(4))
+        assertEquals(updated, record.getDouble(8).toRawBits())
+
         val scan = ByteBuffer.allocateDirect(16).order(ByteOrder.LITTLE_ENDIAN)
         scan.putInt(4, 15)
         scan.putInt(8, 40)

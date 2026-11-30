@@ -2130,21 +2130,21 @@ uint32_t getlastpolltime() const {
   // together in Kotlin. Only the two selected fields may be modified.
   template <typename Value>
   static bool commitGen1AppendMetadata(const libre2_imp::BleWindowMerger &processor,
-      Info &info,uint32_t &count,Value &field,Value value) {
+      Info &info,uint32_t &count,uint32_t expected,Value *field,Value value) {
     static_assert(sizeof(Value)==4 || sizeof(Value)==8);
-    if (!processor.writeRecord || count==UINT32_MAX) return false;
+    if (!processor.writeRecord || expected==UINT32_MAX) return false;
     auto *base=reinterpret_cast<std::uint8_t *>(&info);
     const auto countAt=std::size_t(reinterpret_cast<std::uint8_t *>(&count)-base);
-    const auto valueAt=std::size_t(reinterpret_cast<std::uint8_t *>(&field)-base);
+    const auto valueAt=field ? std::size_t(reinterpret_cast<std::uint8_t *>(field)-base) : countAt;
     const auto first=std::min(countAt,valueAt);
-    const auto end=std::max(countAt+sizeof(count),valueAt+sizeof(field));
+    const auto end=std::max(countAt+sizeof(count),valueAt+(field ? sizeof(Value) : 0));
     if (end>sizeof(Info) || end-first>UINT16_MAX) return false;
     std::array<std::int16_t,9> words{};
     words[0]=std::int16_t(countAt-first);
     words[1]=std::int16_t(valueAt-first);
-    words[2]=sizeof(Value);
-    words[3]=std::int16_t(count);
-    words[4]=std::int16_t(count>>16);
+    words[2]=field ? sizeof(Value) : 0;
+    words[3]=std::int16_t(expected);
+    words[4]=std::int16_t(expected>>16);
     const auto bits=std::bit_cast<std::array<std::int16_t,sizeof(Value)/2>>(value);
     std::copy(bits.begin(),bits.end(),words.begin()+5);
     return processor.writeRecord(words,{base+first,end-first});
@@ -2155,22 +2155,19 @@ uint32_t getlastpolltime() const {
       std::span<const std::int16_t> trendWords) {
     auto *info=getinfo();
     auto &count=info->scancount;
-    if (count>=scans.size() || count>=trends.size() ||
+    const auto slotIndex=count;
+    if (slotIndex>=scans.size() || slotIndex>=trends.size() ||
         trendWords.size()!=trend::num || !processor.writeRecord) return false;
     static_assert(sizeof(ScanData)==20 && offsetof(ScanData,t)==0 && offsetof(ScanData,id)==4 &&
         offsetof(ScanData,g)==8 && offsetof(ScanData,tr)==12 && offsetof(ScanData,ch)==16);
-    auto &trendSlot=gettrendsbuf(count);
+    auto &trendSlot=gettrendsbuf(slotIndex);
     auto trendBytes=std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(trendSlot.data()),
         trendSlot.size()*sizeof(trendSlot[0]));
     if (!processor.writeRecord(trendWords,trendBytes)) return false;
-    auto slot=std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(&scans[count]),sizeof(ScanData));
+    auto slot=std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(&scans[slotIndex]),sizeof(ScanData));
     if (!write(slot)) return false;
-    if (!commitGen1AppendMetadata(processor,*info,count,info->lastscantime,std::uint32_t(tim))) {
-      // The row is already committed; preserve its visibility if the bridge refuses.
-      info->lastscantime=std::uint32_t(tim);
-      ++count;
-    }
-    return true;
+    return commitGen1AppendMetadata(processor,*info,count,slotIndex,
+        &info->lastscantime,std::uint32_t(tim));
   }
 
   bool savepoll(time_t tim, int id, int glu, int trend, float change,
@@ -2213,32 +2210,26 @@ uint32_t getlastpolltime() const {
   }
 
   template <typename Writer>
-  bool appendGen1Poll(time_t tim,int id,Writer write,
-      const libre2_imp::BleWindowMerger &processor,bool updateInterval=false,double interval=0.0) {
+  bool appendGen1Poll(int id,Writer write,const libre2_imp::BleWindowMerger &processor,
+      bool updateInterval,double interval) {
     auto *info=getinfo();
     auto &count=info->pollcount;
-    if (count>=pollStorageCapacity()) return false;
-    if (count && polls[count-1].id>=id) return false;
+    const auto slotIndex=count;
+    if (!processor.writeRecord || slotIndex>=pollStorageCapacity()) return false;
+    if (slotIndex && polls[slotIndex-1].id>=id) return false;
 
     static_assert(sizeof(ScanData)==20 && offsetof(ScanData,t)==0 && offsetof(ScanData,id)==4 &&
         offsetof(ScanData,g)==8 && offsetof(ScanData,tr)==12 && offsetof(ScanData,ch)==16);
-    if (!write(std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(&polls[count]),sizeof(ScanData)))) {
-      return false;
-    }
-    // Gen1 owns these auxiliary record values through the same bounded
-    // Kotlin writer as the glucose row. Retain the shared ABI fallback.
+    auto row=std::span<std::uint8_t>(reinterpret_cast<std::uint8_t *>(&polls[slotIndex]),sizeof(ScanData));
+    if (!write(row)) return false;
     static_assert(sizeof(RawData)==2 && offsetof(RawData,raw)==0);
-    libre2_imp::writeRecordIndex(processor,rawpolls[count].raw,std::uint16_t(0));
-    libre2_imp::writeRecordIndex(processor,temppolls[count],std::uint16_t(0));
-    if (updateInterval) {
-      if (!commitGen1AppendMetadata(processor,*info,count,info->pollinterval,interval)) {
-        info->pollinterval=interval;
-        ++count;
-      }
-    } else {
-      libre2_imp::writeRecordIndex(processor,count,count+1);
-    }
-    return true;
+    const std::array<std::int16_t,1> zero{};
+    auto &raw=rawpolls[slotIndex].raw;
+    auto &temp=temppolls[slotIndex];
+    if (!processor.writeRecord(zero,{reinterpret_cast<std::uint8_t *>(&raw),sizeof(raw)}) ||
+        !processor.writeRecord(zero,{reinterpret_cast<std::uint8_t *>(&temp),sizeof(temp)})) return false;
+    return commitGen1AppendMetadata(processor,*info,count,slotIndex,
+        updateInterval ? &info->pollinterval : nullptr,interval);
   }
 
   void savestream(time_t tim, int id, int glu, int trend, float change,

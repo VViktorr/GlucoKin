@@ -121,9 +121,9 @@ internal object Libre2Gen1StreamHistory {
         val width = words[2].toInt()
         val expected = dword(words, 3).toUInt()
         val size = destination.capacity()
-        if (width != 4 && width != 8 || countOffset > size - 4 || valueOffset > size - width ||
-            (countOffset < valueOffset + width && valueOffset < countOffset + 4) ||
-            expected == UInt.MAX_VALUE) return false
+        if (countOffset > size - 4 || expected == UInt.MAX_VALUE) return false
+        if (width != 0 && (width != 4 && width != 8 || valueOffset > size - width ||
+                (countOffset < valueOffset + width && valueOffset < countOffset + 4))) return false
         val data = destination.duplicate().order(ByteOrder.LITTLE_ENDIAN)
         if (data.getInt(countOffset).toUInt() != expected) return false
         for (i in 0 until width / 2) data.putShort(valueOffset + 2 * i, words[5 + i])
