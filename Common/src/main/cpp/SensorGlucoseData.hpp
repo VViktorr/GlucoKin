@@ -2236,8 +2236,11 @@ uint32_t getlastpolltime() const {
       if (saved && updateInterval) info->pollinterval=interval;
       return saved;
     }
-    rawpolls[count]={0};
-    temppolls[count]=0;
+    // Gen1 owns these auxiliary record values through the same bounded
+    // Kotlin writer as the glucose row. Retain the shared ABI fallback.
+    static_assert(sizeof(RawData)==2 && offsetof(RawData,raw)==0);
+    libre2_imp::writeRecordIndex(processor,rawpolls[count].raw,std::uint16_t(0));
+    libre2_imp::writeRecordIndex(processor,temppolls[count],std::uint16_t(0));
     if (updateInterval) {
       if (!commitGen1AppendMetadata(processor,*info,count,info->pollinterval,interval)) {
         info->pollinterval=interval;
