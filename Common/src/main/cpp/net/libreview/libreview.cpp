@@ -807,6 +807,7 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
         if (info->libreviewScan!=batch.expectedId || info->scanoff!=batch.expectedOffset ||
             bool(info->newscan)!=batch.initialized || info->libreStarttime!=batch.expectedDate) return false;
         batch.active=true;
+        if (nrscans<0 || batch.rows.size()>std::size_t(INT32_MAX-nrscans)) return false;
         nrscans+=int(batch.rows.size());
       }
       if (info->libreviewScan) scanStart=0;
@@ -895,8 +896,8 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
     if (info->libreCurrentIter!=expectedCurrent || info->libreStarttime!=expectedCurrentDate) return false;
   }
 #endif
-  int totallen =
-      bytesnumbers + histtotal * histelUitlen + startsensorlen * senslen +
+  const auto estimate =
+      int64_t(bytesnumbers) + int64_t(histtotal) * histelUitlen + int64_t(startsensorlen) * senslen +
       datastart.size() + unitlen + afterunit.size() + afterstreaming.size() +
       afterlocale.size() + afterlow.size() + 10 + afterhigh.size() + 4 +
       aftertimeformat.size() + 6 + timeuitlen +
@@ -908,8 +909,10 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
           2 +
       350 + timeuitlen + aftercurrents.size() + afterdevice2.size() +
       afterlocalstartime.size() + afterhists.size() + afterscans.size() +
-      usertokenlen + aftertoken.size() + nrscans * scanelsize +
+      usertokenlen + aftertoken.size() + int64_t(nrscans) * scanelsize +
       afterfood.size() + afterinsulin.size() + journalbytes;
+  if (estimate>INT32_MAX-EXTRALEN*100-DEBUGLEN || nrscans<0 || histtotal<0) return false;
+  int totallen=int(estimate);
 
 #ifndef NOLOG
 
