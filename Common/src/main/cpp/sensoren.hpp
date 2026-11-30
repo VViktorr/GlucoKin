@@ -445,7 +445,8 @@ public:
       // main sensor. This prevents silently overriding the user's selection when a
       // second sensor is added (e.g., adding Sibionics while AiDex is already main).
       if (infoblockptr()->current < 0) {
-          infoblockptr()->current = lastpos;
+          if (gen1Writer) libre2_imp::writeRecordIndex(*gen1Writer,infoblockptr()->current,lastpos);
+          else infoblockptr()->current = lastpos;
       }
       makelinks(lastpos, endindex);
 #ifndef NOLOG
