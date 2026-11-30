@@ -205,6 +205,7 @@ extern bool managedGen1LibreViewPollHistory(SensorGlucoseData *,uint32_t,LibreHi
 extern bool acknowledgeGen1LibreView(SensorGlucoseData *,const LibreHist &);
 extern bool resetGen1LibreViewDate(SensorGlucoseData *,uint32_t);
 extern bool planGen1LibreViewScans(const SensorGlucoseData *,uint32_t,uint32_t,std::vector<int> &);
+extern bool planGen1LibreViewCurrents(const SensorGlucoseData *,uint32_t,bool,std::vector<int> &);
 #endif
 static LibreHist librehistory(SensorGlucoseData *sensdata, uint32_t starttime,
                               uint32_t nu) {
@@ -501,9 +502,9 @@ bool putwhenneeded(bool libre3, SensorGlucoseData *sensdata) {
 }
 extern int betweenviews;
 static char *onecurrent(const SensorGlucoseData *sens, const ScanData &scanel,
-                        const int nr, char *ptr, bool isviewed) {
+                        const int nr, char *ptr, bool isviewed,int rawOverride=-1) {
   const auto mgdL = libreviewExportedMgdl(sens, scanel.gettime(), scanel.getmgdL(),
-                                          sens ? sens->getRawForPoll(&scanel) : 0, scanel.hasResolvedGlucose());
+                                          rawOverride>=0 ? rawOverride : (sens ? sens->getRawForPoll(&scanel) : 0), scanel.hasResolvedGlucose());
   valuestart(ptr, mgdL);
   int mil = getmmsec();
   auto wastime = scanel.gettime();
@@ -864,6 +865,36 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
 
   constexpr const int unitlen = 6;
 
+  SensorGlucoseData *currentsensor = sensors->getSensorData(newcurrent);
+#ifdef __ANDROID__
+  const bool managedCurrent=currentsensor && currentsensor->isLibre2() &&
+      !currentsensor->isAiDex() && currentsensor->hasLibrePatchInfo() && currentsensor->getsensorgen()==1;
+  struct CurrentRow { int slot; ScanData data; int raw; bool viewed; };
+  std::vector<CurrentRow> currentRows;
+  uint32_t expectedCurrent=0,expectedCurrentDate=0,nextCurrent=0;
+  if (managedCurrent) {
+    const auto *info=currentsensor->getinfo();
+    expectedCurrent=info->libreCurrentIter;
+    expectedCurrentDate=info->libreStarttime;
+    const bool includeViewed=settings->data()->libreIsViewed;
+    std::vector<int> plan;
+    if (!planGen1LibreViewCurrents(currentsensor,nu,includeViewed,plan)) return false;
+    nextCurrent=plan[0];
+    const auto count=currentsensor->pollcount();
+    const auto *rows=currentsensor->beginpolls();
+    extern bool hasglucosecurve();
+    const bool latestViewed=includeViewed && hasglucosecurve();
+    for (std::size_t i=1;i<plan.size();++i) {
+      const auto slot=plan[i];
+      if (i==1 && slot==-1) continue;
+      if (slot<0 || slot>=count || slot>INT32_MAX/256 || !rows[slot].valid(0) ||
+          rows[slot].gettime()>libreviewCutoff(currentsensor)) return false;
+      currentRows.push_back({slot,rows[slot],std::max<int>(0,currentsensor->getRawForPoll(rows+slot)),
+          i==1 ? latestViewed : true});
+    }
+    if (info->libreCurrentIter!=expectedCurrent || info->libreStarttime!=expectedCurrentDate) return false;
+  }
+#endif
   int totallen =
       bytesnumbers + histtotal * histelUitlen + startsensorlen * senslen +
       datastart.size() + unitlen + afterunit.size() + afterstreaming.size() +
@@ -888,6 +919,14 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
          usertokenlen, histtotal, histelUitlen, senslen, nrscans, scanelsize,
          totallen, nu);
 #endif
+#ifdef __ANDROID__
+  // Each managed current row has a bounded JSON representation; reserve room
+  // for every staged row rather than relying on the legacy fixed slack.
+  if (totallen<0 || totallen>INT32_MAX-EXTRALEN*100-DEBUGLEN ||
+      currentRows.size()>std::size_t((INT32_MAX-totallen-EXTRALEN*100-DEBUGLEN)/512))
+    return false;
+  totallen+=int(currentRows.size()*512);
+#endif
   char *uitbuf = new (std::nothrow) char[totallen + EXTRALEN * 100 + DEBUGLEN];
 
   if (!uitbuf) {
@@ -906,7 +945,6 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
   addstrview(uitptr, datastart);
   addstrview(uitptr, settings->getunitlabel());
   addstrview(uitptr, afterunit);
-  SensorGlucoseData *currentsensor = sensors->getSensorData(newcurrent);
   if (!currentsensor || !currentsensor->pollcount()) {
     addar(uitptr, "false");
   } else {
@@ -940,7 +978,16 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
   int devicelen = uitptr - devicestart + 2;
   addstrview(uitptr, afterident);
   auto *startuitptr = uitptr;
-  int currentsend = addcurrents(uitptr, nu, currentsensor);
+  int currentsend=-1;
+#ifdef __ANDROID__
+  if (managedCurrent) {
+    for (const auto &row:currentRows) {
+      uitptr=onecurrent(currentsensor,row.data,row.slot,uitptr,row.viewed,row.raw);
+      *uitptr++=',';
+    }
+  } else
+#endif
+  currentsend=addcurrents(uitptr,nu,currentsensor);
   bool currentToSend;
   if (uitptr != startuitptr) {
     --uitptr;
@@ -1079,6 +1126,17 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
     LOGAR("libresendmeasurements success");
     numbers.onSuccess();
     libreviewJournalCommit();
+#ifdef __ANDROID__
+    if (managedCurrent && !currentRows.empty()) {
+      auto *info=currentsensor->getinfo();
+      if (info->libreCurrentIter!=expectedCurrent || info->libreStarttime!=expectedCurrentDate) {
+        LOGAR("GEN1 current acknowledgement deferred after cursor change");
+        return false;
+      }
+      info->libreCurrentIter=nextCurrent;
+      info->sendsensorstart=true;
+    }
+#endif
     if (currentsend > 0) {
       currentsensor->getinfo()->libreCurrentIter = currentsend + 1;
       currentsensor->getinfo()->sendsensorstart = true;
