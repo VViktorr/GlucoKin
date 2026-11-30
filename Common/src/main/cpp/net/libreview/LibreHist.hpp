@@ -16,4 +16,9 @@ struct LibreHist {
 	uint32_t notsend;
 	uint32_t notsendHistory;
 	bool sendstart;
+	// Ephemeral upload snapshot, not part of the persisted sensor format.
+	bool gen1Snapshot=false;
+	uint32_t expectedPoll=0;
+	uint32_t expectedHistory=0;
+	bool expectedReal=false;
 	};
