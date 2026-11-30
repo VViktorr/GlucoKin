@@ -202,6 +202,17 @@ mapped fields and locks used by the shared database.
 
 **Gen1 acknowledgement and JNI diagnostics:** history upload snapshots now include the full existing 1920-entry acknowledgement flag table, checked before and after the network round trip. Kotlin validates flag values and both history cursors against the actual capacity before modifying the staged view. Native publication checks the entire expected result; bounded post-HTTP recovery is retained. The shared uploader compares actual sensor indices rather than positions in its filtered sensor list. Calibration and LibreView JNI entry points are resolved independently with diagnostics for missing methods. Static source checks matched all 17 bridge descriptors to Kotlin declarations and found R8 keep entries by name; five isolated JVM acknowledgement checks passed using extracted methods. Full CI and device validation remain necessary. The on-disk format remains unchanged; snapshot checks do not replace a shared concurrency lock.
 
+**Gen1 post-upload publication:** Kotlin now validates the current and NFC scan
+acknowledgement snapshots, proposed cursors and exact uploaded row identifiers.
+The native bridge retains final equality checks and mapped-store publication.
+The current viewed prefix is retired with the confirmed current cursor, not
+after an unrelated history acknowledgement. This changes neither disk layout
+nor the wire format. A stale snapshot or missing managed planner defers the
+publication. The previous history acknowledgement recovery remains. New JVM
+cases cover stale dates/cursors, empty current batches, invalid slots, signed
+scan offsets and out-of-order scan identifiers. Concurrency and sensor parity
+still require integration/device verification.
+
 **Remaining boundary:** do not count a retained C++ database, memory-map accessor, shared publisher or network transport as a second Gen1 algorithm. The managed entry points still need compilation, host fixture parity and paired-device tests before removing the defensive fallbacks. No percentage of runtime parity is established by these source changes alone.
 
 The host Libre 2 fixtures check processing, history and state recovery. Before removing a fallback,

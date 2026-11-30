@@ -369,6 +369,41 @@ internal object Libre2Gen1HistoryExport {
         return result
     }
 
+    /**
+     * Plan publication after a successful HTTP response. All inputs are snapshots;
+     * JNI owns the shared store and must recheck the observed fields before writing.
+     * Kind 0: current cursor/date, next cursor, uploaded absolute slots.
+     * Kind 1: scan id/offset/initialized/date/send-all, next id/offset, uploaded ids.
+     * The result is the absolute current cursor or packed offset:u16/id:u16.
+     */
+    @JvmStatic
+    fun planLibreViewPublication(kind: Int, expected: LongArray, observed: LongArray,
+                                 proposed: LongArray, uploaded: IntArray): Long {
+        if (!expected.contentEquals(observed)) return -1
+        val u32 = 0L..0xffffffffL
+        return when (kind) {
+            0 -> {
+                if (expected.size != 2 || proposed.size != 1 || expected.any { it !in u32 } ||
+                    proposed[0] !in u32 || proposed[0] <= expected[0] || uploaded.isEmpty() ||
+                    uploaded.any { it.toLong() < expected[0] || it.toLong() >= proposed[0] }) return -1
+                proposed[0]
+            }
+            1 -> {
+                if (expected.size != 5 || proposed.size != 2 ||
+                    expected[0] !in 0L..65535L || expected[1] !in -32768L..32767L ||
+                    expected[2] !in 0L..1L || expected[3] !in u32 || expected[4] != 0L ||
+                    proposed[0] !in expected[0]..65535L || proposed[1] !in -32768L..32767L) return -1
+                var previous = expected[0]
+                for (id in uploaded) {
+                    if (id.toLong() <= previous || id.toLong() > proposed[0]) return -1
+                    previous = id.toLong()
+                }
+                ((proposed[1] and 0xffffL) shl 16) or proposed[0]
+            }
+            else -> -1
+        }
+    }
+
     /** Acknowledge a successfully uploaded batch using the original minute/15
      * flag mapping. Validate the entire batch before touching the borrowed view.
      */

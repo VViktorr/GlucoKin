@@ -45,3 +45,8 @@
 -keep class ist.com.sdk.SDKVersion { *; }
 -keep class com.github.luben.zstd.** { *; }
 
+
+# Gen1 post-upload publication is called by the native LibreView bridge.
+-keep class tk.glucodata.drivers.libre2.Libre2Gen1HistoryExport {
+    public static long planLibreViewPublication(int, long[], long[], long[], int[]);
+}

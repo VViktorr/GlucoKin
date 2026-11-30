@@ -146,6 +146,7 @@ jobs:
           ./gradlew :Common:testMobileDebugUnitTest
           --tests tk.glucodata.SensorRemovalRedrawTests
           --tests tk.glucodata.LegacyWidgetFrameTests
+          --tests tk.glucodata.LegacyWidgetSizingWiringTests
           --tests tk.glucodata.WidgetCurrentFreshnessTests
           -PjugglucoAbi=arm64-v8a
           --no-daemon --no-configuration-cache --max-workers=1 --stacktrace

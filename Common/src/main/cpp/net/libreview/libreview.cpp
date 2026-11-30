@@ -207,6 +207,8 @@ extern bool acknowledgeGen1LibreView(SensorGlucoseData *,const LibreHist &);
 extern bool resetGen1LibreViewDate(SensorGlucoseData *,uint32_t);
 extern bool planGen1LibreViewScans(const SensorGlucoseData *,uint32_t,uint32_t,std::vector<int> &);
 extern bool planGen1LibreViewCurrents(const SensorGlucoseData *,uint32_t,bool,std::vector<int> &);
+extern jlong planGen1LibreViewPublication(int,std::span<const jlong>,std::span<const jlong>,
+    std::span<const jlong>,std::span<const jint>);
 #endif
 static LibreHist librehistory(SensorGlucoseData *sensdata, uint32_t starttime,
                               uint32_t nu) {
@@ -1137,14 +1139,24 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
     numbers.onSuccess();
     libreviewJournalCommit();
 #ifdef __ANDROID__
-    if (managedCurrent && !currentRows.empty()) {
-      auto *info=currentsensor->getinfo();
-      if (info->libreCurrentIter!=expectedCurrent || info->libreStarttime!=expectedCurrentDate) {
-        LOGAR("GEN1 current acknowledgement deferred after cursor change");
-        return false;
-      }
-      info->libreCurrentIter=nextCurrent;
-      info->sendsensorstart=true;
+    // Plan the current publication using the exact rows sent, but defer the
+    // mapped write until all scan publication snapshots have been checked.
+    const auto planCurrentPublication=[&]() -> bool {
+      if (!managedCurrent || currentRows.empty()) return true;
+      const auto *info=currentsensor->getinfo();
+      const std::array<jlong,2> expected{expectedCurrent,expectedCurrentDate};
+      const std::array<jlong,2> observed{info->libreCurrentIter,info->libreStarttime};
+      const std::array<jlong,1> proposed{nextCurrent};
+      std::vector<jint> uploaded;
+      uploaded.reserve(currentRows.size());
+      for (const auto &row:currentRows) uploaded.push_back(row.slot);
+      const auto result=planGen1LibreViewPublication(0,expected,observed,proposed,uploaded);
+      return result==jlong(nextCurrent) && info->libreCurrentIter==expectedCurrent &&
+          info->libreStarttime==expectedCurrentDate;
+    };
+    if (!planCurrentPublication()) {
+      LOGAR("GEN1 current acknowledgement deferred after cursor change or unavailable plan");
+      return false;
     }
 #endif
     if (currentsend > 0) {
@@ -1162,11 +1174,30 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
       auto *sens=sensors->getSensorData(sensints[i]);
       if (!sens) return false;
       const auto *info=sens->getinfo();
-      if (info->libreviewsendall || info->libreviewScan!=batch.expectedId || info->scanoff!=batch.expectedOffset ||
-          bool(info->newscan)!=batch.initialized || info->libreStarttime!=batch.expectedDate) {
-        LOGAR("GEN1 scan acknowledgement deferred after cursor change");
+      const std::array<jlong,5> expected{batch.expectedId,batch.expectedOffset,batch.initialized,batch.expectedDate,0};
+      const std::array<jlong,5> observed{info->libreviewScan,info->scanoff,bool(info->newscan),info->libreStarttime,bool(info->libreviewsendall)};
+      const std::array<jlong,2> proposed{batch.nextId,batch.nextOffset};
+      std::vector<jint> uploaded;
+      uploaded.reserve(batch.rows.size());
+      for (const auto &row:batch.rows) uploaded.push_back(row.first);
+      const auto result=planGen1LibreViewPublication(1,expected,observed,proposed,uploaded);
+      const auto packed=(jlong(uint16_t(batch.nextOffset))<<16)|batch.nextId;
+      if (result!=packed || info->libreviewsendall || info->libreviewScan!=batch.expectedId ||
+          info->scanoff!=batch.expectedOffset || bool(info->newscan)!=batch.initialized ||
+          info->libreStarttime!=batch.expectedDate) {
+        LOGAR("GEN1 scan acknowledgement deferred after cursor change or unavailable plan");
         return false;
       }
+    }
+    if (managedCurrent && !currentRows.empty()) {
+      auto *info=currentsensor->getinfo();
+      if (info->libreCurrentIter!=expectedCurrent || info->libreStarttime!=expectedCurrentDate) return false;
+      info->libreCurrentIter=nextCurrent;
+      info->sendsensorstart=true;
+      // Retire this acknowledged prefix here, not after unrelated history commits.
+      std::erase_if(currentsensor->viewed,[&](int slot) {
+        return slot>=0 && uint32_t(slot)<nextCurrent;
+      });
     }
     for (int i=last;i>=startsensor;--i) {
       if (!lists[i].gen1Snapshot || !lists[i].size) continue;
@@ -1191,11 +1222,8 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
             if (sensdata->isLibre2()) {
 #ifdef __ANDROID__
               if (sensdata->hasLibrePatchInfo() && !sensdata->isAiDex() && sensdata->getsensorgen()==1) {
-                // A history-only upload must not consume unsent viewed rows.
-                if (managedCurrent && sensdata==currentsensor && !currentRows.empty())
-                  std::erase_if(sensdata->viewed,[&](int slot) {
-                    return slot>=0 && uint32_t(slot)<nextCurrent;
-                  });
+                // The acknowledged current prefix was retired with its cursor.
+                // A history-only upload must not consume viewed rows.
               } else
 #endif
               sensdata->viewed.clear();

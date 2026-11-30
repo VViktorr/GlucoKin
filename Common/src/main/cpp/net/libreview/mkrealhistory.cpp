@@ -105,6 +105,7 @@ jmethodID gen1AckPlan=nullptr;
 jmethodID gen1ResetPlan=nullptr;
 jmethodID gen1ScanPlan=nullptr;
 jmethodID gen1CurrentPlan=nullptr;
+jmethodID gen1PublicationPlan=nullptr;
 }
 void initGen1LibreViewHistory(JNIEnv *env) {
     if (!env || env->ExceptionCheck() || gen1HistoryClass) return;
@@ -136,9 +137,39 @@ void initGen1LibreViewHistory(JNIEnv *env) {
         gen1ResetPlan=method("planLibreViewResetRows","([J[J[JJI)[I");
         gen1ScanPlan=method("planLibreViewScans","([JIIZJJJ)[I");
         gen1CurrentPlan=method("planLibreViewCurrents","([JIJ[IJJ)[I");
+        gen1PublicationPlan=method("planLibreViewPublication","(I[J[J[J[I)J");
     }
     env->DeleteLocalRef(local);
     if (env->ExceptionCheck()) env->ExceptionClear();
+}
+
+// The managed planner owns post-HTTP publication decisions. C++ supplies snapshots
+// and keeps the final mapped-store write and stale-snapshot guard.
+jlong planGen1LibreViewPublication(int kind,std::span<const jlong> expected,
+        std::span<const jlong> observed,std::span<const jlong> proposed,std::span<const jint> uploaded) {
+    if (!gen1HistoryClass || !gen1PublicationPlan || expected.size()>5 || observed.size()>5 ||
+        proposed.size()>2 || uploaded.size()>std::size_t(INT32_MAX)) return -1;
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck()) return -1;
+    const auto longs=[&](std::span<const jlong> values) -> jlongArray {
+        if (env->ExceptionCheck()) return nullptr;
+        const auto array=env->NewLongArray(jsize(values.size()));
+        if (array && !values.empty() && !env->ExceptionCheck())
+            env->SetLongArrayRegion(array,0,jsize(values.size()),values.data());
+        return array;
+    };
+    const auto e=longs(expected),o=longs(observed),p=longs(proposed);
+    const auto u=env->ExceptionCheck()?nullptr:env->NewIntArray(jsize(uploaded.size()));
+    if (u && !uploaded.empty() && !env->ExceptionCheck())
+        env->SetIntArrayRegion(u,0,jsize(uploaded.size()),uploaded.data());
+    const auto result=e && o && p && u && !env->ExceptionCheck() ?
+        env->CallStaticLongMethod(gen1HistoryClass,gen1PublicationPlan,jint(kind),e,o,p,u) : jlong(-1);
+    env->DeleteLocalRef(e);
+    env->DeleteLocalRef(o);
+    env->DeleteLocalRef(p);
+    env->DeleteLocalRef(u);
+    if (env->ExceptionCheck()) { env->ExceptionClear(); return -1; }
+    return result;
 }
 
 bool planGen1LibreViewCurrents(const SensorGlucoseData *sens,uint32_t now,

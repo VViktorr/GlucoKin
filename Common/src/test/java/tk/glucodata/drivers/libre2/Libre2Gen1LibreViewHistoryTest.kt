@@ -7,6 +7,38 @@ import org.junit.Test
 
 class Libre2Gen1LibreViewHistoryTest {
     @Test
+    fun publicationRejectsStaleCurrentCursorAndUnsentOrOutOfRangeSlots() {
+        val expected = longArrayOf(100, 8000)
+        fun plan(observed: LongArray = expected, next: Long = 105, rows: IntArray = intArrayOf(104, 100)) =
+            Libre2Gen1HistoryExport.planLibreViewPublication(0, expected, observed, longArrayOf(next), rows)
+        assertEquals(105L, plan())
+        assertEquals(-1L, plan(observed = longArrayOf(101, 8000)))
+        assertEquals(-1L, plan(observed = longArrayOf(100, 8001)))
+        assertEquals(-1L, plan(next = 100))
+        assertEquals(-1L, plan(rows = intArrayOf()))
+        assertEquals(-1L, plan(rows = intArrayOf(99)))
+        assertEquals(-1L, plan(rows = intArrayOf(105)))
+    }
+
+    @Test
+    fun publicationPreservesSignedScanOffsetAndRejectsChangedOrUnorderedScans() {
+        val expected = longArrayOf(10, -5, 1, 8000, 0)
+        val proposed = longArrayOf(14, -5)
+        fun plan(observed: LongArray = expected, rows: IntArray = intArrayOf(11, 14),
+                 next: LongArray = proposed) =
+            Libre2Gen1HistoryExport.planLibreViewPublication(1, expected, observed, next, rows)
+        assertEquals((65531L shl 16) or 14L, plan())
+        assertEquals((65531L shl 16) or 14L, plan(rows = intArrayOf()))
+        assertEquals(-1L, plan(observed = longArrayOf(10, -5, 1, 8000, 1)))
+        assertEquals(-1L, plan(observed = longArrayOf(10, -4, 1, 8000, 0)))
+        assertEquals(-1L, plan(observed = longArrayOf(10, -5, 0, 8000, 0)))
+        assertEquals(-1L, plan(rows = intArrayOf(14, 11)))
+        assertEquals(-1L, plan(rows = intArrayOf(11, 11)))
+        assertEquals(-1L, plan(rows = intArrayOf(15)))
+        assertEquals(-1L, plan(next = longArrayOf(14, -32769)))
+    }
+
+    @Test
     fun selectsUnsentRowsAndStopsAtFirstEligibleRowBeyondCutoff() {
         val rows = longArrayOf(100, 1, 200, 0, 300, 1, 400, 0, 500, 1, 600, 1)
         assertArrayEquals(intArrayOf(14, 12),
