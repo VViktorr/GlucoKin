@@ -153,6 +153,7 @@ jmethodID jrminitlayout = nullptr;
 extern void initlibreviewjni(JNIEnv *env);
 #ifdef __ANDROID__
 extern void initGen1UserCalibration(JNIEnv *env);
+extern void initGen1LibreViewHistory(JNIEnv *env);
 #endif
 
 extern bool jinitmessages(JNIEnv *env);
@@ -570,6 +571,7 @@ return JNI_ERR;
 #endif
 #ifdef __ANDROID__
   initGen1UserCalibration(env);
+  initGen1LibreViewHistory(env);
 #endif
 
 #ifdef WEAROS_MESSAGES
