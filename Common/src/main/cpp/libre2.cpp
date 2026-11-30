@@ -654,7 +654,7 @@ static void setGen1FrameError(SensorGlucoseData &history,std::uint32_t now,std::
 
 // A Gen1 frame can use the cached state, reload once after an NFC scan, or
 // wait for an NFC scan. The native store still validates and owns each state.
-enum class BleStateAction : std::int16_t { use, reload, awaitScan };
+enum class BleStateAction : std::int16_t { use, reload, awaitScan, unavailable };
 struct BleStatePlan {
     BleStateAction action;
     bool repairTiming;
@@ -663,8 +663,12 @@ static BleStatePlan planBleState(bool usable,bool reloaded,std::uint16_t wear,
         const libre2_imp::BleWindowMerger *processor) {
     if (processor) {
         std::array<std::int16_t,13> words{usable,reloaded,std::int16_t(wear)};
-        if ((*processor)(words) && words[5]==1 && words[3]>=0 && words[3]<=2)
-            return {static_cast<BleStateAction>(words[3]),words[4]!=0};
+        if (!(*processor)(words) || words[5]!=1 || words[3]<0 || words[3]>2 ||
+                words[4]<0 || words[4]>1) return {BleStateAction::unavailable,false};
+        const auto action=static_cast<BleStateAction>(words[3]);
+        if ((action==BleStateAction::use && !usable) ||
+                (action==BleStateAction::reload && reloaded)) return {BleStateAction::unavailable,false};
+        return {action,words[4]!=0};
     }
     return {usable ? BleStateAction::use : (reloaded ? BleStateAction::awaitScan : BleStateAction::reload),
         usable && wear < 7*24*60};
@@ -682,6 +686,7 @@ const auto usable=[&](scanstate *candidate) {
     return candidate && candidate->good() && libre2_imp::usable_state(candidate,info,gen1Merger);
 };
 auto statePlan=planBleState(usable(state),false,hist->getinfo()->wearduration,processor);
+if(statePlan.action==BleStateAction::unavailable) return nullptr;
 // An NFC scan may have rebuilt the saved state since this stream loaded its copy.
 if(statePlan.action==BleStateAction::reload) {
     std::unique_ptr<scanstate> fresh;
@@ -690,7 +695,8 @@ if(statePlan.action==BleStateAction::reload) {
         fresh.reset(scanstate::reload(hist->getsensordir(),gen1Merger));
     }
     statePlan=planBleState(usable(fresh.get()),true,hist->getinfo()->wearduration,processor);
-    if(statePlan.action!=BleStateAction::use) {
+    if(statePlan.action==BleStateAction::unavailable) return nullptr;
+    if(statePlan.action==BleStateAction::awaitScan) {
         LOGGER("LIBRE2_DIAG stage=native-frame result=needs-nfc state=%s\n",
             !fresh||!fresh->good()?"missing":"does not fit this sensor");
         hist->awaitsScan=true;
@@ -700,6 +706,10 @@ if(statePlan.action==BleStateAction::reload) {
     state=fresh.release();
     LOGSTRING("LIBRE2_DIAG stage=native-state result=reloaded\n");
     }
+if(statePlan.action==BleStateAction::awaitScan) {
+    hist->awaitsScan=true;
+    return nullptr;
+}
 hist->awaitsScan=false;
 if(statePlan.repairTiming) {
      auto [warmup,wear]=gen1PatchTiming(info,processor);

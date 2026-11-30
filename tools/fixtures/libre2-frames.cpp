@@ -170,10 +170,18 @@ static jlong gen1GlucoseBack(uint32_t time,uint32_t value,float rate,SensorGluco
         const libre2_imp::BleWindowMerger &,const sensor &,Gen1PublicationPlan &) { return glucoseback(time,value,rate,history); }
 
 static bool rejectSavePlan=false;
+static bool rejectStatePlan=false;
 
 static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *, jobject processor) {
     if (!processor) return {};
     libre2_imp::BleWindowMerger bridge=[](std::span<std::int16_t> words) {
+        if (words.size()==13) {
+            if (rejectStatePlan) return false;
+            words[3]=words[0] ? 0 : (words[1] ? 2 : 1);
+            words[4]=0;
+            words[5]=1;
+            return true;
+        }
         if (words.size()==17) {
             if (rejectSavePlan) return false;
             const bool current=words[0] && !words[1];
@@ -351,8 +359,23 @@ static int save_plan_failure_keeps_previous_state() {
           "a refused Kotlin save plan changed the poll, history or saved state");
     return 0;
 }
+static int state_plan_failure_does_not_request_nfc() {
+    clock_now = 100000 + 2 * 3600;
+    disk = Usable;
+    SensorGlucoseData h;
+    libre2stream s(&h);
+    const auto *previous=s.state;
+    const auto calls=backend_calls;
+    int samples[45]{};
+    rejectStatePlan=true;
+    const auto result=frame(s, Reading, nullptr, &s, samples);
+    rejectStatePlan=false;
+    CHECK(result==0 && s.state==previous && !h.awaitsScan && backend_calls==calls,
+          "a refused Kotlin state plan ran the decoder or changed NFC recovery");
+    return 0;
+}
 int main() {
-    if (kotlin_samples_are_forwarded() || completion_failure_preserves_committed_frame() || save_plan_failure_keeps_previous_state()) return 1;
+    if (kotlin_samples_are_forwarded() || completion_failure_preserves_committed_frame() || save_plan_failure_keeps_previous_state() || state_plan_failure_does_not_request_nfc()) return 1;
     if(refused_frames() || unusable_state() || past_wear() || frame_statistics()) return 1;
     std::puts("PASS: Libre 2 refused frames, state rebuilt under a running stream, frames past the wear");
 }
