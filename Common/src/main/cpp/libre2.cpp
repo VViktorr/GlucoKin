@@ -383,8 +383,8 @@ scanstate *Abbott::initnewsensor( scandata *data) {
             initializeHistory=!existing && streamHistory();
         }
         if (initializeHistory) {
-            extern void setstartedwithStreamhistory();
-            setstartedwithStreamhistory();
+            extern void setstartedwithStreamhistory(const libre2_imp::BleWindowMerger *);
+            setstartedwithStreamhistory(processor);
             auto &baseline=hist->getinfo()->startedwithStreamhistory;
             if (planned && !baseline) {
                 libre2_imp::writeRecordIndex(*processor,baseline,std::uint16_t(metadata[9]));
@@ -655,17 +655,18 @@ if(alg) {
         int gid=gl.getId();
         const int warmupMinutes = hist->getWarmupSEC() / 60;
         const int nominalMinutes = hist->getinfo()->wearduration;
-        const char *wearBand = gid < warmupMinutes ? "warmup"
-            : (gid > nominalMinutes ? "grace" : "nominal");
-        LOGGER("LIBRE2_DIAG stage=native-frame minute=%d wearBand=%s warmupMinutes=%d "
-               "nominalMinutes=%d graceMinutes=%u quality=%d hasValue=%d hasRate=%d\n",
-               gid,wearBand,warmupMinutes,nominalMinutes,
-               unsigned(libre2_processing::wear_grace_minutes),qual,gluc>0,std::isfinite(gl.rate()));
+        int wearBand = gid < warmupMinutes ? 0 : (gid > nominalMinutes ? 2 : 1);
         bool saveCurrent=!qual&&gluc;
-        bool flagMissingValue=nutime>=hist->getstarttime()+uint32_t(hist->getWarmupSEC());
+        const auto start=hist->getstarttime();
+        const auto warmupSeconds=std::uint32_t(hist->getWarmupSEC());
+        bool flagMissingValue=nutime>=start+warmupSeconds;
+        const bool historyEnabled=streamHistory();
+        bool saveHistoryAfterPoll=historyEnabled;
+        bool saveHistoryWithoutCurrent=historyEnabled;
         if (gen1Samples && gen1Merger &&
-                gluc>=0 && gluc<=UINT16_MAX && qual>=0 && qual<=UINT16_MAX) {
-            std::array<std::int16_t,10> words{};
+                gluc>=0 && gluc<=UINT16_MAX && qual>=0 && qual<=UINT16_MAX &&
+                gid>=0 && gid<=UINT16_MAX) {
+            std::array<std::int16_t,17> words{};
             const auto store=[&](unsigned slot,std::uint32_t value) {
                 words[slot]=std::int16_t(value);
                 words[slot+1]=std::int16_t(value>>16);
@@ -673,13 +674,25 @@ if(alg) {
             words[0]=std::int16_t(gluc);
             words[1]=std::int16_t(qual);
             store(2,nutime);
-            store(4,hist->getstarttime());
-            store(6,hist->getWarmupSEC());
-            if ((*gen1Merger)(words) && words[9]==1) {
-                saveCurrent=words[8]==1;
-                flagMissingValue=words[8]==2;
+            store(4,start);
+            store(6,warmupSeconds);
+            words[8]=std::int16_t(gid);
+            words[9]=std::int16_t(warmupMinutes);
+            words[10]=std::int16_t(nominalMinutes);
+            words[11]=historyEnabled;
+            if ((*gen1Merger)(words) && words[16]==1 && words[15]>=0 && words[15]<=2) {
+                saveCurrent=words[12]!=0;
+                flagMissingValue=words[13]!=0;
+                saveHistoryAfterPoll=words[14]==1;
+                saveHistoryWithoutCurrent=words[14]==2;
+                wearBand=words[15];
             }
         }
+        constexpr const char *wearBands[]{"warmup","nominal","grace"};
+        LOGGER("LIBRE2_DIAG stage=native-frame minute=%d wearBand=%s warmupMinutes=%d "
+               "nominalMinutes=%d graceMinutes=%u quality=%d hasValue=%d hasRate=%d\n",
+               gid,wearBands[wearBand],warmupMinutes,nominalMinutes,
+               unsigned(libre2_processing::wear_grace_minutes),qual,gluc>0,std::isfinite(gl.rate()));
         if(saveCurrent) {
             hist->clearSensorError();
 #ifndef NOLOG
@@ -697,7 +710,7 @@ if(alg) {
             }
 #endif
             if(saved) {
-                if(streamHistory()) {
+                if(saveHistoryAfterPoll) {
                          historySaved = addStreamHistory(alg->history(), nutime,gid, *hist,gen1Samples ? gen1Merger : nullptr);
                     }
                 return alg;
@@ -711,7 +724,7 @@ if(alg) {
         else {
             // The frame decrypted and passed its checksum; only its newest minute has no value.
             // Keep the history it carries and the state it advanced.
-            if(streamHistory())
+            if(saveHistoryWithoutCurrent)
                 historySaved = addStreamHistory(alg->history(), nutime,gid, *hist,gen1Samples ? gen1Merger : nullptr);
             delete alg;
             LOGGER("no current value: quality=%d value=%d\n", qual, gluc);

@@ -8,30 +8,71 @@ import kotlin.math.ceil
 internal object Libre2Gen1ReadingResult {
     const val NFC_STATUS_MESSAGE_WORDS = 30
 
-    /** Packs the existing NFC result protocol, without changing readings or alarm thresholds. */
-    fun packNfcStatus(words: ShortArray) {
-        val kind = words[0].toInt()
-        val age = word(words, 1)
-        val glucose = word(words, 2)
-        val enable = words[3].toInt() != 0
-        val rebuilt = words[4].toInt() != 0
-        val finished = words[5].toInt() != 0
+    /** Selects the NFC result and the effects to apply to the shared sensor record. */
+    fun planNfcCompletion(words: ShortArray) {
+        val initialized = words[0].toInt() != 0
+        val hasAlgorithm = words[1].toInt() != 0
+        val hasScanRecord = words[2].toInt() != 0
+        val age = word(words, 3)
+        val glucose = word(words, 4)
+        val enableRequested = words[5].toInt() != 0
+        val streamingDisabled = words[6].toInt() != 0
+        val rebuilt = words[7].toInt() != 0
+        val finished = words[8].toInt() != 0
+        val removed = words[9].toInt() != 0
+        val terminated = words[10].toInt() != 0
+        val activationRequired = words[11].toInt() != 0
+
         val warmup = (5 shl 16) or ((60 - age) shl 24)
-        val result = when (kind) {
-            0 -> (if (age < 60) warmup else 7 shl 16) or (if (enable) 0x80 shl 16 else 0)
-            1 -> warmup or (if (enable) 0x80 shl 16 else if (rebuilt) 0x40 shl 16 else 0)
-            2 -> (6 shl 16) or (if (rebuilt) 0x40 shl 16 else 0)
-            3 -> glucose or (when {
-                enable || finished -> 8 shl 16
-                rebuilt -> 9 shl 16
-                else -> 0
-            })
-            else -> return
+        val enable = enableRequested || streamingDisabled
+        var effects = 0
+        val result = when {
+            initialized -> {
+                effects = NFC_MARK_INITIALIZED
+                (if (age < 60) warmup else 7 shl 16) or (if (enable) 0x80 shl 16 else 0)
+            }
+            !hasAlgorithm -> (if (activationRequired) 3 else 2) shl 16
+            !hasScanRecord -> 4 shl 16
+            glucose != 0 -> {
+                effects = NFC_PUBLISH_SCAN
+                if (finished && !enable) effects = effects or NFC_REACTIVATE
+                glucose or when {
+                    enable || finished -> 8 shl 16
+                    rebuilt -> 9 shl 16
+                    else -> 0
+                }
+            }
+            age < 60 -> {
+                effects = NFC_MARK_INITIALIZED
+                if (finished) effects = effects or NFC_CLEAR_FINISHED_AND_ENABLE
+                warmup or when {
+                    finished || enable -> 0x80 shl 16
+                    rebuilt -> 0x40 shl 16
+                    else -> 0
+                }
+            }
+            removed && !terminated -> {
+                effects = NFC_REMOVE_STATE
+                if (!finished) effects = effects or NFC_MARK_FINISHED
+                14 shl 16
+            }
+            else -> {
+                if (finished) effects = NFC_REACTIVATE
+                if (removed) 13 shl 16 else (6 shl 16) or (if (rebuilt) 0x40 shl 16 else 0)
+            }
         }
-        words[6] = result.toShort()
-        words[7] = (result ushr 16).toShort()
-        words[8] = 1
+        words[12] = result.toShort()
+        words[13] = (result ushr 16).toShort()
+        words[14] = effects.toShort()
+        words[15] = 1
     }
+
+    private const val NFC_MARK_INITIALIZED = 1
+    private const val NFC_PUBLISH_SCAN = 2
+    private const val NFC_REACTIVATE = 4
+    private const val NFC_CLEAR_FINISHED_AND_ENABLE = 8
+    private const val NFC_REMOVE_STATE = 16
+    private const val NFC_MARK_FINISHED = 32
 
     const val PUBLICATION_LIFECYCLE_WORDS = 52
 

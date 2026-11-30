@@ -223,18 +223,7 @@ extern void wakeaftermin(const int waitmin);
 constexpr const int restartBleFlag = 0x40 << 16;
 enum class NfcStatusKind : std::int16_t { initialized, warmup, noValue, live };
 
-static jint nfcStatus(NfcStatusKind kind,int age,int glucose,bool enable,bool rebuilt,bool finished,
-                      const libre2_imp::BleWindowMerger *processor) {
-  if (processor && age>=0 && age<=UINT16_MAX && glucose>=0 && glucose<=UINT16_MAX) {
-    std::array<std::int16_t,30> words{static_cast<std::int16_t>(kind),
-      std::int16_t(age),std::int16_t(glucose),std::int16_t(enable),
-      std::int16_t(rebuilt),std::int16_t(finished)};
-    if ((*processor)(words) && words[8]==1) {
-      const auto bits=std::uint32_t(std::uint16_t(words[6])) |
-          (std::uint32_t(std::uint16_t(words[7]))<<16);
-      return std::bit_cast<jint>(bits);
-    }
-  }
+static jint nfcStatus(NfcStatusKind kind,int age,int glucose,bool enable,bool rebuilt,bool finished) {
   switch(kind) {
     case NfcStatusKind::initialized:
       return (age<60 ? (5<<16 | (60-age)<<24) : 7<<16) | (enable ? 0x80<<16 : 0);
@@ -472,14 +461,58 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
   }
   LOGSTRING("after lastdata()\n");
   destruct _back([]() { backup->wakebackup(Backup::wakeall); });
+  if (datptr->gen1NfcProcessor) {
+    // Keep the shared database and publisher in C++. Kotlin decides which effects to apply.
+    const bool initialized = alg == Initialized;
+    const bool hasAlgorithm = alg && !initialized;
+    const int age = datptr->getSensorAgeInMinutes();
+    const int glucose = hasAlgorithm && scanda ? alg->currentglucose().getValue() : 0;
+    sensor *entry = initialized || (hasAlgorithm && scanda) ? sensors->getsensor(ab.sensorindex) : nullptr;
+    const bool removed = hasAlgorithm && scanda && alg->removed;
+    if (age >= 0 && age <= UINT16_MAX && glucose >= 0 && glucose <= UINT16_MAX) {
+      std::array<std::int16_t,30> words{
+        initialized, hasAlgorithm, scanda != nullptr, std::int16_t(age), std::int16_t(glucose),
+        setbluetoothon, ab.hist && !ab.hist->streamingIsEnabled(), ab.missingStateRebuilt,
+        entry && entry->finished, removed, removed && alg->getlsaDetected(),
+        !alg && libre2_imp::needs_activation(datptr->data),
+      };
+      if ((*datptr->gen1NfcProcessor)(words) && words[15]==1) {
+        enum Effect { markInitialized=1, publishScan=2, reactivate=4,
+                      clearFinishedAndEnable=8, removeState=16, markFinished=32 };
+        const auto effects = words[14];
+        std::unique_ptr<const AlgorithmResults> owned(hasAlgorithm ? alg : nullptr);
+        if (hasAlgorithm && scanda) logscanresult(alg);
+        if (effects & publishScan) {
+          scantoshow = {ab.sensorindex, scanda, static_cast<uint32_t>(tim)};
+          wakeaftermin(0);
+        }
+        if (effects & removeState) ab.removestate();
+        if (effects & clearFinishedAndEnable) {
+          setbluetoothon = true;
+          entry->finished = 0;
+          backup->resensordata(ab.sensorindex);
+        }
+        if (effects & markInitialized) entry->initialized = true;
+        if (effects & (reactivate | markFinished)) {
+          if (effects & markFinished) entry->finished = 1;
+          setstreaming(ab.hist);
+          setusedsensors();
+          if (effects & reactivate) entry->finished = 0;
+          backup->resensordata(ab.sensorindex);
+        }
+        const auto bits = std::uint32_t(std::uint16_t(words[12])) |
+            (std::uint32_t(std::uint16_t(words[13])) << 16);
+        return std::bit_cast<jint>(bits);
+      }
+    }
+  }
   int ret = 2 << 16;
   if (alg == Initialized) {
     LOGSTRING("Initialized\n");
     const int min = datptr->getSensorAgeInMinutes();
     const bool enablestreaming =
         setbluetoothon || (ab.hist && !ab.hist->streamingIsEnabled());
-    ret = nfcStatus(NfcStatusKind::initialized,min,0,enablestreaming,false,false,
-                    datptr->gen1NfcProcessor);
+    ret = nfcStatus(NfcStatusKind::initialized,min,0,enablestreaming,false,false);
 
     sensor *senso = sensors->getsensor(ab.sensorindex);
     senso->initialized = true;
@@ -497,7 +530,7 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
           scantoshow = {ab.sensorindex, scanda, static_cast<uint32_t>(tim)};
           wakeaftermin(0);
           if (setbluetoothon || !ab.hist->streamingIsEnabled()) {
-            return nfcStatus(NfcStatusKind::live,0,gluval,true,false,false,datptr->gen1NfcProcessor);
+            return nfcStatus(NfcStatusKind::live,0,gluval,true,false,false);
             /*
         if(!waitstreaming()|| ((tim-ab.hist->beginscans()->gettime())>120)) {
             return 8<<16|gluval;
@@ -516,15 +549,14 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
             setusedsensors();      // NEEDED
             senso->finished = 0;
             backup->resensordata(ab.sensorindex);
-            return nfcStatus(NfcStatusKind::live,0,gluval,false,false,true,datptr->gen1NfcProcessor);
+            return nfcStatus(NfcStatusKind::live,0,gluval,false,false,true);
           }
           if (ab.missingStateRebuilt) {
             // Without a usable state no BLE stream was created for this sensor; restart it
             // with the saved provisioning now that the scan rebuilt the state.
             LOGAR("state rebuilt, reset BLE");
           }
-          return nfcStatus(NfcStatusKind::live,0,gluval,false,ab.missingStateRebuilt,false,
-                           datptr->gen1NfcProcessor);
+          return nfcStatus(NfcStatusKind::live,0,gluval,false,ab.missingStateRebuilt,false);
         }
         const int min = datptr->getSensorAgeInMinutes();
         if (min < 60) {
@@ -539,7 +571,7 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
           const bool enablestreaming =
               setbluetoothon || (ab.hist && !ab.hist->streamingIsEnabled());
           return nfcStatus(NfcStatusKind::warmup,min,0,enablestreaming,
-                           ab.missingStateRebuilt,false,datptr->gen1NfcProcessor);
+                           ab.missingStateRebuilt,false);
         } else {
           sensor *senso = sensors->getsensor(ab.sensorindex);
           jlong ret;
@@ -560,8 +592,7 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
             }
 
           } else {
-            ret = nfcStatus(NfcStatusKind::noValue,0,0,false,ab.missingStateRebuilt,false,
-                            datptr->gen1NfcProcessor);
+            ret = nfcStatus(NfcStatusKind::noValue,0,0,false,ab.missingStateRebuilt,false);
           }
           if (senso->finished) {
             LOGSTRING("was finished\n");
@@ -1112,17 +1143,10 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(getDataPtrWithLibre2StateReader)(JNI
             const auto reader = sens->getsensorgen()==1 ? makeBleWindowMerger(env,stateReader) :
                 libre2_imp::BleWindowMerger{};
             candidate = new libre2stream(sensorindex,sens,reader ? &reader : nullptr);
-            if (streamHistory()) {
-              if (!sens->getinfo()->startedwithStreamhistory) {
-                auto *info=sens->getinfo();
-                const auto end=std::uint32_t(info->endhistory);
-                std::array<std::int16_t,11> metadata{0,std::int16_t(end),std::int16_t(end>>16)};
-                if (reader && reader(metadata) && metadata[5]==1) {
-                  libre2_imp::writeRecordIndex(reader,info->startedwithStreamhistory,std::uint16_t(metadata[4]));
-                } else {
-                  info->startedwithStreamhistory=std::max(info->endhistory,1);
-                }
-              }
+            if (streamHistory() && !sens->getinfo()->startedwithStreamhistory) {
+              extern void initializeLibre2StreamHistory(SensorGlucoseData &,
+                  const libre2_imp::BleWindowMerger *,bool);
+              initializeLibre2StreamHistory(*sens,reader ? &reader : nullptr,false);
             }
           }
         }

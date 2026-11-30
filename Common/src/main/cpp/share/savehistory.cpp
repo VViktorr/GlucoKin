@@ -516,24 +516,35 @@ int saveScanTrend(const nfcdata *nfcptr,time_t now,int currentId,SensorGlucoseDa
 
 extern std::vector<int> usedsensors;
 extern void setusedsensors();
-void setstartedwithStreamhistory() {
-	if(SensorGlucoseData *sens=sensors->getSensorData()) {
-		if(sens->isLibre2()&&!sens->getinfo()->startedwithStreamhistory) {
-			sens->getinfo()->startedwithStreamhistory=std::max(sens->getinfo()->endhistory,1);
-			}
-		}
-	if(settings->data()->streamHistLib)  {
-		return;
-		}
-	setusedsensors();
-	for(int index:usedsensors) {
-		  SensorGlucoseData *sens=sensors->getSensorData(index );
-		  if(sens&&sens->isLibre2()) {
-			sens->getinfo()->startedwithStreamhistory=std::max(sens->getinfo()->endhistory,1);
-			}
-		}
-	settings->data()->streamHistLib=true;
-	}
+void initializeLibre2StreamHistory(SensorGlucoseData &sensor,
+        const libre2_imp::BleWindowMerger *processor,bool reset) {
+    auto *info=sensor.getinfo();
+    auto &cursor=info->startedwithStreamhistory;
+    if (processor && sensor.getsensorgen()==1) {
+        const auto end=std::uint32_t(info->endhistory);
+        std::array<std::int16_t,11> words{0,std::int16_t(end),std::int16_t(end>>16)};
+        words[6]=reset ? 2 : 1;
+        words[7]=std::int16_t(cursor);
+        if ((*processor)(words) && words[5]==1) {
+            if (words[8] && (reset || !cursor))
+                libre2_imp::writeRecordIndex(*processor,cursor,std::uint16_t(words[4]));
+            return;
+        }
+    }
+    if (reset || !cursor) cursor=std::max(info->endhistory,1);
+}
+
+void setstartedwithStreamhistory(const libre2_imp::BleWindowMerger *processor) {
+    if (auto *sensor=sensors->getSensorData(); sensor && sensor->isLibre2())
+        initializeLibre2StreamHistory(*sensor,processor,false);
+    if (settings->data()->streamHistLib) return;
+    setusedsensors();
+    for (int index:usedsensors) {
+        if (auto *sensor=sensors->getSensorData(index); sensor && sensor->isLibre2())
+            initializeLibre2StreamHistory(*sensor,processor,true);
+    }
+    settings->data()->streamHistLib=true;
+}
 void setendedwithStreamhistory() {
 	if(!settings->data()->streamHistLib) 
 		return;

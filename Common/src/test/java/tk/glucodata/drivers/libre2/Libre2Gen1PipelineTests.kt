@@ -82,6 +82,31 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun bleFramePolicyPreservesHistoryWithoutCurrentAndQualifiesErrorsAfterWarmup() {
+        val processor = Libre2Gen1Samples.windowMerger(IntArray(45))
+        fun plan(glucose: Int, quality: Int, now: Int, minute: Int, history: Boolean = true): List<Int> {
+            val words = ShortArray(Libre2Gen1StreamHistory.FRAME_SAVE_MESSAGE_WORDS)
+            words[0] = glucose.toShort()
+            words[1] = quality.toShort()
+            words[2] = now.toShort()
+            words[4] = 100
+            words[6] = 3600
+            words[8] = minute.toShort()
+            words[9] = 60
+            words[10] = 20160
+            words[11] = if (history) 1 else 0
+            processor.accept(words)
+            return words.slice(12..16).map(Short::toInt)
+        }
+
+        assertEquals(listOf(0, 0, 2, 0, 1), plan(0, 0, 3699, 59))
+        assertEquals(listOf(0, 1, 2, 1, 1), plan(0, 0, 3700, 60))
+        assertEquals(listOf(0, 1, 2, 1, 1), plan(100, 0x8000, 3700, 60))
+        assertEquals(listOf(1, 0, 1, 1, 1), plan(100, 0, 3701, 20160))
+        assertEquals(listOf(1, 0, 0, 2, 1), plan(100, 0, 3701, 20161, history = false))
+    }
+
+    @Test
     fun gen1ErrorEpisodeCountsFramesAndResetsAfterSilence() {
         val words = ShortArray(Libre2Gen1RecordLifecycle.ERROR_EPISODE_MESSAGE_WORDS)
         val processor = Libre2Gen1Samples.windowMerger(IntArray(45))
@@ -199,29 +224,45 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
-    fun nfcStatusPreservesWarmupAndStreamingPriority() {
+    fun nfcCompletionPreservesStatusAndSharedRecordEffects() {
         val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
-        fun status(kind: Int, age: Int = 0, glucose: Int = 0, enable: Boolean = false,
-                   rebuilt: Boolean = false, finished: Boolean = false): Int {
+        fun plan(
+            initialized: Boolean = false, hasAlgorithm: Boolean = true, hasScanRecord: Boolean = true,
+            age: Int = 60, glucose: Int = 0, enableRequested: Boolean = false,
+            streamingDisabled: Boolean = false, rebuilt: Boolean = false, finished: Boolean = false,
+            removed: Boolean = false, terminated: Boolean = false, activationRequired: Boolean = false,
+        ): Pair<Int, Int> {
             val words = ShortArray(Libre2Gen1ReadingResult.NFC_STATUS_MESSAGE_WORDS)
-            words[0] = kind.toShort()
-            words[1] = age.toShort()
-            words[2] = glucose.toShort()
-            words[3] = if (enable) 1 else 0
-            words[4] = if (rebuilt) 1 else 0
-            words[5] = if (finished) 1 else 0
+            for ((index, present) in listOf(
+                0 to initialized, 1 to hasAlgorithm, 2 to hasScanRecord, 5 to enableRequested,
+                6 to streamingDisabled, 7 to rebuilt, 8 to finished, 9 to removed,
+                10 to terminated, 11 to activationRequired,
+            )) {
+                if (present) words[index] = 1
+            }
+            words[3] = age.toShort()
+            words[4] = glucose.toShort()
             processor.accept(words)
-            assertEquals(1, words[8].toInt())
-            return (words[6].toInt() and 0xffff) or (words[7].toInt() shl 16)
+            assertEquals(1, words[15].toInt())
+            return ((words[12].toInt() and 0xffff) or (words[13].toInt() shl 16)) to words[14].toInt()
         }
-        assertEquals(0x0f850000, status(0, age = 45, enable = true))
-        assertEquals(0x00070000, status(0, age = 60))
-        assertEquals(0x01450000, status(1, age = 59, rebuilt = true))
-        assertEquals(0x01850000, status(1, age = 59, enable = true, rebuilt = true))
-        assertEquals(0x00460000, status(2, rebuilt = true))
-        assertEquals(0x00080064, status(3, glucose = 100, finished = true, rebuilt = true))
-        assertEquals(0x00090064, status(3, glucose = 100, rebuilt = true))
-        assertEquals(100, status(3, glucose = 100))
+        assertEquals(0x0f850000 to 1, plan(initialized = true, age = 45, enableRequested = true))
+        assertEquals(0x00070000 to 1, plan(initialized = true))
+        assertEquals(0x00020000 to 0, plan(hasAlgorithm = false))
+        assertEquals(0x00030000 to 0, plan(hasAlgorithm = false, activationRequired = true))
+        assertEquals(0x00040000 to 0, plan(hasScanRecord = false))
+        assertEquals(0x01450000 to 1, plan(age = 59, rebuilt = true))
+        assertEquals(0x01850000 to 1, plan(age = 59, streamingDisabled = true, rebuilt = true))
+        assertEquals(0x01850000 to 9, plan(age = 59, finished = true))
+        assertEquals(0x00460000 to 0, plan(rebuilt = true))
+        assertEquals(0x00060000 to 4, plan(finished = true))
+        assertEquals(0x000d0000 to 4, plan(removed = true, terminated = true, finished = true))
+        assertEquals(0x000e0000 to 48, plan(removed = true))
+        assertEquals(0x000e0000 to 16, plan(removed = true, finished = true))
+        assertEquals(0x00080064 to 6, plan(glucose = 100, finished = true, rebuilt = true))
+        assertEquals(0x00080064 to 2, plan(glucose = 100, finished = true, enableRequested = true))
+        assertEquals(0x00090064 to 2, plan(glucose = 100, rebuilt = true))
+        assertEquals(100 to 2, plan(glucose = 100))
     }
 
     @Test

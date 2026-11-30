@@ -156,7 +156,7 @@ internal object Libre2Gen1Samples {
             Libre2Gen1StreamHistory.FRAME_SAVE_MESSAGE_WORDS -> Libre2Gen1StreamHistory.planFrameSave(state)
             Libre2Gen1ReadingResult.PUBLICATION_MESSAGE_WORDS -> Libre2Gen1ReadingResult.packPublication(state)
             Libre2Gen1ReadingResult.PUBLICATION_LIFECYCLE_WORDS -> Libre2Gen1ReadingResult.packPublicationLifecycle(state)
-            Libre2Gen1ReadingResult.NFC_STATUS_MESSAGE_WORDS -> Libre2Gen1ReadingResult.packNfcStatus(state)
+            Libre2Gen1ReadingResult.NFC_STATUS_MESSAGE_WORDS -> Libre2Gen1ReadingResult.planNfcCompletion(state)
             Libre2Gen1StreamHistory.POLL_SAVE_MESSAGE_WORDS -> Libre2Gen1StreamHistory.planPollSave(state)
             Libre2Gen1StreamHistory.POLL_RECORD_MESSAGE_WORDS -> Libre2Gen1StreamHistory.planPollRecord(state)
             Libre2Gen1RecordLifecycle.ROSTER_METADATA_WORDS -> Libre2Gen1RecordLifecycle.planRosterMetadata(state)

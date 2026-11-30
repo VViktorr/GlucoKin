@@ -152,6 +152,13 @@ internal object Libre2Gen1RecordLifecycle {
         words[3] = Libre2Gen1Checkpoint.rosterHalfDays(wearMinutes).toShort()
         words[4] = maxOf(historyEnd, 1).toShort()
         words[5] = 1
+        // Initial startup and the current record only initialize an unset cursor.
+        // Enabling history globally re-baselines the active records.
+        words[8] = when (words[6].toInt()) {
+            1 -> if (words[7].toInt() == 0) 1 else 0
+            2 -> 1
+            else -> 0
+        }
     }
 
     const val REGISTRATION_MESSAGE_WORDS = 22

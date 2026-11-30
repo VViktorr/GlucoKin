@@ -2,16 +2,29 @@ package tk.glucodata.drivers.libre2
 
 /** Plans the completed BLE history point before the shared sensor store is updated. */
 internal object Libre2Gen1StreamHistory {
-    const val FRAME_SAVE_MESSAGE_WORDS = 10
+    const val FRAME_SAVE_MESSAGE_WORDS = 17
 
+    /** Selects how the shared sensor store handles a decoded BLE frame. */
     fun planFrameSave(words: ShortArray) {
         val glucose = words[0].toInt() and 0xffff
         val quality = words[1].toInt() and 0xffff
         val now = dword(words, 2).toUInt()
         val warmupEnd = dword(words, 4).toUInt() + dword(words, 6).toUInt()
+        val minute = words[8].toInt() and 0xffff
+        val warmupMinutes = words[9].toInt() and 0xffff
+        val wearMinutes = words[10].toInt() and 0xffff
+        val saveHistory = words[11].toInt() != 0
         val hasValue = glucose != 0 && quality == 0
-        words[8] = if (hasValue) 1 else if (now >= warmupEnd) 2 else 0
-        words[9] = 1
+
+        words[12] = if (hasValue) 1 else 0
+        words[13] = if (!hasValue && now >= warmupEnd) 1 else 0
+        words[14] = if (!saveHistory) 0 else if (hasValue) 1 else 2
+        words[15] = when {
+            minute < warmupMinutes -> 0
+            minute > wearMinutes -> 2
+            else -> 1
+        }
+        words[16] = 1
     }
 
     const val POLL_RECORD_MESSAGE_WORDS = 44

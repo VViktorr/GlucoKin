@@ -11,13 +11,36 @@ import org.junit.Test
 
 class Libre2Gen1StorageTests {
     @Test
+    fun rosterHistoryUsesExistingCursorUntilGlobalEnable() {
+        val planner = Libre2Gen1Checkpoint.reader()
+        fun plan(end: Int, mode: Int, cursor: Int): Pair<Int, Boolean> {
+            val words = ShortArray(Libre2Gen1RecordLifecycle.ROSTER_METADATA_WORDS)
+            words[1] = end.toShort()
+            words[2] = (end ushr 16).toShort()
+            words[6] = mode.toShort()
+            words[7] = cursor.toShort()
+            planner.accept(words)
+            assertEquals(1, words[5].toInt())
+            return (words[4].toInt() and 0xffff) to (words[8].toInt() == 1)
+        }
+        assertEquals(1 to true, plan(0, 1, 0))
+        assertEquals(40000 to true, plan(40000, 1, 0))
+        assertEquals(40 to false, plan(40, 1, 12))
+        assertEquals(40 to true, plan(40, 2, 12))
+        assertEquals(40 to false, plan(40, 0, 0))
+    }
+
+    @Test
     fun historyAndPollWritersPreserveNeighbors() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         for (size in listOf(1, 2, 4, 12, 20, 32)) {
             val store = ByteBuffer.allocateDirect(size + 4).order(ByteOrder.LITTLE_ENDIAN)
             store.putShort(0, 123)
             store.putShort(size + 2, 321)
-            val slot = store.duplicate().position(2).limit(size + 2).slice()
+            val window = store.duplicate()
+            window.position(2)
+            window.limit(size + 2)
+            val slot = window.slice()
             val values = ShortArray((size + 1) / 2) { (0xcafe + it).toShort() }
             assertTrue(processor.writeRecord(values, slot))
             repeat(size) { index ->

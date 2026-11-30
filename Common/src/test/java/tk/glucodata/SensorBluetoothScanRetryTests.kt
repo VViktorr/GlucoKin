@@ -20,6 +20,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
+import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import tk.glucodata.drivers.api.ApiGlucoseSourceManager
 import tk.glucodata.drivers.mq.MQFollowerManager
@@ -77,16 +78,28 @@ class SensorBluetoothScanRetryTests {
         SensorBluetooth.blueone = previous
     }
 
-    private fun generation(): Long =
-        SensorBluetooth::class.java.getDeclaredField("scanGeneration").let {
+    private fun schedule(): BleScanSchedule =
+        SensorBluetooth::class.java.getDeclaredField("scanSchedule").let {
             it.isAccessible = true
-            it.getLong(blue)
+            it.get(blue) as BleScanSchedule
+        }
+
+    private fun generation(): Long =
+        BleScanSchedule::class.java.getDeclaredField("generation").let {
+            it.isAccessible = true
+            it.getLong(schedule())
+        }
+
+    private fun pendingStart(): ScheduledFuture<*>? =
+        BleScanSchedule::class.java.getDeclaredField("startTask").let {
+            it.isAccessible = true
+            it.get(schedule()) as ScheduledFuture<*>?
         }
 
     private fun timeout(generation: Long) {
-        SensorBluetooth::class.java.getDeclaredMethod("scanTimedOut", java.lang.Long.TYPE).let {
+        BleScanSchedule::class.java.getDeclaredMethod("onTimeout", java.lang.Long.TYPE).let {
             it.isAccessible = true
-            it.invoke(blue, generation)
+            it.invoke(schedule(), generation)
         }
     }
 
@@ -98,11 +111,11 @@ class SensorBluetoothScanRetryTests {
         assertEquals(1, scanner.stops)
         assertFalse(blue.mScanning)
         assertTrue("retry is guarded until it runs", SensorBluetooth.scanActiveOrPending())
-        val retry = blue.scanFuture
+        val retry = pendingStart()
         assertNotNull(retry)
 
         blue.scanStarter(2 * 60_000L) // due after the retry
-        assertSame("no second scan scheduled beside the retry", retry, blue.scanFuture)
+        assertSame("no second scan scheduled beside the retry", retry, pendingStart())
         assertFalse(retry!!.isCancelled)
     }
 
@@ -110,7 +123,7 @@ class SensorBluetoothScanRetryTests {
     fun stopCancelsThePendingRetry() {
         blue.mScanning = true
         timeout(generation())
-        val retry = blue.scanFuture!!
+        val retry = pendingStart()!!
 
         blue.stopScan(false)
         assertTrue(retry.isCancelled)
@@ -121,14 +134,14 @@ class SensorBluetoothScanRetryTests {
     fun anEarlierRequestMovesThePendingRetryForward() {
         blue.mScanning = true
         timeout(generation()) // retry pending a minute out
-        val retry = blue.scanFuture!!
+        val retry = pendingStart()!!
 
         // The zero-delay scan runs on Applic.scheduler right away and, with nothing in the
         // roster, clears scanstart. runScan is synchronized on blue, so holding its monitor
         // keeps the worker out until the pending state has been checked.
         synchronized(blue) {
-            blue.scanStarter(0L) // Forget in the Bluetooth diagnostics
-            val sooner = blue.scanFuture!!
+            blue.scanStarter(0L)
+            val sooner = pendingStart()!!
             assertNotSame(retry, sooner)
             assertTrue("the old retry is retired, not left to start a second scan", retry.isCancelled)
             assertTrue(sooner.getDelay(TimeUnit.MILLISECONDS) <= 1_000L)
