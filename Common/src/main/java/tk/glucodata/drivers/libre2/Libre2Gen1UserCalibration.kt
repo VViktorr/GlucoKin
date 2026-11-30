@@ -136,6 +136,28 @@ internal object Libre2Gen1UserCalibration {
         return coefficients(samples, deviation, offsetOnly)
     }
 
+    /** Shared export calibration selects the newest coefficient strictly before
+     * the reading, or the latest overall when calibration of past data is on.
+     * NaN means no applicable calibration. A malformed snapshot also returns NaN.
+     */
+    @JvmStatic
+    fun calibrateAt(records: DoubleArray, time: Long, value: Double, calibratePast: Boolean): Double {
+        if (records.size % 3 != 0 || records.size > 150 || records.isEmpty() ||
+            time !in 0L..0xffffffffL || !value.isFinite()) return Double.NaN
+        var selected = -1
+        var previous = -1L
+        for (i in records.indices step 3) {
+            val t = records[i]
+            if (!t.isFinite() || t < 0 || t > 4294967295.0 || t != t.toLong().toDouble() ||
+                t.toLong() < previous || !records[i+1].isFinite() || !records[i+2].isFinite()) return Double.NaN
+            previous = t.toLong()
+            if (calibratePast || previous < time) selected = i
+        }
+        if (selected < 0) return Double.NaN
+        return Libre2Gen1ReadingResult.calibrate(value, time.toUInt(), records[selected].toLong().toUInt(),
+            records[selected+1], records[selected+2])
+    }
+
     /** Shared calibration ABI: timestamp (u32), weight (f32), a and b (f64).
      * Native callers serialize writers with the calibration mutex and lend only
      * the calibration table, its count and the adjacent Clone cursor array.
