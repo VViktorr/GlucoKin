@@ -386,13 +386,13 @@ public:
     return addsensor(std::string_view(name.data(), name.size()));
   }
   int addsensor(const string_view name, size_t minimumPollRecords = 0,
-      const libre2_imp::BleWindowMerger *gen1Writer=nullptr) {
+      const libre2_imp::BleWindowMerger *gen1Writer=nullptr,int gen1Halfdays=-1) {
     LOGGER("addsensor(%.16s)\n", name.data());
     // Gen1 info.dat is already prepared by Kotlin. Stage the roster record
     // before allocating a slot or updating shared list counters.
-    std::array<std::uint8_t,27> managedPrefix{};
+    std::array<std::uint8_t,28> managedPrefix{};
     if (gen1Writer) {
-      if (!gen1Writer->writeRecord || name.size()!=sensornamelen) return -1;
+      if (!gen1Writer->writeRecord || name.size()!=sensornamelen || gen1Halfdays<1 || gen1Halfdays>255) return -1;
       pathconcat directory(inbasedir,name);
       Readall<std::uint8_t> file(pathconcat(directory,"info.dat"));
       if (!file.data() || file.size()<sizeof(SensorGlucoseData::Info)) return -1;
@@ -402,10 +402,12 @@ public:
       words[0]=std::int16_t(info->starttime);
       words[1]=std::int16_t(std::uint32_t(info->starttime)>>16);
       for (unsigned i=0;i<name.size();++i) words[2+i]=static_cast<unsigned char>(name[i]);
-      if (!gen1Writer->writeRecord(words,managedPrefix)) return -1;
+      if (!gen1Writer->writeRecord(words,std::span(managedPrefix).first<27>()) ||
+          !libre2_imp::writeManagedRecordIndex(*gen1Writer,managedPrefix[27],std::uint8_t(gen1Halfdays))) return -1;
     }
     removeunused();
     int endindex = getendindex();
+    if (gen1Writer && (last()>=LISTEND-1 || last()<-1)) return -1;
     infoblockptr()->last++;
     sensorlistmap();
     if (last() >= getmaxhistory()) {
