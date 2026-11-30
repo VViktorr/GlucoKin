@@ -66,7 +66,7 @@ static void finishGen1ScanHistory(SensorGlucoseData &save,int end,
             sizeof(info->startedwithStreamhistory)==2 && sizeof(info->libreviewnotsendHistory)==2 &&
             sizeof(info->update[0].histstart)==4);
         const auto peers=backup ? std::clamp<int>(backup->getupdatedata()->sendnr,0,std::size(info->update)) : 0;
-        std::array<std::uint8_t,10+4*std::size(info->update)> staged{};
+        std::array<std::uint8_t,10+4*(sizeof(info->update)/sizeof(info->update[0]))> staged{};
         const auto put=[&](unsigned at,const auto &value) { std::memcpy(staged.data()+at,&value,sizeof(value)); };
         put(0,info->endhistory);
         put(4,info->endStreamhistory);
@@ -170,8 +170,11 @@ static bool prepareGen1ScanLayout(const jniHistory &hist,int interval,int count,
             std::int16_t(oldStart),std::int16_t(std::uint32_t(oldStart)>>16),
             std::int16_t(next),std::int16_t(std::uint32_t(next)>>16),
             std::int16_t(maximum),std::int16_t(std::uint32_t(maximum)>>16)};
+        auto staged=cursor;
         if (!processor.writeRecord || !processor.writeRecord(commit,
-                {reinterpret_cast<std::uint8_t *>(&cursor),sizeof(cursor)})) return false;
+                {reinterpret_cast<std::uint8_t *>(&staged),sizeof(staged)}) ||
+                staged!=next || cursor!=oldStart) return false;
+        cursor=staged;
         if (words[74]) save.setsendhiststart();
     }
     previousEnd=oldEnd;
@@ -599,17 +602,23 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
             auto &streamEnd=info->endStreamhistory;
             static_assert(sizeof(start)==4 && sizeof(streamEnd)==2);
             const bool initialize=words[12] && !start;
-            auto *base=reinterpret_cast<std::uint8_t *>(info);
-            const auto startAt=std::size_t(reinterpret_cast<std::uint8_t *>(&start)-base);
-            const auto endAt=std::size_t(reinterpret_cast<std::uint8_t *>(&streamEnd)-base);
-            const auto first=std::min(startAt,endAt);
-            const auto last=std::max(startAt+sizeof(start),endAt+sizeof(streamEnd));
+            const auto oldStart=start;
+            const auto oldEnd=streamEnd;
+            std::array<std::uint8_t,6> staged{};
+            std::memcpy(staged.data(),&oldStart,4);
+            std::memcpy(staged.data()+4,&oldEnd,2);
             const std::array<std::int16_t,7> commit{
-                std::int16_t(startAt-first),std::int16_t(endAt-first),std::int16_t(streamEnd),
-                std::int16_t(nextEnd),std::int16_t(position),0,std::int16_t(initialize)};
-            if (last<=sizeof(*info) && last-first<=UINT16_MAX && processor->writeRecord &&
-                    processor->writeRecord(commit,{base+first,last-first})) {
-                if (initialize && position!=0 && start==position) save.setsendhiststart();
+                0,4,std::int16_t(oldEnd),std::int16_t(nextEnd),
+                std::int16_t(position),0,std::int16_t(initialize)};
+            bool planned=processor->writeRecord && processor->writeRecord(commit,staged);
+            std::int32_t plannedStart=0;
+            std::uint16_t plannedEnd=0;
+            std::memcpy(&plannedStart,staged.data(),4);
+            std::memcpy(&plannedEnd,staged.data()+4,2);
+            if (planned && start==oldStart && streamEnd==oldEnd &&
+                    plannedEnd==nextEnd && plannedStart==(initialize ? position : oldStart)) {
+                if (initialize && plannedStart!=oldStart) save.setstarthistory(plannedStart);
+                streamEnd=plannedEnd;
             } else {
                 // A stored row must still be visible if the managed metadata bridge fails.
                 // No second JNI round trip: restore visibility of the committed row.
