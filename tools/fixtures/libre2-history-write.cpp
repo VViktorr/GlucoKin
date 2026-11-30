@@ -141,5 +141,49 @@ int main() {
     };
     assert(addStreamHistory(jniHistory{{{30},{45}}},now,30,staleCursor,&planner));
     assert(staleCursor.slots[2].id==30 && staleCursor.getAllendhistory()==4);
+    // The managed batch writer must not mutate mapped data on a failed or
+    // malformed response, including writes outside the returned mask.
+    std::array<std::int16_t,228> batch{};
+    batch[0]=2; batch[2]=16; batch[3]=10;
+    batch[4]=10; batch[11]=12;
+    for (unsigned j=0;j<6;++j) {
+        batch[5+j]=std::int16_t(0x1100+j);
+        batch[12+j]=std::int16_t(0x2200+j);
+    }
+    std::array<std::uint8_t,48> mapped{};
+    mapped.fill(0x55);
+    const auto original=mapped;
+    const auto copyRow=[](auto words,auto dest,unsigned row) {
+        const auto offset=std::size_t(std::uint16_t(words[4+7*row])-std::uint16_t(words[3]))*16;
+        for (unsigned j=0;j<12;++j)
+            dest[offset+j]=std::uint8_t(std::uint16_t(words[5+7*row+j/2])>>(8*(j%2)));
+    };
+    planner.writeHistoryResolved=[&](auto words,auto dest)->std::int64_t {
+        copyRow(words,dest,0); dest[15]=0; return 1;
+    };
+    assert(libre2_imp::stageHistoryBatch(planner,batch,mapped)==-1 && mapped==original);
+    planner.writeHistoryResolved=[&](auto words,auto dest)->std::int64_t {
+        copyRow(words,dest,0); return -1;
+    };
+    assert(libre2_imp::stageHistoryBatch(planner,batch,mapped)==-1 && mapped==original);
+    planner.writeHistoryResolved=[&](auto words,auto dest)->std::int64_t {
+        copyRow(words,dest,0); return 4;
+    };
+    assert(libre2_imp::stageHistoryBatch(planner,batch,mapped)==-1 && mapped==original);
+    planner.writeHistoryResolved=[&](auto words,auto dest)->std::int64_t {
+        copyRow(words,dest,1); return 2;
+    };
+    assert(libre2_imp::stageHistoryBatch(planner,batch,mapped)==2);
+    auto expected=original;
+    copyRow(std::span<const std::int16_t>(batch),std::span<std::uint8_t>(expected),1);
+    assert(mapped==expected);
+    planner.writeHistoryResolved=[&](auto words,auto dest)->std::int64_t {
+        copyRow(words,dest,0);
+        mapped[20]=0x66; // Simulate a competing write during the callback.
+        return 1;
+    };
+    assert(libre2_imp::stageHistoryBatch(planner,batch,mapped)==-1);
+    expected[20]=0x66;
+    assert(mapped==expected);
     std::puts("PASS: Libre 2 history slot and cursor publication, duplicate and rejected indices");
 }
