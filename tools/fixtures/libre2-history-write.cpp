@@ -121,5 +121,16 @@ int main() {
     assert(addStreamHistory(jniHistory{{{30},{45}}},now,30,managed,&planner));
     assert(managed.getAllendhistory()==3 && managed.getstarthistory()==2);
     assert(managed.notifications==1 && managed.info.neighbor==0x12345678);
+    SensorGlucoseData staleCursor;
+    planner.writeRecord=[&](auto words,auto destination) {
+        if (words.size()==6) {
+            std::memcpy(destination.data(),words.data(),destination.size());
+            return true;
+        }
+        if (words.size()==7) staleCursor.info.endStreamhistory=4;
+        return false;
+    };
+    assert(addStreamHistory(jniHistory{{{30},{45}}},now,30,staleCursor,&planner));
+    assert(staleCursor.slots[2].id==30 && staleCursor.getAllendhistory()==4);
     std::puts("PASS: Libre 2 history slot and cursor publication, duplicate and rejected indices");
 }

@@ -553,8 +553,7 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
     if (interval<=0 || id<0 || id>UINT16_MAX || save.glucosebytes()<12) return false;
 
     const int maximum=save.maxpos();
-    const int position=id/interval;
-    // Gen1 plans the slot; native storage still validates mapped bounds.
+    // Kotlin selects the slot for Gen1. Native code checks the mapped range.
     if (processor && end>=0 && end<=UINT16_MAX && maximum<=UINT16_MAX && interval<=INT16_MAX) {
         std::array<std::int16_t,14> words{};
         const auto store=[&](unsigned slot,std::uint32_t value) {
@@ -571,9 +570,10 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
         store(11,std::uint32_t(nutime));
         words[13]=!save.getstarthistory();
         if ((*processor)(words)) {
-            // Keep the native bounds check before touching a mapped slot.
-            if (position<end || position>=maximum || !words[0] || std::uint16_t(words[1])!=position ||
-                    std::uint16_t(words[5])!=position+1) return false;
+            const int position=std::uint16_t(words[1]);
+            const int nextEnd=std::uint16_t(words[5]);
+            if (!words[0] || position<end || position>=maximum ||
+                    nextEnd!=position+1 || std::uint16_t(words[8])!=id) return false;
             if (!writeGen1HistorySlot(save,position,words.data()+6,*processor)) return false;
             auto *info=save.getinfo();
             auto &start=info->starthistory;
@@ -587,13 +587,13 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
             const auto last=std::max(startAt+sizeof(start),endAt+sizeof(streamEnd));
             const std::array<std::int16_t,7> commit{
                 std::int16_t(startAt-first),std::int16_t(endAt-first),std::int16_t(streamEnd),
-                std::int16_t(position+1),std::int16_t(position),0,std::int16_t(initialize)};
+                std::int16_t(nextEnd),std::int16_t(position),0,std::int16_t(initialize)};
             if (last<=sizeof(*info) && last-first<=UINT16_MAX && processor->writeRecord &&
                     processor->writeRecord(commit,{base+first,last-first})) {
                 if (initialize && position!=0 && start==position) save.setsendhiststart();
             } else {
                 // A stored row must still be visible if the managed metadata bridge fails.
-                libre2_imp::writeRecordIndex(*processor,streamEnd,std::uint16_t(position+1));
+                if (streamEnd<nextEnd) libre2_imp::writeRecordIndex(*processor,streamEnd,std::uint16_t(nextEnd));
                 if (initialize && !save.getstarthistory()) save.setstarthistory(position);
             }
             return true;
@@ -601,6 +601,7 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
     }
 
     if (processor) return false;
+    const int position=id/interval;
     if (position<end || position>=maximum || id%interval>=interval/2+interval%2) return false;
     if (!point.valid()) return false;
     const std::uint16_t glucose=10*point.getValue();
