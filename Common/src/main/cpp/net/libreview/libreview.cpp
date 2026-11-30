@@ -704,6 +704,7 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
             el.expectedPoll=beforePoll;
             el.expectedHistory=beforeHistory;
             el.expectedReal=beforeMode;
+            el.expectedStartDate=info->libreStarttime;
           }
 #endif
           if (const auto elsize = el.size) {
@@ -1093,7 +1094,7 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
       auto *sens=sensors->getSensorData(sensints[i]);
       if (!sens) return false;
       const auto *info=sens->getinfo();
-      if (info->libreviewScan!=batch.expectedId || info->scanoff!=batch.expectedOffset ||
+      if (info->libreviewsendall || info->libreviewScan!=batch.expectedId || info->scanoff!=batch.expectedOffset ||
           bool(info->newscan)!=batch.initialized || info->libreStarttime!=batch.expectedDate) {
         LOGAR("GEN1 scan acknowledgement deferred after cursor change");
         return false;
