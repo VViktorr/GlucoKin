@@ -149,6 +149,17 @@ internal object Libre2Gen1HistoryExport {
         return result.toIntArray()
     }
 
+    /** Acknowledge a successfully uploaded batch using the original minute/15
+     * flag mapping. Validate the entire batch before touching the borrowed view.
+     */
+    @JvmStatic
+    fun markLibreViewSent(minutes: IntArray, flags: java.nio.ByteBuffer): Boolean {
+        if (flags.isReadOnly || flags.limit() != flags.capacity() ||
+            minutes.any { it !in 0..65535 || it / 15 >= flags.capacity() }) return false
+        for (minute in minutes) flags.put(minute / 15, 1)
+        return true
+    }
+
     private data class Reading(val time: Long, val id: Long, val raw: Long, val resolved: Boolean)
     private data class Lanes(val auto: Long, val history: Long)
 
