@@ -268,8 +268,18 @@ internal object Libre2Gen1RecordLifecycle {
 
     const val ERROR_EPISODE_MESSAGE_WORDS = 20
 
-    /** Plan an accepted Gen1 frame with no current value, preserving native episode semantics. */
+    /** Plan error entry and recovery, preserving native episode semantics. */
     fun planErrorEpisode(words: ShortArray) {
+        words[14] = 0
+        words[17] = 0
+        words[18] = 0
+        if (words[16].toInt() == 1) {
+            words.fill(0, 4, 14)
+            words[18] = 1 // Clear the shared warming-up flag on recovery as before.
+            words[14] = 1
+            return
+        }
+        if (words[16].toInt() != 0) return
         val now = timestamp(words, 0)
         val code = timestamp(words, 2)
         val previousTime = timestamp(words, 4)
@@ -300,6 +310,7 @@ internal object Libre2Gen1RecordLifecycle {
         store(10, frames)
         words[12] = 1
         words[13] = if (replace) 1 else 0
+        words[17] = 1 // Persistent episode.
         words[14] = 1
     }
 

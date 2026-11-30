@@ -6,6 +6,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.channels.SeekableByteChannel
 import java.nio.file.Files
+import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
@@ -38,10 +39,19 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
     }
 
     fun readState(words: ShortArray) {
+        if (words.isEmpty()) return
         val length = words[0].toInt()
-        require(length in 1..1024)
-        val directory = Path.of(ByteArray(length) { words[it + 1].toByte() }.toString(Charsets.UTF_8))
         words[0] = 0
+        words[words.lastIndex] = 0
+        if (words.size != READ_MESSAGE_WORDS || length !in 1..1024) return
+        val encoded = ByteArray(length) { words[it + 1].toByte() }
+        val nameText = encoded.toString(Charsets.UTF_8)
+        if (!nameText.toByteArray(Charsets.UTF_8).contentEquals(encoded)) return
+        val directory = try {
+            Path.of(nameText)
+        } catch (_: InvalidPathException) {
+            return
+        }
         words[words.lastIndex] = 1
         val basename = linkedStateName(directory) ?: return
         val name = basename.toByteArray(Charsets.UTF_8)

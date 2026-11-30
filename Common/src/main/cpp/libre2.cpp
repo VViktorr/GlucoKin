@@ -570,7 +570,7 @@ static bool saveGen1Poll(SensorGlucoseData &history,std::uint32_t time,int id,in
 
 // The native store owns the shared status fields; Gen1 Kotlin owns the transition.
 static void setGen1FrameError(SensorGlucoseData &history,std::uint32_t now,std::uint32_t code,
-        const libre2_imp::BleWindowMerger *processor,bool pastWear=false) {
+        const libre2_imp::BleWindowMerger *processor,bool pastWear=false,bool clear=false) {
     if (processor) {
         std::array<std::int16_t,20> words{};
         const auto store=[&](unsigned slot,std::uint32_t value) {
@@ -590,19 +590,24 @@ static void setGen1FrameError(SensorGlucoseData &history,std::uint32_t now,std::
         words[12]=history.sensorerror;
         words[13]=history.replacesensor;
         words[15]=pastWear;
+        words[16]=clear;
         if ((*processor)(words) && words[14]==1) {
             history.sensorErrorTime=load(4);
             history.sensorErrorStart=load(6);
             history.sensorErrorCode=load(8);
             history.sensorErrorFrames=load(10);
-            history.sensorerror=true;
-            history.persistentSensorError=true;
+            history.sensorerror=words[12]!=0;
+            history.persistentSensorError=words[17]!=0;
             history.replacesensor=words[13]!=0;
+            if (words[18]) history.dexcomWarmingUp=false;
             return;
         }
     }
-    history.setSensorError(now,code);
-    if (pastWear) history.replacesensor=true;
+    if (clear) history.clearSensorError();
+    else {
+        history.setSensorError(now,code);
+        if (pastWear) history.replacesensor=true;
+    }
 }
 
 // A Gen1 frame can use the cached state, reload once after an NFC scan, or
@@ -723,7 +728,7 @@ if(alg) {
                gid,wearBands[wearBand],warmupMinutes,nominalMinutes,
                unsigned(libre2_processing::wear_grace_minutes),qual,gluc>0,std::isfinite(gl.rate()));
         if(saveCurrent) {
-            hist->clearSensorError();
+            setGen1FrameError(*hist,nutime,0,processor,false,true);
 #ifndef NOLOG
             const bool firstPoll = hist->pollcount() == 0;
             const auto previousStart = hist->getstarttime();

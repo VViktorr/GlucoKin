@@ -116,9 +116,12 @@ struct SensorGlucoseData {
 static std::pair<int, int> patchtimevalues(const data_t *) { return {60, 14 * 24 * 60}; }
 static auto gen1PatchTiming(const data_t *info,const libre2_imp::BleWindowMerger *) { return patchtimevalues(info); }
 static void setGen1FrameError(SensorGlucoseData &history,uint32_t time,uint32_t code,
-        const libre2_imp::BleWindowMerger *,bool pastWear=false) {
-    history.setSensorError(time,code);
-    if (pastWear) history.replacesensor=true;
+        const libre2_imp::BleWindowMerger *,bool pastWear=false,bool clear=false) {
+    if (clear) history.clearSensorError();
+    else {
+        history.setSensorError(time,code);
+        if (pastWear) history.replacesensor=true;
+    }
 }
 static bool streamHistory() { return true; }
 static int histories;

@@ -220,6 +220,32 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun gen1ErrorRecoveryClearsEpisodeAndRejectsUnknownTransition() {
+        val processor = Libre2Gen1Samples.windowMerger(IntArray(45))
+        val words = ShortArray(Libre2Gen1RecordLifecycle.ERROR_EPISODE_MESSAGE_WORDS)
+        words[0] = 1000
+        words[2] = 7
+        processor.accept(words)
+        assertEquals(1, words[12].toInt())
+        assertEquals(1, words[17].toInt())
+        words[16] = 1
+        processor.accept(words)
+        assertEquals(List(10) { 0.toShort() }, words.slice(4..13))
+        assertEquals(1, words[14].toInt())
+        assertEquals(0, words[17].toInt())
+        assertEquals(1, words[18].toInt())
+        words[16] = 2
+        processor.accept(words)
+        assertEquals(0, words[14].toInt())
+        words[16] = 0
+        words[0] = 1200
+        processor.accept(words)
+        assertEquals(1200, words[6].toInt())
+        assertEquals(1, words[10].toInt())
+        assertEquals(1, words[17].toInt())
+    }
+
+    @Test
     fun gen1NfcRoundsHistorySlotsAndBleRejectsMisalignedSlots() {
         val words = ShortArray(Libre2Gen1ScanHistory.POSITION_MESSAGE_WORDS)
         words[0] = 4

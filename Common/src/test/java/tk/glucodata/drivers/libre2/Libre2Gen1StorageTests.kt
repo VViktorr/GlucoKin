@@ -334,6 +334,31 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun checkpointReaderRejectsMalformedRequestsWithoutStaleSuccess() {
+        Libre2Gen1Checkpoint.readState(ShortArray(0))
+        val short = shortArrayOf(1024, 1)
+        Libre2Gen1Checkpoint.readState(short)
+        assertEquals(listOf(0.toShort(), 0.toShort()), short.toList())
+        for (invalidLength in listOf(0, -1, 1025)) {
+            val words = ShortArray(Libre2Gen1Checkpoint.READ_MESSAGE_WORDS)
+            words[0] = invalidLength.toShort()
+            words[words.lastIndex] = 1
+            Libre2Gen1Checkpoint.readState(words)
+            assertEquals(0, words[0].toInt())
+            assertEquals(0, words.last().toInt())
+        }
+        for (invalidByte in listOf(0, 255)) {
+            val words = ShortArray(Libre2Gen1Checkpoint.READ_MESSAGE_WORDS)
+            words[0] = 1
+            words[1] = invalidByte.toShort()
+            words[words.lastIndex] = 1
+            Libre2Gen1Checkpoint.readState(words)
+            assertEquals(0, words[0].toInt())
+            assertEquals(0, words.last().toInt())
+        }
+    }
+
+    @Test
     fun checkpointPublicationRetiresOldStateOnlyAfterSuccess() {
         val directory = Files.createTempDirectory("gen1-checkpoint")
         try {
