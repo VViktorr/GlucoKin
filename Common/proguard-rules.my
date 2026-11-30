@@ -139,7 +139,7 @@
 
 # Gen1 calibration worker resolves this class on JNI_OnLoad.
 -keep class tk.glucodata.drivers.libre2.Libre2Gen1UserCalibration {
-    public static double[] coefficients(double[], double, boolean);
+    public static int referenceEligibility(double[], long, int, int);
     public static double[] fitReadings(double[], double[], long, int, int, boolean);
     public static int mutateRecords(java.nio.ByteBuffer, int, int, int, long, float, double, double);
 }
