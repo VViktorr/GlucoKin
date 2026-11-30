@@ -388,6 +388,22 @@ public:
   int addsensor(const string_view name, size_t minimumPollRecords = 0,
       const libre2_imp::BleWindowMerger *gen1Writer=nullptr) {
     LOGGER("addsensor(%.16s)\n", name.data());
+    // Gen1 info.dat is already prepared by Kotlin. Stage the roster record
+    // before allocating a slot or updating shared list counters.
+    std::array<std::uint8_t,27> managedPrefix{};
+    if (gen1Writer) {
+      if (!gen1Writer->writeRecord || name.size()!=sensornamelen) return -1;
+      pathconcat directory(inbasedir,name);
+      Readall<std::uint8_t> file(pathconcat(directory,"info.dat"));
+      if (!file.data() || file.size()<sizeof(SensorGlucoseData::Info)) return -1;
+      const auto *info=reinterpret_cast<const SensorGlucoseData::Info *>(file.data());
+      if (info->starttime<=1590000000 || !info->dupl || info->info.len!=6) return -1;
+      std::array<std::int16_t,18> words{};
+      words[0]=std::int16_t(info->starttime);
+      words[1]=std::int16_t(std::uint32_t(info->starttime)>>16);
+      for (unsigned i=0;i<name.size();++i) words[2+i]=static_cast<unsigned char>(name[i]);
+      if (!gen1Writer->writeRecord(words,managedPrefix)) return -1;
+    }
     removeunused();
     int endindex = getendindex();
     infoblockptr()->last++;
@@ -398,7 +414,7 @@ public:
     const int32_t lastpos = infoblockptr()->last;
     pathconcat sdir(inbasedir, name);
     mkdir(sdir.data(), 0700);
-    SensorGlucoseData::initInfoFile(pathconcat(sdir, "info.dat"), 14, 3);
+    if (!gen1Writer) SensorGlucoseData::initInfoFile(pathconcat(sdir, "info.dat"), 14, 3);
     SensorGlucoseData *histel =
         minimumPollRecords > 0
             ? new SensorGlucoseData(
@@ -415,21 +431,19 @@ public:
         }
       }
     }
+    if (gen1Writer && histel->error()) {
+      delete histel;
+      --infoblockptr()->last;
+      return -1;
+    }
     hist[lastpos] = histel;
     LOGGER("hist[%d]=%p\n", lastpos, histel);
     auto &entry=sensorlist()[lastpos];
-    bool managed=false;
     static_assert(offsetof(sensor,starttime)==0 && offsetof(sensor,endtime)==4 &&
                   offsetof(sensor,name)==8 && offsetof(sensor,present)==25 && offsetof(sensor,halfdays)==27);
-    if (gen1Writer && gen1Writer->writeRecord && name.size()==sensornamelen && !histel->error()) {
-      const auto start=histel->getstarttime();
-      std::array<std::int16_t,18> words{};
-      words[0]=std::int16_t(start);
-      words[1]=std::int16_t(std::uint32_t(start)>>16);
-      for (unsigned i=0;i<name.size();++i) words[2+i]=static_cast<unsigned char>(name[i]);
-      managed=gen1Writer->writeRecord(words,{reinterpret_cast<std::uint8_t *>(&entry),27});
-    }
-    if (!managed) {
+    if (gen1Writer) {
+      memcpy(&entry,managedPrefix.data(),managedPrefix.size());
+    } else {
       entry.starttime=histel->getstarttime();
       auto &sensorname=entry.name;
       memset(sensorname,0,sizeof(sensorname));
