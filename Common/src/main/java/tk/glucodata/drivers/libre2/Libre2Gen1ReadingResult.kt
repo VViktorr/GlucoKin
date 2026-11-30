@@ -87,7 +87,8 @@ internal object Libre2Gen1ReadingResult {
         // New callers expose the bounded latest coefficient snapshot and settings.
         // Kotlin decides whether calibration and the data-available alarm apply.
         if (words[46].toInt() == 1) {
-            words[27] = if (words[44].toInt() in 1..50 && words[45].toInt() != 0) 1 else 0
+            // Already-resolved rows (including Clone) must not be calibrated twice.
+            words[27] = if (words[44].toInt() in 1..50 && words[45].toInt() != 0 && words[51].toInt() == 0) 1 else 0
             if (words[47].toInt() == 0) words[4] = (word(words, 4) and (1 shl 6).inv()).toShort()
         }
         val hasGlucose = word(words, 0) != 0 || word(words, 1) != 0
@@ -174,9 +175,11 @@ internal object Libre2Gen1ReadingResult {
 
     private fun calibratedMgL(raw: UInt, now: UInt, calibratedAt: UInt, slope: Double, offset: Double): Int {
         val calibrated = calibrate(raw.toDouble(), now, calibratedAt, slope, offset)
-        if (calibrated.isNaN()) return (raw * 10u).toInt()
         val scaled = calibrated * 10.0
-        return (if (scaled < 0.0) ceil(scaled - 0.5) else floor(scaled + 0.5)).toLong().toInt()
+        // The wire field is unsigned. Invalid coefficients must never wrap a
+        // negative or nonfinite value into a very high glucose alarm.
+        if (!scaled.isFinite() || scaled < 1.0 || scaled > UInt.MAX_VALUE.toDouble()) return (raw * 10u).toInt()
+        return floor(scaled + 0.5).toLong().toInt()
     }
 
     private fun getDouble(words: ShortArray, index: Int): Double {
