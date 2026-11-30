@@ -215,6 +215,29 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun streamHistoryCursorCommitPublishesEndWithoutOverwritingEstablishedStart() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val data = ByteBuffer.allocateDirect(12).order(ByteOrder.LITTLE_ENDIAN)
+        data.putInt(4, 0x11223344)
+        data.putShort(8, 2)
+        data.putShort(10, 0x5678)
+        val words = shortArrayOf(0, 8, 2, 4, 3, 0, 1)
+        val original = List(12) { data.get(it) }
+        assertFalse(processor.writeRecord(words.copyOf().also { it[2] = 1 }, data))
+        assertFalse(processor.writeRecord(words.copyOf().also { it[1] = 2 }, data))
+        assertFalse(processor.writeRecord(words, data.asReadOnlyBuffer()))
+        assertEquals(original, List(12) { data.get(it) })
+        assertTrue(processor.writeRecord(words, data))
+        assertEquals(3, data.getInt(0))
+        assertEquals(4.toShort(), data.getShort(8))
+        assertTrue(processor.writeRecord(shortArrayOf(0, 8, 4, 6, 5, 0, 1), data))
+        assertEquals(3, data.getInt(0))
+        assertEquals(6.toShort(), data.getShort(8))
+        assertEquals(0x11223344, data.getInt(4))
+        assertEquals(0x5678.toShort(), data.getShort(10))
+    }
+
+    @Test
     fun historyAndPollWritersPreserveNeighbors() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         for (size in listOf(1, 2, 4, 12, 20, 32)) {

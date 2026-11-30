@@ -8,6 +8,7 @@ import os
 import re
 import shlex
 import subprocess
+import sys
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
@@ -50,8 +51,12 @@ history_writer = '\n'.join([
     extract('static void writeGen1HistorySlot(', history_source),
     extract('bool addStreamHistory(', history_source),
 ])
+fixtures = ['libre2-processing', 'libre2-frames', 'libre2-wear', 'libre2-history-write']
+selected = sys.argv[1:] or fixtures
+if any(name not in fixtures for name in selected):
+    raise SystemExit("Unknown Libre 2 fixture")
 with tempfile.TemporaryDirectory(prefix='libre2-processing-') as directory:
-    for name in ['libre2-processing', 'libre2-frames', 'libre2-wear', 'libre2-history-write']:
+    for name in selected:
         fixture = (root / f'tools/fixtures/{name}.cpp').read_text()
         fixture = fixture.replace('/* SENSOR_METHODS */', sensor).replace('/* FRAME_METHODS */', frames)
         fixture = fixture.replace('/* HISTORY_WRITER_METHODS */', history_writer)

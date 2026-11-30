@@ -69,6 +69,32 @@ internal object Libre2Gen1StreamHistory {
         words[4] = 1
     }
 
+    const val HISTORY_CURSOR_WORDS = 7
+
+    /** Publish only after the history slot has been written under the store lock.
+     * The start field can be initialized once; the end field is advanced last.
+     */
+    fun commitHistoryCursors(words: ShortArray, destination: ByteBuffer): Boolean {
+        if (words.size != HISTORY_CURSOR_WORDS || destination.isReadOnly ||
+            destination.limit() != destination.capacity()) return false
+        val startAt = words[0].toInt() and 0xffff
+        val endAt = words[1].toInt() and 0xffff
+        val expectedEnd = words[2].toInt() and 0xffff
+        val nextEnd = words[3].toInt() and 0xffff
+        val position = dword(words, 4)
+        val initialize = words[6].toInt()
+        val size = destination.capacity()
+        if (startAt > size - 4 || endAt > size - 2 ||
+            (startAt < endAt + 2 && endAt < startAt + 4) ||
+            position !in 0..65534 || nextEnd != position + 1 ||
+            nextEnd <= expectedEnd || initialize !in 0..1) return false
+        val data = destination.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        if ((data.getShort(endAt).toInt() and 0xffff) != expectedEnd) return false
+        if (initialize == 1 && data.getInt(startAt) == 0) data.putInt(startAt, position)
+        data.putShort(endAt, nextEnd.toShort())
+        return true
+    }
+
     const val APPEND_METADATA_WORDS = 9
 
     /** The record is already written. Validate the entire metadata view before

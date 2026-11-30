@@ -31,15 +31,15 @@ struct Glucose {
     std::uint16_t glu[3];
 };
 struct SensorGlucoseData {
-    struct Info { std::uint16_t endStreamhistory=0; } info;
+    struct Info { std::int32_t starthistory=0; std::uint32_t neighbor=0x12345678; std::uint16_t endStreamhistory=0; } info;
     std::array<Glucose,32> slots{};
     int interval=15;
-    int start=0;
+    unsigned notifications=0;
 
     int getmininterval() const { return interval; }
     int maxpos() const { assert(interval>0); return slots.size(); }
     int getAllendhistory() const { return info.endStreamhistory; }
-    int getstarthistory() const { return start; }
+    int getstarthistory() const { return info.starthistory; }
     int glucosebytes() const { return sizeof(Glucose); }
     Info *getinfo() { return &info; }
     std::uint8_t *elstart(int position) { return reinterpret_cast<std::uint8_t *>(&slots[position]); }
@@ -48,7 +48,8 @@ struct SensorGlucoseData {
         slots[position]={std::uint32_t(measured),std::uint16_t(id),{words[0],words[1],words[2]}};
     }
     void setendStreamhistory(int end) { info.endStreamhistory=end; }
-    void setstarthistory(int position) { start=position; }
+    void setsendhiststart() { ++notifications; }
+    void setstarthistory(int position) { if (info.starthistory!=position) { info.starthistory=position; setsendhiststart(); } }
 };
 
 static std::mutex libre2HistoryWriteMutex;
@@ -93,6 +94,7 @@ int main() {
         words[9]=0;
         words[10]=1000;
         words[11]=0x4000;
+        words[12]=words[13];
         return true;
     };
     // The JNI writer can refuse a view, in which case the native slot is still written first.
@@ -103,5 +105,21 @@ int main() {
     };
     assert(addStreamHistory(jniHistory{{{30},{45}}},now,30,sensor,&planner));
     assert(sensor.getAllendhistory()==3 && sensor.slots[2].time==now);
+    SensorGlucoseData managed;
+    planner.writeRecord=[&](auto words,auto destination) {
+        if (words.size()==7) {
+            assert(managed.slots[2].time==now && !managed.getAllendhistory());
+            assert(words[6]==1);
+            const std::int32_t start=2;
+            const std::uint16_t end=3;
+            std::memcpy(destination.data()+std::uint16_t(words[0]),&start,sizeof(start));
+            std::memcpy(destination.data()+std::uint16_t(words[1]),&end,sizeof(end));
+            return true;
+        }
+        return false;
+    };
+    assert(addStreamHistory(jniHistory{{{30},{45}}},now,30,managed,&planner));
+    assert(managed.getAllendhistory()==3 && managed.getstarthistory()==2);
+    assert(managed.notifications==1 && managed.info.neighbor==0x12345678);
     std::puts("PASS: Libre 2 history slot and cursor publication, duplicate and rejected indices");
 }

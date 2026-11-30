@@ -53,6 +53,8 @@ internal object Libre2Gen1Samples {
             if (destination.isReadOnly || destination.limit() != destination.capacity()) return false
             if (words.size == Libre2Gen1RecordLifecycle.ROSTER_RECORD_WORDS)
                 return Libre2Gen1RecordLifecycle.writeRosterRecord(words, destination)
+            if (words.size == Libre2Gen1StreamHistory.HISTORY_CURSOR_WORDS)
+                return Libre2Gen1StreamHistory.commitHistoryCursors(words, destination)
             if (words.size == Libre2Gen1StreamHistory.APPEND_METADATA_WORDS)
                 return Libre2Gen1StreamHistory.commitAppendMetadata(words, destination)
             if (words.size == Libre2Gen1ScanHistory.REWIND_CURSORS_WORDS)

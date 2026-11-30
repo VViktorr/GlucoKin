@@ -54,6 +54,8 @@ jobs:
           JARS
           tools/test-libre2-gen1-host.sh "$test_dir"
 
+      - name: Test native history bridge
+        run: python3 tools/test-libre2-processing.py libre2-history-write
       - name: Install Android toolchain
         run: scripts/dist/install-sdk.sh
       - uses: gradle/actions/setup-gradle@v6

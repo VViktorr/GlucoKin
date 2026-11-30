@@ -628,8 +628,27 @@ bool addStreamHistory(const jniHistory &hist,time_t nutime,int nuid, SensorGluco
             if (position<end || position>=maximum || !words[0] || std::uint16_t(words[1])!=position ||
                     std::uint16_t(words[5])!=position+1) return false;
             writeGen1HistorySlot(save,position,words.data()+6,*processor);
-            libre2_imp::writeRecordIndex(*processor,save.getinfo()->endStreamhistory,std::uint16_t(position+1));
-            if (words[12] && !save.getstarthistory()) save.setstarthistory(position);
+            auto *info=save.getinfo();
+            auto &start=info->starthistory;
+            auto &streamEnd=info->endStreamhistory;
+            static_assert(sizeof(start)==4 && sizeof(streamEnd)==2);
+            const bool initialize=words[12] && !start;
+            auto *base=reinterpret_cast<std::uint8_t *>(info);
+            const auto startAt=std::size_t(reinterpret_cast<std::uint8_t *>(&start)-base);
+            const auto endAt=std::size_t(reinterpret_cast<std::uint8_t *>(&streamEnd)-base);
+            const auto first=std::min(startAt,endAt);
+            const auto last=std::max(startAt+sizeof(start),endAt+sizeof(streamEnd));
+            const std::array<std::int16_t,7> commit{
+                std::int16_t(startAt-first),std::int16_t(endAt-first),std::int16_t(streamEnd),
+                std::int16_t(position+1),std::int16_t(position),0,std::int16_t(initialize)};
+            if (last<=sizeof(*info) && last-first<=UINT16_MAX && processor->writeRecord &&
+                    processor->writeRecord(commit,{base+first,last-first})) {
+                if (initialize && position!=0 && start==position) save.setsendhiststart();
+            } else {
+                // A stored row must still be visible if the managed metadata bridge fails.
+                libre2_imp::writeRecordIndex(*processor,streamEnd,std::uint16_t(position+1));
+                if (initialize && !save.getstarthistory()) save.setstarthistory(position);
+            }
             return true;
         }
     }
