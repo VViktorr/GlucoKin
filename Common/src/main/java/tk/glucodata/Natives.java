@@ -163,10 +163,6 @@ public class Natives {
         public static native String getDeviceAddress(long dataptr, boolean getnew);
         // public static native void backupstream(long dataptr);
 
-        public static byte[] sensorUnlockKey(long dataptr) {
-            return reserveLibre2Gen1Unlock(dataptr, new byte[8], tk.glucodata.drivers.libre2.Libre2Gen1Login.class);
-        }
-
         public static native byte[] reserveLibre2Gen1Unlock(long dataptr, byte[] uid, Class<?> policy);
 
         public static native void resetbluetooth(long dataptr);

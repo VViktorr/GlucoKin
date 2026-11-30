@@ -58,6 +58,9 @@ import static tk.glucodata.Log.doLog;
 import static tk.glucodata.LossOfSensorAlarm.cancelalarm;
 import static tk.glucodata.Natives.getstreamingAuthenticationData;
 import static tk.glucodata.Natives.hasalarmloss;
+import tk.glucodata.drivers.libre2.Libre2Gen1CheckpointSchedule;
+import tk.glucodata.drivers.libre2.Libre2Gen1Login;
+
 import static tk.glucodata.Natives.processTooth;
 
 
@@ -642,7 +645,11 @@ private boolean connected=false;
 	BluetoothGattCharacteristic CompositeRawDatacharacteristic;
 
 
+	private byte[] gen1FrameUid;
+private final Libre2Gen1CheckpointSchedule gen1Checkpoints = new Libre2Gen1CheckpointSchedule();
+
 	private  boolean m2831x() {
+        gen1FrameUid = null;
 		try {
 			var sensorbluetooth=SensorBluetooth.blueone;
 			if(sensorbluetooth==null)
@@ -662,10 +669,12 @@ private boolean connected=false;
 					{if(doLog) {Log.i(LOG_ID, "Using security generation 1");};};
 
 					long tim = System.currentTimeMillis();
-					byte[] key = Natives.sensorUnlockKey(dataptr);
+					byte[] uid = new byte[8];
+                    byte[] key = Natives.reserveLibre2Gen1Unlock(dataptr, uid, Libre2Gen1Login.class);
 					if (key != null) {
 						conphase = 5;
                         if (writeLogin(mBluetoothGatt, key)) {
+                            gen1FrameUid = uid;
                             if (doLog)
                                 Log.v(LOG_ID, SerialNumber + " writeCharacteristic passcode");
                             return true;
@@ -837,7 +846,7 @@ private boolean setDescriptor(BluetoothGattCharacteristic ch, byte[] type) {
         return gatt != null && descriptor != null
                 && gatt.writeDescriptor(descriptor, type) == BluetoothStatusCodes.SUCCESS;
         }
-    /** Consume the original air frame. Gen1 decryption remains in the native parser. */
+    /** Consume an air frame using the decoder for the sensor generation. */
     protected final void processCompleteFrame(byte[] frame) {
         justenablednotification = false;
         streamPacketReceived();
@@ -850,16 +859,25 @@ private boolean setDescriptor(BluetoothGattCharacteristic ch, byte[] type) {
             final long now = System.currentTimeMillis();
             final var gen2Login = managedGen2;
             final byte[] payload = sensorgen != 2 ? frame : (gen2Login == null ? null : gen2Login.decryptFrame(frame));
-            if (payload == null) {
+            final boolean gen1 = sensorgen == 1;
+            final var decoded = gen1 ? Libre2Gen1BleFrame.decode(gen1FrameUid, frame) : null;
+            if (gen1 && decoded == null) {
+                libre2Diag("ble-frame", "bytes=" + frame.length + " outcome=kotlin-checksum-failed");
+            } else if (payload == null) {
                 final String outcome = gen2Login == null || !gen2Login.getAuthenticated()
                         ? "session-unavailable" : "decrypt-failed";
                 libre2Diag("ble-frame", "bytes=" + frame.length + " outcome=" + outcome);
             } else {
                 lastCompletedStep = "frame-decoded";
-                final long result = processTooth(dataptr, payload, null, firstReadingPending ? frameStats : null, null, null, null);
+                final long[] stats = firstReadingPending ? frameStats : null;
+                final long elapsed = gen1 ? android.os.SystemClock.elapsedRealtime() : 0L;
+                final long result = decoded != null
+                        ? decoded.persist(dataptr, stats, gen1Checkpoints, elapsed)
+                        : processTooth(dataptr, payload, null, stats, null, null, null);
                 if (firstReadingPending) historyRowsBeforeLive += frameStats[1];
                 if (result != 0L && result != 1L) {
                     lastCompletedStep = "live-reading";
+                    if (gen1) gen1Checkpoints.onReadingAccepted(elapsed);
                     if (firstReadingPending) logFirstReading(now);
                 }
                 libre2Diag("ble-frame", "bytes=" + frame.length + " outcome="
