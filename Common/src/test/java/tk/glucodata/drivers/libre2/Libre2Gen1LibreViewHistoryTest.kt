@@ -129,6 +129,28 @@ class Libre2Gen1LibreViewHistoryTest {
     }
 
     @Test
+    fun rejectsUnrepresentablePersistentPollAndFlagCursors() {
+        val model = Libre2Gen1HistoryExport
+        assertEquals(true, model.fitsLibreViewStorage(intArrayOf(16383, 1093, 16380, 16368, 16383), 16368, 1920))
+        assertEquals(false, model.fitsLibreViewStorage(intArrayOf(16384, 1093, 16380, 16368, 16384), 16368, 1920))
+        assertEquals(false, model.fitsLibreViewStorage(intArrayOf(16384, 0), 16383, 1920))
+        assertEquals(true, model.fitsLibreViewStorage(intArrayOf(16383, 0), 16383, 1920))
+        assertEquals(true, model.fitsLibreViewStorage(intArrayOf(15, 1920, 28785, 0, 15), 0, 1920))
+        assertEquals(false, model.fitsLibreViewStorage(intArrayOf(15, 1921, 28800, 0, 15), 0, 1920))
+        assertEquals(false, model.fitsLibreViewStorage(intArrayOf(15, 1, 15, 0, 15), 0, 1920))
+        assertEquals(false, model.fitsLibreViewStorage(intArrayOf(15, 2, 15, 0, 15), 1, 1920))
+    }
+
+    @Test
+    fun longWearPlanIsNotSilentlyTruncatedToFourteenBitCursor() {
+        val model = Libre2Gen1HistoryExport
+        val rows = polls(1..16402)
+        val plan = model.planLibreViewPollBuckets(rows, 0, 0, 0xffffffffL)!!
+        assertEquals(true, plan[0] > 0x3fff)
+        assertEquals(false, model.fitsLibreViewStorage(plan, 0, 1920))
+    }
+
+    @Test
     fun rejectsMalformedSnapshots() {
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100), 0, 0, 500))
         assertNull(Libre2Gen1HistoryExport.planLibreViewHistory(longArrayOf(100, 2), 0, 0, 500))
