@@ -654,6 +654,13 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
                                         info->startedwithStreamhistory == 1)) ||
                                       !sensdata->pollcount();
           switchrealhistory(sensdata, userealhistory);
+          // Gen1's managed transition may defer if its snapshot is stale.
+          // Keep the entire batch pending rather than use an unconverted cursor.
+          if (sensdata->hasLibrePatchInfo() && !sensdata->isAiDex() &&
+              sensdata->getsensorgen()==1 && bool(info->realHistory)!=userealhistory) {
+            lists[i] = {};
+            continue;
+          }
           const auto el = lists[i] =
               (userealhistory ? libreRealHistory
                               : librehistory)(sensdata, starttimeiter, nu);
