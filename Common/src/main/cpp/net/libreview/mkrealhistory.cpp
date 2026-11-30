@@ -107,24 +107,37 @@ jmethodID gen1ScanPlan=nullptr;
 jmethodID gen1CurrentPlan=nullptr;
 }
 void initGen1LibreViewHistory(JNIEnv *env) {
+    if (!env || env->ExceptionCheck() || gen1HistoryClass) return;
     const auto local=env->FindClass("tk/glucodata/drivers/libre2/Libre2Gen1HistoryExport");
-    if (local) {
-        const auto method=env->GetStaticMethodID(local,"planLibreViewHistory","([JIJJ)[I");
-        if (method) {
-            gen1HistoryClass=static_cast<jclass>(env->NewGlobalRef(local));
-            if (gen1HistoryClass) {
-                gen1HistoryPlan=method;
-                gen1ModePlan=env->GetStaticMethodID(local,"planLibreViewMode","([I[IIIZ)I");
-                if (!env->ExceptionCheck()) gen1PollBuckets=env->GetStaticMethodID(local,"planStoredLibreViewBuckets","([JIJJ[B)[I");
-                if (!env->ExceptionCheck()) gen1BucketAggregate=env->GetStaticMethodID(local,"aggregateLibreViewPollBuckets","([J[I)[J");
-                if (!env->ExceptionCheck()) gen1AckPlan=env->GetStaticMethodID(local,"planLibreViewAcknowledgement","([ILjava/nio/ByteBuffer;IIII)J");
-                if (!env->ExceptionCheck()) gen1ResetPlan=env->GetStaticMethodID(local,"planLibreViewResetRows","([J[J[JJI)[I");
-                if (!env->ExceptionCheck()) gen1ScanPlan=env->GetStaticMethodID(local,"planLibreViewScans","([JIIZJJJ)[I");
-                if (!env->ExceptionCheck()) gen1CurrentPlan=env->GetStaticMethodID(local,"planLibreViewCurrents","([JIJ[IJJ)[I");
-            }
-        }
+    if (!local || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
         env->DeleteLocalRef(local);
+        LOGAR("GEN1 missing Libre2Gen1HistoryExport class");
+        return;
     }
+    gen1HistoryClass=static_cast<jclass>(env->NewGlobalRef(local));
+    if (gen1HistoryClass && !env->ExceptionCheck()) {
+        // Resolve independently: one unavailable entry point must not disable
+        // unrelated managed features. Their callers check individual handles.
+        const auto method=[&](const char *name,const char *signature) -> jmethodID {
+            const auto result=env->GetStaticMethodID(local,name,signature);
+            if (env->ExceptionCheck()) {
+                env->ExceptionClear();
+                LOGGER("GEN1 missing Libre2Gen1HistoryExport.%s%s\n",name,signature);
+                return nullptr;
+            }
+            return result;
+        };
+        gen1HistoryPlan=method("planLibreViewHistory","([JIJJ)[I");
+        gen1ModePlan=method("planLibreViewMode","([I[IIIZ)I");
+        gen1PollBuckets=method("planStoredLibreViewBuckets","([JIJJ[B)[I");
+        gen1BucketAggregate=method("aggregateLibreViewPollBuckets","([J[I)[J");
+        gen1AckPlan=method("planLibreViewAcknowledgement","([ILjava/nio/ByteBuffer;IIII)J");
+        gen1ResetPlan=method("planLibreViewResetRows","([J[J[JJI)[I");
+        gen1ScanPlan=method("planLibreViewScans","([JIIZJJJ)[I");
+        gen1CurrentPlan=method("planLibreViewCurrents","([JIJ[IJJ)[I");
+    }
+    env->DeleteLocalRef(local);
     if (env->ExceptionCheck()) env->ExceptionClear();
 }
 
