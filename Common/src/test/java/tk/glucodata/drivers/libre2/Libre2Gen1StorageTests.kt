@@ -139,6 +139,22 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun patchTimingRecordWritesBothFieldsWithoutChangingNeighbors() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val record = ByteBuffer.allocateDirect(8).order(ByteOrder.LITTLE_ENDIAN)
+        record.putShort(0, 0x1234)
+        record.putShort(6, 0x5678)
+        val view = record.duplicate()
+        view.position(2)
+        view.limit(6)
+        assertTrue(processor.writeRecord(shortArrayOf(60, 21600), view.slice()))
+        assertEquals(0x1234.toShort(), record.getShort(0))
+        assertEquals(60.toShort(), record.getShort(2))
+        assertEquals(21600.toShort(), record.getShort(4))
+        assertEquals(0x5678.toShort(), record.getShort(6))
+    }
+
+    @Test
     fun historyAndPollWritersPreserveNeighbors() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         for (size in listOf(1, 2, 4, 12, 20, 32)) {

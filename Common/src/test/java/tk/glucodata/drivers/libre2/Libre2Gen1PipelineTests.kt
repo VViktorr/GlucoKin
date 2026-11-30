@@ -371,6 +371,25 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun patchProfileDeclaresBluetoothOnlyForSupportedGen1Types() {
+        val processor = Libre2Gen1Samples.nfcProcessor(null, null)
+        val words = ShortArray(Libre2Gen1RecordLifecycle.PATCH_TIMING_MESSAGE_WORDS)
+        for (type in 0..255) {
+            words[0] = type.toShort()
+            words[3] = 1
+            words[4] = 1
+            processor.accept(words)
+            val wear = Libre2Gen1RecordLifecycle.nominalWearMinutes(type)
+            assertEquals(if (wear != null) 1 else 0, words[3].toInt())
+            assertEquals(if (wear != null) 1 else 0, words[4].toInt())
+            if (wear != null) {
+                assertEquals(60, words[1].toInt())
+                assertEquals(wear, words[2].toInt() and 0xffff)
+            }
+        }
+    }
+
+    @Test
     fun nfcIdentityMatchesNativeSerialAndBleRegistration() {
         val uid = byteArrayOf(0x4f, 0x87.toByte(), 0xc2.toByte(), 0x8d.toByte(), 0x74, 0, 0x7a, 0xe0.toByte())
         val patch = ByteArray(6)

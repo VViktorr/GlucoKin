@@ -25,6 +25,26 @@ inline std::array<std::int16_t,10> readingWords(std::uint32_t time,int id,int gl
     }
     return words;
 }
+// The ABI has adjacent uint16_t timing fields. On the managed path a single
+// Kotlin record write publishes the pair; no other field is in the view.
+// The native fallback is also used for older/non-managed sensors.
+template <typename Field>
+inline void writePatchTiming(const BleWindowMerger *processor,Field &warmup,Field &wear,
+        std::uint16_t warmupMinutes,std::uint16_t wearMinutes) {
+    if constexpr (sizeof(Field)==2) {
+        if (processor && processor->writeRecord) {
+            auto *first=reinterpret_cast<std::uint8_t *>(&warmup);
+            auto *second=reinterpret_cast<std::uint8_t *>(&wear);
+            if (reinterpret_cast<std::uintptr_t>(second)==reinterpret_cast<std::uintptr_t>(first)+2) {
+                const std::array<std::int16_t,2> words{std::int16_t(warmupMinutes),std::int16_t(wearMinutes)};
+                if (processor->writeRecord(words,{first,4})) return;
+            }
+        }
+    }
+    warmup=warmupMinutes;
+    wear=wearMinutes;
+}
+
 // Call only after the corresponding record write has completed.
 template <typename Field>
 inline void writeRecordIndex(const BleWindowMerger &processor,Field &field,Field value) {

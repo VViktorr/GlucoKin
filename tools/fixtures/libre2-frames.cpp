@@ -84,7 +84,7 @@ template <class B, class M, class... Ts> B *locknew(M &mu, Ts &&...args) {
     return new B(std::forward<Ts>(args)...);
 }
 
-struct Info { int warmup = 60, wearduration = 14 * 24 * 60; double pollinterval = 60; };
+struct Info { std::uint16_t warmup = 60, wearduration = 14 * 24 * 60; double pollinterval = 60; };
 struct ScanData { uint32_t t = 0; int id = 0; };
 struct SensorGlucoseData {
     ScanData latest;

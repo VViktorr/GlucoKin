@@ -85,7 +85,7 @@ static jint getFamily(const data_t *info) {
     }
 
 
-static timevalues gen1PatchTiming(const data_t *info,const libre2_imp::BleWindowMerger *processor);
+static timevalues gen1PatchTiming(const data_t *info,const libre2_imp::BleWindowMerger *processor,bool *bluetooth=nullptr);
 
 static string gen1ScanSerial(const data_t *uid,const data_t *info,
         const libre2_imp::BleWindowMerger *processor) {
@@ -121,8 +121,8 @@ Abbott::Abbott(JNIEnv *env,string_view basedir,jbyteArray juid, const data_t *in
         warmup=times.warmup;
         wearduration=times.wear;
       if(hist) {
-           hist->getinfo()->warmup=warmup;
-           hist->getinfo()->wearduration=wearduration;
+           auto *record=hist->getinfo();
+           libre2_imp::writePatchTiming(reader,record->warmup,record->wearduration,warmup,wearduration);
           }
         }
     }
@@ -157,14 +157,16 @@ static void publishGen1NfcState(const scandata &scan, scanstate &state, SensorGl
 
 // Gen1 owns the patch timing profile. Keep the shared native profile for
 // other sensor generations and when the managed callback is unavailable.
-static timevalues gen1PatchTiming(const data_t *info,const libre2_imp::BleWindowMerger *processor) {
+static timevalues gen1PatchTiming(const data_t *info,const libre2_imp::BleWindowMerger *processor,bool *bluetooth) {
     if (processor && info && info->size()==6) {
         std::array<std::int16_t,32> words{};
         words[0]=static_cast<unsigned char>(info->data()[2]);
         if ((*processor)(words) && words[3]==1) {
+            if (bluetooth) *bluetooth=words[4]!=0;
             return {std::uint16_t(words[1]),std::uint16_t(words[2])};
         }
     }
+    if (bluetooth) *bluetooth=libre2_imp::bluetooth_supported(info);
     return patchtimevalues(info);
 }
 
@@ -334,7 +336,8 @@ scanstate *Abbott::initnewsensor( scandata *data) {
     jint startminbase=starttime.toint();
     time_t start=basesecs+startminbase;
 
-    timevalues times=gen1PatchTiming(data->info,data->gen1NfcProcessor);
+    bool bluetoothCapable=false;
+    timevalues times=gen1PatchTiming(data->info,data->gen1NfcProcessor,&bluetoothCapable);
     constexpr int threeyear=94694400;
     constexpr int sec_per_day=60*60*24;
     int activationDay=(startminbase>threeyear ? startminbase-threeyear : 0)/sec_per_day;
@@ -344,8 +347,7 @@ scanstate *Abbott::initnewsensor( scandata *data) {
         const bool existing=index>=0;
         if (!existing) {
             const auto *patch=reinterpret_cast<const char *>(data->info->data());
-            const auto bluetoothStart=libre2_imp::bluetooth_supported(data->info)
-                ? 0 : SensorGlucoseData::bluestartunknown;
+            const auto bluetoothStart=bluetoothCapable ? 0 : SensorGlucoseData::bluestartunknown;
             const bool prepared=SensorGlucoseData::mkdatabase(sensordir,start,
                 reinterpret_cast<const char *>(uid->data()),patch,&times,3,bluetoothStart,
                 nullptr,SensorGlucoseData::defaultinterval,data->gen1InfoWriter);
@@ -376,7 +378,7 @@ scanstate *Abbott::initnewsensor( scandata *data) {
         if (planned) {
             activationDay=std::int32_t(std::uint32_t(std::uint16_t(metadata[13])) |
                 (std::uint32_t(std::uint16_t(metadata[14]))<<16));
-            if (metadata[6]) hist->setbluetoothOn(0);
+            if (metadata[6]) libre2_imp::writeRecordIndex(*processor,hist->getinfo()->streamingIsEnabled,std::int8_t(0));
             libre2_imp::writeRecordIndex(*processor,entry->halfdays,std::uint8_t(metadata[8]));
             initializeHistory=metadata[7]!=0;
         } else {
@@ -654,8 +656,8 @@ if(statePlan.action==BleStateAction::reload) {
 hist->awaitsScan=false;
 if(statePlan.repairTiming) {
      auto [warmup,wear]=gen1PatchTiming(info,processor);
-   hist->getinfo()->warmup=warmup;
-   hist->getinfo()->wearduration=wear;
+   auto *record=hist->getinfo();
+   libre2_imp::writePatchTiming(processor,record->warmup,record->wearduration,warmup,wear);
    }
 bool pastWear=false;
 const AlgorithmResults * alg= processBlue(bluedata, person,

@@ -93,9 +93,11 @@ internal object Libre2Gen1RecordLifecycle {
     /** Supplies the same Gen1 timing profile to NFC registration and BLE metadata repair. */
     fun planPatchTiming(words: ShortArray) {
         words[3] = 0
+        words[4] = 0
         val wear = nominalWearMinutes(words[0].toInt() and 0xffff) ?: return
         words[1] = 60
         words[2] = wear.toShort()
+        words[4] = 1 // Every supported Gen1 patch has a BLE streaming capability.
         words[3] = 1
     }
 
