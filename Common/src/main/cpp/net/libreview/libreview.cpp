@@ -27,6 +27,7 @@
 #include <array>
 #include <memory>
 #include <vector>
+#include <algorithm>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string_view>
@@ -634,7 +635,10 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
     return true;
   }
 
-  LibreHist lists[senslen];
+  std::vector<LibreHist> lists(senslen);
+  destruct _dest([&lists] {
+    for (const auto &history:lists) delete[] history.list;
+  });
   const int last = senslen - 1;
   int histtotal = 0;
   int periodsec = 15 * 60;
@@ -684,19 +688,19 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
           // Keep the entire batch pending rather than use an unconverted cursor.
           if (sensdata->hasLibrePatchInfo() && !sensdata->isAiDex() &&
               sensdata->getsensorgen()==1 && bool(info->realHistory)!=userealhistory) {
-            for (int prepared=i+1;prepared<=last;++prepared) delete[] lists[prepared].list;
             return false;
           }
           const bool managedGen1=sensdata->hasLibrePatchInfo() && !sensdata->isAiDex() &&
               sensdata->getsensorgen()==1;
           const unsigned beforePoll=info->libreviewnotsend,beforeHistory=info->libreviewnotsendHistory;
           const bool beforeMode=info->realHistory;
+          const auto beforeDate=info->libreStarttime;
           auto &el=lists[i];
           el=(userealhistory ? libreRealHistory : librehistory)(sensdata,starttimeiter,nu);
           if (el.size<0 || (managedGen1 && (info->libreviewnotsend!=beforePoll ||
-              info->libreviewnotsendHistory!=beforeHistory || bool(info->realHistory)!=beforeMode))) {
+              info->libreviewnotsendHistory!=beforeHistory || bool(info->realHistory)!=beforeMode ||
+              info->libreStarttime!=beforeDate))) {
             LOGAR("GEN1 history preparation deferred; preserving pending upload");
-            for (int prepared=i;prepared<=last;++prepared) delete[] lists[prepared].list;
             return false;
           }
 #ifdef __ANDROID__
@@ -705,11 +709,12 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
             el.expectedPoll=beforePoll;
             el.expectedHistory=beforeHistory;
             el.expectedReal=beforeMode;
-            el.expectedStartDate=info->libreStarttime;
+            el.expectedStartDate=beforeDate;
           }
 #endif
           if (const auto elsize = el.size) {
             starttimeiter = el.list[elsize - 1].ti + periodsec;
+            if (elsize>INT32_MAX-histtotal) return false;
             histtotal += elsize;
           }
 #ifdef __ANDROID__
@@ -768,10 +773,6 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
         lists[i] = {};
     }
   }
-  destruct _dest([&lists, startsensor, senslen] {
-    for (int i = startsensor; i < senslen; i++)
-      delete[] lists[i].list;
-  });
 
 #ifdef __ANDROID__
   // Plan and copy Gen1 scan rows before calculating the JSON buffer size.
@@ -1017,7 +1018,7 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
   uitptr += libreviewJournalWrite(uitptr, libreviewJournalNotes);
   uitptr += numbers.writeallnotes(uitptr);
   uitptr +=
-      makesensorstarts(lists + startsensor, senslen - startsensor, uitptr);
+      makesensorstarts(lists.data() + startsensor, senslen - startsensor, uitptr);
   if (uitptr != startptr)
     --uitptr;
   addstrview(uitptr, afterlocalstartime);
@@ -1034,7 +1035,7 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
 
   if (histtotal) {
     uitptr =
-        writelibrehists(lists + startsensor, senslen - startsensor, uitptr);
+        writelibrehists(lists.data() + startsensor, senslen - startsensor, uitptr);
   }
   addstrview(uitptr, afterhists);
 
