@@ -147,5 +147,6 @@
 # Gen1 LibreView history planner is resolved from JNI_OnLoad.
 -keep class tk.glucodata.drivers.libre2.Libre2Gen1HistoryExport {
     public static int[] planLibreViewHistory(long[], int, long, long);
+    public static int[] planLibreViewPollBuckets(long[], int, long, long);
     public static int planLibreViewMode(int[], int[], int, int, boolean);
 }
