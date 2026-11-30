@@ -245,6 +245,35 @@ class Libre2Gen1UserCalibrationTest {
     }
 
     @Test
+    fun exportBatchMatchesScalarSelectionAndNativeRounding() {
+        val model = Libre2Gen1UserCalibration
+        val records = doubleArrayOf(1000.0, 1.0, 0.5, 2000.0, 1.0, 10.5, 2000.0, 1.0, 20.5)
+        val rows = longArrayOf(1000, 100, 1001, 100, 2000, 100, 2001, 100)
+        for (latest in listOf(false, true)) {
+            val expected = IntArray(rows.size/2) { i ->
+                val v = model.calibrateAt(records, rows[2*i], rows[2*i+1].toDouble(), latest)
+                if (v.isNaN()) rows[2*i+1].toInt()
+                else (if (v < 0) kotlin.math.ceil(v-0.5) else kotlin.math.floor(v+0.5)).toInt()
+            }
+            assertArrayEquals(expected, model.calibrateExportBatch(records, rows, latest))
+        }
+        assertArrayEquals(intArrayOf(121,121),
+            model.calibrateExportBatch(records, longArrayOf(1000,100,2000,100), true))
+    }
+
+    @Test
+    fun exportBatchValidatesEmptyAndMalformedInputs() {
+        val model = Libre2Gen1UserCalibration
+        assertArrayEquals(intArrayOf(100), model.calibrateExportBatch(doubleArrayOf(), longArrayOf(1000,100), false))
+        assertArrayEquals(intArrayOf(), model.calibrateExportBatch(doubleArrayOf(), longArrayOf(), false))
+        assertNull(model.calibrateExportBatch(doubleArrayOf(), longArrayOf(1000), false))
+        assertNull(model.calibrateExportBatch(doubleArrayOf(), longArrayOf(-1,100), false))
+        assertNull(model.calibrateExportBatch(doubleArrayOf(1.0, Double.NaN, 0.0), longArrayOf(1000,100), false))
+        assertNull(model.calibrateExportBatch(doubleArrayOf(1.0, 1e100, 0.0), longArrayOf(1000,100), true))
+        assertArrayEquals(intArrayOf(-1), model.calibrateExportBatch(doubleArrayOf(1000.0, 0.0, -0.5), longArrayOf(1000,100), true))
+    }
+
+    @Test
     fun rejectsMalformedOrNonFiniteInputs() {
         for (samples in listOf(doubleArrayOf(), doubleArrayOf(1.0),
             doubleArrayOf(100.0, Double.NaN, 1.0), doubleArrayOf(100.0, 110.0, 0.0))) {
