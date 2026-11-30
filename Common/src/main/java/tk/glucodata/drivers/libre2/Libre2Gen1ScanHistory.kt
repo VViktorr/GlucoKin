@@ -1,5 +1,8 @@
 package tk.glucodata.drivers.libre2
 
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
 /** Selects and serializes the NFC points that can fill or refresh history slots. */
 internal object Libre2Gen1ScanHistory {
     const val HISTORY_START_MESSAGE_WORDS = 28
@@ -93,6 +96,44 @@ internal object Libre2Gen1ScanHistory {
             if (unixSeconds in 1598911201L..2145909599L) written[i] = position
         }
         words[8] = (last + 1).toShort()
+    }
+
+    const val HISTORY_BATCH_WORDS = 228
+
+    /** Validate every destination before writing the batch under the native history lock.
+     * A conflicting row or duplicate below the previous end requests the sequential fallback.
+     * The buffer contains only the bounded range of mapped history slots.
+     */
+    fun writeHistoryBatch(words: ShortArray, destination: ByteBuffer): Boolean {
+        if (words.size != HISTORY_BATCH_WORDS || destination.isReadOnly) return false
+        val count = word(words, 0)
+        val previousEnd = word(words, 1)
+        val stride = word(words, 2)
+        val first = word(words, 3)
+        if (count !in 1..32 || stride < 12 || destination.limit() != destination.capacity() ||
+            destination.capacity() % stride != 0) return false
+        val slots = destination.capacity() / stride
+        val data = destination.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        val seen = HashSet<Int>(count)
+        for (i in 0 until count) {
+            val row = 4 + 7 * i
+            val position = word(words, row)
+            val index = position - first
+            if (index !in 0 until slots) return false
+            if (!seen.add(position) && position < previousEnd) return false
+            val offset = index * stride
+            val oldTime = data.getInt(offset).toLong() and 0xffffffffL
+            val oldValue = data.getShort(offset + 8).toInt() and 0xffff
+            val oldFlags = data.getShort(offset + 10).toInt() and 0xffff
+            val valid = oldTime in 1598911201L..2145909599L && oldValue in 381..5019
+            if (valid && (oldFlags and 0x4000 != 0 || position < previousEnd)) return false
+        }
+        for (i in 0 until count) {
+            val row = 4 + 7 * i
+            val offset = (word(words, row) - first) * stride
+            for (j in 0 until 6) data.putShort(offset + 2 * j, words[row + 1 + j])
+        }
+        return true
     }
 
     const val SCAN_COMMIT_MESSAGE_WORDS = 84

@@ -1045,6 +1045,15 @@ int32_t getendhistory() const {
   }
   inline uint8_t *elstart(int pos) { return &historydata[pos * getelsize()]; }
 
+  // Bounded view used only by the Gen1 history writer while its write lock is held.
+  std::span<uint8_t> gen1HistoryRange(unsigned first,unsigned count) {
+    const auto stride=getelsize();
+    if (stride<12 || !historydata.data() || !count) return {};
+    const auto capacity=historydata.size()/std::size_t(stride);
+    if (first>=capacity || count>capacity-first) return {};
+    return {historydata.data()+std::size_t(first)*stride,std::size_t(count)*stride};
+  }
+
   Glucose *getglucose(int pos) {
     return reinterpret_cast<Glucose *>(&historydata[pos * getelsize()]);
   };

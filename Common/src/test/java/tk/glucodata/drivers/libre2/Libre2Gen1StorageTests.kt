@@ -78,6 +78,49 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun historyBatchPreservesBleAndRejectsConflictsBeforeAnyWrite() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val storage = ByteBuffer.allocateDirect(4 * 16).order(ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until storage.capacity()) storage.put(i, 0)
+        storage.putInt(16, 1700000000)
+        storage.putShort(24, 1200)
+        storage.putShort(26, 0x4000)
+        for (i in 0 until 4) storage.putInt(16 * i + 12, 0x11223344)
+        fun bytes() = ByteArray(storage.capacity()) { storage.get(it) }
+        fun packet(vararg positions: Int): ShortArray {
+            val words = ShortArray(Libre2Gen1ScanHistory.HISTORY_BATCH_WORDS)
+            words[0] = positions.size.toShort()
+            words[1] = 12
+            words[2] = 16
+            words[3] = 10
+            positions.forEachIndexed { index, position ->
+                val row = 4 + 7 * index
+                words[row] = position.toShort()
+                words[row + 1] = 1700000000.toShort()
+                words[row + 2] = (1700000000 ushr 16).toShort()
+                words[row + 3] = (position * 15).toShort()
+                words[row + 4] = 1100
+                words[row + 5] = 1200
+            }
+            return words
+        }
+        val original = bytes()
+        assertFalse(processor.writeRecord(packet(10, 11), storage))
+        assertArrayEquals(original, bytes())
+        assertFalse(processor.writeRecord(packet(10, 14), storage))
+        assertArrayEquals(original, bytes())
+        assertFalse(processor.writeRecord(packet(10, 10), storage))
+        assertArrayEquals(original, bytes())
+        assertTrue(processor.writeRecord(packet(10, 13), storage))
+        assertEquals(1700000000, storage.getInt(0))
+        assertEquals(150.toShort(), storage.getShort(4))
+        assertEquals(1200.toShort(), storage.getShort(8))
+        assertEquals(195.toShort(), storage.getShort(52))
+        assertArrayEquals(original.copyOfRange(16, 48), bytes().copyOfRange(16, 48))
+        for (i in 0 until 4) assertEquals(0x11223344, storage.getInt(16 * i + 12))
+    }
+
+    @Test
     fun failedOrStaleActivationLeavesSharedRecordUnchanged() {
         val directory = Files.createTempDirectory("gen1-activation")
         try {

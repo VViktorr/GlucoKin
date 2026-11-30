@@ -47,6 +47,8 @@ internal object Libre2Gen1Samples {
         // The buffer is a single mapped database record and must never escape this call.
         fun writeRecord(words: ShortArray, destination: ByteBuffer): Boolean {
             if (destination.isReadOnly) return false
+            if (words.size == Libre2Gen1ScanHistory.HISTORY_BATCH_WORDS)
+                return Libre2Gen1ScanHistory.writeHistoryBatch(words, destination)
             if (words.size == 1 && destination.capacity() == 1) {
                 destination.put(0, words[0].toByte())
                 return true

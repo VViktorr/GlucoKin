@@ -226,6 +226,41 @@ static bool planGen1ScanHistory(const jniHistory &hist, time_t now, int currentI
     if (!processor(words)) return false;
     std::array<std::uint16_t,32> committed{};
     unsigned committedCount=0;
+    // Prepare all candidate writes, then let Kotlin validate and commit the
+    // bounded mapped range at once. Conflicts fall back to the sequential path.
+    if (processor.writeRecord && save.glucosebytes()<=UINT16_MAX) {
+        std::array<std::int16_t,228> batch{};
+        batch[1]=std::int16_t(previousEnd);
+        batch[2]=std::int16_t(save.glucosebytes());
+        unsigned firstSlot=UINT16_MAX,lastSlot=0;
+        for (int i=0;i<count;++i) {
+            const int slot=header+stride*i;
+            if (!words[slot]) continue;
+            const auto position=std::uint16_t(words[slot+1]);
+            if (position>=maximum) continue;
+            auto *item=save.getglucose(position);
+            if (item->valid() && (item->isStreamed() || position<previousEnd)) continue;
+            const auto row=4+7*committedCount;
+            batch[row]=std::int16_t(position);
+            std::copy_n(words.data()+slot+2,6,batch.data()+row+1);
+            committed[committedCount++]=position;
+            firstSlot=std::min(firstSlot,unsigned(position));
+            lastSlot=std::max(lastSlot,unsigned(position));
+        }
+        batch[0]=std::int16_t(committedCount);
+        batch[3]=std::int16_t(firstSlot);
+        if (!committedCount) {
+            finishGen1ScanHistory(save,std::uint16_t(words[8]),{},processor);
+            return true;
+        }
+        auto destination=save.gen1HistoryRange(firstSlot,lastSlot-firstSlot+1);
+        if (!destination.empty() && processor.writeRecord(batch,destination)) {
+            finishGen1ScanHistory(save,std::uint16_t(words[8]),
+                std::span<const std::uint16_t>(committed.data(),committedCount),processor);
+            return true;
+        }
+        committedCount=0;
+    }
     for(int i=0;i<count;++i) {
         const int slot=header+stride*i;
         if(!words[slot]) continue;
