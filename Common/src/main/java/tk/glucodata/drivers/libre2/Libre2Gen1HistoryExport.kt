@@ -237,6 +237,42 @@ internal object Libre2Gen1HistoryExport {
         return planLibreViewReset(first(polls), first(history), first(scans), flagCount)
     }
 
+    /** Select the latest current reading and previously viewed readings.
+     * Rows are (timestamp, valid, current) triples relative to the absolute
+     * store base. Result: exclusive cursor, latest slot (-1 if absent), then
+     * viewed slots in their original order. Only actual uploads advance it.
+     */
+    @JvmStatic
+    fun planLibreViewCurrents(rows: LongArray, base: Int, cursor: Long,
+                              viewed: IntArray, now: Long, cutoff: Long): IntArray? {
+        if (rows.size % 3 != 0 || base < 0 || cursor !in 0L..0xffffffffL ||
+            now !in 0L..0xffffffffL || cutoff !in 0L..0xffffffffL) return null
+        val count = rows.size / 3
+        if (count > Int.MAX_VALUE - base) return null
+        val end = base + count
+        fun time(i: Int) = rows[3 * (i - base)]
+        fun valid(i: Int) = rows[3 * (i - base) + 1] == 1L
+        fun current(i: Int) = rows[3 * (i - base) + 2] == 1L
+        for (i in base until end) {
+            val at = 3 * (i - base)
+            if (time(i) !in 0L..0xffffffffL || rows[at+1] !in 0L..1L ||
+                rows[at+2] !in 0L..1L || (current(i) && !valid(i))) return null
+        }
+        if (cursor >= end) return intArrayOf(end, -1)
+        val first = maxOf(base, cursor.toInt())
+        var latest = -1
+        for (i in end - 1 downTo first) {
+            if (!current(i) || time(i) > cutoff) continue
+            if (time(i) < now - 300L) return intArrayOf(first, -1)
+            latest = i
+            break
+        }
+        val limit = if (latest >= 0) latest else end
+        val selected = viewed.filter { it in first until limit && valid(it) && time(it) <= cutoff }
+        if (latest < 0 && selected.isEmpty()) return intArrayOf(first, -1)
+        return intArrayOf(end, latest) + selected.toIntArray()
+    }
+
     /** Select NFC scans for LibreView. The first two results are the signed
      * offset and next record number; subsequent entries are absolute scan slots.
      * Invalid slots consume record numbers but do not produce an upload row.
