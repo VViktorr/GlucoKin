@@ -305,6 +305,39 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun gen1RosterRejectsCorruptOlderLinksEvenWhenAppendingAtTail() {
+        val data = ByteBuffer.allocateDirect(4 * 32).order(ByteOrder.LITTLE_ENDIAN)
+        val sentinel = 0xffff.toShort()
+        for (i in 0..3) data.putInt(i * 32, 100 + i * 100)
+        data.putShort(28, 1)
+        data.putShort(30, sentinel)
+        data.putShort(32 + 28, 2)
+        data.putShort(32 + 30, 0)
+        data.putShort(64 + 28, sentinel)
+        data.putShort(64 + 30, 1)
+        val words = ShortArray(Libre2Gen1RecordLifecycle.ROSTER_LINK_WORDS)
+        words[0] = 3
+        words[1] = 2
+        fun rejected() {
+            val before = ByteArray(data.capacity()) { data.get(it) }
+            assertFalse(Libre2Gen1RecordLifecycle.linkRosterRecord(words, data))
+            assertArrayEquals(before, ByteArray(data.capacity()) { data.get(it) })
+        }
+        data.putShort(32 + 30, sentinel) // disconnected first slot
+        rejected()
+        data.putShort(32 + 30, 0)
+        data.putShort(30, 2) // cycle
+        rejected()
+        data.putShort(30, sentinel)
+        data.putInt(0, 250) // old chain out of order
+        rejected()
+        data.putInt(0, 100)
+        assertTrue(Libre2Gen1RecordLifecycle.linkRosterRecord(words, data))
+        assertEquals(3, data.getShort(64 + 28).toInt())
+        assertEquals(2, data.getShort(96 + 30).toInt())
+    }
+
+    @Test
     fun gen1RosterWriterInitializesOnlyRecordPrefix() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         val store = ByteBuffer.allocateDirect(32).order(ByteOrder.LITTLE_ENDIAN)
