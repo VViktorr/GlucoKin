@@ -549,6 +549,59 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun checkpointAndInfoPublicationRejectMalformedWritesWithoutReplacingExistingFiles() {
+        val directory = Files.createTempDirectory("gen1-bounded-files")
+        try {
+            val path = directory.resolve("info.dat")
+            val encoded = path.toString().encodeToByteArray()
+            val seed = ByteArray(64) { 0x55.toByte() }
+            val fields = IntArray(35)
+            intArrayOf(0,4,8,10,12,16,20,32,42).copyInto(fields)
+            fields[9] = 1700000000
+            fields[10] = 900
+            fields[11] = 60
+            fields[12] = 20160
+            assertTrue(Libre2Gen1Checkpoint.writeInfoRecord(encoded, seed, fields))
+            val saved = Files.readAllBytes(path)
+            assertArrayEquals(ByteArray(64) { 0x55.toByte() }, seed)
+            for ((index, value) in listOf(1 to 2, 8 to 60, 11 to 65536, 22 to 256)) {
+                assertFalse(Libre2Gen1Checkpoint.writeInfoRecord(encoded, seed, fields.copyOf().also { it[index] = value }))
+                assertArrayEquals(saved, Files.readAllBytes(path))
+            }
+            val current = directory.resolve("state20261130140000")
+            val next = directory.resolve("state20261130150000")
+            assertTrue(Libre2Gen1Checkpoint.test(current.toString().encodeToByteArray(), byteArrayOf(1)))
+            assertFalse(Libre2Gen1Checkpoint.test(next.toString().encodeToByteArray(), ByteArray(16385)))
+            assertEquals(current.fileName.toString(), Files.readString(directory.resolve("state.lnk")))
+            assertFalse(Files.exists(next))
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun resolvedPublicationAndInvalidCalibrationPreserveOriginalGlucose() {
+        fun publication(resolved: Boolean, slope: Double): Long {
+            val words = ShortArray(Libre2Gen1ReadingResult.PUBLICATION_LIFECYCLE_WORDS)
+            words[0] = 100
+            words[7] = 5000
+            words[44] = 1
+            words[45] = 1
+            words[46] = 1
+            words[51] = if (resolved) 1 else 0
+            val bits = slope.toRawBits()
+            for (i in 0 until 4) words[30+i] = (bits ushr (16*i)).toShort()
+            Libre2Gen1ReadingResult.packPublicationLifecycle(words)
+            assertEquals(1, words[43].toInt())
+            return (words[21].toLong() and 0xffffL) or ((words[22].toLong() and 0xffffL) shl 16)
+        }
+        assertEquals(2000L, publication(false, 2.0))
+        assertEquals(1000L, publication(true, 2.0))
+        assertEquals(1000L, publication(false, -2.0))
+        assertEquals(1000L, publication(false, Double.POSITIVE_INFINITY))
+    }
+
+    @Test
     fun historyBatchPreservesBleAndRejectsConflictsBeforeAnyWrite() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         val storage = ByteBuffer.allocateDirect(4 * 16).order(ByteOrder.LITTLE_ENDIAN)
