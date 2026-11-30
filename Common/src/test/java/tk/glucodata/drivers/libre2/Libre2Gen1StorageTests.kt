@@ -283,6 +283,38 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun scanSynchronizationReturnsRewindCeilingsIndependentOfPeerProgress() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val data = ByteBuffer.allocateDirect(18).order(ByteOrder.LITTLE_ENDIAN)
+        val words = ShortArray(Libre2Gen1ScanHistory.SYNC_COMMIT_WORDS)
+        shortArrayOf(0, 4, 6, 8, 10, 2, 4, 2, 180, 0, 250, 0, 140, 100).copyInto(words)
+        fun reset(streamEnd: Short) {
+            data.putInt(0, 170)
+            data.putShort(4, streamEnd)
+            data.putShort(6, 120)
+            data.putShort(8, (-1).toShort())
+            data.putInt(10, -1)
+            data.putInt(14, -1)
+        }
+        reset(160)
+        assertTrue(processor.writeRecord(words, data))
+        assertEquals(180, data.getInt(0))
+        assertEquals(100, data.getInt(10))
+        assertEquals(100, data.getInt(14))
+        assertEquals(120.toShort(), data.getShort(8))
+        reset(0)
+        assertTrue(processor.writeRecord(words, data))
+        assertEquals(-1, data.getInt(10))
+        assertEquals(-1, data.getInt(14))
+        assertEquals((-1).toShort(), data.getShort(8))
+        reset(160)
+        words[7] = 0
+        assertTrue(processor.writeRecord(words, data))
+        assertEquals(-1, data.getInt(10))
+        assertEquals((-1).toShort(), data.getShort(8))
+    }
+
+    @Test
     fun compactAppendAndSynchronizationViewsRequireNoNativeLayout() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         val append = ByteBuffer.allocateDirect(12).order(ByteOrder.LITTLE_ENDIAN)
