@@ -153,6 +153,7 @@
 -keep class tk.glucodata.drivers.libre2.Libre2Gen1HistoryExport {
     public static int[] planLibreViewHistory(long[], int, long, long);
     public static int[] planLibreViewPollBuckets(long[], int, long, long);
+    public static boolean fitsLibreViewStorage(int[], int, int);
     public static long[] aggregateLibreViewPollBuckets(long[], int[]);
     public static boolean markLibreViewSent(int[], java.nio.ByteBuffer);
     public static long planLibreViewAcknowledgement(int[], java.nio.ByteBuffer, int, int, int, int);
