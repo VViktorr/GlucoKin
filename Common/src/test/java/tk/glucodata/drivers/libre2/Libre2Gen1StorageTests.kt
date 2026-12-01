@@ -51,6 +51,20 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun scanEndAcceptsMaximumAndRejectsNonPositiveMaximum() {
+        val history = Libre2Gen1ScanHistory
+        val cursor = ByteBuffer.allocateDirect(Int.SIZE_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+        cursor.putInt(0, 10)
+        val maximum = shortArrayOf(20, 0, 20, 0)
+        assertTrue(history.advanceScanEnd(maximum, cursor))
+        assertEquals(20, cursor.getInt(0))
+        assertTrue(history.advanceScanEnd(maximum, cursor))
+        assertEquals(20, cursor.getInt(0))
+        assertFalse(history.advanceScanEnd(shortArrayOf(0, 0, 0, 0), cursor))
+        assertEquals(20, cursor.getInt(0))
+    }
+
+    @Test
     fun directScanCursorWritersRefuseMalformedMessagesAndViews() {
         val data = ByteBuffer.allocateDirect(4).order(ByteOrder.LITTLE_ENDIAN)
         data.putInt(0, 10)
@@ -299,6 +313,35 @@ class Libre2Gen1StorageTests {
         assertEquals(8, words[Libre2Gen1ScanHistory.BATCH_LAST_WORD].toInt())
         assertEquals(2, words[Libre2Gen1ScanHistory.BATCH_COUNT_WORD].toInt())
         assertEquals(13, words[8].toInt())
+    }
+
+    @Test
+    fun nfcHistoryPositionPlannerUsesHalfUpRoundingAndRejectsInvalidInputs() {
+        val history = Libre2Gen1ScanHistory
+        val words = ShortArray(history.POSITION_MESSAGE_WORDS)
+        words[0] = 4
+        words[1] = 15
+        listOf(7, 8, 22, 23).forEachIndexed { index, id ->
+            words[4 + 2 * index] = id.toShort()
+        }
+        history.planPositions(words)
+        assertEquals(1, words[3].toInt())
+        assertEquals(listOf(0, 1, 1, 2),
+            (0 until 4).map { words[4 + 2 * it].toInt() and 0xffff })
+        assertEquals(listOf(0, 0, 0, 0),
+            (0 until 4).map { words[5 + 2 * it].toInt() and 0xffff })
+
+        val invalid = ShortArray(history.POSITION_MESSAGE_WORDS)
+        invalid[0] = 1
+        invalid[4] = 15
+        history.planPositions(invalid)
+        assertEquals(0, invalid[3].toInt())
+        assertEquals(15, invalid[4].toInt())
+        invalid[0] = 33
+        invalid[1] = 15
+        history.planPositions(invalid)
+        assertEquals(0, invalid[3].toInt())
+        assertEquals(15, invalid[4].toInt())
     }
 
     @Test
@@ -977,6 +1020,68 @@ class Libre2Gen1StorageTests {
         assertEquals(0x4000.toShort(), storage.getShort(26))
         assertEquals(1104.toShort(), storage.getShort(56))
         for (i in 0 until 4) assertEquals(0x11223344, storage.getInt(i * 16 + 12))
+    }
+
+    @Test
+    fun existingHistoryConflictMatchesNativeGlucoseValidityBounds() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val candidateTime = 1700000000
+        fun packet() = ShortArray(Libre2Gen1ScanHistory.HISTORY_BATCH_WORDS).also { words ->
+            words[0] = 1
+            words[1] = 11
+            words[2] = 16
+            words[3] = 10
+            val row = 4
+            words[row] = 10
+            words[row + 1] = candidateTime.toShort()
+            words[row + 2] = (candidateTime ushr 16).toShort()
+            words[row + 3] = 150
+            words[row + 4] = 0
+            words[row + 5] = 1000
+            words[row + 6] = 0
+        }
+        fun storage(time: Long, value: Int) =
+            ByteBuffer.allocateDirect(16).order(ByteOrder.LITTLE_ENDIAN).also { data ->
+                data.putInt(0, time.toInt())
+                data.putShort(4, 0)
+                data.putShort(8, value.toShort())
+                data.putShort(10, 0)
+            }
+        fun bytes(data: ByteBuffer) = ByteArray(data.capacity()) { data.get(it) }
+        data class ExistingRow(val time: Long, val value: Int, val valid: Boolean)
+        val cases = listOf(
+            ExistingRow(1598911201L, 381, true),
+            ExistingRow(1598911200L, 381, false),
+            ExistingRow(2145909599L, 5019, true),
+            ExistingRow(2145909600L, 5019, false),
+            ExistingRow(1700000000L, 381, true),
+            ExistingRow(1700000000L, 380, false),
+            ExistingRow(1700000000L, 5019, true),
+            ExistingRow(1700000000L, 5020, false),
+        )
+        for (case in cases) {
+            val expectedWrite = !case.valid
+            val batch = storage(case.time, case.value)
+            val batchBefore = bytes(batch)
+            assertEquals(expectedWrite, processor.writeRecord(packet(), batch))
+            if (expectedWrite) {
+                assertEquals(candidateTime, batch.getInt(0))
+                assertEquals(1000.toShort(), batch.getShort(8))
+            } else {
+                assertArrayEquals(batchBefore, bytes(batch))
+            }
+
+            val resolved = storage(case.time, case.value)
+            val resolvedBefore = bytes(resolved)
+            assertEquals(if (expectedWrite) 1L else 0L,
+                processor.writeHistoryResolved(packet(), resolved))
+            if (expectedWrite) {
+                assertEquals(candidateTime, resolved.getInt(0))
+                assertEquals(1000.toShort(), resolved.getShort(8))
+            } else {
+                assertArrayEquals(resolvedBefore, bytes(resolved))
+            }
+        }
     }
 
     @Test
