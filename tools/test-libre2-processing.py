@@ -47,11 +47,32 @@ frames = '\n'.join([
     extract('extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(', (cpp / 'g.cpp').read_text()),
 ])
 history_source = (cpp / 'share/savehistory.cpp').read_text()
+glucose_start = source.index('struct Glucose {')
+glucose_valid_start = source.index('bool valid() const {', glucose_start)
+glucose_valid_end = source.index('}', glucose_valid_start)
+glucose_valid_body = source[glucose_valid_start:glucose_valid_end]
+glucose_valid_match = re.search(r'return\s+(.+?);', glucose_valid_body, re.S)
+if not glucose_valid_match:
+    raise SystemExit("Could not extract production Glucose::valid predicate")
+glucose_valid_expression = glucose_valid_match.group(1).replace('glu[1]', 'value')
+scan_comment = history_source.index('/* An NFC scan carries')
+scan_writer_start = history_source.index('bool saveSputnik_PG2(', scan_comment)
+scan_timestamp_match = re.search(r'const\s+uint32_t\s+was\s*=\s*(.+?);', history_source[scan_writer_start:])
+if not scan_timestamp_match:
+    raise SystemExit("Could not extract production Gen1 NFC timestamp expression")
+timestamp_methods = (
+    "static std::uint32_t productionGen1ScanTimestamp(time_t nutime, int nuid, int id) {\n"
+    f"    return static_cast<std::uint32_t>({scan_timestamp_match.group(1)});\n"
+    "}\n"
+    "static bool productionGen1GlucoseValid(std::uint32_t time, int id, std::uint16_t value) {\n"
+    f"    return {glucose_valid_expression};\n"
+    "}\n"
+)
 history_writer = '\n'.join([
     extract('static bool writeGen1HistorySlot(', history_source),
     extract('bool addStreamHistory(', history_source),
 ])
-fixtures = ['libre2-processing', 'libre2-frames', 'libre2-wear', 'libre2-history-write']
+fixtures = ['libre2-processing', 'libre2-frames', 'libre2-wear', 'libre2-history-write', 'libre2-scan-timestamp']
 selected = sys.argv[1:] or fixtures
 if any(name not in fixtures for name in selected):
     raise SystemExit("Unknown Libre 2 fixture")
@@ -60,6 +81,7 @@ with tempfile.TemporaryDirectory(prefix='libre2-processing-') as directory:
         fixture = (root / f'tools/fixtures/{name}.cpp').read_text()
         fixture = fixture.replace('/* SENSOR_METHODS */', sensor).replace('/* FRAME_METHODS */', frames)
         fixture = fixture.replace('/* HISTORY_WRITER_METHODS */', history_writer)
+        fixture = fixture.replace('/* GEN1_SCAN_TIMESTAMP_METHODS */', timestamp_methods)
         test = Path(directory) / f'{name}.cpp'
         binary = Path(directory) / name
         test.write_text(fixture)
