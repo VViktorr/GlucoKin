@@ -36,6 +36,18 @@ class IconTests(unittest.TestCase):
         self.assertEqual(["@mipmap/juggluco_launcher_mark", "@drawable/juggluco_debug_letter"],
                          [item.get(A + "drawable") for item in layer.findall("item")])
 
+    def test_no_legacy_bitmap_or_adaptive_icon_remains(self):
+        for flavor in ("main", "debug", "releasedub", "releasedub2"):
+            resources = ROOT / flavor / "res"
+            for path in resources.glob("mipmap*/ic_launcher*"):
+                self.fail(f"Obsolete launcher file: {path}")
+        aliases = ET.parse(ROOT / "main/res/values/legacy_launcher_aliases.xml").getroot()
+        self.assertEqual({
+            "ic_launcher": "@mipmap/glucokin_app_icon",
+            "ic_launcher_round": "@mipmap/glucokin_app_icon",
+            "ic_launcher_foreground": "@mipmap/juggluco_launcher_mark",
+        }, {item.get("name"): item.text for item in aliases.findall("item")})
+
 
 if __name__ == "__main__":
     unittest.main()

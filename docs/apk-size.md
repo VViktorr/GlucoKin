@@ -60,3 +60,29 @@ Phone release compressed payload includes 9.04 MB ARM64, 8.49 MB ARM32,
 39 MB (not built or verified yet). Keep dual-ABI distribution for compatibility;
 an optional per-ABI release asset can achieve the size goal without removing
 features. No automatic-update manifest on the experimental release.
+
+## Resource audit: signed gen1-v1.5.1 phone APK
+
+Inspected the actual release archive from run 46642649580, not just repository
+file sizes. The old blue graph icon (128,107 bytes) and new GlucoKin mark
+(30,186 bytes) both occur as exact Git blob matches in the APK. Verified their
+appearance directly. Removed 32 obsolete density bitmaps and redundant adaptive
+XML files (1021730 source bytes), including two empty WebP files.
+Legacy resource names now alias the new adaptive icon; debug retains its d overlay.
+The unreferenced Play Store artwork outside res is not counted as APK payload.
+DUB legacy bitmap assets are removed as well; legacy drawable names remain
+valid with the shared mark and background.
+
+Actual compressed resource entries by extension: M4A 6,163,702 bytes,
+TTF 5,409,700, MP3 1,256,503, PNG 625,051, XML 449,958, WebP 172,864,
+OGG 129,169. Exact duplicate resource payloads larger than 1 KB account for
+only 3,119 excess compressed bytes across five groups. Wholesale deduplication
+is not a meaningful saving. The 8.49 MB ARM32 payload remains the largest
+optional reduction for an ARM64 phone. An ARM64-only release build was started
+from the 1.5.1 snapshot in run 46646812970 (before icon cleanup).
+
+Next investigate font coverage/embedding, resources.arsc string pool size,
+and audio encoding without weakening alert audibility. Do not remove alarm
+presets, font choices, translations, or required JNI libraries by assumption.
+Resource tests and APK compilation must confirm the cleanup; check widget
+picker on-device because launcher caching can survive an app update.

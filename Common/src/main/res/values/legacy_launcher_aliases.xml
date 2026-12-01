@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Preserve existing resource names without packaging obsolete artwork. -->
+    <item type="mipmap" name="ic_launcher">@mipmap/glucokin_app_icon</item>
+    <item type="mipmap" name="ic_launcher_round">@mipmap/glucokin_app_icon</item>
+    <item type="mipmap" name="ic_launcher_foreground">@mipmap/juggluco_launcher_mark</item>
+</resources>
