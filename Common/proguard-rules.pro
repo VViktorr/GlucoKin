@@ -53,6 +53,7 @@
     public static long[] planLibreViewResetState(long[], long[], long[], long, int, long, boolean);
     public static int planStoredLibreViewMode(int[], int[], int, int, boolean, int);
     public static int selectLibreViewHistoryMode(int, int, long);
+    public static long planRealHistoryRange(long, long, int, int);
     public static int[] retainViewedAfterPublication(int[], long, long);
 }
 

@@ -7,6 +7,23 @@ import org.junit.Test
 
 class Libre2Gen1LibreViewHistoryTest {
     @Test
+    fun realHistoryRangeRespectsPhysicalAndPersistedLimits() {
+        val model = Libre2Gen1HistoryExport
+        val read = 1L shl 32
+        assertEquals(read or 120L, model.planRealHistoryRange(20,120,200,1920))
+        assertEquals(120L, model.planRealHistoryRange(120,120,200,1920))
+        assertEquals(120L, model.planRealHistoryRange(130,120,200,1920))
+        assertEquals(read or 1920L, model.planRealHistoryRange(1919,2000,2100,1920))
+        assertEquals(-1L, model.planRealHistoryRange(1920,2000,2100,1920))
+        assertEquals(-1L, model.planRealHistoryRange(1921,2000,2100,1920))
+        assertEquals(-1L, model.planRealHistoryRange(0,201,200,1920))
+        assertEquals(-1L, model.planRealHistoryRange(0,0,-1,1920))
+        assertEquals(-1L, model.planRealHistoryRange(0,0,200,0))
+        assertEquals(-1L, model.planRealHistoryRange(-1,0,200,1920))
+        assertEquals(0L, model.planRealHistoryRange(0,0,200,1920))
+    }
+
+    @Test
     fun fullReplayAndDatedReplayPublishConsistentMetadata() {
         val model = Libre2Gen1HistoryExport
         val empty = longArrayOf()

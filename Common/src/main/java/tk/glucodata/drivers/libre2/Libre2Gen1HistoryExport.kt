@@ -274,6 +274,20 @@ internal object Libre2Gen1HistoryExport {
         return plan + longArrayOf(0, start, 0, 1)
     }
 
+    /** Bound real-history export to both physical storage and the persisted
+     * acknowledgement bitmap. Result: low 32 bits = exclusive end; bit 32
+     * indicates a nonempty range to inspect. -1 refuses invalid bounds or an
+     * exhausted bitmap with additional history still present.
+     */
+    @JvmStatic
+    fun planRealHistoryRange(cursor: Long, end: Long, physical: Int, flagCount: Int): Long {
+        if (physical < 0 || flagCount !in 1..65535 ||
+            cursor !in 0L..flagCount.toLong() || end !in 0L..physical.toLong()) return -1
+        val bounded = minOf(end, flagCount.toLong())
+        if (cursor >= bounded) return if (end > bounded) -1 else bounded
+        return (1L shl 32) or bounded
+    }
+
     /** Choose the history lane from the persisted first stream-history marker. */
     @JvmStatic
     fun selectLibreViewHistoryMode(startedWithStream: Int, historyCursor: Int, pollCount: Long): Int {

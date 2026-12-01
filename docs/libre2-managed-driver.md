@@ -268,6 +268,14 @@ The compact message is internal only; no persisted layout changes. Host tests
 cover full capacity, stale counts and unsigned limits. This is defensive
 validation, not a new cross-writer lock. Real-device tests remain necessary.
 
+**Real history range admission:** Gen1 Kotlin now decides whether the
+real-history export has a readable range, is exhausted or exceeds the
+persisted acknowledgement bitmap. JNI validates the result against mapped
+storage and rejects stale cursor/end snapshots. No new disk fields or
+upload encoding; the 20-day bitmap capacity and explicit replay policy
+are retained. Regression tests cover empty, exhausted, saturated and
+malformed ranges.
+
 **Remaining boundary:** do not count a retained C++ database, memory-map accessor, shared publisher or network transport as a second Gen1 algorithm. The managed entry points still need compilation, host fixture parity and paired-device tests before removing the defensive fallbacks. No percentage of runtime parity is established by these source changes alone.
 
 The host Libre 2 fixtures check processing, history and state recovery. Before removing a fallback,

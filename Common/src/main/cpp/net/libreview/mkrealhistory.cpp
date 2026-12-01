@@ -108,6 +108,7 @@ jmethodID gen1ScanPlan=nullptr;
 jmethodID gen1CurrentPlan=nullptr;
 jmethodID gen1PublicationPlan=nullptr;
 jmethodID gen1HistoryModeSelection=nullptr;
+jmethodID gen1RealHistoryRange=nullptr;
 jmethodID gen1ViewedRetention=nullptr;
 }
 void initGen1LibreViewHistory(JNIEnv *env) {
@@ -142,6 +143,7 @@ void initGen1LibreViewHistory(JNIEnv *env) {
         gen1CurrentPlan=method("planLibreViewCurrents","([JIJ[IJJ)[I");
         gen1PublicationPlan=method("planLibreViewPublication","(I[J[J[J[I)J");
         gen1HistoryModeSelection=method("selectLibreViewHistoryMode","(IIJ)I");
+        gen1RealHistoryRange=method("planRealHistoryRange","(JJII)J");
         gen1ViewedRetention=method("retainViewedAfterPublication","([IJJ)[I");
     }
     env->DeleteLocalRef(local);
@@ -688,6 +690,27 @@ bool acknowledgeGen1LibreView(SensorGlucoseData *sens,const LibreHist &hists) {
     return true;
 }
 
+static jlong planGen1RealHistoryRange(const SensorGlucoseData *sens,uint32_t first,uint32_t end) {
+    if (!gen1HistoryClass || !gen1RealHistoryRange) return -1;
+    auto *env=getenv();
+    if (!env || env->ExceptionCheck()) return -1;
+    const auto physical=sens->maxpos();
+    const auto capacity=std::size(sens->getinfo()->sendLibre);
+    const auto result=env->CallStaticLongMethod(gen1HistoryClass,gen1RealHistoryRange,
+        jlong(first),jlong(end),jint(physical),jint(capacity));
+    if (env->ExceptionCheck()) { env->ExceptionClear(); return -1; }
+    // Validate the managed result against physical and bitmap limits.
+    if (result<0 || (uint64_t(result)>>32)>1 ||
+        uint32_t(result)>end || uint32_t(result)>capacity ||
+        physical<0 || end>uint32_t(physical) || first>capacity ||
+        sens->getinfo()->libreviewnotsendHistory!=first ||
+        uint32_t(sens->getAllendhistory())!=end || sens->maxpos()!=physical) return -1;
+    const bool read=bool(uint64_t(result)>>32);
+    if (read!=(first<uint32_t(result))) return -1;
+    if (!read && end>uint32_t(result)) return -1;
+    return result;
+}
+
 static bool planGen1LibreViewHistory(SensorGlucoseData *sens,uint32_t first,uint32_t end,
         uint32_t start,uint32_t cutoff,std::vector<jint> &plan) {
     if (!gen1HistoryClass || !gen1HistoryPlan || end<first ||
@@ -739,20 +762,14 @@ LibreHist  libreRealHistory(SensorGlucoseData *sens,uint32_t starttime,uint32_t 
 #endif
 #ifdef __ANDROID__
     if (sens->isLibre2() && !sens->isAiDex() && sens->hasLibrePatchInfo() && sens->getsensorgen()==1) {
-        // Never expose a malformed history bound to either implementation.
-        const auto maximum=std::size(sens->getinfo()->sendLibre);
-        if (sens->maxpos()<0 || endpos>unsigned(sens->maxpos()) || notsend>maximum) {
-            LOGAR("GEN1 invalid real history bounds");
+        // The managed planner owns bitmap exhaustion and empty-range policy.
+        const auto range=planGen1RealHistoryRange(sens,notsend,endpos);
+        if (range<0) {
+            LOGAR("GEN1 invalid or exhausted real history range; retaining pending data");
             return {.size=-1};
         }
-        const auto boundedEnd=uint32_t(std::min<std::size_t>(endpos,maximum));
-        if (notsend>=boundedEnd) {
-            if (endpos>boundedEnd) {
-                LOGAR("GEN1 remaining real history exceeds persistent LibreView capacity");
-                return {.size=-1};
-            }
-            return {.notsendHistory=boundedEnd};
-        }
+        const auto boundedEnd=uint32_t(range);
+        if (!(uint64_t(range)>>32)) return {.notsendHistory=boundedEnd};
         std::vector<jint> plan;
         if (planGen1LibreViewHistory(sens,notsend,boundedEnd,starttime,cutoff,plan)) {
             const auto next=uint32_t(plan[0]);
