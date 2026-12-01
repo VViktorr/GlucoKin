@@ -1567,7 +1567,6 @@ class Libre2Gen1StorageTests {
             },
             rollback = { _, _ ->
                 rollbackCalls++
-                Unit
             },
             storeAddress = {
                 storeAddressCalls++
@@ -1610,7 +1609,6 @@ class Libre2Gen1StorageTests {
             },
             rollback = { _, _ ->
                 rollbackCalls++
-                Unit
             },
             storeAddress = {
                 storeAddressCalls++
@@ -1636,7 +1634,6 @@ class Libre2Gen1StorageTests {
             },
             rollback = { _, _ ->
                 commandRollbackCalls++
-                Unit
             },
             storeAddress = { true },
         )
@@ -1657,7 +1654,6 @@ class Libre2Gen1StorageTests {
             },
             rollback = { _, _ ->
                 saveRollbackCalls++
-                Unit
             },
             storeAddress = { true },
         )
@@ -1679,7 +1675,7 @@ class Libre2Gen1StorageTests {
                 assertEquals(null, address)
                 true
             },
-            rollback = { _, _ -> Unit },
+            rollback = { _, _ -> },
             storeAddress = { false },
         )
         assertEquals(Libre2Gen1RecordLifecycle.StreamingResult.ENABLED, result)
@@ -1770,7 +1766,6 @@ class Libre2Gen1StorageTests {
             },
             rollback = { _, _ ->
                 rollbackCalls++
-                Unit
             },
             storeAddress = {
                 storeAddressCalls++
@@ -1815,7 +1810,6 @@ class Libre2Gen1StorageTests {
             },
             rollback = { _, _ ->
                 rollbackCalls++
-                Unit
             },
             storeAddress = {
                 storeAddressCalls++
