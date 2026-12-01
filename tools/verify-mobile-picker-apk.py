@@ -122,7 +122,7 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def verify(path, debug=False):
+def verify(path, debug=False, adaptive_picker=False):
     with zipfile.ZipFile(path) as apk:
         nodes = list(elements(apk.read("AndroidManifest.xml")))
         app = next(attrs for tag, attrs in nodes if tag == "application")
@@ -146,8 +146,8 @@ def verify(path, debug=False):
         for file in resource_files(table, adaptive):
             require(next(elements(apk.read(file)))[0] == "adaptive-icon",
                     "Launcher resource is not adaptive")
-        if debug:
-            require(picker == adaptive, "Debug picker must retain the d-branded adaptive icon")
+        if debug or adaptive_picker:
+            require(picker == adaptive, "Expected picker to use the adaptive launcher icon")
         else:
             require(picker != adaptive, "Release picker must be separate from adaptive launcher")
             for file in resource_files(table, picker):
@@ -163,5 +163,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk")
     parser.add_argument("--debug", action="store_true")
+    parser.add_argument("--adaptive-picker", action="store_true")
     args = parser.parse_args()
-    verify(args.apk, args.debug)
+    verify(args.apk, args.debug, args.adaptive_picker)

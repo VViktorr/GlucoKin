@@ -197,9 +197,10 @@ android {
         release {
             signingConfig = signingConfigs.alg
             minifyEnabled = true
-            // Diagnostic only: isolate release resource path optimization while
-            // preserving the release application ID, signing and R8 code rules.
-            shrinkResources = !providers.gradleProperty("jugglucoPickerDiagnostic").map { it == "true" }.getOrElse(false)
+            shrinkResources = true
+            // Only the package-ID diagnostic changes identity. Keep native APPID suffix consistent.
+            def pickerPackageTest = providers.gradleProperty("jugglucoPickerVariant").getOrElse("") == "package-id"
+            if (pickerPackageTest) applicationIdSuffix = ".pickerdiag"
 
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'proguard-rules.my', 'proguard-rules.log'
 
@@ -212,6 +213,10 @@ android {
             externalNativeBuild.cmake {
                 cppFlags "$CPPSTD", "-DRELEASEID=1", "-DRELEASE=1", "-DNORAWSTREAM=1", "-DRELEASEDIR=1"
                 cFlags "-DRELEASEID=1", "-DRELEASE=1", "-DNORAWSTREAM=1", "-DRELEASEDIR=1"
+                if (pickerPackageTest) {
+                    cppFlags "-DAPPSUFFIX=\"quotes($applicationIdSuffix)\" "
+                    cFlags "-DAPPSUFFIX=\"quotes($applicationIdSuffix)\" "
+                }
             }
         }
         releasedub {

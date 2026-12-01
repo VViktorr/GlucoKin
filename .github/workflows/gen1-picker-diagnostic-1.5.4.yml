@@ -1,4 +1,4 @@
-name: Gen1 picker diagnostic 1.5.4 (artifact only)
+name: Gen1 picker diagnostic 1.5.4 (three isolated artifacts)
 
 on:
   push:
@@ -45,8 +45,13 @@ jobs:
     env:
       APK_VERSION: ${{ needs.version.outputs.name }}
       APK_VERSION_CODE: ${{ needs.version.outputs.code }}
-    name: Phone diagnostic Release (ARM32 + ARM64)
-    if: github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/gen1-picker-diagnostic-1.5.4'
+      PICKER_VARIANT: ${{ matrix.variant }}
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [named-resources, adaptive-picker, package-id]
+    name: Phone diagnostic ${{ matrix.variant }} (ARM32 + ARM64)
+    if: github.repository == 'VViktorr/JugglucoNG-personal' && github.ref == 'refs/heads/gen1-picker-diagnostic-1.5.4'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -69,12 +74,27 @@ jobs:
         run: |
           python3 tools/test-glucokin-icon.py
           python3 tools/test-report-apk-size.py
+      - name: Prepare isolated adaptive picker variant
+        if: matrix.variant == 'adaptive-picker'
+        shell: python
+        run: |
+          from pathlib import Path
+          path = Path('Common/src/mobile/AndroidManifest.xml')
+          source = path.read_text()
+          old = '@mipmap/glucokin_picker_icon'
+          assert source.count(old) == 6, 'Unexpected picker references'
+          path.write_text(source.replace(old, '@mipmap/glucokin_app_icon'))
       - name: Assemble phone release
-        run: >-
-          ./gradlew :Common:assembleMobileRelease
-          -PjugglucoAbi=arm64-v8a,armeabi-v7a -PjugglucoPickerDiagnostic=true
-          -PpersonalVersion="$APK_VERSION" -PpersonalVersionCode="$APK_VERSION_CODE"
-          --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
+        shell: bash
+        run: |
+          extra=()
+          if [[ "$PICKER_VARIANT" == named-resources ]]; then
+            extra+=(-Pandroid.enableResourceOptimizations=false)
+          fi
+          ./gradlew :Common:assembleMobileRelease \
+            -PjugglucoAbi=arm64-v8a,armeabi-v7a -PjugglucoPickerVariant="$PICKER_VARIANT" \
+            -PpersonalVersion="$APK_VERSION" -PpersonalVersionCode="$APK_VERSION_CODE" \
+            "${extra[@]}" --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
       - name: Verify and stage APK
         shell: python
         run: |
@@ -126,9 +146,10 @@ jobs:
           (out / 'build-info.json').write_text(json.dumps({
               'version': os.environ['APK_VERSION'], 'sha': os.environ['GITHUB_SHA'], 'branch': os.environ['GITHUB_REF_NAME'],
               'abis': ['arm64-v8a', 'armeabi-v7a'], 'variant': 'mobileRelease',
-              'signing': 'repository fallback key', 'sha256': digest
+              'signing': 'repository fallback key', 'sha256': digest,
+              'diagnostic': os.environ['PICKER_VARIANT']
           }, indent=2) + '\n')
-      - name: Generate phone update manifest
+      - name: Verify package identity and record diagnostic metadata
         shell: python
         run: |
           import hashlib
@@ -145,7 +166,8 @@ jobs:
               [str(apkanalyzer), 'apk', 'summary', str(apk)], text=True,
           ).strip()
           fields = summary.split()
-          expected = ['tk.glucodata.ng', os.environ['APK_VERSION_CODE'], version]
+          package = 'tk.glucodata.ng' + ('.pickerdiag' if os.environ['PICKER_VARIANT'] == 'package-id' else '')
+          expected = [package, os.environ['APK_VERSION_CODE'], version]
           if fields != expected:
               raise SystemExit(f'Expected phone APK metadata {expected!r}, got {summary!r}')
           application_id, version_code, _ = fields
@@ -166,8 +188,9 @@ jobs:
                   'sha256': digest,
               }],
           }
-          (assets / 'update-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+          (assets / 'diagnostic-metadata.json').write_text(json.dumps(manifest, indent=2) + '\n')
       - name: Verify resource names were preserved by diagnostic build
+        if: matrix.variant == 'named-resources'
         shell: python
         run: |
           import zipfile
@@ -179,13 +202,17 @@ jobs:
                   if not any(n.startswith('res/') and n.endswith('/' + expected) for n in names):
                       raise SystemExit('Diagnostic did not preserve resource path: ' + expected)
               print('Verified named icon resources; release resource shortening bypassed')
-      - name: Verify concrete mobile Release picker bitmap and launcher icon
-        run: python3 tools/verify-mobile-picker-apk.py build/personal-apk/*.apk
+      - name: Verify concrete mobile Release picker and launcher icon
+        shell: bash
+        run: |
+          args=()
+          if [[ "$PICKER_VARIANT" == adaptive-picker ]]; then args+=(--adaptive-picker); fi
+          python3 tools/verify-mobile-picker-apk.py build/personal-apk/*.apk "${args[@]}"
       - name: Verify DEX compression and report signed APK size
         run: python3 tools/report-apk-size.py build/personal-apk/*.apk --max-gap-mb 2 --target-mb 45
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: GlucoKin-picker-diagnostic-${{ github.sha }}
+          name: GlucoKin-picker-${{ matrix.variant }}-${{ github.sha }}
           path: build/personal-apk/
           if-no-files-found: error
           retention-days: 14
