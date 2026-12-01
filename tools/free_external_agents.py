@@ -5,6 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 import sys
 import urllib.request
+import urllib.error
 
 BASE = "https://ai-gateway.kilo.ai/api/v1"
 MODEL = "kilo-auto/free"
@@ -24,8 +25,13 @@ def request(path, payload=None):
         data=None if payload is None else json.dumps(payload).encode(),
         headers={"Accept": "application/json", "Content-Type": "application/json",
                  "User-Agent": "GlucoKin-public-free-gateway/1"})
-    with opener.open(req, timeout=90) as response:
-        raw = response.read(MAX_RESPONSE + 1)
+    try:
+        with opener.open(req, timeout=90) as response:
+            raw = response.read(MAX_RESPONSE + 1)
+    except urllib.error.HTTPError as error:
+        # Publish only the fixed route and numeric status, not response body.
+        print(f"Gateway refused {path}: HTTP {error.code}", flush=True)
+        raise RuntimeError(f"Gateway HTTP {error.code} at {path}") from None
     if len(raw) > MAX_RESPONSE:
         raise RuntimeError("Oversized response")
     return json.loads(raw)

@@ -57,7 +57,7 @@ jobs:
         include:
           - package: '@kilocode/cli@7.8.40'
             binary: kilo
-          - package: 'cline@4.1.28'
+          - package: 'cline@4.1.0'
             binary: cline
           - package: 'snyk@1.1309.0'
             binary: snyk
