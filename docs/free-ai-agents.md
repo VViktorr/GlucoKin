@@ -53,6 +53,37 @@ build; review the patches, create a task branch/PR, and run normal CI before
 integration. Failed or missing results remain unresolved; use rerun failed
 jobs or a new scoped request. GitHub Actions usage limits still apply.
 
+## One-day queue: 1 December 2026
+
+The scheduled workflow checks the queue every ten minutes on December 1
+(Warsaw time). GitHub cron is UTC, does not support a year field, and may be
+delayed; trusted Python checks the precise 2026 date and deadline. To allow
+workers to finish before midnight, new scheduled batches stop 25 minutes
+before midnight, and queued workers stop 18 minutes before midnight.
+No scheduled model request is allowed on a later date. A delayed or
+cancelled runner may still finalize infrastructure/reporting after the deadline.
+
+Create owner issues titled `[ai-queue batch] Short scope`. Unlike
+`[ai-free batch]`, they do not start an immediate run. The queue checks all
+open owner issues, waits for unresolved manual migration/test/audit tasks
+and active manual workers, then selects the oldest queued issue. It records
+a unique claim artifact `free-agent-claim-<issue>` BEFORE the agent jobs
+start, and never starts that issue again automatically. The oldest claimed
+issue blocks later work until ChatGPT/owner reviews and closes it. A failure
+or missing result requires explicit review, not automatic repeat.
+
+Scheduled ticks are serialized without cancelling active workers. The
+planner has read-only GitHub permissions, no token is sent to model
+processes, and the trusted reporter posts the result to the queue issue.
+The hourly ChatGPT task integrates the existing results and closes resolved
+issues; it does not submit competing direct tasks. Avoid starting manual
+agent tasks during this queue, as independent manual requests are not
+covered by the scheduled concurrency lock. Free model checks, disjoint
+role scopes, patch verification and no auto-merge remain unchanged.
+The date guard prevents model calls next year even if the annual cron
+event remains configured. This is a bounded queue, not autonomous
+unreviewed code publication.
+
 ## Other providers
 
 - Google Jules: disabled for now (unavailable). Do not assign tasks to Jules.

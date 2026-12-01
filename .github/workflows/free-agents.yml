@@ -1,5 +1,8 @@
 name: Free AI agents (Gen1)
 on:
+  schedule:
+    # UTC, 1 December only. The trusted queue also checks the year and Warsaw deadline.
+    - cron: '*/10 0-22 1 12 *'
   issues:
     types: [opened]
   issue_comment:
@@ -20,11 +23,12 @@ on:
       - '.github/workflows/free-agents.yml'
       - 'tools/free-agents.py'
       - 'tools/free_agents_coordinator.py'
+      - 'tools/free_agents_queue.py'
       - 'tools/test-free-agents.py'
 permissions:
   contents: read
 concurrency:
-  group: free-agent-${{ github.event.issue.number || github.run_id }}
+  group: ${{ github.event_name == 'schedule' && 'free-agent-gen1-scheduled' || format('free-agent-{0}', github.event.issue.number || github.run_id) }}
   cancel-in-progress: false
 jobs:
   validate:
@@ -37,22 +41,29 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          python3 -m py_compile tools/free-agents.py tools/free_agents_coordinator.py tools/test-free-agents.py
+          python3 -m py_compile tools/free-agents.py tools/free_agents_coordinator.py tools/free_agents_queue.py tools/test-free-agents.py
           python3 tools/test-free-agents.py
   plan:
     name: Coordinator plan
     if: >-
       github.repository == 'VViktorr/JugglucoNG-personal' &&
-      github.actor == github.repository_owner &&
       github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || (github.actor == github.repository_owner &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event_name == 'issues' && startsWith(github.event.issue.title, '[ai-free ')) ||
        (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
         github.event.issue.user.login == github.repository_owner &&
-        startsWith(github.event.comment.body, '/ai-free ')))
+        startsWith(github.event.comment.body, '/ai-free ')))))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: read
     outputs:
+      ready: ${{ steps.plan.outputs.ready }}
+      queue_issue: ${{ steps.plan.outputs.queue_issue }}
+      queue_task_json: ${{ steps.plan.outputs.queue_task_json }}
       profiles: ${{ steps.plan.outputs.profiles }}
       base: ${{ steps.plan.outputs.base }}
     steps:
@@ -75,10 +86,21 @@ jobs:
         env:
           REQUEST_PROFILE: ${{ inputs.profile }}
           REQUEST_TASK: ${{ inputs.task }}
+          PLAN_TOKEN: ${{ github.token }}
         run: python3 control/tools/free_agents_coordinator.py plan
+      - name: Persist queue claim before any worker starts
+        if: github.event_name == 'schedule' && steps.plan.outputs.ready == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: free-agent-claim-${{ steps.plan.outputs.queue_issue }}
+          path: queue-claim.json
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: false
   agent:
     name: Agent (${{ matrix.profile }})
     needs: plan
+    if: needs.plan.outputs.ready == 'true'
     strategy:
       fail-fast: false
       max-parallel: 3
@@ -107,6 +129,8 @@ jobs:
           REQUEST_TASK: ${{ inputs.task }}
           AGENT_PROFILE: ${{ matrix.profile }}
           AGENT_BASE: ${{ needs.plan.outputs.base }}
+          QUEUE_ISSUE: ${{ needs.plan.outputs.queue_issue }}
+          QUEUE_TASK_JSON: ${{ needs.plan.outputs.queue_task_json }}
         run: python3 control/tools/free-agents.py
       - name: Upload proposed patch and report
         if: always()
@@ -120,7 +144,7 @@ jobs:
   report:
     name: Coordinator report
     needs: [plan, agent]
-    if: ${{ always() && needs.plan.result != 'skipped' }}
+    if: ${{ always() && needs.plan.result != 'skipped' && (github.event_name != 'schedule' || needs.plan.outputs.ready == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -137,5 +161,6 @@ jobs:
         env:
           PLAN_PROFILES: ${{ needs.plan.outputs.profiles }}
           PLAN_BASE: ${{ needs.plan.outputs.base }}
+          QUEUE_ISSUE: ${{ needs.plan.outputs.queue_issue }}
           REPORT_TOKEN: ${{ github.token }}
         run: python3 tools/free_agents_coordinator.py report
