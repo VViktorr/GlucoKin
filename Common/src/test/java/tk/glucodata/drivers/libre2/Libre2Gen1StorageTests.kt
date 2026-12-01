@@ -92,6 +92,29 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun historyBaselineRejectsOverflowAndMalformedViewsWithoutChangingCursor() {
+        val history = Libre2Gen1StreamHistory
+        val data = ByteBuffer.allocateDirect(2).order(ByteOrder.LITTLE_ENDIAN)
+        data.putShort(0, 42)
+        val valid = shortArrayOf(-1, 0, 1)
+        for (invalid in listOf(ShortArray(0), valid.copyOf(2), valid.copyOf(4),
+            shortArrayOf(0, 1, 1), shortArrayOf(-1, -1, 1), shortArrayOf(12, 0, 2))) {
+            assertFalse(history.initializeHistoryBaseline(invalid, data))
+            assertEquals(42.toShort(), data.getShort(0))
+        }
+        for (view in listOf(data.asReadOnlyBuffer(), data.duplicate().apply { limit(1) },
+            ByteBuffer.allocateDirect(1), ByteBuffer.allocateDirect(4))) {
+            val before = ByteArray(view.limit()) { view.get(it) }
+            assertFalse(history.initializeHistoryBaseline(valid, view))
+            assertArrayEquals(before, ByteArray(view.limit()) { view.get(it) })
+        }
+        assertTrue(history.initializeHistoryBaseline(valid, data))
+        assertEquals(65535, data.getShort(0).toInt() and 0xffff)
+        assertTrue(history.initializeHistoryBaseline(shortArrayOf(12, 0, 0), data))
+        assertEquals(65535, data.getShort(0).toInt() and 0xffff)
+    }
+
+    @Test
     fun malformedScanCommitClearsPreviousSyncPlan() {
         val words = ShortArray(Libre2Gen1ScanHistory.SCAN_COMMIT_MESSAGE_WORDS)
         words[2] = 1
