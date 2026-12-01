@@ -1,8 +1,5 @@
 name: Free AI agents (Gen1)
 on:
-  schedule:
-    # UTC, 1 December only. The trusted queue also checks the year and Warsaw deadline.
-    - cron: '*/10 0-22 1 12 *'
   issues:
     types: [opened]
   issue_comment:
