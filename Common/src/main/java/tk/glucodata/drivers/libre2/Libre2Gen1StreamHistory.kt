@@ -24,6 +24,7 @@ internal object Libre2Gen1StreamHistory {
 
     /** Selects whether to reuse state, try one checkpoint reload, or wait for a scan. */
     fun planBleState(words: ShortArray) {
+        if (words.size != BLE_STATE_MESSAGE_WORDS) return
         val usable = words[0].toInt() != 0
         val reloaded = words[1].toInt() != 0
         val wearMinutes = words[2].toInt() and 0xffff
@@ -40,6 +41,7 @@ internal object Libre2Gen1StreamHistory {
 
     /** Selects how the shared sensor store handles a decoded BLE frame. */
     fun planFrameSave(words: ShortArray) {
+        if (words.size != FRAME_SAVE_MESSAGE_WORDS) return
         val glucose = words[0].toInt() and 0xffff
         val quality = words[1].toInt() and 0xffff
         val now = dword(words, 2).toUInt()
@@ -70,6 +72,9 @@ internal object Libre2Gen1StreamHistory {
 
     /** Plans completion after the shared store accepts, rejects or deduplicates a BLE frame. */
     fun planFrameCompletion(words: ShortArray) {
+        if (words.size != FRAME_COMPLETION_WORDS) return
+        // Never allow an invalid outcome to reuse a previous successful plan.
+        words.fill(0, 2, 5)
         val outcome = words[0].toInt()
         words[2] = when (outcome) {
             0, 1 -> 0
@@ -152,6 +157,7 @@ internal object Libre2Gen1StreamHistory {
      * The shared native writer checks capacity and publishes the index after writing.
      */
     fun planPollRecord(words: ShortArray) {
+        if (words.size != POLL_RECORD_MESSAGE_WORDS) return
         words[34] = 0
         if (words[22].toInt() != 0) {
             planPollSave(words)
@@ -170,6 +176,8 @@ internal object Libre2Gen1StreamHistory {
     const val POLL_SAVE_MESSAGE_WORDS = 16
 
     fun planPollSave(words: ShortArray) {
+        // Also called with the enclosing poll-record message.
+        if (words.size != POLL_SAVE_MESSAGE_WORDS && words.size != POLL_RECORD_MESSAGE_WORDS) return
         val id = dword(words, 0)
         val previousId = dword(words, 2)
         val now = dword(words, 4).toUInt().toLong()
@@ -193,6 +201,7 @@ internal object Libre2Gen1StreamHistory {
     }
 
     fun apply(words: ShortArray) {
+        if (words.size != 14) return
         val id = dword(words, 0)
         val quality = dword(words, 2)
         val glucose = dword(words, 4)
