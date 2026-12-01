@@ -1,8 +1,11 @@
-<img src="Common/src/main/ic_launcher-playstore.png" alt="GlucoKin app icon" width="144" height="144">
+<img src="Common/src/main/ic_launcher-playstore.png" alt="GlucoKin app icon" width="144" height="144" align="left">
 
-# GlucoKin
+### GlucoKin
 
-GlucoKin is an independent fork of [JugglucoNG](https://github.com/ctqvva/JugglucoNG), an experimental continuous glucose monitoring app for Android. JugglucoNG began as a fork of [Juggluco](https://github.com/j-kaltes/Juggluco) by Jaap Korthals Altes.
+GlucoKin is an independent fork of [JugglucoNG](https://github.com), an experimental continuous glucose monitoring app for Android. JugglucoNG began as a fork of [Juggluco](https://github.com) by Jaap Korthals Altes.
+
+<br clear="left"/>
+
 
 The `main` branch combines the newer upstream codebase with personal changes from [`main5`](https://github.com/VViktorr/JugglucoNG-personal/tree/main5). It includes a Material 3 Expressive interface on Android and Wear OS, a sensor-independent data layer, and a treatment journal with IOB/eIOB/COB tracking.
 
