@@ -204,6 +204,8 @@ internal object Libre2Gen1ScanHistory {
     const val SCAN_START_CURSOR_WORDS = 6
 
     fun commitScanStart(words: ShortArray, destination: ByteBuffer): Boolean {
+        if (words.size != SCAN_START_CURSOR_WORDS || destination.isReadOnly ||
+            destination.capacity() != Int.SIZE_BYTES || destination.limit() != destination.capacity()) return false
         val expected = dword(words, 0)
         val target = dword(words, 2)
         val maximum = dword(words, 4)
@@ -217,7 +219,8 @@ internal object Libre2Gen1ScanHistory {
     const val SCAN_END_CURSOR_WORDS = 4
 
     fun advanceScanEnd(words: ShortArray, destination: ByteBuffer): Boolean {
-        if (destination.capacity() != Int.SIZE_BYTES) return false
+        if (words.size != SCAN_END_CURSOR_WORDS || destination.isReadOnly ||
+            destination.capacity() != Int.SIZE_BYTES || destination.limit() != destination.capacity()) return false
         val target = dword(words, 0)
         val maximum = dword(words, 2)
         if (maximum <= 0 || target !in 0..maximum) return false
