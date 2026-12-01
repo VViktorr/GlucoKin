@@ -1463,4 +1463,373 @@ class Libre2Gen1StorageTests {
         Libre2Gen1ScanHistory.planScanCommit(words)
         assertEquals(0, words[40].toInt())
     }
+    @Test
+    fun prepareStreamingRetriesOnlyChangedRecordsAndStopsAfterThreeChanges() {
+        val uid = lifecycleTestUid()
+        val patch = lifecycleTestPatch()
+        val createFlags = mutableListOf<Boolean>()
+        val outcomes = listOf(1, 1, 0)
+        var calls = 0
+
+        val saved = Libre2Gen1RecordLifecycle.prepareStreaming(uid, patch, 1617028422L) { serial, wear, create ->
+            assertTrue(serial.matches(Regex("[0-9A-F]{4}-[37][0-9ACDEFGHJKLMNPQRTUVWXYZ]{10}")))
+            assertEquals(20160, wear)
+            createFlags += create
+            outcomes[calls++]
+        }
+
+        assertTrue(saved)
+        assertEquals(listOf(false, true, false), createFlags)
+        assertEquals(3, calls)
+
+        val stuckFlags = mutableListOf<Boolean>()
+        var stuckCalls = 0
+        val stuck = Libre2Gen1RecordLifecycle.prepareStreaming(uid, patch, 1617028422L) { _, _, create ->
+            stuckFlags += create
+            stuckCalls++
+            1
+        }
+        assertFalse(stuck)
+        assertEquals(listOf(false, true, false), stuckFlags)
+        assertEquals(3, stuckCalls)
+    }
+
+    @Test
+    fun prepareStreamingRejectsInvalidTimeAndIdentityBeforeReservation() {
+        val uid = lifecycleTestUid()
+        val patch = lifecycleTestPatch()
+        val invalidGen2 = patch.copyOf().apply { this[2] = 0x39.toByte() }
+        val invalid = listOf(
+            Triple(uid, patch, -1L),
+            Triple(uid, patch, 0x1_0000_0000L),
+            Triple(uid.copyOf(7), patch, 1L),
+            Triple(uid, patch.copyOf(5), 1L),
+            Triple(uid, invalidGen2, 1L),
+        )
+        var calls = 0
+        for ((candidateUid, candidatePatch, enabledAt) in invalid) {
+            assertFalse(Libre2Gen1RecordLifecycle.prepareStreaming(candidateUid, candidatePatch, enabledAt) { _, _, _ ->
+                calls++
+                0
+            })
+        }
+        assertEquals(0, calls)
+
+        for (enabledAt in listOf(0L, 0xffffffffL)) {
+            assertTrue(Libre2Gen1RecordLifecycle.prepareStreaming(uid, patch, enabledAt) { _, wear, create ->
+                assertEquals(20160, wear)
+                assertFalse(create)
+                0
+            })
+        }
+    }
+
+    @Test
+    fun enableStreamingUsesOneTimestampAndStoresTheValidatedAddress() {
+        val uid = lifecycleTestUid()
+        val patch = lifecycleTestPatch()
+        val enabledAt = 1617028422L
+        var timestampCalls = 0
+        var prepareCalls = 0
+        var exchangeCalls = 0
+        var finishCalls = 0
+        var rollbackCalls = 0
+        var storeAddressCalls = 0
+        var preparedSerial: String? = null
+
+        val result = Libre2Gen1RecordLifecycle.enableStreaming(
+            uid = uid,
+            patch = patch,
+            timestamp = {
+                timestampCalls++
+                enabledAt
+            },
+            prepare = { serial, at, wear, create ->
+                prepareCalls++
+                preparedSerial = serial
+                assertEquals(enabledAt, at)
+                assertEquals(20160, wear)
+                assertFalse(create)
+                0
+            },
+            exchange = { payload ->
+                exchangeCalls++
+                assertTrue(payload.isNotEmpty())
+                byteArrayOf(1, 2, 3, 4, 5, 6)
+            },
+            finish = { serial, at, enabled, address ->
+                finishCalls++
+                assertEquals(preparedSerial, serial)
+                assertEquals(enabledAt, at)
+                assertTrue(enabled)
+                assertEquals("06:05:04:03:02:01", address)
+                true
+            },
+            rollback = { _, _ ->
+                rollbackCalls++
+                Unit
+            },
+            storeAddress = {
+                storeAddressCalls++
+                true
+            },
+        )
+
+        assertEquals(Libre2Gen1RecordLifecycle.StreamingResult.ENABLED, result)
+        assertEquals(1, timestampCalls)
+        assertEquals(1, prepareCalls)
+        assertEquals(1, exchangeCalls)
+        assertEquals(1, finishCalls)
+        assertEquals(0, rollbackCalls)
+        assertEquals(1, storeAddressCalls)
+    }
+
+    @Test
+    fun enableStreamingFailurePathsKeepCleanupAndRollbackSeparate() {
+        val uid = lifecycleTestUid()
+        val patch = lifecycleTestPatch()
+        val enabledAt = 1617028422L
+
+        var cleanupCalls = 0
+        var exchangeCalls = 0
+        var rollbackCalls = 0
+        var storeAddressCalls = 0
+        val unavailable = Libre2Gen1RecordLifecycle.enableStreaming(
+            uid, patch,
+            timestamp = { enabledAt },
+            prepare = { _, _, _, _ -> 2 },
+            exchange = {
+                exchangeCalls++
+                null
+            },
+            finish = { _, _, enabled, address ->
+                cleanupCalls++
+                assertFalse(enabled)
+                assertEquals(null, address)
+                false
+            },
+            rollback = { _, _ ->
+                rollbackCalls++
+                Unit
+            },
+            storeAddress = {
+                storeAddressCalls++
+                true
+            },
+        )
+        assertEquals(Libre2Gen1RecordLifecycle.StreamingResult.RECORD_UNAVAILABLE, unavailable)
+        assertEquals(1, cleanupCalls)
+        assertEquals(0, exchangeCalls)
+        assertEquals(0, rollbackCalls)
+        assertEquals(0, storeAddressCalls)
+
+        var commandFinishCalls = 0
+        var commandRollbackCalls = 0
+        val commandFailed = Libre2Gen1RecordLifecycle.enableStreaming(
+            uid, patch,
+            timestamp = { enabledAt },
+            prepare = { _, _, _, _ -> 0 },
+            exchange = { byteArrayOf(1, 2, 3, 4, 5) },
+            finish = { _, _, _, _ ->
+                commandFinishCalls++
+                false
+            },
+            rollback = { _, _ ->
+                commandRollbackCalls++
+                Unit
+            },
+            storeAddress = { true },
+        )
+        assertEquals(Libre2Gen1RecordLifecycle.StreamingResult.COMMAND_FAILED, commandFailed)
+        assertEquals(0, commandFinishCalls)
+        assertEquals(1, commandRollbackCalls)
+
+        var saveRollbackCalls = 0
+        val recordNotSaved = Libre2Gen1RecordLifecycle.enableStreaming(
+            uid, patch,
+            timestamp = { enabledAt },
+            prepare = { _, _, _, _ -> 0 },
+            exchange = { byteArrayOf(1, 2, 3, 4, 5, 6) },
+            finish = { _, _, enabled, address ->
+                assertTrue(enabled)
+                assertEquals("06:05:04:03:02:01", address)
+                false
+            },
+            rollback = { _, _ ->
+                saveRollbackCalls++
+                Unit
+            },
+            storeAddress = { true },
+        )
+        assertEquals(Libre2Gen1RecordLifecycle.StreamingResult.RECORD_NOT_SAVED, recordNotSaved)
+        assertEquals(0, saveRollbackCalls)
+    }
+
+    @Test
+    fun enableStreamingCanFinishWithoutPersistingTheBluetoothAddress() {
+        val uid = lifecycleTestUid()
+        val patch = lifecycleTestPatch()
+        val result = Libre2Gen1RecordLifecycle.enableStreaming(
+            uid, patch,
+            timestamp = { 1617028422L },
+            prepare = { _, _, _, _ -> 0 },
+            exchange = { byteArrayOf(1, 2, 3, 4, 5, 6) },
+            finish = { _, _, enabled, address ->
+                assertTrue(enabled)
+                assertEquals(null, address)
+                true
+            },
+            rollback = { _, _ -> Unit },
+            storeAddress = { false },
+        )
+        assertEquals(Libre2Gen1RecordLifecycle.StreamingResult.ENABLED, result)
+    }
+
+    @Test
+    fun finishBluetoothRecordRejectsStaleAndMalformedInputsWithoutPartialWrites() {
+        val status = ByteBuffer.allocate(1)
+        status.put(0, 7)
+        val address = ByteBuffer.allocate(18)
+        for (index in 0 until address.capacity()) address.put(index, 0x55.toByte())
+        val before = ByteArray(address.capacity()) { address.get(it) }
+
+        assertFalse(Libre2Gen1Checkpoint.finishBluetoothRecord(
+            100L, 99L, true, "AA:BB:CC:DD:EE:FF", status, address))
+        assertFalse(Libre2Gen1Checkpoint.finishBluetoothRecord(
+            100L, 100L, true, "aa:BB:CC:DD:EE:FF", status, address))
+        assertFalse(Libre2Gen1Checkpoint.finishBluetoothRecord(
+            100L, 100L, true, "AA:BB:CC:DD:EE:F", status, address))
+        assertFalse(Libre2Gen1Checkpoint.finishBluetoothRecord(
+            100L, 100L, true, "AA:BB:CC:DD:EE:FG", status, address))
+
+        assertEquals(7, status.get(0).toInt())
+        assertArrayEquals(before, ByteArray(address.capacity()) { address.get(it) })
+
+        assertTrue(Libre2Gen1Checkpoint.finishBluetoothRecord(
+            100L, 100L, true, "AA:BB:CC:DD:EE:FF", status, address))
+        assertEquals(1, status.get(0).toInt())
+        assertEquals("AA:BB:CC:DD:EE:FF",
+            String(ByteArray(17) { address.get(it) }, Charsets.US_ASCII))
+        assertEquals(0, address.get(17).toInt())
+    }
+
+    @Test
+    fun finishBluetoothRecordAllowsDisabledAndAddresslessCompletionButChecksBufferViews() {
+        val status = ByteBuffer.allocate(1)
+        status.put(0, 7)
+        val address = ByteBuffer.allocate(18)
+        for (index in 0 until address.capacity()) address.put(index, 0x55.toByte())
+        val before = ByteArray(address.capacity()) { address.get(it) }
+
+        assertTrue(Libre2Gen1Checkpoint.finishBluetoothRecord(
+            10L, 99L, false, "not-an-address", status, address))
+        assertEquals(2, status.get(0).toInt())
+        assertArrayEquals(before, ByteArray(address.capacity()) { address.get(it) })
+
+        status.put(0, 7)
+        assertTrue(Libre2Gen1Checkpoint.finishBluetoothRecord(
+            100L, 100L, true, null, status, address))
+        assertEquals(1, status.get(0).toInt())
+        assertArrayEquals(before, ByteArray(address.capacity()) { address.get(it) })
+
+        val wrongStatus = ByteBuffer.allocate(2)
+        val readOnlyStatus = ByteBuffer.allocate(1).asReadOnlyBuffer()
+        val shortAddress = ByteBuffer.allocate(17)
+        assertFalse(Libre2Gen1Checkpoint.finishBluetoothRecord(
+            100L, 100L, true, null, wrongStatus, address))
+        assertFalse(Libre2Gen1Checkpoint.finishBluetoothRecord(
+            100L, 100L, true, null, readOnlyStatus, address))
+        assertFalse(Libre2Gen1Checkpoint.finishBluetoothRecord(
+            100L, 100L, true, null, status, shortAddress))
+    }
+
+    private fun lifecycleTestUid() = byteArrayOf(
+        0xea.toByte(), 0xcc.toByte(), 0x04, 0x02, 0x00, 0xa4.toByte(), 0x07, 0xe0.toByte()
+    )
+
+    private fun lifecycleTestPatch() = byteArrayOf(
+        0x9d.toByte(), 0x08, 0x30, 0x01, 0xb5.toByte(), 0x31
+    )
+
+    @Test
+    fun enableStreamingNullExchangeReplyRollsBackExactlyOnceWithoutFinishing() {
+        val uid = lifecycleTestUid()
+        val patch = lifecycleTestPatch()
+        var rollbackCalls = 0
+        var finishCalls = 0
+        var storeAddressCalls = 0
+
+        val result = Libre2Gen1RecordLifecycle.enableStreaming(
+            uid, patch,
+            timestamp = { 1617028422L },
+            prepare = { _, _, _, _ -> 0 },
+            exchange = { null },
+            finish = { _, _, _, _ ->
+                finishCalls++
+                false
+            },
+            rollback = { _, _ ->
+                rollbackCalls++
+                Unit
+            },
+            storeAddress = {
+                storeAddressCalls++
+                true
+            },
+        )
+
+        assertEquals(Libre2Gen1RecordLifecycle.StreamingResult.COMMAND_FAILED, result)
+        assertEquals(1, rollbackCalls)
+        assertEquals(0, finishCalls)
+        assertEquals(0, storeAddressCalls)
+    }
+
+    @Test
+    fun enableStreamingRejectsUnsupportedPatchBeforeTimestampAndNativeCallbacks() {
+        val uid = lifecycleTestUid()
+        val patch = lifecycleTestPatch().apply { this[2] = 0x39.toByte() }
+        var timestampCalls = 0
+        var prepareCalls = 0
+        var exchangeCalls = 0
+        var finishCalls = 0
+        var rollbackCalls = 0
+        var storeAddressCalls = 0
+
+        val result = Libre2Gen1RecordLifecycle.enableStreaming(
+            uid, patch,
+            timestamp = {
+                timestampCalls++
+                1617028422L
+            },
+            prepare = { _, _, _, _ ->
+                prepareCalls++
+                0
+            },
+            exchange = {
+                exchangeCalls++
+                null
+            },
+            finish = { _, _, _, _ ->
+                finishCalls++
+                true
+            },
+            rollback = { _, _ ->
+                rollbackCalls++
+                Unit
+            },
+            storeAddress = {
+                storeAddressCalls++
+                true
+            },
+        )
+
+        assertEquals(Libre2Gen1RecordLifecycle.StreamingResult.UNSUPPORTED, result)
+        assertEquals(0, timestampCalls)
+        assertEquals(0, prepareCalls)
+        assertEquals(0, exchangeCalls)
+        assertEquals(0, finishCalls)
+        assertEquals(0, rollbackCalls)
+        assertEquals(0, storeAddressCalls)
+    }
+
 }
