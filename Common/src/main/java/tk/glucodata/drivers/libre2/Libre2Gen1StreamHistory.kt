@@ -109,6 +109,19 @@ internal object Libre2Gen1StreamHistory {
     }
 
     const val APPEND_METADATA_WORDS = 9
+    const val BOUNDED_APPEND_METADATA_WORDS = 11
+
+    /** Plan a metadata publication before any new record bytes become visible.
+     * The last two words carry the minimum mapped capacity of all parallel
+     * files. The native store supplies the physical bounds and owns copying.
+     */
+    fun planBoundedAppendMetadata(words: ShortArray, destination: ByteBuffer): Boolean {
+        if (words.size != BOUNDED_APPEND_METADATA_WORDS) return false
+        val expected = dword(words, 3).toUInt()
+        val capacity = dword(words, 9).toUInt()
+        if (expected >= capacity) return false
+        return commitAppendMetadata(words.copyOf(APPEND_METADATA_WORDS), destination)
+    }
 
     /** The record is already written. Validate the entire metadata view before
      * touching it and publish the count last; padding and unrelated fields stay intact.

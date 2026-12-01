@@ -242,6 +242,28 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun boundedAppendMetadataRefusesFullOrStaleStoreBeforePublication() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val data = ByteBuffer.allocateDirect(8).order(ByteOrder.LITTLE_ENDIAN)
+        data.putInt(0, 7)
+        data.putInt(4, 100)
+        val words = shortArrayOf(0,4,4,7,0,200,0,0,0,7,0)
+        val before = ByteArray(8) { data.get(it) }
+        assertFalse(processor.writeRecord(words, data))
+        assertArrayEquals(before, ByteArray(8) { data.get(it) })
+        words[9] = 8
+        assertFalse(processor.writeRecord(words, data.asReadOnlyBuffer()))
+        assertTrue(processor.writeRecord(words, data))
+        assertEquals(8, data.getInt(0))
+        assertEquals(200, data.getInt(4))
+        assertFalse(processor.writeRecord(words, data))
+        val full = shortArrayOf(0,4,4,-1,-1,0,0,0,0,-1,-1)
+        data.putInt(0,-1)
+        assertFalse(processor.writeRecord(full,data))
+        assertEquals(200,data.getInt(4))
+    }
+
+    @Test
     fun appendMetadataValidatesExpectedCountAndPreservesPadding() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         val record = ByteBuffer.allocateDirect(16).order(ByteOrder.LITTLE_ENDIAN)

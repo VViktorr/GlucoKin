@@ -259,6 +259,15 @@ Snapshot validation does not establish a transaction across all writers.
 CI on dd4c28d2 completed successfully: 141 host Kotlin tests, native fixtures,
 ARM64 debug build and the selected widget tests. Device parity is still open.
 
+**Gen1 bounded append publication:** the Kotlin writer now checks the
+capacity of the parallel mapped files together with the expected record count.
+BLE and NFC append metadata is staged before copying the record and companion
+bytes. A refused plan or changed count/metadata does not publish a new row;
+the native store retains physical bounds checks and publishes the count last.
+The compact message is internal only; no persisted layout changes. Host tests
+cover full capacity, stale counts and unsigned limits. This is defensive
+validation, not a new cross-writer lock. Real-device tests remain necessary.
+
 **Remaining boundary:** do not count a retained C++ database, memory-map accessor, shared publisher or network transport as a second Gen1 algorithm. The managed entry points still need compilation, host fixture parity and paired-device tests before removing the defensive fallbacks. No percentage of runtime parity is established by these source changes alone.
 
 The host Libre 2 fixtures check processing, history and state recovery. Before removing a fallback,

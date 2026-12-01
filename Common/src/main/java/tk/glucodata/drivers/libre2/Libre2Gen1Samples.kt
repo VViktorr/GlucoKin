@@ -59,6 +59,8 @@ internal object Libre2Gen1Samples {
                 return Libre2Gen1StreamHistory.initializeHistoryBaseline(words, destination)
             if (words.size == Libre2Gen1StreamHistory.HISTORY_CURSOR_WORDS)
                 return Libre2Gen1StreamHistory.commitHistoryCursors(words, destination)
+            if (words.size == Libre2Gen1StreamHistory.BOUNDED_APPEND_METADATA_WORDS)
+                return Libre2Gen1StreamHistory.planBoundedAppendMetadata(words, destination)
             if (words.size == Libre2Gen1StreamHistory.APPEND_METADATA_WORDS)
                 return Libre2Gen1StreamHistory.commitAppendMetadata(words, destination)
             if (words.size == Libre2Gen1ScanHistory.SCAN_START_CURSOR_WORDS && destination.capacity() == Int.SIZE_BYTES)
