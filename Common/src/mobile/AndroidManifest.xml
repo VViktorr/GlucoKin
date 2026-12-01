@@ -65,8 +65,8 @@
 
     <application
         android:name=".Applic"
-        android:icon="@mipmap/glucokin_round_badge"
-        android:roundIcon="@mipmap/glucokin_round_badge"
+        android:icon="@mipmap/glucokin_app_icon"
+        android:roundIcon="@mipmap/glucokin_app_icon"
         tools:replace="android:icon,android:roundIcon"
         android:label="@string/app_display_name"
         android:theme="@style/AppTheme">

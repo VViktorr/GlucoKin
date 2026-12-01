@@ -126,8 +126,8 @@ def verify(path, debug=False):
     with zipfile.ZipFile(path) as apk:
         nodes = list(elements(apk.read("AndroidManifest.xml")))
         app = next(attrs for tag, attrs in nodes if tag == "application")
-        badge = app["icon"]
-        require(app.get("roundIcon") == badge, "Application icon and roundIcon differ")
+        app_icon = app["icon"]
+        require(app.get("roundIcon") == app_icon, "Application icon and roundIcon differ")
         receivers = ("GlucoseWidget", "widget.ExpressiveWidgetReceiver",
                      "widgets.RangeGlucoseWidget", "widgets.ClockWeatherWidget")
         main = next(attrs for tag, attrs in nodes if tag == "activity"
@@ -137,6 +137,7 @@ def verify(path, debug=False):
         adaptive = main.get("icon")
         require(isinstance(adaptive, int) and alias.get("icon") == adaptive,
                 "Launcher activity or alias has no explicit adaptive icon")
+        require(app_icon == adaptive, "Application must use the adaptive launcher icon, not a pre-masked bitmap")
         table = apk.read("resources.arsc")
         for file in resource_files(table, adaptive):
             require(next(elements(apk.read(file)))[0] == "adaptive-icon",
@@ -146,14 +147,8 @@ def verify(path, debug=False):
                      and attrs.get("name", "").endswith("." + name)]
             require(len(found) == 1 and found[0].get("icon") == adaptive,
                     f"Wrong picker icon for {name}")
-        require(badge != adaptive, "Application badge must be separate from the adaptive icon")
-        for file in resource_files(table, badge):
-            data = apk.read(file)
-            require(data[:8] == b"\x89PNG\r\n\x1a\n" and
-                    struct.unpack_from(">II", data, 16) == (96, 96),
-                    "Application badge resource is not the dedicated 96px bitmap")
-        print(f"Verified {'Debug' if debug else 'Release'} round badge {badge:#x}; "
-              f"adaptive launcher and all four widget icons {adaptive:#x}.")
+        print(f"Verified {'Debug' if debug else 'Release'} adaptive application, "
+              f"launcher and all four widget icons {adaptive:#x}.")
 
 
 
