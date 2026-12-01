@@ -345,6 +345,32 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun nfcHistoryPositionPlannerHandlesEvenIntervalAndUnsignedMaximumId() {
+        val history = Libre2Gen1ScanHistory
+        val words = ShortArray(history.POSITION_MESSAGE_WORDS)
+        words[0] = 4
+        words[1] = 2
+        listOf(0, 1, 2, 3).forEachIndexed { index, id ->
+            words[4 + 2 * index] = id.toShort()
+        }
+
+        history.planPositions(words)
+
+        assertEquals(1, words[3].toInt())
+        assertEquals(listOf(0, 1, 1, 2),
+            (0 until 4).map { words[4 + 2 * it].toInt() and 0xffff })
+
+        words.fill(0)
+        words[0] = 1
+        words[1] = 1
+        words[4] = 65535.toShort()
+        history.planPositions(words)
+        assertEquals(1, words[3].toInt())
+        assertEquals(65535, words[4].toInt() and 0xffff)
+        assertEquals(0, words[5].toInt() and 0xffff)
+    }
+
+    @Test
     fun rosterHistoryUsesExistingCursorUntilGlobalEnable() {
         val planner = Libre2Gen1Checkpoint.reader()
         fun plan(end: Int, mode: Int, cursor: Int): Pair<Int, Boolean> {
@@ -1082,6 +1108,41 @@ class Libre2Gen1StorageTests {
                 assertArrayEquals(resolvedBefore, bytes(resolved))
             }
         }
+    }
+
+    @Test
+    fun resolvedHistoryBatchSupportsThirtyTwoRowsAndTwelveByteStride() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val stride = 12
+        val storage = ByteBuffer.allocateDirect(32 * stride).order(ByteOrder.LITTLE_ENDIAN)
+        val words = ShortArray(Libre2Gen1ScanHistory.HISTORY_BATCH_WORDS)
+        words[0] = 32
+        words[1] = 0
+        words[2] = stride.toShort()
+        words[3] = 0
+        val timestamp = 1700000000
+        for (index in 0 until 32) {
+            val row = 4 + 7 * index
+            words[row] = index.toShort()
+            words[row + 1] = timestamp.toShort()
+            words[row + 2] = (timestamp ushr 16).toShort()
+            words[row + 3] = index.toShort()
+            words[row + 4] = 1000
+            words[row + 5] = (1100 + index).toShort()
+            words[row + 6] = 0
+        }
+
+        assertEquals(0xffff_ffffL, processor.writeHistoryResolved(words, storage))
+        for (index in 0 until 32) {
+            assertEquals(timestamp, storage.getInt(index * stride))
+            assertEquals((1100 + index).toShort(), storage.getShort(index * stride + 8))
+        }
+
+        val malformed = ByteBuffer.allocateDirect(stride + 1).order(ByteOrder.LITTLE_ENDIAN)
+        val before = ByteArray(malformed.capacity()) { malformed.get(it) }
+        assertEquals(-1L,
+            processor.writeHistoryResolved(words.copyOf().also { it[0] = 1 }, malformed))
+        assertArrayEquals(before, ByteArray(malformed.capacity()) { malformed.get(it) })
     }
 
     @Test
