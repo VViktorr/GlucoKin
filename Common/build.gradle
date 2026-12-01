@@ -197,7 +197,9 @@ android {
         release {
             signingConfig = signingConfigs.alg
             minifyEnabled = true
-            shrinkResources = true
+            // Diagnostic only: isolate release resource path optimization while
+            // preserving the release application ID, signing and R8 code rules.
+            shrinkResources = !providers.gradleProperty("jugglucoPickerDiagnostic").map { it == "true" }.getOrElse(false)
 
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'proguard-rules.my', 'proguard-rules.log'
 
