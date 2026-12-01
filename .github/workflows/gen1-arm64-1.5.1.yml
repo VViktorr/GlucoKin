@@ -1,0 +1,167 @@
+name: Gen1 1.5.1 ARM64 release artifact
+
+on:
+  push:
+    branches: [gen1-arm64-1.5.1]
+    paths: ['.github/workflows/gen1-arm64-1.5.1.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: gen1-arm64-1.5.1
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      name: ${{ steps.validate.outputs.name }}
+      code: ${{ steps.validate.outputs.code }}
+    steps:
+      - id: validate
+        env:
+          VERSION: '1.5.1'
+        shell: python
+        run: |
+          import os
+          import re
+
+          version = os.environ['VERSION']
+          match = re.fullmatch(r'([1-9]|1[0-9])\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)(?:\.([1-9][0-9]{0,3}))?', version)
+          if not match:
+              raise SystemExit('Expected major.minor.patch or major.minor.patch.build')
+          major, minor, patch, build = (int(part or 0) for part in match.groups())
+          code = major * 100_000_000 + minor * 1_000_000 + patch * 10_000 + build
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print(f'name={version}', file=output)
+              print(f'code={code}', file=output)
+  phone:
+    needs: version
+    permissions:
+      contents: read
+    env:
+      APK_VERSION: ${{ needs.version.outputs.name }}
+      APK_VERSION_CODE: ${{ needs.version.outputs.code }}
+    name: Phone release APK (ARM64 only)
+    if: github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/gen1-arm64-1.5.1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android toolchain
+        run: scripts/dist/install-sdk.sh
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Restore and verify pinned sensor libraries
+        run: scripts/restore-build-inputs.sh
+      # Personal build uses this repository's existing fallback signing key.
+      # It does not use or claim the upstream production signing identity.
+      - name: Assemble phone release
+        run: >-
+          ./gradlew :Common:assembleMobileRelease
+          -PjugglucoAbi=arm64-v8a
+          -PpersonalVersion="$APK_VERSION" -PpersonalVersionCode="$APK_VERSION_CODE"
+          --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
+      - name: Verify and stage APK
+        shell: python
+        run: |
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import shutil
+          import subprocess
+          import zipfile
+
+          apks = list(Path('Common/build/outputs/apk/mobile/release').glob('*.apk'))
+          if len(apks) != 1:
+              raise SystemExit(f'Expected one phone release APK, got {len(apks)}')
+          apk = apks[0]
+          signer = Path(os.environ['ANDROID_HOME']) / 'build-tools/37.0.0/apksigner'
+          subprocess.run([str(signer), 'verify', '--verbose', '--print-certs', str(apk)], check=True)
+          inventory = json.loads(Path('scripts/dist/build-inputs.json').read_text())
+          with zipfile.ZipFile(apk) as archive:
+              actual = {name.split('/')[1] for name in archive.namelist() if name.startswith('lib/') and name.endswith('.so')}
+              if actual != {'arm64-v8a'}:
+                  raise SystemExit(f'Unexpected APK ABIs: {actual}')
+              for abi in ('arm64-v8a',):
+                  archive.getinfo(f'lib/{abi}/libg.so')
+              for path in inventory.get('removedFiles', []):
+                  relative = path.split('/jniLibs/')[1]
+                  if 'lib/' + relative in archive.namelist():
+                      raise SystemExit(f'Removed sensor library packaged: {relative}')
+              for spec in inventory['files']:
+                  relative = spec['path'].split('/jniLibs/')[1]
+                  if relative.split('/')[0] in {'arm64-v8a'}:
+                      payload = archive.read('lib/' + relative)
+                      if hashlib.sha256(payload).hexdigest() != spec['sha256']:
+                          raise SystemExit(f'Packaged sensor library mismatch: {relative}')
+          out = Path('build/personal-apk')
+          out.mkdir(parents=True, exist_ok=True)
+          staged = out / f'JugglucoNG-{os.environ["APK_VERSION"]}-phone-arm64.apk'
+          shutil.copy2(apk, staged)
+          digest = hashlib.sha256(staged.read_bytes()).hexdigest()
+          (out / 'SHA256SUMS.txt').write_text(f'{digest}  {staged.name}\n')
+          (out / 'build-info.json').write_text(json.dumps({
+              'version': os.environ['APK_VERSION'], 'sha': os.environ['GITHUB_SHA'], 'branch': os.environ['GITHUB_REF_NAME'],
+              'abis': ['arm64-v8a'], 'variant': 'mobileRelease',
+              'signing': 'repository fallback key', 'sha256': digest
+          }, indent=2) + '\n')
+      - name: Generate phone update manifest
+        shell: python
+        run: |
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+
+          assets = Path('build/personal-apk')
+          version = os.environ['APK_VERSION']
+          apk = assets / f'JugglucoNG-{version}-phone-arm64.apk'
+          apkanalyzer = Path(os.environ['ANDROID_HOME']) / 'cmdline-tools/latest/bin/apkanalyzer'
+          summary = subprocess.check_output(
+              [str(apkanalyzer), 'apk', 'summary', str(apk)], text=True,
+          ).strip()
+          fields = summary.split()
+          expected = ['tk.glucodata.ng', os.environ['APK_VERSION_CODE'], version]
+          if fields != expected:
+              raise SystemExit(f'Expected phone APK metadata {expected!r}, got {summary!r}')
+          application_id, version_code, _ = fields
+          min_sdk = int(subprocess.check_output(
+              [str(apkanalyzer), 'manifest', 'min-sdk', str(apk)], text=True,
+          ).strip())
+          with apk.open('rb') as source:
+              digest = hashlib.file_digest(source, 'sha256').hexdigest()
+          manifest = {
+              'schema': 1,
+              'versionName': version,
+              'versionCode': int(version_code),
+              'minSdk': min_sdk,
+              'artifacts': [{
+                  'applicationId': application_id,
+                  'file': apk.name,
+                  'size': apk.stat().st_size,
+                  'sha256': digest,
+              }],
+          }
+          (assets / 'update-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+      - name: Verify DEX compression and report signed APK size
+        run: python3 tools/report-apk-size.py build/personal-apk/*.apk --max-gap-mb 2 --target-mb 40
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: GlucoKin-gen1-phone-arm64-${{ github.sha }}
+          path: build/personal-apk/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
