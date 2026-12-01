@@ -10,6 +10,7 @@ import urllib.error
 BASE = "https://ai-gateway.kilo.ai/api/v1"
 MODEL = "kilo-auto/free"
 MAX_RESPONSE = 2_000_000
+MAX_REPORT_CHARS = 24_000
 
 class Rejected(ValueError):
     """Fixed diagnostic codes; never embed upstream response or source."""
@@ -66,7 +67,7 @@ def complete(prompt, max_tokens=4096):
         "max_tokens": max_tokens, "stream": False,
     })
     print("Gateway completion response received", flush=True)
-    # Price-related failures are checked before any empty-text retry.
+    # Price-related failures are checked before any empty-text or truncation retry.
     usage = result.get("usage") or {}
     for field in ("cost", "cost_microdollars"):
         if field in usage and Decimal(str(usage[field])) != 0:
@@ -76,10 +77,16 @@ def complete(prompt, max_tokens=4096):
     if not result.get("choices"):
         raise Rejected("NO_CHOICES")
     choice = result["choices"][0]
+    # A nonempty body can still be incomplete when the gateway hit its token cap.
+    if choice.get("finish_reason") == "length":
+        raise Rejected("OUTPUT_LIMIT")
     content = choice.get("message", {}).get("content")
     if not isinstance(content, str) or not content.strip():
-        raise Rejected("OUTPUT_LIMIT" if choice.get("finish_reason") == "length" else "NO_TEXT")
-    return content[:24000]
+        raise Rejected("NO_TEXT")
+    # Never silently publish a clipped audit as if it were complete.
+    if len(content) > MAX_REPORT_CHARS:
+        raise Rejected("OUTPUT_OVERSIZE")
+    return content
 
 def audit(prompt):
     try:
@@ -107,11 +114,11 @@ def run(source, output):
         if file.is_symlink() or not file.is_file() or file.stat().st_size > 60000:
             raise Rejected("SOURCE_NOT_ALLOWED")
         snippets.append(name + "\n" + file.read_text(encoding="utf-8"))
-    report = audit("Identify further measurable APK size savings that preserve all "
-        "alarm sounds, language coverage, fonts, JNI and sensor behavior. Focus on "
-        "packaging, resource encoding, and reproducible measurement. Do not review "
-        "Gen1 migration, calibration, BLE/NFC or LibreView. Cite exact evidence, "
-        "distinguish hypotheses from measurements, propose at most 5 checks. "
+    report = audit("Identify further measurable APK size savings that preserve all " 
+        "alarm sounds, language coverage, fonts, JNI and sensor behavior. Focus on " 
+        "packaging, resource encoding, and reproducible measurement. Do not review " 
+        "Gen1 migration, calibration, BLE/NFC or LibreView. Cite exact evidence, " 
+        "distinguish hypotheses from measurements, propose at most 5 checks. " 
         "Do not modify code or claim tests were run.\n\n" + "\n\n".join(snippets))
     (output / "packaging-audit.txt").write_text(report + "\n")
     (output / "result.json").write_text(json.dumps({
