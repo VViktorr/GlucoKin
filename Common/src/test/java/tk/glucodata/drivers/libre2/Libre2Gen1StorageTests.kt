@@ -264,6 +264,49 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun boundedAppendTreatsCountAndCapacityAsUnsignedAcrossSignedBoundary() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val data = ByteBuffer.allocateDirect(12).order(ByteOrder.LITTLE_ENDIAN)
+        data.putInt(4, Int.MAX_VALUE)
+        data.putInt(0, 0x11223344)
+        data.putInt(8, 0x55667788)
+        val words = shortArrayOf(4, 0, 0, -1, 0x7fff, 0, 0, 0, 0, 1, 0x8000.toShort())
+        assertTrue(processor.writeRecord(words, data))
+        assertEquals(Int.MIN_VALUE, data.getInt(4))
+        words[3] = 0
+        words[4] = 0x8000.toShort()
+        assertTrue(processor.writeRecord(words, data))
+        assertEquals(Int.MIN_VALUE + 1, data.getInt(4))
+        words[3] = 1
+        val before = ByteArray(data.capacity()) { data.get(it) }
+        assertFalse(processor.writeRecord(words, data))
+        assertArrayEquals(before, ByteArray(data.capacity()) { data.get(it) })
+        assertEquals(0x11223344, data.getInt(0))
+        assertEquals(0x55667788, data.getInt(8))
+    }
+
+    @Test
+    fun boundedAppendRejectsInvalidViewsAndStaleCountWithoutMutatingBytes() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val data = ByteBuffer.allocateDirect(12).order(ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until data.capacity()) data.put(i, 0xAA.toByte())
+        data.putInt(0, 6)
+        val words = shortArrayOf(0, 8, 4, 6, 0, 123, 0, 0, 0, 7, 0)
+        val before = ByteArray(data.capacity()) { data.get(it) }
+        val reduced = data.duplicate().apply { limit(11) }
+        assertFalse(processor.writeRecord(words, reduced))
+        assertFalse(processor.writeRecord(words, data.asReadOnlyBuffer()))
+        assertFalse(processor.writeRecord(words.copyOf().also { it[1] = 2 }, data))
+        assertFalse(processor.writeRecord(words.copyOf().also { it[3] = 5 }, data))
+        assertFalse(processor.writeRecord(words.copyOf().also { it[9] = 0 }, data))
+        assertArrayEquals(before, ByteArray(data.capacity()) { data.get(it) })
+        assertTrue(processor.writeRecord(words, data))
+        assertEquals(7, data.getInt(0))
+        assertEquals(123, data.getInt(8))
+        for (i in 4..7) assertEquals(0xAA.toByte(), data.get(i))
+    }
+
+    @Test
     fun appendMetadataValidatesExpectedCountAndPreservesPadding() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         val record = ByteBuffer.allocateDirect(16).order(ByteOrder.LITTLE_ENDIAN)
