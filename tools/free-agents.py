@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import tempfile
 import urllib.request
+import urllib.error
+from html.parser import HTMLParser
 
 ROOT = Path(os.environ["GITHUB_WORKSPACE"])
 SOURCE = ROOT / "source"
@@ -51,17 +53,81 @@ def request():
         raise ValueError("Unknown profile, task missing or too long")
     return profile, task
 
+MODEL_NAMES = {
+    "hy4-flash-free": "Hy4 flash Free",
+    "deepseek-v4.1-flash-free": "DeepSeek V4.1 Flash Free",
+    "nemotron-3.5-lightning-free": "Nemotron 3.5 Lightning Free",
+}
+PRICING_URL = "https://opencode.ai/docs/console/models/"
+
+class TableRows(HTMLParser):
+    """Read table cells, not arbitrary mentions of 'free'."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.rows = []
+        self.row = None
+        self.cell = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self.row = []
+        elif tag in ("td", "th") and self.row is not None:
+            self.cell = []
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell.append(data)
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self.cell is not None:
+            self.row.append(" ".join("".join(self.cell).split()))
+            self.cell = None
+        elif tag == "tr" and self.row is not None:
+            self.rows.append(self.row)
+            self.row = None
+
+def verify_official_prices(model, html):
+    if model not in MODEL_NAMES:
+        raise RuntimeError("Unknown free model ID")
+    table = TableRows()
+    table.feed(html)
+    name = MODEL_NAMES[model].casefold()
+    ids = [row for row in table.rows if len(row) == 4 and
+           row[0].casefold() == name and row[1] == model]
+    prices = [row for row in table.rows if len(row) == 5 and row[0].casefold() == name]
+    if len(ids) != 1 or len(prices) != 1:
+        raise RuntimeError("Official model ID or price row missing/ambiguous")
+    price = [value.casefold() for value in prices[0][1:]]
+    if price[:2] != ["free", "free"] or any(v not in ("free", "-", "—") for v in price[2:]):
+        raise RuntimeError("Official pricing is not entirely free")
+
 def verify_free(model):
-    # Fail closed: verify both input and output prices in the current public
-    # catalog. No account credentials are supplied even if pricing changes.
-    with urllib.request.urlopen("https://models.dev/api.json", timeout=30) as resp:
-        catalog = json.load(resp)
+    # Only a transport failure can use the second official public source.
+    # A nonzero price or a missing model in a valid catalog always stops.
+    if model not in MODEL_NAMES:
+        raise RuntimeError("Model not allowlisted")
+    try:
+        with urllib.request.urlopen("https://models.dev/api.json", timeout=30) as resp:
+            catalog = json.load(resp)
+    except (urllib.error.URLError, TimeoutError) as exc:
+        print("Catalog unavailable: " + type(exc).__name__ + "; checking official pricing page", flush=True)
+        req = urllib.request.Request(PRICING_URL, headers={"Accept": "text/html",
+            "User-Agent": "GlucoKin-free-agent-price-check/1.1"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            html = resp.read(4_000_001)
+        if len(html) > 4_000_000:
+            raise RuntimeError("Official pricing response too large")
+        verify_official_prices(model, html.decode("utf-8"))
+        print("Free price confirmed by official OpenCode documentation", flush=True)
+        return
     cost = catalog["opencode"]["models"][model]["cost"]
     if cost.get("input") != 0 or cost.get("output") != 0:
         raise RuntimeError("Model not explicitly free in current catalog")
     for key in ("cache_read", "cache_write", "reasoning"):
         if cost.get(key, 0) != 0:
             raise RuntimeError("Model has non-zero auxiliary price")
+    print("Free price confirmed by models.dev", flush=True)
+
 
 def editable(profile, p):
     if profile == "migration":
@@ -124,13 +190,22 @@ def main():
         config = {
             "$schema": "https://opencode.ai/config.json",
             "model": model_id,
-            "small_model": model_id,
-            "enabled_providers": ["opencode"],
-            "autoupdate": False,
-            "share": "disabled",
+            "policies": [
+                {"action": "provider.use", "resource": "*", "effect": "deny"},
+                {"action": "provider.use", "resource": "opencode", "effect": "allow"},
+                {"action": "tool.use", "resource": "shell:*", "effect": "deny"},
+                {"action": "tool.use", "resource": "webfetch:*", "effect": "deny"},
+                {"action": "tool.use", "resource": "websearch:*", "effect": "deny"},
+                {"action": "tool.use", "resource": "subagent:*", "effect": "deny"},
+            ],
+            "formatter": False,
+            "compaction": {"auto": False},
             "permissions": permissions,
         }
         (work / "opencode.json").write_text(json.dumps(config))
+        global_config = home / "config/opencode"
+        global_config.mkdir(parents=True)
+        (global_config / "opencode.json").write_text(json.dumps({"update": "disable"}))
         env = {
             "PATH": os.environ["PATH"], "HOME": str(home),
             "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"),
@@ -140,6 +215,7 @@ def main():
         # Stop rather than authenticate or substitute a different model.
         listed = subprocess.run(["opencode", "models"], cwd=work, env=env,
                                 text=True, capture_output=True, timeout=90)
+        (OUT / "models.txt").write_text(listed.stdout[:40000] + "\n" + listed.stderr[:10000])
         if listed.returncode or model_id not in listed.stdout.split():
             raise RuntimeError("Anonymous selected model unavailable; no paid fallback")
         if profile == "smoke":
@@ -152,6 +228,7 @@ def main():
                 "to make tests pass, or the database/wire format. Report tests as not run. "
                 "For audit, report findings only. Task: " + task
             )
+        print("Starting selected anonymous free model: " + model_id, flush=True)
         run = subprocess.run(["opencode", "run", "--standalone", "--auto", "--model", model_id, prompt],
                              cwd=work, env=env, text=True, capture_output=True, timeout=720)
         (OUT / "report.txt").write_text(run.stdout[:100000] + "\n" + run.stderr[:20000])
@@ -180,4 +257,4 @@ if __name__ == "__main__":
     except Exception as exc:
         # Keep diagnostics minimal; never print untrusted agent output to CI.
         (OUT / "error.txt").write_text(type(exc).__name__ + ": " + str(exc)[:1000])
-        raise SystemExit("Free agent stopped. See result artifact.")
+        raise SystemExit("Free agent stopped: " + type(exc).__name__ + ". See result artifact.")

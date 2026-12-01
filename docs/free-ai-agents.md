@@ -11,7 +11,7 @@ Only the repository owner can initiate jobs. Open an issue named `[ai-free migra
 - `tests`: Nemotron 3.5 Lightning Free, proposes changes to existing Kotlin/Java unit tests.
 - `audit`: Hy4 Flash Free, reads the source and reports findings, no edits.
 
-You can also use Actions → Free AI agents (Gen1) → Run workflow (main). Each run checks current input/output prices and runs without credentials. If a free model is not available, review the error artifact and update the allowlist only after checking free pricing.
+You can also use Actions → Free AI agents (Gen1) → Run workflow (main). Each run checks current input/output and cache prices and runs without credentials. If models.dev is unreachable, the gate verifies exact model IDs and price rows in the official OpenCode Console documentation. A paid, missing or ambiguous price stops the run. The offline gate tests run before CLI installation. The result artifact includes model discovery output to diagnose CLI errors. If a free model is not available, review the error artifact and update the allowlist only after checking free pricing.
 
 The runner uses a filtered snapshot of `libre2-gen1-kotlin`, with no screenshots, logs, medical records, release signing keys or repository Git credentials. Shell and network tools are denied. Reports and proposed diffs are artifacts; they do not execute or publish changes. Review against base.txt, then create a separate task branch and PR to libre2-gen1-kotlin. Tests and APK build are performed by normal CI after reviewed changes. No auto-merge.
 

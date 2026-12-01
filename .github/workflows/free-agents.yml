@@ -46,6 +46,8 @@ jobs:
           ref: libre2-gen1-kotlin
           path: source
           persist-credentials: false
+      - name: Verify free-only pricing logic (offline)
+        run: python3 control/tools/test-free-agents.py
       - name: Install pinned OpenCode CLI
         run: npm install --global @opencode/cli@2.4.1
       - name: Run free-only agent in isolated source snapshot
