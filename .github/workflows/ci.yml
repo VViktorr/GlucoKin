@@ -92,14 +92,14 @@ jobs:
       # No submodules and no NDK: these tests never load a native library, and
       # skipping both is what lets this job answer in a few minutes while the
       # compile job is still fetching the toolchain.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '21'
 
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       - name: Run both flavours' debug unit suites
         run: |
@@ -120,7 +120,7 @@ jobs:
       # red build readable, and it is a few hundred KB.
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: unit-test-reports
           path: |
@@ -138,11 +138,11 @@ jobs:
     steps:
       # libjuice is a submodule and CMakeLists.txt does add_subdirectory(libjuice),
       # so the native build does not configure without it.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: recursive
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '21'
@@ -154,7 +154,7 @@ jobs:
       - name: Install NDK and CMake
         run: scripts/dist/install-sdk.sh
 
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       # arm64-only: a PR needs to know the code compiles and links, not that it
       # does so four times over. All-ABI coverage belongs in nightly -- do not
