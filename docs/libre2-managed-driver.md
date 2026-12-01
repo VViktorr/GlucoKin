@@ -276,6 +276,18 @@ upload encoding; the 20-day bitmap capacity and explicit replay policy
 are retained. Regression tests cover empty, exhausted, saturated and
 malformed ranges.
 
+**Coordinated agent review (2026-12-01):** DeepSeek's real-history cursor-only
+tail policy is integrated into the Kotlin planner with an updated JNI descriptor,
+explicit R8 keep rule and native cursor/end snapshot recheck. The existing
+bitmap capacity and nonempty prefix behavior are preserved. Nemotron's storage
+proposal was reviewed against existing tests; duplicated cases were omitted and
+the unsigned-capacity assumption corrected. Hy4's read-only audit identifies
+remaining shared calibration read fallbacks, official-end cutoff policy, JNI
+descriptor coverage and concurrent publication validation as review targets.
+Its restricted snapshot omitted native fixture headers and the full host
+runner; absence from that snapshot is not evidence that the full tree lacks
+tests. No hardware parity or successful build for this change is claimed.
+
 **Remaining boundary:** do not count a retained C++ database, memory-map accessor, shared publisher or network transport as a second Gen1 algorithm. The managed entry points still need compilation, host fixture parity and paired-device tests before removing the defensive fallbacks. No percentage of runtime parity is established by these source changes alone.
 
 The host Libre 2 fixtures check processing, history and state recovery. Before removing a fallback,

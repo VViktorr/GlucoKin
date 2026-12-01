@@ -133,7 +133,7 @@ void initGen1LibreViewHistory(JNIEnv *env) {
             }
             return result;
         };
-        gen1HistoryPlan=method("planLibreViewHistory","([JIJJ)[I");
+        gen1HistoryPlan=method("planLibreViewHistory","([JIJJJ)[I");
         gen1ModePlan=method("planStoredLibreViewMode","([I[IIIZI)I");
         gen1PollBuckets=method("planStoredLibreViewBuckets","([JIJJ[B)[I");
         gen1BucketAggregate=method("aggregateLibreViewPollBuckets","([J[I)[J");
@@ -712,8 +712,8 @@ static jlong planGen1RealHistoryRange(const SensorGlucoseData *sens,uint32_t fir
 }
 
 static bool planGen1LibreViewHistory(SensorGlucoseData *sens,uint32_t first,uint32_t end,
-        uint32_t start,uint32_t cutoff,std::vector<jint> &plan) {
-    if (!gen1HistoryClass || !gen1HistoryPlan || end<first ||
+        uint32_t actualEnd,uint32_t start,uint32_t cutoff,std::vector<jint> &plan) {
+    if (!gen1HistoryClass || !gen1HistoryPlan || end<first || actualEnd<end ||
             end>std::size(sens->getinfo()->sendLibre)) return false;
     auto *env=getenv();
     if (!env || env->ExceptionCheck()) return false;
@@ -728,7 +728,7 @@ static bool planGen1LibreViewHistory(SensorGlucoseData *sens,uint32_t first,uint
     if (input && !rows.empty()) env->SetLongArrayRegion(input,0,jsize(rows.size()),rows.data());
     const auto result=input && !env->ExceptionCheck() ?
         static_cast<jintArray>(env->CallStaticObjectMethod(gen1HistoryClass,gen1HistoryPlan,
-            input,jint(first),jlong(start),jlong(cutoff))) : nullptr;
+            input,jint(first),jlong(start),jlong(cutoff),jlong(actualEnd))) : nullptr;
     bool valid=false;
     if (result && !env->ExceptionCheck()) {
         const auto size=env->GetArrayLength(result);
@@ -771,9 +771,12 @@ LibreHist  libreRealHistory(SensorGlucoseData *sens,uint32_t starttime,uint32_t 
         const auto boundedEnd=uint32_t(range);
         if (!(uint64_t(range)>>32)) return {.notsendHistory=boundedEnd};
         std::vector<jint> plan;
-        if (planGen1LibreViewHistory(sens,notsend,boundedEnd,starttime,cutoff,plan)) {
+        if (planGen1LibreViewHistory(sens,notsend,boundedEnd,endpos,starttime,cutoff,plan)) {
             const auto next=uint32_t(plan[0]);
+            if (sens->getinfo()->libreviewnotsendHistory!=notsend ||
+                uint32_t(sens->getAllendhistory())!=endpos) return {.size=-1};
             if (plan.size()==1) {
+                // Defensive check of the managed result, not a second selection algorithm.
                 if (next==boundedEnd && endpos>boundedEnd) return {.size=-1};
                 return {.notsendHistory=next};
             }

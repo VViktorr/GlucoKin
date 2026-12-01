@@ -458,6 +458,30 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun boundedAppendRejectsBeyondCapacityAndAcceptsLastUnsignedSlot() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val data = ByteBuffer.allocateDirect(8).order(ByteOrder.LITTLE_ENDIAN)
+        data.putInt(0, 10)
+        data.putInt(4, 7)
+        val words = shortArrayOf(0, 4, 4, 10, 0, 200, 0, 0, 0, 7, 0)
+        val before = ByteArray(8) { data.get(it) }
+        assertFalse(processor.writeRecord(words, data))
+        assertArrayEquals(before, ByteArray(8) { data.get(it) })
+        data.putInt(0, -2)
+        words[3] = (-2).toShort()
+        words[4] = (-1).toShort()
+        words[9] = (-1).toShort()
+        words[10] = (-1).toShort()
+        assertTrue(processor.writeRecord(words, data))
+        assertEquals(-1, data.getInt(0))
+        assertEquals(200, data.getInt(4))
+        words[3] = (-1).toShort()
+        val full = ByteArray(8) { data.get(it) }
+        assertFalse(processor.writeRecord(words, data))
+        assertArrayEquals(full, ByteArray(8) { data.get(it) })
+    }
+
+    @Test
     fun appendMetadataValidatesExpectedCountAndPreservesPadding() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         val record = ByteBuffer.allocateDirect(16).order(ByteOrder.LITTLE_ENDIAN)

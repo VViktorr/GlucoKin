@@ -11,11 +11,22 @@ internal object Libre2Gen1HistoryExport {
      * after that, send all eligible rows up to the official wear cutoff.
      */
     @JvmStatic
-    fun planLibreViewHistory(rows: LongArray, first: Int, start: Long, cutoff: Long): IntArray? {
+    fun planLibreViewHistory(rows: LongArray, first: Int, start: Long, cutoff: Long): IntArray? =
+        planLibreViewHistory(rows, first, start, cutoff, first.toLong() + rows.size / 2)
+
+    /** Defer a cursor-only result at the bitmap boundary if the real store
+     * still contains history outside the representable range.
+     */
+    @JvmStatic
+    fun planLibreViewHistory(rows: LongArray, first: Int, start: Long, cutoff: Long,
+                             actualEnd: Long): IntArray? {
         if (rows.size % 2 != 0 || first < 0 ||
             start !in 0L..0xffffffffL || cutoff !in 0L..0xffffffffL ||
+            actualEnd !in 0L..0xffffffffL ||
             rows.size / 2 > Int.MAX_VALUE - first) return null
         val count = rows.size / 2
+        val end = first + count
+        if (actualEnd < end.toLong()) return null
         for (i in 0 until count) {
             if (rows[2 * i] !in 0L..0xffffffffL || rows[2 * i + 1] !in 0L..1L) return null
         }
@@ -32,6 +43,7 @@ internal object Libre2Gen1HistoryExport {
             started = true
             slots.add(first + i)
         }
+        if (slots.isEmpty() && cursor == end && actualEnd > end.toLong()) return null
         return IntArray(slots.size + 1).also { result ->
             result[0] = cursor
             slots.forEachIndexed { index, slot -> result[index + 1] = slot }

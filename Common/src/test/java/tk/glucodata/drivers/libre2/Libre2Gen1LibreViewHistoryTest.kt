@@ -152,6 +152,19 @@ class Libre2Gen1LibreViewHistoryTest {
     }
 
     @Test
+    fun realHistoryCursorOnlyAdvancesUnlessUnrepresentableTailRemains() {
+        val model = Libre2Gen1HistoryExport
+        val emptyRows = longArrayOf(100, 0, 110, 0)
+        assertArrayEquals(intArrayOf(12), model.planLibreViewHistory(emptyRows, 10, 0, 1000, 12)!!)
+        assertNull(model.planLibreViewHistory(emptyRows, 10, 0, 1000, 13))
+        assertNull(model.planLibreViewHistory(emptyRows, 10, 0, 1000, 11))
+        val rows = longArrayOf(100, 1, 200, 1)
+        assertArrayEquals(intArrayOf(11), model.planLibreViewHistory(rows, 10, 150, 150, 13)!!)
+        assertArrayEquals(intArrayOf(12, 11), model.planLibreViewHistory(rows, 10, 150, 1000, 13)!!)
+        assertNull(model.planLibreViewHistory(emptyRows, 10, 0, 1000, 0x100000000L))
+    }
+
+    @Test
     fun modeSwitchUsesLastValidAcknowledgedPoll() {
         val polls = intArrayOf(15, 30, -1, 90)
         assertEquals(3, Libre2Gen1HistoryExport.planLibreViewMode(polls, intArrayOf(), 3, 0, true))
