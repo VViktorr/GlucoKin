@@ -7,21 +7,40 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: Free agent profile
+        description: Free agent profile (batch = migration + tests + audit)
         type: choice
-        options: [smoke, migration, tests, audit]
+        options: [smoke, migration, tests, audit, batch]
         default: smoke
       task:
         description: Public source-code task (no private data)
         required: false
         type: string
+  pull_request:
+    paths:
+      - '.github/workflows/free-agents.yml'
+      - 'tools/free-agents.py'
+      - 'tools/free_agents_coordinator.py'
+      - 'tools/test-free-agents.py'
 permissions:
   contents: read
 concurrency:
   group: free-agent-${{ github.event.issue.number || github.run_id }}
   cancel-in-progress: false
 jobs:
-  agent:
+  validate:
+    name: Offline coordinator tests
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m py_compile tools/free-agents.py tools/free_agents_coordinator.py tools/test-free-agents.py
+          python3 tools/test-free-agents.py
+  plan:
+    name: Coordinator plan
     if: >-
       github.repository == 'VViktorr/JugglucoNG-personal' &&
       github.actor == github.repository_owner &&
@@ -32,6 +51,40 @@ jobs:
         github.event.issue.user.login == github.repository_owner &&
         startsWith(github.event.comment.body, '/ai-free ')))
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      profiles: ${{ steps.plan.outputs.profiles }}
+      base: ${{ steps.plan.outputs.base }}
+    steps:
+      - name: Checkout trusted control files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: control
+          persist-credentials: false
+      - name: Resolve Gen1 source snapshot
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: libre2-gen1-kotlin
+          path: source
+          persist-credentials: false
+      - name: Verify coordinator and price gate offline
+        run: python3 control/tools/test-free-agents.py
+      - name: Freeze source and allocate roles
+        id: plan
+        env:
+          REQUEST_PROFILE: ${{ inputs.profile }}
+          REQUEST_TASK: ${{ inputs.task }}
+        run: python3 control/tools/free_agents_coordinator.py plan
+  agent:
+    name: Agent (${{ matrix.profile }})
+    needs: plan
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        profile: ${{ fromJSON(needs.plan.outputs.profiles) }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
       - name: Checkout trusted control files
@@ -40,26 +93,49 @@ jobs:
           ref: ${{ github.sha }}
           path: control
           persist-credentials: false
-      - name: Checkout Gen1 source (read only)
+      - name: Checkout frozen Gen1 source (read only)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: libre2-gen1-kotlin
+          ref: ${{ needs.plan.outputs.base }}
           path: source
           persist-credentials: false
-      - name: Verify free-only pricing logic (offline)
-        run: python3 control/tools/test-free-agents.py
       - name: Install pinned OpenCode CLI
         run: npm install --global @opencode/cli@2.4.1
       - name: Run free-only agent in isolated source snapshot
         env:
           REQUEST_PROFILE: ${{ inputs.profile }}
           REQUEST_TASK: ${{ inputs.task }}
+          AGENT_PROFILE: ${{ matrix.profile }}
+          AGENT_BASE: ${{ needs.plan.outputs.base }}
         run: python3 control/tools/free-agents.py
       - name: Upload proposed patch and report
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: free-agent-result
+          name: free-agent-result-${{ matrix.profile }}
           path: agent-result/
           if-no-files-found: warn
           retention-days: 7
+          overwrite: true
+  report:
+    name: Coordinator report
+    needs: [plan, agent]
+    if: ${{ always() && needs.plan.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - name: Checkout trusted reporting code only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Publish job status and artifact links
+        env:
+          PLAN_PROFILES: ${{ needs.plan.outputs.profiles }}
+          PLAN_BASE: ${{ needs.plan.outputs.base }}
+          REPORT_TOKEN: ${{ github.token }}
+        run: python3 tools/free_agents_coordinator.py report

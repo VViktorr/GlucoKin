@@ -15,9 +15,47 @@ You can also use Actions → Free AI agents (Gen1) → Run workflow (main). Each
 
 The runner uses a filtered snapshot of `libre2-gen1-kotlin`, with no screenshots, logs, medical records, release signing keys or repository Git credentials. Shell and network tools are denied. Reports and proposed diffs are artifacts; they do not execute or publish changes. Review against base.txt, then create a separate task branch and PR to libre2-gen1-kotlin. Tests and APK build are performed by normal CI after reviewed changes. No auto-merge.
 
+## Coordinated batch
+
+Use an owner-created issue titled `[ai-free batch] Short task`, an owner comment
+`/ai-free batch Public task description`, or select the batch profile in Actions.
+The coordinator freezes the current `libre2-gen1-kotlin` commit once and starts
+three independent workers (up to three standard runners in parallel):
+
+| Role | Model | Allowed edits |
+| --- | --- | --- |
+| migration | DeepSeek V4.1 Flash Free | Existing Gen1 Kotlin and allowlisted native production files; no test edits |
+| tests | Nemotron 3.5 Lightning Free | Existing Gen1 Kotlin test files only |
+| audit | Hy4 Flash Free | None; report only |
+
+The coordinator is deterministic trusted Python, not an additional paid model.
+The worker configuration and post-run checks enforce disjoint file assignments
+within a batch. All workers receive the same public task and same base commit;
+they do not read one another's proposals. Single-role requests keep their
+existing scope. Independent batches may overlap, so review their bases and
+proposals before integration; prefer one batch per migration area.
+
+Artifacts now have role-specific names `free-agent-result-migration`,
+`free-agent-result-tests`, `free-agent-result-audit` or `free-agent-result-smoke`.
+Each includes assignment.json, base.txt, diagnostics, and (on successful
+validation) result.json and proposal.patch. The runner checks the actual
+changed paths, whitespace, and patch applicability against a clean Git index;
+no agent-generated code is executed. A single early transient CLI/network
+failure may be retried on the same verified-free model only if the workspace
+is unchanged, within the original time budget. Unknown errors, modified
+workspaces, timeouts and price-check failures do not trigger this retry.
+
+A separate trusted reporting job (no model, no proposed code execution)
+publishes the worker outcomes and links to artifacts in the Actions summary
+and, for issue-triggered jobs, a comment on the issue. It alone receives the
+limited issues-write token. A successful worker is not a successful application
+build; review the patches, create a task branch/PR, and run normal CI before
+integration. Failed or missing results remain unresolved; use rerun failed
+jobs or a new scoped request. GitHub Actions usage limits still apply.
+
 ## Other providers
 
-- Google Jules: https://jules.google.com/ — the owner connects the GitHub App to this repo, selects its no-cost plan and explicitly chooses libre2-gen1-kotlin. Do not label an issue 'jules' until branch selection and plan limits are verified.
+- Google Jules: disabled for now (unavailable). Do not assign tasks to Jules.
 - GitHub Copilot Free: https://github.com/settings/copilot — use the free IDE plan; the cloud coding agent is not assumed to be free.
 - Meta Llama or Gemini: no external keys configured. They can be used via a locally hosted model or a verified free-only provider account in a separate setup. No billable endpoint is configured.
 - Anthropic Claude Code: not enabled. Do not configure paid API credentials. Revisit only if the owner obtains genuinely free entitlement.
