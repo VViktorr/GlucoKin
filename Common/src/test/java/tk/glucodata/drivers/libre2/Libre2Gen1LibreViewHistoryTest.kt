@@ -165,6 +165,46 @@ class Libre2Gen1LibreViewHistoryTest {
     }
 
     @Test
+    fun officialWearCutoffIncludesFirstEligibleRowAndUnsignedMaximum() {
+        val model = Libre2Gen1HistoryExport
+        val last = 0xffffffffL
+        assertArrayEquals(intArrayOf(1, 0), model.planLibreViewHistory(longArrayOf(400, 1), 0, 0, 400)!!)
+        assertArrayEquals(intArrayOf(0), model.planLibreViewHistory(longArrayOf(401, 1), 0, 0, 400)!!)
+        assertArrayEquals(intArrayOf(2, 0, 1),
+            model.planLibreViewHistory(longArrayOf(last - 1, 1, last, 1), 0, 0, last)!!)
+        assertNull(model.planLibreViewHistory(longArrayOf(last + 1, 1), 0, 0, last))
+        assertNull(model.planLibreViewHistory(longArrayOf(100, 1), 0, 0, last + 1))
+        assertNull(model.planLibreViewHistory(longArrayOf(100, 1), 0, 0, -1))
+    }
+
+    @Test
+    fun exactHistoryBitmapExhaustionDiffersFromHiddenTail() {
+        val model = Libre2Gen1HistoryExport
+        assertEquals(1920L, model.planRealHistoryRange(1920, 1920, 20160, 1920))
+        assertEquals(-1L, model.planRealHistoryRange(1920, 1921, 20160, 1920))
+        assertEquals(-1L, model.planRealHistoryRange(0x100000000L, 0, 20160, 1920))
+    }
+
+    @Test
+    fun currentAndScanCutoffAcceptUnsignedMaximumAndExactAgeBoundary() {
+        val model = Libre2Gen1HistoryExport
+        val last = 0xffffffffL
+        assertArrayEquals(intArrayOf(11, 10),
+            model.planLibreViewCurrents(longArrayOf(700, 1, 1), 10, 10, intArrayOf(), 1000, last)!!)
+        assertArrayEquals(intArrayOf(10, -1),
+            model.planLibreViewCurrents(longArrayOf(700, 1, 1), 10, 10, intArrayOf(), 1001, last)!!)
+        assertArrayEquals(intArrayOf(11, 10),
+            model.planLibreViewCurrents(longArrayOf(last, 1, 1), 10, 10, intArrayOf(), last, last)!!)
+        assertArrayEquals(intArrayOf(10, -1),
+            model.planLibreViewCurrents(longArrayOf(last, 1, 1), 10, 10, intArrayOf(), last, last - 1)!!)
+        assertNull(model.planLibreViewCurrents(longArrayOf(last + 1, 1, 1), 10, 10, intArrayOf(), 1000, 1000))
+        assertArrayEquals(intArrayOf(0, 2, 0, 1),
+            model.planLibreViewScans(longArrayOf(last - 1, last), 0, 0, false, 0, 0, last)!!)
+        assertArrayEquals(intArrayOf(0, 0),
+            model.planLibreViewScans(longArrayOf(last), 0, 0, false, 0, 0, last - 1)!!)
+    }
+
+    @Test
     fun modeSwitchUsesLastValidAcknowledgedPoll() {
         val polls = intArrayOf(15, 30, -1, 90)
         assertEquals(3, Libre2Gen1HistoryExport.planLibreViewMode(polls, intArrayOf(), 3, 0, true))

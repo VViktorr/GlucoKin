@@ -333,3 +333,14 @@ native headers; do not infer missing tests from that restriction. Added three
 independent regression tests covering unsigned timestamps, coefficient capacity,
 stale Clone acknowledgements and whole-batch rejection on overflow. No numerical
 formula or native storage change. See issue #26 and run 46637443707.
+
+## LibreView cutoff and range review – batch #28
+
+All three free OpenCode roles completed on 8720552 (run 46646718264).
+Reviewed their actual reports; no source patch was proposed. The official end
+calculation is shared with non-Gen1 sensors; Gen1 inclusive cutoff application,
+current/scans selection and range admission are already managed. Native snapshot
+and defensive validations remain intentionally. Integrated three independent
+regression tests from the reviewed recommendations for unsigned timestamp limits,
+exact bitmap exhaustion and the inclusive five-minute current age boundary.
+No change to upload policy, glucose calculations, shared storage or wire format.
