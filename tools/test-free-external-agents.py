@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 from decimal import InvalidOperation
-from free_external_agents import verify_price, MODEL, complete, audit, Rejected
+from free_external_agents import verify_price, MODEL, complete, audit, Rejected, MAX_REPORT_CHARS
 
 def catalog(**pricing):
     return {"data": [{"id": MODEL, "pricing": pricing}]}
@@ -23,7 +23,7 @@ class GateTests(unittest.TestCase):
             api.assert_called_once_with("/models")
     def test_fixed_model_and_no_tools(self):
         with patch("free_external_agents.request", side_effect=[catalog(prompt=0, completion=0),
-             {"choices": [{"message": {"content": "ok"}}], "usage": {"cost": 0}}]) as api:
+             {"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}], "usage": {"cost": 0}}]) as api:
             self.assertEqual("ok", complete("test"))
             path, body = api.call_args.args
             self.assertEqual("/chat/completions", path)
@@ -31,16 +31,62 @@ class GateTests(unittest.TestCase):
             self.assertNotIn("tools", body)
             self.assertFalse(body["stream"])
 
-    def test_retry_empty_only_and_recheck_prices(self):
+    def test_retry_empty_or_nonempty_length_limited_response_and_recheck_prices(self):
         empty = {"choices": [{"message": {"content": ""}, "finish_reason": "length"}]}
-        ok = {"choices": [{"message": {"content": "audit"}}]}
+        partial = {"choices": [{"message": {"content": "partial audit"}, "finish_reason": "length"}]}
+        ok = {"choices": [{"message": {"content": "complete audit"}, "finish_reason": "stop"}]}
+        for first in (empty, partial):
+            with patch("free_external_agents.request", side_effect=[
+                catalog(prompt=0, completion=0), first,
+                catalog(prompt=0, completion=0), ok]) as api:
+                self.assertEqual("complete audit", audit("test"))
+                self.assertEqual(4, api.call_count)
+                self.assertEqual(8192, api.call_args.args[1]["max_tokens"])
         with patch("free_external_agents.request", side_effect=[
-            catalog(prompt=0, completion=0), empty, catalog(prompt=0, completion=0), ok]) as api:
-            self.assertEqual("audit", audit("test"))
+            catalog(prompt=0, completion=0), partial,
+            catalog(prompt=0, completion=0), ok]) as api:
+            self.assertEqual("complete audit", audit("test"))
             self.assertEqual(4, api.call_count)
-            self.assertEqual(8192, api.call_args.args[1]["max_tokens"])
+
+    def test_length_limited_retry_is_rejected(self):
+        partial = {"choices": [{"message": {"content": "partial audit"}, "finish_reason": "length"}]}
         with patch("free_external_agents.request", side_effect=[
-            catalog(prompt=0, completion=0), dict(empty, usage={"cost": 1})]) as api:
+            catalog(prompt=0, completion=0), partial,
+            catalog(prompt=0, completion=0), partial]) as api:
+            with self.assertRaisesRegex(Rejected, "OUTPUT_LIMIT"):
+                audit("test")
+            self.assertEqual(4, api.call_count)
+
+    def test_oversized_report_is_rejected_without_truncation(self):
+        oversized = {"choices": [{"message": {"content": "x" * (MAX_REPORT_CHARS + 1)},
+                                  "finish_reason": "stop"}]}
+        with patch("free_external_agents.request", side_effect=[
+            catalog(prompt=0, completion=0), oversized]) as api:
+            with self.assertRaisesRegex(Rejected, "OUTPUT_OVERSIZE"):
+                complete("test")
+            self.assertEqual(2, api.call_count)
+
+    def test_oversized_retry_is_rejected(self):
+        partial = {"choices": [{"message": {"content": "partial"}, "finish_reason": "length"}]}
+        oversized = {"choices": [{"message": {"content": "x" * (MAX_REPORT_CHARS + 1)},
+                                  "finish_reason": "stop"}]}
+        with patch("free_external_agents.request", side_effect=[
+            catalog(prompt=0, completion=0), partial,
+            catalog(prompt=0, completion=0), oversized]) as api:
+            with self.assertRaisesRegex(Rejected, "OUTPUT_OVERSIZE"):
+                audit("test")
+            self.assertEqual(4, api.call_count)
+
+    def test_exact_report_limit_is_preserved(self):
+        exact = "x" * MAX_REPORT_CHARS
+        response = {"choices": [{"message": {"content": exact}, "finish_reason": "stop"}]}
+        with patch("free_external_agents.request", side_effect=[catalog(prompt=0, completion=0), response]):
+            self.assertEqual(exact, complete("test"))
+
+    def test_nonzero_cost_is_rejected_before_output_handling(self):
+        partial = {"choices": [{"message": {"content": "partial"}, "finish_reason": "length"}],
+                   "usage": {"cost": 1}}
+        with patch("free_external_agents.request", side_effect=[catalog(prompt=0, completion=0), partial]) as api:
             with self.assertRaisesRegex(Rejected, "NONZERO_COST"):
                 audit("test")
             self.assertEqual(2, api.call_count)
