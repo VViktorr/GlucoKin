@@ -57,7 +57,7 @@ jobs:
         include:
           - package: '@kilocode/cli@7.8.40'
             binary: kilo
-          - package: 'cline@4.1.0'
+          - package: 'cline'
             binary: cline
           - package: 'snyk@1.1309.0'
             binary: snyk
@@ -75,6 +75,15 @@ jobs:
           mkdir -p "$RUNNER_TEMP/external-home" "$RUNNER_TEMP/empty"
           cd "$RUNNER_TEMP/empty"
           export HOME="$RUNNER_TEMP/external-home"
+          # The CLI npm release numbering differs from extension tags.
+          # Resolve the official stable dist-tag once, validate and record the
+          # exact version before installing it; do not try arbitrary versions.
+          if [ "$PACKAGE" = cline ]; then
+            version="$(npm view cline@latest version)"
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            PACKAGE="cline@$version"
+            echo "Resolved official CLI package: $PACKAGE"
+          fi
           npm install --prefix "$RUNNER_TEMP/external-cli" --no-audit --no-fund "$PACKAGE"
           bin="$RUNNER_TEMP/external-cli/node_modules/.bin/$BINARY"
           "$bin" --version
