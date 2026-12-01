@@ -1,0 +1,63 @@
+name: Free AI agents (Gen1)
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Free agent profile
+        type: choice
+        options: [smoke, migration, tests, audit]
+        default: smoke
+      task:
+        description: Public source-code task (no private data)
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: free-agent-${{ github.event.issue.number || github.run_id }}
+  cancel-in-progress: false
+jobs:
+  agent:
+    if: >-
+      github.repository == 'VViktorr/JugglucoNG-personal' &&
+      github.actor == github.repository_owner &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'issues' && startsWith(github.event.issue.title, '[ai-free ')) ||
+       (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
+        github.event.issue.user.login == github.repository_owner &&
+        startsWith(github.event.comment.body, '/ai-free ')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Checkout trusted control files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: control
+          persist-credentials: false
+      - name: Checkout Gen1 source (read only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: libre2-gen1-kotlin
+          path: source
+          persist-credentials: false
+      - name: Install pinned OpenCode CLI
+        run: npm install --global @opencode/cli@2.4.1
+      - name: Run free-only agent in isolated source snapshot
+        env:
+          REQUEST_PROFILE: ${{ inputs.profile }}
+          REQUEST_TASK: ${{ inputs.task }}
+        run: python3 control/tools/free-agents.py
+      - name: Upload proposed patch and report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: free-agent-result
+          path: agent-result/
+          if-no-files-found: warn
+          retention-days: 7

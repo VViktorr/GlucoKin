@@ -1,0 +1,1 @@
+For Gen1 work use libre2-gen1-kotlin, not main. Read AGENTS.md on that branch. Keep database and wire formats, safety checks, existing sensor behavior and shared trend policies. Use isolated task branches and reviewed PRs; no auto-merge. Do not include private logs, sensor identifiers, glucose records or credentials. Unit tests are not physical-sensor parity.
