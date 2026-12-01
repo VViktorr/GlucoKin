@@ -104,43 +104,15 @@ jobs:
           unzip -t "$apk" lib/arm64-v8a/libg.so
           mkdir -p build/gen1-debug
           cp "$apk" build/gen1-debug/JugglucoNG-Gen1-Kotlin-arm64-debug.apk
-      - name: Report APK size and largest entries
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import collections
-          import pathlib
-          import zipfile
-          import os
-          apk, = pathlib.Path("build/gen1-debug").glob("*.apk")
-          groups = collections.defaultdict(lambda: [0, 0])
-          with zipfile.ZipFile(apk) as archive:
-              entries = archive.infolist()
-              for entry in entries:
-                  name = entry.filename
-                  group = ("lib/" + name.split("/")[1] if name.startswith("lib/") and name.count("/") >= 2
-                           else "DEX" if name.endswith(".dex") and "/" not in name
-                           else name.split("/")[0] if "/" in name else "other")
-                  groups[group][0] += entry.compress_size
-                  groups[group][1] += entry.file_size
-              lines = [f"APK size: {apk.stat().st_size / 1e6:.2f} MB ({apk.stat().st_size} bytes)",
-                       "", "| Group | In APK (MB) | Uncompressed (MB) |", "|---|---:|---:|"]
-              for group, (compressed, raw) in sorted(groups.items(), key=lambda item: -item[1][0]):
-                  lines.append(f"| {group} | {compressed / 1e6:.2f} | {raw / 1e6:.2f} |")
-              lines += ["", "| Largest entries | In APK (MB) | Uncompressed (MB) |", "|---|---:|---:|"]
-              for entry in sorted(entries, key=lambda e: -e.compress_size)[:20]:
-                  lines.append(f"| {entry.filename} | {entry.compress_size / 1e6:.2f} | {entry.file_size / 1e6:.2f} |")
-          report = "\n".join(lines)
-          print(report)
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-              summary.write(report + "\n")
-          PY
+      - name: Report APK size and enforce DEX compression
+        run: python3 tools/report-apk-size.py build/gen1-debug/*.apk
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: JugglucoNG-Gen1-Kotlin-arm64-debug
           path: build/gen1-debug/*.apk
           if-no-files-found: error
           retention-days: 14
+          compression-level: 0
       - name: Test widget trend frame and redraw regression
         run: >-
           ./gradlew :Common:testMobileDebugUnitTest
@@ -152,3 +124,30 @@ jobs:
           --tests tk.glucodata.WidgetCurrentFreshnessTests
           -PjugglucoAbi=arm64-v8a
           --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
+      - name: Build optional compact ARM64 debug APK with R8
+        run: >-
+          ./gradlew :Common:assembleMobileDebug
+          -PjugglucoAbi=arm64-v8a -PjugglucoCompactDebug=true
+          --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
+      - name: Verify compact APK and report target size
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(Common/build/outputs/apk/mobile/debug/*.apk)
+          test "${#apks[@]}" -eq 1
+          apk="${apks[0]}"
+          build_tools="$ANDROID_HOME/build-tools/37.0.0"
+          test "$("$build_tools/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")" = tk.glucodata.ng.debug
+          "$build_tools/apksigner" verify "$apk"
+          unzip -t "$apk" lib/arm64-v8a/libg.so
+          mkdir -p build/gen1-compact-debug
+          cp "$apk" build/gen1-compact-debug/JugglucoNG-Gen1-Kotlin-arm64-compact-debug.apk
+          python3 tools/report-apk-size.py build/gen1-compact-debug/*.apk --target-mb 40
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: JugglucoNG-Gen1-Kotlin-arm64-compact-debug
+          path: build/gen1-compact-debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

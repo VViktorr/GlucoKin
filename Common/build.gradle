@@ -26,6 +26,11 @@ if (bloodControlInputs.values().any { !it.isEmpty() }) {
     }
 }
 
+// Keep ordinary debug fully debuggable; the optional compact build uses R8
+// without changing its package ID, native debug flags or signing configuration.
+def compactDebug = providers.gradleProperty('jugglucoCompactDebug')
+        .map { it.toBoolean() }.getOrElse(false)
+
 // Single source of truth for toolchain + dependency versions.
 ext {
     // Bump the app version here only. Wear releases use appVersionCode + 1000000
@@ -257,7 +262,12 @@ android {
 
             jniDebuggable = true
             debuggable = true
-            minifyEnabled = false
+            minifyEnabled = compactDebug
+            shrinkResources = compactDebug
+            if (compactDebug) {
+                // Preserve the JNI rules used by release, but keep debug logging.
+                proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'proguard-rules.my'
+            }
 
             signingConfig = signingConfigs.alg
             externalNativeBuild.cmake {
@@ -437,6 +447,9 @@ abstract class GenerateWearCombinedIcons extends DefaultTask {
 // JugglucoNG-1.0.9-Alpha.apk / JugglucoNG-1.0.9-Alpha-dub.apk.
 androidComponents {
     onVariants(selector().all()) { variant ->
+        // Compress DEX at APK packaging time, before alignment and signing.
+        // On current Android the default is to store DEX uncompressed.
+        variant.packaging.dex.useLegacyPackaging.set(true)
         def buildTypeTag = [release: '', releasedub: 'dub', releasedub2: 'dub2', debug: 'debug']
                 .get(variant.buildType, variant.buildType)
         def isWear = variant.productFlavors.any { flavor -> flavor.second == 'wear' }
@@ -488,8 +501,12 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1'
     implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.11.1'
     implementation 'androidx.navigation:navigation-compose:2.10.2'
-    debugImplementation 'androidx.compose.ui:ui-tooling'
-    debugImplementation 'androidx.compose.ui:ui-test-manifest'
+    if (!compactDebug) {
+        // IDE preview inspection and the test host are not needed in a
+        // standalone compact diagnostic APK. Keep them for normal debug/tests.
+        debugImplementation 'androidx.compose.ui:ui-tooling'
+        debugImplementation 'androidx.compose.ui:ui-test-manifest'
+    }
 
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'androidx.startup:startup-runtime:1.2.0'
