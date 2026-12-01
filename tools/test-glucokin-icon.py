@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Check that the launcher and widget picker share the variant-specific icon."""
+from pathlib import Path
+import unittest
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1] / "Common/src"
+A = "{http://schemas.android.com/apk/res/android}"
+ICON = "@mipmap/glucokin_app_icon"
+
+
+class IconTests(unittest.TestCase):
+    def test_application_and_all_widget_receivers_use_new_resource(self):
+        for flavor in ("main", "mobile", "wear"):
+            app = ET.parse(ROOT / flavor / "AndroidManifest.xml").getroot().find("application")
+            self.assertEqual(ICON, app.get(A + "icon"), flavor)
+            if flavor == "main":
+                self.assertEqual(ICON, app.get(A + "roundIcon"))
+            if flavor == "mobile":
+                widgets = [receiver for receiver in app.findall("receiver")
+                           if any(meta.get(A + "name") == "android.appwidget.provider"
+                                  for meta in receiver.findall("meta-data"))]
+                self.assertEqual(4, len(widgets))
+                for receiver in widgets:
+                    self.assertEqual(ICON, receiver.get(A + "icon"), receiver.get(A + "name"))
+
+    def test_release_mark_and_debug_letter_are_distinct(self):
+        for flavor, foreground in (
+            ("main", "@mipmap/juggluco_launcher_mark"),
+            ("debug", "@drawable/juggluco_debug_launcher_foreground"),
+        ):
+            icon = ET.parse(ROOT / flavor / "res/mipmap-anydpi/glucokin_app_icon.xml").getroot()
+            self.assertEqual("adaptive-icon", icon.tag)
+            self.assertEqual(foreground, icon.find("foreground").get(A + "drawable"))
+        layer = ET.parse(ROOT / "debug/res/drawable/juggluco_debug_launcher_foreground.xml").getroot()
+        self.assertEqual(["@mipmap/juggluco_launcher_mark", "@drawable/juggluco_debug_letter"],
+                         [item.get(A + "drawable") for item in layer.findall("item")])
+
+
+if __name__ == "__main__":
+    unittest.main()

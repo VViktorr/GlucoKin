@@ -64,6 +64,8 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
+      - name: Check application and widget picker icon resources
+        run: python3 tools/test-glucokin-icon.py
       - name: Test native Gen1 processing and history bridge
         run: python3 tools/test-libre2-processing.py
 
