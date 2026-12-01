@@ -51,6 +51,33 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun directScanCursorWritersRefuseMalformedMessagesAndViews() {
+        val data = ByteBuffer.allocateDirect(4).order(ByteOrder.LITTLE_ENDIAN)
+        data.putInt(0, 10)
+        val start = shortArrayOf(10, 0, 12, 0, 20, 0)
+        val end = shortArrayOf(15, 0, 20, 0)
+        val history = Libre2Gen1ScanHistory
+        for (invalid in listOf(ShortArray(0), start.copyOf(5), start.copyOf(7))) {
+            assertFalse(history.commitScanStart(invalid, data))
+        }
+        for (invalid in listOf(ShortArray(0), end.copyOf(3), end.copyOf(5))) {
+            assertFalse(history.advanceScanEnd(invalid, data))
+        }
+        for (view in listOf(data.asReadOnlyBuffer(), data.duplicate().apply { limit(3) },
+            ByteBuffer.allocateDirect(3), ByteBuffer.allocateDirect(8))) {
+            val before = ByteArray(view.limit()) { view.get(it) }
+            assertFalse(history.commitScanStart(start, view))
+            assertFalse(history.advanceScanEnd(end, view))
+            assertArrayEquals(before, ByteArray(view.limit()) { view.get(it) })
+        }
+        assertEquals(10, data.getInt(0))
+        assertTrue(history.commitScanStart(start, data))
+        assertEquals(12, data.getInt(0))
+        assertTrue(history.advanceScanEnd(end, data))
+        assertEquals(15, data.getInt(0))
+    }
+
+    @Test
     fun historyBaselineUsesTheCurrentMappedCursor() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         val cursor = ByteBuffer.allocateDirect(2).order(ByteOrder.LITTLE_ENDIAN)
