@@ -259,6 +259,16 @@ LOGGER("timeleft=%d\n",timeleft);
         bool finished=newnu<(nutime-60*3);
         std::array<std::int16_t,48> scanPlan{};
         const auto *processor=data->gen1NfcProcessor;
+#ifndef NOLOG
+        if (processor) {
+            LOGGER("LIBRE2_EXPIRY stage=known-nfc scanned=%lld measured=%lld readingId=%d "
+                   "storedStart=%u rawEstimatedStart=%lld expectedEnd=%u remainingSeconds=%lld\n",
+                   static_cast<long long>(nutime),static_cast<long long>(newnu),gid,
+                   hist->getstarttime(),static_cast<long long>(newnu)-60LL*gid,
+                   hist->expectedEndTime(),static_cast<long long>(hist->expectedEndTime())-
+                       static_cast<long long>(nutime));
+        }
+#endif
         if (processor) {
             if (newnu<0 || nutime<0 || std::uint64_t(newnu)>UINT32_MAX || std::uint64_t(nutime)>UINT32_MAX) {
                 delete res;
@@ -412,6 +422,27 @@ scanstate *Abbott::initnewsensor( scandata *data) {
     jint startminbase=starttime.toint();
     time_t start=basesecs+startminbase;
 
+#ifndef NOLOG
+    // Diagnostic only: compare the factory-clock estimate with raw sensor minutes.
+    // The NFC algorithm uses its own epoch; publish Unix seconds here, as BLE does.
+    if (data->gen1NfcProcessor && data->decodedFram && data->decodedFram->size()==344) {
+        const auto *fram=reinterpret_cast<const unsigned char *>(data->decodedFram->data());
+        const unsigned age=unsigned(fram[0x13c]) | (unsigned(fram[0x13d])<<8);
+        const unsigned clock=unsigned(fram[0x146]) | (unsigned(fram[0x147])<<8);
+        const auto scanned=static_cast<long long>(data->gettime());
+        const auto elapsed=scanned-static_cast<long long>(start);
+        const auto rawStart=scanned-60LL*age;
+        // 1.0075 = 403/400; diagnostic inverse of the rounded elapsed estimate.
+        const auto withoutCorrection=scanned-(elapsed*400+201)/403;
+        LOGGER("LIBRE2_EXPIRY stage=first-nfc scanned=%lld framAgeMinutes=%u factoryClock=%u "
+               "footerType=%u nominalMinutes=%d correctedElapsedSeconds=%lld rawElapsedSeconds=%lld "
+               "nfcStart=%lld rawStart=%lld startWithout10075Approx=%lld deltaRawSeconds=%lld\n",
+               scanned,age,clock,unsigned(fram[0x142]),int(times.wear),elapsed,60LL*age,
+               static_cast<long long>(start),rawStart,withoutCorrection,
+               static_cast<long long>(start)-rawStart);
+    }
+#endif
+
     constexpr int threeyear=94694400;
     constexpr int sec_per_day=60*60*24;
     int activationDay=(startminbase>threeyear ? startminbase-threeyear : 0)/sec_per_day;
@@ -496,6 +527,16 @@ scanstate *Abbott::initnewsensor( scandata *data) {
         delete alg;
         return nullptr;
     }
+#ifndef NOLOG
+    if (data->gen1NfcProcessor) {
+        LOGGER("LIBRE2_EXPIRY stage=nfc-registered scanned=%lld estimatedStart=%lld storedStart=%u "
+               "officialEnd=%u expectedEnd=%u expectedWearSeconds=%d remainingSeconds=%lld\n",
+               static_cast<long long>(data->gettime()),static_cast<long long>(start),
+               hist->getstarttime(),hist->officialendtime(),hist->expectedEndTime(),
+               hist->expectedWearDuration(),
+               static_cast<long long>(hist->expectedEndTime())-static_cast<long long>(data->gettime()));
+    }
+#endif
 
     scanstate *newstateptr=data->gen1NfcCheckpoint ? new scanstate(defaultscanstate) :
         new scanstate(sensordir,data->gettime());
@@ -872,10 +913,16 @@ if(alg) {
                 gen1Samples ? gen1Merger : nullptr);
 #ifndef NOLOG
             if (firstPoll) {
-                LOGGER("LIBRE2_EXPIRY stage=first-ble received=%u readingId=%d previousStart=%u estimatedStart=%lld storedStart=%u saved=%d\n",
-                       static_cast<unsigned>(nutime), gid, previousStart,
-                       static_cast<long long>(nutime) - 60LL * gid,
-                       hist->getstarttime(), poll==Gen1PollOutcome::saved);
+                const auto estimatedStart=static_cast<long long>(nutime)-60LL*gid;
+                LOGGER("LIBRE2_EXPIRY stage=first-ble received=%u readingId=%d previousStart=%u "
+                       "estimatedStart=%lld storedStart=%u saved=%d deltaStartSeconds=%lld "
+                       "officialEnd=%u expectedEnd=%u bleEstimatedEnd=%lld remainingSeconds=%lld\n",
+                       static_cast<unsigned>(nutime),gid,previousStart,estimatedStart,
+                       hist->getstarttime(),poll==Gen1PollOutcome::saved,
+                       estimatedStart-static_cast<long long>(hist->getstarttime()),
+                       hist->officialendtime(),hist->expectedEndTime(),
+                       estimatedStart+hist->expectedWearDuration(),
+                       static_cast<long long>(hist->expectedEndTime())-static_cast<long long>(nutime));
             }
 #endif
             if(poll==Gen1PollOutcome::saved) {
