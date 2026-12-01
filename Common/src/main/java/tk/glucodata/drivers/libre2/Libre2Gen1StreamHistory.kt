@@ -8,12 +8,14 @@ internal object Libre2Gen1StreamHistory {
     const val HISTORY_BASELINE_WORDS = 3
 
     fun initializeHistoryBaseline(words: ShortArray, destination: ByteBuffer): Boolean {
-        if (destination.capacity() != Short.SIZE_BYTES || words[2].toInt() !in 0..1)
-            return false
-        val end = (words[0].toInt() and 0xffff) or (words[1].toInt() shl 16)
+        if (words.size != HISTORY_BASELINE_WORDS || destination.isReadOnly ||
+            destination.capacity() != Short.SIZE_BYTES || destination.limit() != destination.capacity() ||
+            words[2].toInt() !in 0..1) return false
+        val end = dword(words, 0).toUInt()
+        if (end > 0xffffu) return false
         val cursor = destination.duplicate().order(ByteOrder.LITTLE_ENDIAN)
         if (words[2].toInt() == 1 || cursor.getShort(0).toInt() == 0) {
-            cursor.putShort(0, maxOf(end, 1).toShort())
+            cursor.putShort(0, maxOf(end.toInt(), 1).toShort())
         }
         return true
     }
