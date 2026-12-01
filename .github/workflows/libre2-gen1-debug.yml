@@ -104,8 +104,10 @@ jobs:
           unzip -t "$apk" lib/arm64-v8a/libg.so
           mkdir -p build/gen1-debug
           cp "$apk" build/gen1-debug/JugglucoNG-Gen1-Kotlin-arm64-debug.apk
+      - name: Test APK size and layout reporting
+        run: python3 tools/test-report-apk-size.py
       - name: Report APK size and enforce DEX compression
-        run: python3 tools/report-apk-size.py build/gen1-debug/*.apk
+        run: python3 tools/report-apk-size.py build/gen1-debug/*.apk --max-gap-mb 2
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: JugglucoNG-Gen1-Kotlin-arm64-debug
@@ -124,11 +126,18 @@ jobs:
           --tests tk.glucodata.WidgetCurrentFreshnessTests
           -PjugglucoAbi=arm64-v8a
           --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
+      # The ordinary APK has already been copied outside Common/build.
+      # Do not let incremental ZIP packaging reuse the larger non-R8 archive.
+      - name: Clean module outputs before compact packaging
+        run: >-
+          ./gradlew :Common:clean
+          -PjugglucoAbi=arm64-v8a -PjugglucoCompactDebug=true
+          --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
       - name: Build optional compact ARM64 debug APK with R8
         run: >-
           ./gradlew :Common:assembleMobileDebug
           -PjugglucoAbi=arm64-v8a -PjugglucoCompactDebug=true
-          --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
+          --no-build-cache --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
       - name: Verify compact APK and report target size
         shell: bash
         run: |
@@ -143,7 +152,7 @@ jobs:
           unzip -t "$apk" lib/arm64-v8a/libg.so
           mkdir -p build/gen1-compact-debug
           cp "$apk" build/gen1-compact-debug/JugglucoNG-Gen1-Kotlin-arm64-compact-debug.apk
-          python3 tools/report-apk-size.py build/gen1-compact-debug/*.apk --target-mb 40
+          python3 tools/report-apk-size.py build/gen1-compact-debug/*.apk --target-mb 40 --max-gap-mb 2
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: JugglucoNG-Gen1-Kotlin-arm64-compact-debug

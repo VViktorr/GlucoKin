@@ -14,7 +14,8 @@ The optional compact debug build enables R8 and resource shrinking, excludes
 Compose inspection/test-host dependencies, and reuses the release JNI keep
 rules but not the log stripping rules. Build locally:
 
-    ./gradlew :Common:assembleMobileDebug -PjugglucoAbi=arm64-v8a -PjugglucoCompactDebug=true
+    ./gradlew :Common:clean -PjugglucoAbi=arm64-v8a -PjugglucoCompactDebug=true
+    ./gradlew :Common:assembleMobileDebug -PjugglucoAbi=arm64-v8a -PjugglucoCompactDebug=true --no-build-cache
 
 This retains the existing debug application ID and signing configuration; it
 replaces an existing debug installation rather than installing beside it.
@@ -28,3 +29,23 @@ The compact target is approximately 40 MB; exceeding 40 MB is reported as a
 warning rather than claiming success or removing functionality to reach it.
 No vendor libraries, supported sensor paths, languages, or glucose algorithms
 were removed. Final size is not known until the build succeeds.
+
+## Measured compression and incremental packaging diagnosis
+
+Actions run 46639176283 (52033c1) passed all jobs, including 157 Kotlin tests.
+Ordinary compressed debug: 70,846,010 bytes; compact R8 debug: 70,786,360 bytes.
+The latter has only 51,990,517 bytes of live ZIP entry payload and three DEX
+files (19.60 MB compressed, down from 35.82 MB). Direct inspection of the
+downloaded signed APK found two particularly large internal gaps, 8,447,179
+and 8,968,190 bytes, over 99.98% zero bytes and containing obsolete local
+ZIP headers. This is consistent with reuse of the ordinary debug archive
+during incremental packaging, not with extra live app features.
+
+CI now cleans module outputs before building compact debug, disables build
+cache for that build, reports internal ZIP gaps separately from the APK
+signing block, and rejects more than 2 MB of such gaps. No post-signing
+rewrites. The expected compact size is roughly 52 MB if the clean build has
+little padding; the next signed APK is required to confirm this. Raw audio
+(7.55 MB) and fonts (5.41 MB) are the largest remaining resource types.
+Do not delete alarm sounds or fonts merely to meet an arbitrary size target.
+
