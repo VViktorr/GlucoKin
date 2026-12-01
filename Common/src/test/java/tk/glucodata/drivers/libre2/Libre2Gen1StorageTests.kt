@@ -156,6 +156,66 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun sensorLifecyclePlannersRejectIncorrectMessageLengths() {
+        val lifecycle = Libre2Gen1RecordLifecycle
+        val planners: List<Pair<Int, (ShortArray) -> Unit>> = listOf(
+            lifecycle.PATCH_TIMING_MESSAGE_WORDS to lifecycle::planPatchTiming,
+            lifecycle.SCAN_IDENTITY_MESSAGE_WORDS to lifecycle::planScanIdentity,
+            lifecycle.ROSTER_METADATA_WORDS to lifecycle::planRosterMetadata,
+            lifecycle.REGISTRATION_MESSAGE_WORDS to lifecycle::planRegistration,
+            4 to lifecycle::selectScanAction,
+            lifecycle.RECOVERY_MESSAGE_WORDS to lifecycle::selectNfcStateRecovery,
+            lifecycle.NFC_OPEN_MESSAGE_WORDS to lifecycle::planNfcOpen,
+            lifecycle.SCAN_CLOCK_MESSAGE_WORDS to lifecycle::planScanClock,
+            lifecycle.ERROR_EPISODE_MESSAGE_WORDS to lifecycle::planErrorEpisode,
+            lifecycle.SCAN_RECORD_WORDS to lifecycle::planScanRecord,
+            lifecycle.SCAN_LIFECYCLE_WORDS to lifecycle::planScanLifecycle,
+            lifecycle.REBUILT_STATE_WORDS to lifecycle::planRebuiltState,
+            5 to lifecycle::selectFinishedScan,
+        )
+        for ((size, planner) in planners) {
+            for (length in listOf(0, 1, size - 1, size + 1)) {
+                val words = ShortArray(length) { 0x55.toShort() }
+                val before = words.copyOf()
+                planner(words)
+                assertArrayEquals(before, words)
+            }
+        }
+    }
+
+    @Test
+    fun invalidSensorIdentityAndTimingClearPreviouslyPreparedOutputs() {
+        val lifecycle = Libre2Gen1RecordLifecycle
+        val timing = ShortArray(lifecycle.PATCH_TIMING_MESSAGE_WORDS) { 0x55.toShort() }
+        timing[0] = 0x33
+        lifecycle.planPatchTiming(timing)
+        assertEquals(60, timing[1].toInt())
+        assertEquals(43200, timing[2].toInt() and 0xffff)
+        assertEquals(1, timing[3].toInt())
+        timing[0] = 0x39
+        lifecycle.planPatchTiming(timing)
+        assertArrayEquals(ShortArray(4), timing.copyOfRange(1, 5))
+        assertEquals(0x55, timing[5].toInt())
+
+        val identity = ShortArray(lifecycle.SCAN_IDENTITY_MESSAGE_WORDS) { 0x55.toShort() }
+        identity[8] = 0x33
+        lifecycle.planScanIdentity(identity)
+        assertEquals(1, identity[25].toInt())
+        identity[0] = 256
+        lifecycle.planScanIdentity(identity)
+        assertArrayEquals(ShortArray(17), identity.copyOfRange(9, 26))
+        assertEquals(0x55, identity[26].toInt())
+
+        val open = ShortArray(lifecycle.NFC_OPEN_MESSAGE_WORDS) { 0x55.toShort() }
+        open[624] = 0x39
+        lifecycle.planNfcOpen(open)
+        assertArrayEquals(ShortArray(6), open.copyOfRange(633, 639))
+        assertEquals(0, open[641].toInt())
+        assertEquals(0x55, open[639].toInt())
+        assertEquals(0x55, open[640].toInt())
+    }
+
+    @Test
     fun malformedScanCommitClearsPreviousSyncPlan() {
         val words = ShortArray(Libre2Gen1ScanHistory.SCAN_COMMIT_MESSAGE_WORDS)
         words[2] = 1
