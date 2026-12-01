@@ -4,7 +4,9 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from datetime import datetime, timezone
 import free_agents_coordinator as coordinator
+import free_agents_queue as queue
 
 with tempfile.TemporaryDirectory() as temp:
     os.environ["GITHUB_WORKSPACE"] = temp
@@ -99,6 +101,54 @@ class CoordinatorTests(unittest.TestCase):
         self.assertNotIn("arbitrary unsafe text", summary)
         self.assertNotIn("/artifacts/457", summary)
         self.assertIn("No proposal is applied or merged automatically.", summary)
+
+
+class QueueTests(unittest.TestCase):
+    def issue(self, number, title, owner="VViktorr", state="open", body="Public scope"):
+        return {"number": number, "title": title, "user": {"login": owner},
+                "state": state, "body": body}
+
+    def test_only_oldest_owner_queue_issue_is_selected(self):
+        issues = [self.issue(29, "[ai-queue batch] later"),
+                  self.issue(27, "[ai-queue batch] first"),
+                  self.issue(1, "[ai-queue batch] outsider", owner="other"),
+                  self.issue(2, "[ai-queue batch] closed", state="closed"),
+                  self.issue(18, "[ai-free smoke] ignored"),
+                  dict(self.issue(3, "[ai-queue batch] PR"), pull_request={})]
+        item, _ = queue.choose_issue(issues)
+        self.assertEqual(27, item["number"])
+        self.assertIsNone(queue.choose_issue(issues + [
+            self.issue(26, "[ai-free batch] Await review")])[0])
+        self.assertIsNone(queue.choose_issue([])[0])
+
+    def test_invalid_queue_task_fails_closed(self):
+        for body in ("", "x" * 8001):
+            with self.assertRaises(ValueError):
+                queue.choose_issue([self.issue(27, "[ai-queue batch] task", body=body)])
+
+    def test_claim_blocks_retry_even_if_expired(self):
+        self.assertTrue(queue.has_claim([{"name": "free-agent-claim-27", "expired": True}], 27))
+        self.assertFalse(queue.has_claim([{"name": "free-agent-claim-28"}], 27))
+
+    def test_manual_runs_block_but_scheduled_ticks_do_not(self):
+        self.assertTrue(queue.active_manual([{"id": 2, "event": "issues", "status": "queued"}], 1))
+        self.assertFalse(queue.active_manual([
+            {"id": 1, "event": "schedule", "status": "in_progress"},
+            {"id": 2, "event": "schedule", "status": "queued"},
+            {"id": 3, "event": "issues", "status": "completed"},
+        ], 1))
+
+    def test_one_day_window_and_shutdown_margin(self):
+        def utc(y, m, d, h, minute):
+            return datetime(y, m, d, h, minute, tzinfo=timezone.utc)
+        self.assertFalse(queue.in_window(utc(2026, 11, 30, 22, 59)))
+        self.assertTrue(queue.in_window(utc(2026, 12, 1, 12, 0)))
+        self.assertTrue(queue.in_window(utc(2026, 12, 1, 22, 34)))
+        self.assertFalse(queue.in_window(utc(2026, 12, 1, 22, 35)))
+        self.assertTrue(queue.in_window(utc(2026, 12, 1, 22, 41), 18))
+        self.assertFalse(queue.in_window(utc(2026, 12, 1, 22, 42), 18))
+        self.assertFalse(queue.in_window(utc(2026, 12, 1, 23, 0)))
+        self.assertFalse(queue.in_window(utc(2027, 12, 1, 12, 0)))
 
 
 if __name__ == "__main__":

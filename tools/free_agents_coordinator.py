@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import urllib.request
+from free_agents_queue import next_task, scheduled_request
 
 PROFILES = ("smoke", "migration", "tests", "audit", "batch")
 BATCH_ROLES = ("migration", "tests", "audit")
@@ -37,6 +38,8 @@ def parse_request(event, kind, manual_profile="", manual_task=""):
 
 
 def request_from_env():
+    if os.environ["GITHUB_EVENT_NAME"] == "schedule":
+        return scheduled_request()
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
     return parse_request(event, os.environ["GITHUB_EVENT_NAME"],
                          os.environ.get("REQUEST_PROFILE", ""), os.environ.get("REQUEST_TASK", ""))
@@ -67,15 +70,39 @@ def should_retry(returncode, stderr, clean, elapsed):
 
 
 def plan():
-    requested, _ = request_from_env()
+    scheduled = os.environ["GITHUB_EVENT_NAME"] == "schedule"
+    number = ""
+    task = ""
+    if scheduled:
+        issue, reason = next_task()
+        if issue is None:
+            print(reason)
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                summary.write("### Queue idle\n\n" + reason + "\n")
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                out.write('ready=false\nprofiles=["audit"]\n')
+            return
+        number = str(issue["number"])
+        task = issue["body"]
+        requested = "batch"
+    else:
+        requested, _ = request_from_env()
     source = Path(os.environ["GITHUB_WORKSPACE"]) / "source"
     base = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"],
                                    text=True).strip()
     if not SHA.fullmatch(base):
         raise ValueError("Invalid base commit")
+    if scheduled:
+        claim = Path(os.environ["GITHUB_WORKSPACE"]) / "queue-claim.json"
+        claim.write_text(json.dumps({"issue": int(number), "base": base,
+                                     "run": int(os.environ["GITHUB_RUN_ID"])}) + "\n",
+                         encoding="utf-8")
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+        out.write("ready=true\n")
         out.write("profiles=" + json.dumps(profiles_for(requested), separators=(",", ":")) + "\n")
         out.write("base=" + base + "\n")
+        out.write("queue_issue=" + number + "\n")
+        out.write("queue_task_json=" + json.dumps(task) + "\n")
 
 
 def render_report(run_id, base, profiles, jobs, artifacts):
@@ -134,6 +161,11 @@ def report():
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
     issue = event.get("issue", {})
     number = issue.get("number")
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule":
+        scheduled_number = os.environ.get("QUEUE_ISSUE", "")
+        if not re.fullmatch(r"[1-9][0-9]*", scheduled_number):
+            raise ValueError("Invalid scheduled report issue")
+        number = int(scheduled_number)
     if type(number) is int and number > 0 and "pull_request" not in issue:
         call(f"/issues/{number}/comments", {"body": summary})
 
