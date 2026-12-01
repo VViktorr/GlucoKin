@@ -840,6 +840,71 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun streamHistoryAdmissionKeepsExactGlucoseQualityAndWritableSlotBoundaries() {
+        fun plan(glucose: Int, quality: Int = 0, id: Int = 30,
+                 end: Int = 2, limit: Int = 3): ShortArray {
+            val words = ShortArray(14)
+            words[0] = id.toShort()
+            words[2] = quality.toShort()
+            words[4] = glucose.toShort()
+            words[6] = 45
+            words[8] = 15
+            words[9] = end.toShort()
+            words[10] = limit.toShort()
+            words[11] = 100000.toShort()
+            words[12] = (100000 ushr 16).toShort()
+            words[13] = 1
+            Libre2Gen1StreamHistory.apply(words)
+            return words
+        }
+        for (glucose in listOf(39, 501)) {
+            val result = plan(glucose)
+            assertEquals(1, result[0].toInt())
+            assertEquals(2, result[1].toInt())
+            assertEquals(glucose * 10, result[2].toInt())
+            assertEquals(99100, (result[3].toInt() and 0xffff) or (result[4].toInt() shl 16))
+            assertEquals(3, result[5].toInt())
+            assertEquals(0x4000, result[11].toInt())
+            assertEquals(1, result[12].toInt())
+        }
+        for (result in listOf(plan(38), plan(502), plan(100, quality = 1),
+            plan(100, quality = -1), plan(100, id = 31),
+            plan(100, end = 3, limit = 4), plan(100, limit = 2))) {
+            assertEquals(0, result[0].toInt())
+        }
+    }
+
+    @Test
+    fun pollIntervalUpdateIncludesExactThreeMinuteDeviation() {
+        fun plan(now: Int): ShortArray {
+            val words = ShortArray(Libre2Gen1StreamHistory.POLL_RECORD_MESSAGE_WORDS)
+            words[0] = 101
+            words[2] = 100
+            words[4] = now.toShort()
+            words[6] = 1000
+            val bits = 60.0.toRawBits()
+            for (i in 0 until 4) words[8 + i] = (bits ushr (16 * i)).toShort()
+            words[22] = 1
+            Libre2Gen1StreamHistory.planPollRecord(words)
+            return words
+        }
+        fun interval(words: ShortArray): Double {
+            var bits = 0L
+            for (i in 0 until 4) bits = bits or
+                ((words[8 + i].toLong() and 0xffffL) shl (16 * i))
+            return Double.fromBits(bits)
+        }
+        val inclusive = plan(1240)
+        val outside = plan(1241)
+        assertEquals(2, inclusive[15].toInt())
+        assertEquals(78.0, interval(inclusive), 1e-10)
+        assertEquals(1, outside[15].toInt())
+        assertEquals(60.0, interval(outside), 0.0)
+        assertEquals(1, inclusive[34].toInt())
+        assertEquals(1, outside[34].toInt())
+    }
+
+    @Test
     fun scanRecordCombinesLifecycleAndExistingRecordLayout() {
         val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
         fun put(words: ShortArray, at: Int, value: Int) {
