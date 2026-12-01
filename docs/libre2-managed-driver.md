@@ -321,3 +321,15 @@ carry no keys, unlock payloads or glucose values.
 8. Stream and scan in the last hour of wear and after: frames read for 12 hours, then "Replace
    sensor?"; a final scan reads for 24 hours; the shown start and ends do not move.
 9. Phone and watch both on this build, watch connected directly to the sensor.
+
+## Calibration and Clone review – batch #26
+
+All three free agents completed against bb4c3e7 with no proposed source patch.
+Their reports agree that coefficient choice, fitting, export rounding and Clone
+cursor policy are managed. Native snapshot capture, shared hole timestamp repair,
+JNI marshaling, locks and read-only compatibility fallbacks must remain pending
+reference and physical-device parity. The audit's filtered snapshot lacked some
+native headers; do not infer missing tests from that restriction. Added three
+independent regression tests covering unsigned timestamps, coefficient capacity,
+stale Clone acknowledgements and whole-batch rejection on overflow. No numerical
+formula or native storage change. See issue #26 and run 46637443707.

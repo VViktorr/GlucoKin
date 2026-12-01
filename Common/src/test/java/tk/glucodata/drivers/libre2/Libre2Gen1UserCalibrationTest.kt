@@ -22,6 +22,53 @@ class Libre2Gen1UserCalibrationTest {
     }
 
     @Test
+    fun cloneCursorHonoursUnsignedTimeAndRecordCapacity() {
+        val model = Libre2Gen1UserCalibration
+        val max = 0xffffffffL
+        assertEquals(1, model.cloneCursorAt(longArrayOf(max - 1, max, max), max))
+        assertEquals(50, model.cloneCursorAt(LongArray(50) { it.toLong() }, max))
+        assertEquals(-1, model.cloneCursorAt(LongArray(51), max))
+        assertEquals(-1, model.cloneCursorAt(longArrayOf(max + 1), max))
+        assertEquals(-1, model.cloneCursorAt(longArrayOf(-1), max))
+        assertEquals(-1, model.cloneCursorAt(longArrayOf(max), max + 1))
+        assertEquals(-1, model.cloneCursorAt(longArrayOf(max), -1))
+        assertEquals(5, model.cloneSendStart(5, max))
+        assertEquals(-1, model.cloneSendStart(5, max + 1))
+        assertEquals(-1, model.cloneSendStart(5, -1))
+    }
+
+    @Test
+    fun cloneAcknowledgementChecksUnsignedCursorAndUnchangedCount() {
+        val model = Libre2Gen1UserCalibration
+        val max = 0xffffffffL
+        assertEquals(5, model.cloneAcknowledgedCursor(5, max, 5, 5, max, true))
+        assertEquals(-1, model.cloneAcknowledgedCursor(5, max, 5, 5, max - 1, true))
+        assertEquals(-1, model.cloneAcknowledgedCursor(5, max, 5, 4, max, true))
+        assertEquals(-1, model.cloneAcknowledgedCursor(5, max + 1, 5, 5, max + 1, true))
+        assertEquals(-1, model.cloneAcknowledgedCursor(5, max, 5, 5, max, false))
+    }
+
+    @Test
+    fun calibrationExportRejectsOverflowBeforeNarrowingAndPreservesValidUnsignedTime() {
+        val model = Libre2Gen1UserCalibration
+        val max = 0xffffffffL
+        val empty = doubleArrayOf()
+        assertArrayEquals(intArrayOf(100, Int.MAX_VALUE),
+            model.calibrateExportBatch(empty, longArrayOf(max, 100, max, Int.MAX_VALUE.toLong()), false))
+        for (invalid in listOf(longArrayOf(max + 1, 100), longArrayOf(max, 0),
+            longArrayOf(max, -1), longArrayOf(max, Int.MAX_VALUE.toLong() + 1))) {
+            assertNull(model.calibrateExportBatch(empty, longArrayOf(10, 100) + invalid, false))
+        }
+        val invalidRecords = doubleArrayOf((max + 1).toDouble(), 1.0, 0.0)
+        assertNull(model.calibrateExportBatch(invalidRecords, longArrayOf(max, 100), true))
+        assertEquals(true, model.calibrateAt(invalidRecords, max, 100.0, true).isNaN())
+        assertEquals(true, model.calibrateAt(empty, max + 1, 100.0, false).isNaN())
+        val refs = doubleArrayOf(0.0, max.toDouble(), 110.0)
+        assertNull(model.selectSamples(doubleArrayOf((max + 1).toDouble(), 100.0, 0.0, 1.0),
+            refs, max, 40, 500))
+    }
+
+    @Test
     fun fitsWeightedSlopeAndInterceptUsingLegacyModeration() {
         val samples = doubleArrayOf(80.0, 98.0, 2.0, 120.0, 142.0, 2.0, 160.0, 186.0, 1.0)
         val decay = exp(-5.0 / 3.0)

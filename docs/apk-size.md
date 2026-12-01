@@ -49,3 +49,14 @@ little padding; the next signed APK is required to confirm this. Raw audio
 (7.55 MB) and fonts (5.41 MB) are the largest remaining resource types.
 Do not delete alarm sounds or fonts merely to meet an arbitrary size target.
 
+
+## Verified clean builds and prerelease 1.5.1
+
+Run 46641777348: ordinary Debug 70,846,010 bytes; Compact Debug 52,316,906
+bytes; internal gaps exactly zero. Run 46642649580 published gen1-v1.5.1:
+Phone 47,607,141 bytes and Wear 35,850,199 bytes, both ARM32 + ARM64.
+Phone release compressed payload includes 9.04 MB ARM64, 8.49 MB ARM32,
+6.96 MB DEX and 14.21 MB resources. ARM64-only release is estimated at about
+39 MB (not built or verified yet). Keep dual-ABI distribution for compatibility;
+an optional per-ABI release asset can achieve the size goal without removing
+features. No automatic-update manifest on the experimental release.
