@@ -126,15 +126,10 @@ def verify(path, debug=False):
     with zipfile.ZipFile(path) as apk:
         nodes = list(elements(apk.read("AndroidManifest.xml")))
         app = next(attrs for tag, attrs in nodes if tag == "application")
-        picker = app["icon"]
-        require(app.get("roundIcon") == picker, "Application icon and roundIcon differ")
+        badge = app["icon"]
+        require(app.get("roundIcon") == badge, "Application icon and roundIcon differ")
         receivers = ("GlucoseWidget", "widget.ExpressiveWidgetReceiver",
                      "widgets.RangeGlucoseWidget", "widgets.ClockWeatherWidget")
-        for name in receivers:
-            found = [attrs for tag, attrs in nodes if tag == "receiver"
-                     and attrs.get("name", "").endswith("." + name)]
-            require(len(found) == 1 and found[0].get("icon") == picker,
-                    f"Wrong picker icon for {name}")
         main = next(attrs for tag, attrs in nodes if tag == "activity"
                     and attrs.get("name", "").endswith(".MainActivity"))
         alias = next(attrs for tag, attrs in nodes if tag == "activity-alias"
@@ -146,17 +141,20 @@ def verify(path, debug=False):
         for file in resource_files(table, adaptive):
             require(next(elements(apk.read(file)))[0] == "adaptive-icon",
                     "Launcher resource is not adaptive")
-        if debug:
-            require(picker == adaptive, "Debug picker must retain the d-branded adaptive icon")
-        else:
-            require(picker != adaptive, "Release picker must be separate from adaptive launcher")
-            for file in resource_files(table, picker):
-                data = apk.read(file)
-                require(data[:8] == b"\x89PNG\r\n\x1a\n" and
-                        struct.unpack_from(">II", data, 16) == (96, 96),
-                        "Release picker resource is not the dedicated 96px bitmap")
-        print(f"Verified {'Debug' if debug else 'Release'} picker {picker:#x}; "
-              f"launcher {adaptive:#x}; all four receivers; concrete APK resources.")
+        for name in receivers:
+            found = [attrs for tag, attrs in nodes if tag == "receiver"
+                     and attrs.get("name", "").endswith("." + name)]
+            require(len(found) == 1 and found[0].get("icon") == adaptive,
+                    f"Wrong picker icon for {name}")
+        require(badge != adaptive, "Application badge must be separate from the adaptive icon")
+        for file in resource_files(table, badge):
+            data = apk.read(file)
+            require(data[:8] == b"\x89PNG\r\n\x1a\n" and
+                    struct.unpack_from(">II", data, 16) == (96, 96),
+                    "Application badge resource is not the dedicated 96px bitmap")
+        print(f"Verified {'Debug' if debug else 'Release'} round badge {badge:#x}; "
+              f"adaptive launcher and all four widget icons {adaptive:#x}.")
+
 
 
 if __name__ == "__main__":
