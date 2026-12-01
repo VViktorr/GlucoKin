@@ -7,9 +7,11 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import urllib.request
 import urllib.error
 from html.parser import HTMLParser
+from free_agents_coordinator import request_from_env, select_profile, should_retry
 
 ROOT = Path(os.environ["GITHUB_WORKSPACE"])
 SOURCE = ROOT / "source"
@@ -35,23 +37,7 @@ TEST = re.compile(r"Common/src/test(?:Mobile|Wear)?/java/[^/]+(?:/[^/]+)*\.(?:kt
 def git(cwd, *args):
     return subprocess.check_output(["git", "-C", str(cwd), *args])
 def request():
-    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-    kind = os.environ["GITHUB_EVENT_NAME"]
-    if kind == "workflow_dispatch":
-        profile, task = os.environ.get("REQUEST_PROFILE", ""), os.environ.get("REQUEST_TASK", "")
-    elif kind == "issues":
-        m = re.fullmatch(r"\[ai-free (smoke|migration|tests|audit)\](?: .*)?", event["issue"]["title"])
-        if not m:
-            raise ValueError("Invalid task title")
-        profile, task = m.group(1), event["issue"].get("body") or ""
-    else:
-        m = re.fullmatch(r"/ai-free (smoke|migration|tests|audit)(?:\s+([\s\S]*))?", event["comment"]["body"].strip())
-        if not m:
-            raise ValueError("Invalid comment command")
-        profile, task = m.group(1), m.group(2) or ""
-    if profile not in MODELS or len(task) > 8000 or (profile != "smoke" and not task.strip()):
-        raise ValueError("Unknown profile, task missing or too long")
-    return profile, task
+    return request_from_env()
 
 MODEL_NAMES = {
     "hy4-flash-free": "Hy4 flash Free",
@@ -129,10 +115,11 @@ def verify_free(model):
     print("Free price confirmed by models.dev", flush=True)
 
 
-def editable(profile, p):
+def editable(profile, p, batch=False):
     if profile == "migration":
-        return bool(GEN1.fullmatch(p) or GEN1_TEST.fullmatch(p) or p in NATIVE)
-    return profile == "tests" and bool(TEST.fullmatch(p))
+        return bool(GEN1.fullmatch(p) or p in NATIVE or
+                    (not batch and GEN1_TEST.fullmatch(p)))
+    return profile == "tests" and bool((GEN1_TEST if batch else TEST).fullmatch(p))
 
 def snapshot(src, dst):
     for raw in git(src, "ls-files", "-z").split(b"\0"):
@@ -153,11 +140,15 @@ def snapshot(src, dst):
         shutil.copyfile(p, q)
 
 def main():
-    profile, task = request()
+    requested, task = request()
+    profile = select_profile(requested, os.environ.get("AGENT_PROFILE", ""))
+    batch = requested == "batch"
     model = MODELS[profile]
     verify_free(model)
     model_id = "opencode/" + model
     base = git(SOURCE, "rev-parse", "HEAD").decode().strip()
+    if os.environ.get("AGENT_BASE", base) != base:
+        raise RuntimeError("Worker source differs from coordinator snapshot")
     (OUT / "base.txt").write_text(base + "\n")
     with tempfile.TemporaryDirectory(prefix="free-agent-") as tmp:
         tmp = Path(tmp)
@@ -182,11 +173,13 @@ def main():
             {"action": "read", "resource": ".git/*", "effect": "deny"},
             {"action": "external_directory", "resource": "*", "effect": "deny"},
         ]
-        if profile in ("migration", "tests"):
-            # Existing files only, checked again after generation.
-            for p in work.rglob("*"):
-                if p.is_file() and editable(profile, p.relative_to(work).as_posix()):
-                    permissions.append({"action": "edit", "resource": p.relative_to(work).as_posix(), "effect": "allow"})
+        assigned = sorted(p.relative_to(work).as_posix() for p in work.rglob("*")
+                          if p.is_file() and editable(profile, p.relative_to(work).as_posix(), batch))
+        for path in assigned:
+            permissions.append({"action": "edit", "resource": path, "effect": "allow"})
+        (OUT / "assignment.json").write_text(json.dumps({
+            "base": base, "profile": profile, "batch": batch, "allowed_files": assigned,
+        }, indent=2) + "\n")
         config = {
             "$schema": "https://opencode.ai/config.json",
             "model": model_id,
@@ -202,7 +195,8 @@ def main():
             "compaction": {"auto": False},
             "permissions": permissions,
         }
-        (work / "opencode.json").write_text(json.dumps(config))
+        config_text = json.dumps(config)
+        (work / "opencode.json").write_text(config_text)
         global_config = home / "config/opencode"
         global_config.mkdir(parents=True)
         (global_config / "opencode.json").write_text(json.dumps({"update": "disable"}))
@@ -226,12 +220,31 @@ def main():
                 "No execution or network; propose a focused change only within the allowed files. "
                 "Do not change glucose/calibration behavior without evidence, test expectations just "
                 "to make tests pass, or the database/wire format. Report tests as not run. "
-                "For audit, report findings only. Task: " + task
+                "For audit, report findings only. "
+                + ("In this batch, migration owns production files only; tests own Gen1 test files only; "
+                   "audit is read-only. Report cross-role recommendations instead of editing them. "
+                   if batch else "")
+                + "Task: " + task
             )
         print("Starting selected anonymous free model: " + model_id, flush=True)
-        run = subprocess.run(["opencode", "run", "--standalone", "--auto", "--model", model_id, prompt],
-                             cwd=work, env=env, text=True, capture_output=True, timeout=720)
+        command = ["opencode", "run", "--standalone", "--auto", "--model", model_id, prompt]
+        started = time.monotonic()
+        attempts = 1
+        run = subprocess.run(command, cwd=work, env=env, text=True, capture_output=True, timeout=720)
         (OUT / "report.txt").write_text(run.stdout[:100000] + "\n" + run.stderr[:20000])
+        if run.returncode and should_retry(run.returncode, run.stderr,
+                not git(work, "status", "--porcelain", "--untracked-files=all").strip()
+                and (work / "opencode.json").read_text() == config_text, time.monotonic() - started):
+            (OUT / "attempt1.txt").write_text(run.stdout[:100000] + "\n" + run.stderr[:20000])
+            print("One early transport retry on the same free model", flush=True)
+            verify_free(model)
+            remaining = int(720 - (time.monotonic() - started))
+            if remaining < 60:
+                raise RuntimeError("Retry budget exhausted")
+            attempts += 1
+            run = subprocess.run(command, cwd=work, env=env, text=True,
+                                 capture_output=True, timeout=remaining)
+            (OUT / "report.txt").write_text(run.stdout[:100000] + "\n" + run.stderr[:20000])
         if run.returncode:
             raise RuntimeError("OpenCode request failed; inspect report; no paid fallback")
         if profile == "smoke" and "FREE_AGENT_OK" not in run.stdout:
@@ -240,15 +253,34 @@ def main():
         # files and anything outside the profile. Never apply or run the diff.
         git(work, "add", "-A")
         names = [os.fsdecode(p) for p in git(work, "diff", "--cached", "--name-only", "-z").split(b"\0") if p]
-        if len(names) > 12 or any(not editable(profile, p) for p in names):
+        if len(names) > 12 or any(p not in assigned for p in names):
             raise RuntimeError("Proposed changes outside allowed scope")
         if git(work, "diff", "--cached", "--summary").strip():
             raise RuntimeError("File creation, deletion or mode change is not allowed")
         patch = git(work, "diff", "--cached", "--no-ext-diff", "--no-textconv")
         if len(patch) > 100_000 or b"Binary files " in patch or b"GIT binary patch" in patch:
             raise RuntimeError("Invalid or oversized patch")
+        if patch:
+            git(work, "diff", "--cached", "--check")
+            # Verify against the original snapshot, in an independent Git index.
+            # Do not execute or apply generated source.
+            check_env = dict(os.environ, GIT_INDEX_FILE=str(tmp / "verify-index"))
+            subprocess.run(["git", "-C", str(work), "read-tree", "HEAD"],
+                           env=check_env, check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(work), "apply", "--check", "--cached", "-"],
+                           env=check_env, input=patch, check=True, capture_output=True)
         (OUT / "proposal.patch").write_bytes(patch)
-        (OUT / "status.txt").write_text(f"Profile: {profile}\nModel: {model_id}\nBase: {base}\nChanged files: {len(names)}\nNo generated code executed; no changes published.\n")
+        (OUT / "result.json").write_text(json.dumps({
+            "profile": profile, "model": model_id, "base": base,
+            "changed_files": names, "attempts": attempts, "patch_check": "passed",
+            "application_tests": "not_run", "published": False,
+        }, indent=2) + "\n")
+        (OUT / "status.txt").write_text(f"Profile: {profile}\nModel: {model_id}\nBase: {base}\nChanged files: {len(names)}\nAttempts: {attempts}\nPatch scope and applicability checked. No generated code executed; no changes published.\n")
+        if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(summary, "a", encoding="utf-8") as out:
+                out.write(f"### {profile}: {model_id}\n\n"
+                          f"Base: `{base}` · Files proposed: {len(names)} · Attempts: {attempts}\n\n"
+                          "Patch validation passed; application tests not run. Review the artifact.\n")
         print(f"Free agent completed: {profile}, {len(names)} proposed files. Review artifact.")
 
 if __name__ == "__main__":
