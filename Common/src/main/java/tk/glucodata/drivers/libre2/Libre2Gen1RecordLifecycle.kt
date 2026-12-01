@@ -332,7 +332,8 @@ internal object Libre2Gen1RecordLifecycle {
      */
     fun planNfcOpen(words: ShortArray) {
         if (words.size != NFC_OPEN_MESSAGE_WORDS) return
-        words.fill(0, 633, 642)
+        words.fill(0, 633, 639)
+        words[641] = 0
         val wear = nominalWearMinutes(words[624].toInt() and 0xffff) ?: return
         val compatible = words[626].toInt() != 0 &&
             Libre2Gen1ActivationState.savedConfigurationMatches(
