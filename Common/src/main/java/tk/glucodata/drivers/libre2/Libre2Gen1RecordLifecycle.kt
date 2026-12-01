@@ -113,8 +113,8 @@ internal object Libre2Gen1RecordLifecycle {
 
     /** Supplies the same Gen1 timing profile to NFC registration and BLE metadata repair. */
     fun planPatchTiming(words: ShortArray) {
-        words[3] = 0
-        words[4] = 0
+        if (words.size != PATCH_TIMING_MESSAGE_WORDS) return
+        words.fill(0, 1, 5)
         val wear = nominalWearMinutes(words[0].toInt() and 0xffff) ?: return
         words[1] = 60
         words[2] = wear.toShort()
@@ -126,7 +126,8 @@ internal object Libre2Gen1RecordLifecycle {
 
     /** NFC and BLE must use exactly the same persistent sensor directory name. */
     fun planScanIdentity(words: ShortArray) {
-        words[25] = 0
+        if (words.size != SCAN_IDENTITY_MESSAGE_WORDS) return
+        words.fill(0, 9, 26)
         if ((0..7).any { (words[it].toInt() and 0xffff) > 255 }) return
         val type = words[8].toInt() and 0xffff
         if (!isGen1Type(type)) return
@@ -256,6 +257,7 @@ internal object Libre2Gen1RecordLifecycle {
     const val ROSTER_METADATA_WORDS = 11
 
     fun planRosterMetadata(words: ShortArray) {
+        if (words.size != ROSTER_METADATA_WORDS) return
         val wearMinutes = words[0].toInt() and 0xffff
         val historyEnd = (words[1].toInt() and 0xffff) or (words[2].toInt() shl 16)
         words[3] = Libre2Gen1Checkpoint.rosterHalfDays(wearMinutes).toShort()
@@ -274,6 +276,7 @@ internal object Libre2Gen1RecordLifecycle {
 
     /** Policy for publishing a registered Gen1 sensor into the shared native roster. */
     fun planRegistration(words: ShortArray) {
+        if (words.size != REGISTRATION_MESSAGE_WORDS) return
         val existing = words[0].toInt() != 0
         val streamingStatus = words[1].toInt()
         val historyEnabled = words[2].toInt() != 0
@@ -292,6 +295,7 @@ internal object Libre2Gen1RecordLifecycle {
     }
 
     fun selectScanAction(words: ShortArray) {
+        if (words.size != 4) return
         val hadState = words[0].toInt() != 0
         val knownStart = words[1].toInt() != 0
         words[2] = when {
@@ -305,6 +309,7 @@ internal object Libre2Gen1RecordLifecycle {
     const val RECOVERY_MESSAGE_WORDS = 9
 
     fun selectNfcStateRecovery(words: ShortArray) {
+        if (words.size != RECOVERY_MESSAGE_WORDS) return
         val empty = words[0].toInt() != 0
         val compatible = words[1].toInt() != 0
         val legacyStart = words[2].toInt() != 0
@@ -326,7 +331,8 @@ internal object Libre2Gen1RecordLifecycle {
      * The caller supplies only the configuration bytes from a recognized native header.
      */
     fun planNfcOpen(words: ShortArray) {
-        words[641] = 0
+        if (words.size != NFC_OPEN_MESSAGE_WORDS) return
+        words.fill(0, 633, 642)
         val wear = nominalWearMinutes(words[624].toInt() and 0xffff) ?: return
         val compatible = words[626].toInt() != 0 &&
             Libre2Gen1ActivationState.savedConfigurationMatches(
@@ -352,6 +358,7 @@ internal object Libre2Gen1RecordLifecycle {
 
     /** NFC reading timestamp and activation-day conversion, in algorithm seconds. */
     fun planScanClock(words: ShortArray) {
+        if (words.size != SCAN_CLOCK_MESSAGE_WORDS) return
         val now = timestamp(words, 0)
         val start = timestamp(words, 2)
         val delayMinutes = words[4].toInt() and 0xffff
@@ -368,6 +375,7 @@ internal object Libre2Gen1RecordLifecycle {
 
     /** Plan error entry and recovery, preserving native episode semantics. */
     fun planErrorEpisode(words: ShortArray) {
+        if (words.size != ERROR_EPISODE_MESSAGE_WORDS) return
         words[14] = 0
         words[17] = 0
         words[18] = 0
@@ -446,6 +454,7 @@ internal object Libre2Gen1RecordLifecycle {
 
     /** Plan NFC status and prepare the existing scan record in one managed exchange. */
     fun planScanRecord(words: ShortArray) {
+        if (words.size != SCAN_RECORD_WORDS) return
         words[27] = 0
         words[4] = if (words[10].toInt() != 0 || words[11].toInt() != 0) 1 else 0
         planScanLifecycle(words)
@@ -460,6 +469,7 @@ internal object Libre2Gen1RecordLifecycle {
 
     /** Plan scan status without owning the shared native sensor record. */
     fun planScanLifecycle(words: ShortArray) {
+        if (words.size != SCAN_LIFECYCLE_WORDS && words.size != SCAN_RECORD_WORDS) return
         val measuredAt = timestamp(words, 0)
         val scannedAt = timestamp(words, 2)
         val hasGlucose = words[4].toInt() != 0
@@ -471,6 +481,7 @@ internal object Libre2Gen1RecordLifecycle {
     const val REBUILT_STATE_WORDS = 40
 
     fun planRebuiltState(words: ShortArray) {
+        if (words.size != REBUILT_STATE_WORDS) return
         val hadState = words[0].toInt() != 0
         val hasState = words[1].toInt() != 0
         words[2] = if (!hadState && hasState) 1 else 0
@@ -478,6 +489,7 @@ internal object Libre2Gen1RecordLifecycle {
     }
 
     fun selectFinishedScan(words: ShortArray) {
+        if (words.size != 5) return
         val measuredAt = timestamp(words, 0)
         val scannedAt = timestamp(words, 2)
         words[4] = if (measuredAt < scannedAt - 180L) 1 else 0
