@@ -1556,6 +1556,34 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun prepareStreamingUsesSingleAndTwoStepRecoveryWithoutExtraRetries() {
+        val uid = lifecycleTestUid()
+        val patch = lifecycleTestPatch()
+        val expectedSerial = Libre2Gen1RecordLifecycle.sensorSerial(uid, patch)
+        val cases = listOf(
+            Triple(listOf(0), listOf(false), true),
+            Triple(listOf(1, 0), listOf(false, true), true),
+            Triple(listOf(-1), listOf(false), false),
+            Triple(listOf(2), listOf(false), false),
+        )
+
+        for ((outcomes, expectedCreate, expectedResult) in cases) {
+            var calls = 0
+            val createFlags = mutableListOf<Boolean>()
+            val result = Libre2Gen1RecordLifecycle.prepareStreaming(uid, patch, 1617028422L) { serial, wear, create ->
+                assertEquals(expectedSerial, serial)
+                assertEquals(20160, wear)
+                createFlags += create
+                outcomes[calls++]
+            }
+
+            assertEquals(expectedResult, result)
+            assertEquals(expectedCreate, createFlags)
+            assertEquals(outcomes.size, calls)
+        }
+    }
+
+    @Test
     fun prepareStreamingRejectsInvalidTimeAndIdentityBeforeReservation() {
         val uid = lifecycleTestUid()
         val patch = lifecycleTestPatch()
@@ -1798,6 +1826,17 @@ class Libre2Gen1StorageTests {
             100L, 100L, true, null, readOnlyStatus, address))
         assertFalse(Libre2Gen1Checkpoint.finishBluetoothRecord(
             100L, 100L, true, null, status, shortAddress))
+    }
+
+    @Test
+    fun finishBluetoothRecordRejectsReadOnlyAddressBufferWithoutPartialStatusWrite() {
+        val status = ByteBuffer.allocate(1)
+        status.put(0, 7)
+        val address = ByteBuffer.allocate(18).asReadOnlyBuffer()
+
+        assertFalse(Libre2Gen1Checkpoint.finishBluetoothRecord(
+            100L, 100L, true, "AA:BB:CC:DD:EE:FF", status, address))
+        assertEquals(7, status.get(0).toInt())
     }
 
     private fun lifecycleTestUid() = byteArrayOf(
