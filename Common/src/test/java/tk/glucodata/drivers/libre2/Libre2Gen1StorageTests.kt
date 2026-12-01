@@ -115,6 +115,47 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun malformedBlePlannerMessagesAreIgnoredWithoutIndexErrors() {
+        val history = Libre2Gen1StreamHistory
+        val planners = listOf(
+            history.BLE_STATE_MESSAGE_WORDS to history::planBleState,
+            history.FRAME_SAVE_MESSAGE_WORDS to history::planFrameSave,
+            history.FRAME_COMPLETION_WORDS to history::planFrameCompletion,
+            history.POLL_RECORD_MESSAGE_WORDS to history::planPollRecord,
+            history.POLL_SAVE_MESSAGE_WORDS to history::planPollSave,
+            14 to history::apply,
+        )
+        for ((size, planner) in planners) {
+            for (length in listOf(0, 1, size - 1, size + 1)) {
+                val words = ShortArray(length) { 0x55.toShort() }
+                val before = words.copyOf()
+                planner(words)
+                assertArrayEquals(before, words)
+            }
+        }
+    }
+
+    @Test
+    fun invalidBleCompletionClearsPreviouslyPreparedEffects() {
+        val history = Libre2Gen1StreamHistory
+        val words = ShortArray(history.FRAME_COMPLETION_WORDS)
+        words[0] = 3
+        words[1] = 1
+        history.planFrameCompletion(words)
+        assertEquals(13, words[2].toInt())
+        assertEquals(0, words[3].toInt())
+        assertEquals(1, words[4].toInt())
+        words[0] = 4
+        history.planFrameCompletion(words)
+        assertArrayEquals(ShortArray(3), words.copyOfRange(2, 5))
+        words[0] = 1
+        history.planFrameCompletion(words)
+        assertEquals(0, words[2].toInt())
+        assertEquals(1, words[3].toInt())
+        assertEquals(1, words[4].toInt())
+    }
+
+    @Test
     fun malformedScanCommitClearsPreviousSyncPlan() {
         val words = ShortArray(Libre2Gen1ScanHistory.SCAN_COMMIT_MESSAGE_WORDS)
         words[2] = 1
