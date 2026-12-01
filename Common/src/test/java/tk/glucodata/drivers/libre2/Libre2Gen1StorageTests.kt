@@ -1126,6 +1126,111 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun nfcRecoverySelectsAllActionsAndDefersFutureIncompatibleState() {
+        val lifecycle = Libre2Gen1RecordLifecycle
+        fun verify(empty: Int, compatible: Int, legacy: Int, saved: Long, now: Long, action: Int) {
+            val words = ShortArray(lifecycle.RECOVERY_MESSAGE_WORDS)
+            words[0] = empty.toShort()
+            words[1] = compatible.toShort()
+            words[2] = legacy.toShort()
+            words[3] = saved.toShort()
+            words[4] = (saved ushr 16).toShort()
+            words[5] = now.toShort()
+            words[6] = (now ushr 16).toShort()
+            words[7] = -1
+            words[8] = -1
+            val inputs = words.copyOfRange(0, 7)
+            lifecycle.selectNfcStateRecovery(words)
+            assertEquals(action, words[7].toInt())
+            assertEquals(1, words[8].toInt())
+            assertArrayEquals(inputs, words.copyOfRange(0, 7))
+        }
+        verify(1, 0, 0, 0, 0, 1)
+        verify(0, 0, 0, 1000, 999, 0)
+        verify(0, 0, 0, 1000, 1000, 2)
+        verify(0, 0, 0, 0x80000000L, 0x7fffffffL, 0)
+        verify(0, 0, 0, 0x80000000L, 0x80000000L, 2)
+        verify(0, 1, 1, 1000, 0, 3)
+        verify(0, 1, 0, 0, 0, 4)
+        verify(0, 1, 1, 0, 1000, 0)
+    }
+
+    @Test
+    fun bluetoothBackupRejectsWrongLengthsWithoutConsumingOrChangingPatch() {
+        val directory = Files.createTempDirectory("gen1-backup-boundary")
+        try {
+            val file = directory.resolve("bluetooth.bak")
+            val path = file.toString().encodeToByteArray()
+            val original = ByteArray(6) { 0xAA.toByte() }
+            val patch = original.copyOf()
+            for (size in listOf(0, 9, 11, 64)) {
+                val malformed = ByteArray(size) { 0x55 }
+                Files.write(file, malformed)
+                assertEquals(-1L, Libre2Gen1Checkpoint.consumeBluetoothBackup(path, patch))
+                assertArrayEquals(original, patch)
+                assertArrayEquals(malformed, Files.readAllBytes(file))
+            }
+            val savedPatch = byteArrayOf(1, 2, 0x30, 4, 5, 6)
+            assertTrue(Libre2Gen1Checkpoint.writeBluetoothBackup(path, 0xffffffffL, savedPatch))
+            assertEquals(-1L, Libre2Gen1Checkpoint.consumeBluetoothBackup(path, ByteArray(5)))
+            assertTrue(Files.exists(file))
+            assertEquals(0xffffffffL, Libre2Gen1Checkpoint.consumeBluetoothBackup(path, patch))
+            assertArrayEquals(savedPatch, patch)
+            assertFalse(Files.exists(file))
+            assertEquals(-1L, Libre2Gen1Checkpoint.consumeBluetoothBackup(path, patch))
+            assertArrayEquals(savedPatch, patch)
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun checkpointReaderAcceptsExactCompactLimitAndRejectsOneExtraByte() {
+        val directory = Files.createTempDirectory("gen1-compact-boundary")
+        try {
+            val state = directory.resolve("state20261201120000")
+            val link = directory.resolve("state.lnk")
+            val path = directory.toString().encodeToByteArray()
+            val limit = 16384 - 20
+            Files.writeString(link, state.fileName.toString())
+            fun read(): ShortArray {
+                val words = ShortArray(Libre2Gen1Checkpoint.READ_MESSAGE_WORDS)
+                words[0] = path.size.toShort()
+                path.forEachIndexed { index, value -> words[1 + index] = value.toShort() }
+                Libre2Gen1Checkpoint.readState(words)
+                return words
+            }
+            fun write(size: Int) {
+                val offset = 20000
+                val data = ByteBuffer.allocate(offset + 4 + size).order(ByteOrder.LITTLE_ENDIAN)
+                data.putInt(0, offset)
+                data.putInt(12, 1)
+                data.putInt(offset, size)
+                repeat(size) { data.put(offset + 4 + it, it.toByte()) }
+                Files.write(state, data.array())
+            }
+            write(limit)
+            val ok = read()
+            assertEquals(1, ok.last().toInt())
+            assertEquals(state.fileName.toString().length, ok[0].toInt())
+            val compact = ByteBuffer.allocate(16384).order(ByteOrder.LITTLE_ENDIAN)
+            repeat(8192) { compact.putShort(it * 2, ok[1025 + it]) }
+            assertEquals(16, compact.getInt(0))
+            assertEquals(1, compact.getInt(12))
+            assertEquals(limit, compact.getInt(16))
+            assertArrayEquals(ByteArray(limit) { it.toByte() },
+                ByteArray(limit) { compact.get(20 + it) })
+            write(limit + 1)
+            val rejected = read()
+            assertEquals(0, rejected[0].toInt())
+            assertEquals(0, rejected.last().toInt())
+            assertTrue(Files.exists(state))
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
     fun checkpointInvalidationDoesNotDeleteNewerStateOrUnrelatedFiles() {
         val directory = Files.createTempDirectory("gen1-invalidation")
         try {

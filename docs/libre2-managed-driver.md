@@ -288,6 +288,17 @@ Its restricted snapshot omitted native fixture headers and the full host
 runner; absence from that snapshot is not evidence that the full tree lacks
 tests. No hardware parity or successful build for this change is claimed.
 
+**Checkpoint and recovery batch #25:** all three free OpenCode roles completed on
+5c63da7; both migration and audit reports found no justified Gen1-only native
+decision to move without touching shared Libre 1/Gen2 behavior or defensive
+validation. Their snapshot excluded some shared backend sources. No generated
+patch was produced. Added independent regression tests based on the findings:
+NFC recovery actions and unsigned/future timestamps, one-shot Bluetooth backup
+consumption including malformed lengths, and the exact compact checkpoint size
+boundary. The unused checkpoint scheduler is not wired into the live path;
+changing its cadence is not part of this migration. Keep the existing safety
+fallbacks and verify paired-device behavior before considering their removal.
+
 **Remaining boundary:** do not count a retained C++ database, memory-map accessor, shared publisher or network transport as a second Gen1 algorithm. The managed entry points still need compilation, host fixture parity and paired-device tests before removing the defensive fallbacks. No percentage of runtime parity is established by these source changes alone.
 
 The host Libre 2 fixtures check processing, history and state recovery. Before removing a fallback,
