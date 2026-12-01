@@ -103,6 +103,7 @@ jobs:
           build_tools="$ANDROID_HOME/build-tools/37.0.0"
           test "$("$build_tools/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")" = tk.glucodata.ng.debug
           "$build_tools/apksigner" verify "$apk"
+          python3 tools/verify-mobile-picker-apk.py "$apk" --debug
           unzip -t "$apk" lib/arm64-v8a/libg.so
           mkdir -p build/gen1-debug
           cp "$apk" build/gen1-debug/JugglucoNG-Gen1-Kotlin-arm64-debug.apk
@@ -151,6 +152,7 @@ jobs:
           build_tools="$ANDROID_HOME/build-tools/37.0.0"
           test "$("$build_tools/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")" = tk.glucodata.ng.debug
           "$build_tools/apksigner" verify "$apk"
+          python3 tools/verify-mobile-picker-apk.py "$apk" --debug
           unzip -t "$apk" lib/arm64-v8a/libg.so
           mkdir -p build/gen1-compact-debug
           cp "$apk" build/gen1-compact-debug/JugglucoNG-Gen1-Kotlin-arm64-compact-debug.apk
