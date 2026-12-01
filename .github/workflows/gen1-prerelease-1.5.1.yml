@@ -4,7 +4,7 @@ on:
   push:
     branches: [gen1-prerelease-1.5.1]
     paths: ['.github/workflows/gen1-prerelease-1.5.1.yml']
-  workflow_dispatch
+  workflow_dispatch:
 
 permissions:
   contents: write
