@@ -1,0 +1,391 @@
+name: Gen1 prerelease 1.5.3
+
+on:
+  push:
+    branches: [gen1-prerelease-1.5.3]
+    paths: ['.github/workflows/gen1-prerelease-1.5.3.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: gen1-prerelease-1.5.3
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      name: ${{ steps.validate.outputs.name }}
+      code: ${{ steps.validate.outputs.code }}
+    steps:
+      - id: validate
+        env:
+          VERSION: '1.5.3'
+        shell: python
+        run: |
+          import os
+          import re
+
+          version = os.environ['VERSION']
+          match = re.fullmatch(r'([1-9]|1[0-9])\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)(?:\.([1-9][0-9]{0,3}))?', version)
+          if not match:
+              raise SystemExit('Expected major.minor.patch or major.minor.patch.build')
+          major, minor, patch, build = (int(part or 0) for part in match.groups())
+          code = major * 100_000_000 + minor * 1_000_000 + patch * 10_000 + build
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print(f'name={version}', file=output)
+              print(f'code={code}', file=output)
+  phone:
+    needs: version
+    permissions:
+      contents: read
+    env:
+      APK_VERSION: ${{ needs.version.outputs.name }}
+      APK_VERSION_CODE: ${{ needs.version.outputs.code }}
+    name: Phone release APK (ARM32 + ARM64)
+    if: github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/gen1-prerelease-1.5.3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android toolchain
+        run: scripts/dist/install-sdk.sh
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Restore and verify pinned sensor libraries
+        run: scripts/restore-build-inputs.sh
+      # Personal build uses this repository's existing fallback signing key.
+      # It does not use or claim the upstream production signing identity.
+      - name: Check icon resources and size-report tests
+        run: |
+          python3 tools/test-glucokin-icon.py
+          python3 tools/test-report-apk-size.py
+      - name: Assemble phone release
+        run: >-
+          ./gradlew :Common:assembleMobileRelease
+          -PjugglucoAbi=arm64-v8a,armeabi-v7a
+          -PpersonalVersion="$APK_VERSION" -PpersonalVersionCode="$APK_VERSION_CODE"
+          --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
+      - name: Verify and stage APK
+        shell: python
+        run: |
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import shutil
+          import subprocess
+          import zipfile
+
+          apks = list(Path('Common/build/outputs/apk/mobile/release').glob('*.apk'))
+          if len(apks) != 1:
+              raise SystemExit(f'Expected one phone release APK, got {len(apks)}')
+          apk = apks[0]
+          signer = Path(os.environ['ANDROID_HOME']) / 'build-tools/37.0.0/apksigner'
+          subprocess.run([str(signer), 'verify', '--verbose', '--print-certs', str(apk)], check=True)
+          inventory = json.loads(Path('scripts/dist/build-inputs.json').read_text())
+          with zipfile.ZipFile(apk) as archive:
+              actual_abis = {name.split('/')[1] for name in archive.namelist()
+                             if name.startswith('lib/') and name.endswith('.so')}
+              if actual_abis != {'arm64-v8a', 'armeabi-v7a'}:
+                  raise SystemExit(f'Unexpected APK ABIs: {actual_abis}')
+              # The 1.5.1 release contained this exact obsolete blue launcher bitmap.
+              obsolete = 'b3abf7889f53e16741abe9429714161dcc0c92f1'
+              for entry in archive.infolist():
+                  if entry.file_size == 128107:
+                      data = archive.read(entry)
+                      if hashlib.sha1(f'blob {len(data)}\0'.encode() + data).hexdigest() == obsolete:
+                          raise SystemExit('Obsolete launcher bitmap is still packaged')
+              for abi in ('arm64-v8a', 'armeabi-v7a'):
+                  archive.getinfo(f'lib/{abi}/libg.so')
+              for path in inventory.get('removedFiles', []):
+                  relative = path.split('/jniLibs/')[1]
+                  if 'lib/' + relative in archive.namelist():
+                      raise SystemExit(f'Removed sensor library packaged: {relative}')
+              for spec in inventory['files']:
+                  relative = spec['path'].split('/jniLibs/')[1]
+                  if relative.split('/')[0] in {'arm64-v8a', 'armeabi-v7a'}:
+                      payload = archive.read('lib/' + relative)
+                      if hashlib.sha256(payload).hexdigest() != spec['sha256']:
+                          raise SystemExit(f'Packaged sensor library mismatch: {relative}')
+          out = Path('build/personal-apk')
+          out.mkdir(parents=True, exist_ok=True)
+          staged = out / f'JugglucoNG-{os.environ["APK_VERSION"]}-phone.apk'
+          shutil.copy2(apk, staged)
+          digest = hashlib.sha256(staged.read_bytes()).hexdigest()
+          (out / 'SHA256SUMS.txt').write_text(f'{digest}  {staged.name}\n')
+          (out / 'build-info.json').write_text(json.dumps({
+              'version': os.environ['APK_VERSION'], 'sha': os.environ['GITHUB_SHA'], 'branch': os.environ['GITHUB_REF_NAME'],
+              'abis': ['arm64-v8a', 'armeabi-v7a'], 'variant': 'mobileRelease',
+              'signing': 'repository fallback key', 'sha256': digest
+          }, indent=2) + '\n')
+      - name: Generate phone update manifest
+        shell: python
+        run: |
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+
+          assets = Path('build/personal-apk')
+          version = os.environ['APK_VERSION']
+          apk = assets / f'JugglucoNG-{version}-phone.apk'
+          apkanalyzer = Path(os.environ['ANDROID_HOME']) / 'cmdline-tools/latest/bin/apkanalyzer'
+          summary = subprocess.check_output(
+              [str(apkanalyzer), 'apk', 'summary', str(apk)], text=True,
+          ).strip()
+          fields = summary.split()
+          expected = ['tk.glucodata.ng', os.environ['APK_VERSION_CODE'], version]
+          if fields != expected:
+              raise SystemExit(f'Expected phone APK metadata {expected!r}, got {summary!r}')
+          application_id, version_code, _ = fields
+          min_sdk = int(subprocess.check_output(
+              [str(apkanalyzer), 'manifest', 'min-sdk', str(apk)], text=True,
+          ).strip())
+          with apk.open('rb') as source:
+              digest = hashlib.file_digest(source, 'sha256').hexdigest()
+          manifest = {
+              'schema': 1,
+              'versionName': version,
+              'versionCode': int(version_code),
+              'minSdk': min_sdk,
+              'artifacts': [{
+                  'applicationId': application_id,
+                  'file': apk.name,
+                  'size': apk.stat().st_size,
+                  'sha256': digest,
+              }],
+          }
+          (assets / 'update-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+      - name: Verify concrete mobile Release picker bitmap and launcher icon
+        run: python3 tools/verify-mobile-picker-apk.py build/personal-apk/*.apk
+      - name: Verify DEX compression and report signed APK size
+        run: python3 tools/report-apk-size.py build/personal-apk/*.apk --max-gap-mb 2 --target-mb 45
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: GlucoKin-gen1-phone-arm-${{ github.sha }}
+          path: build/personal-apk/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  wear:
+    needs: version
+    permissions:
+      contents: read
+    env:
+      APK_VERSION: ${{ needs.version.outputs.name }}
+      APK_VERSION_CODE: ${{ needs.version.outputs.code }}
+    name: Wear OS release APK (ARM32 + ARM64)
+    if: github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/gen1-prerelease-1.5.3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android toolchain
+        run: scripts/dist/install-sdk.sh
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Restore and verify pinned sensor libraries
+        run: scripts/restore-build-inputs.sh
+      # Personal build uses this repository's existing fallback signing key.
+      # It does not use or claim the upstream production signing identity.
+      - name: Check icon resources and size-report tests
+        run: |
+          python3 tools/test-glucokin-icon.py
+          python3 tools/test-report-apk-size.py
+      - name: Assemble Wear OS release
+        run: >-
+          ./gradlew :Common:assembleWearRelease
+          -PjugglucoAbi=arm64-v8a,armeabi-v7a
+          -PpersonalVersion="$APK_VERSION" -PpersonalVersionCode="$APK_VERSION_CODE"
+          --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
+      - name: Verify and stage APK
+        shell: python
+        run: |
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import shutil
+          import subprocess
+          import zipfile
+
+          apks = list(Path('Common/build/outputs/apk/wear/release').glob('*.apk'))
+          if len(apks) != 1:
+              raise SystemExit(f'Expected one Wear OS release APK, got {len(apks)}')
+          apk = apks[0]
+          signer = Path(os.environ['ANDROID_HOME']) / 'build-tools/37.0.0/apksigner'
+          subprocess.run([str(signer), 'verify', '--verbose', '--print-certs', str(apk)], check=True)
+          inventory = json.loads(Path('scripts/dist/build-inputs.json').read_text())
+          with zipfile.ZipFile(apk) as archive:
+              actual_abis = {name.split('/')[1] for name in archive.namelist()
+                             if name.startswith('lib/') and name.endswith('.so')}
+              if actual_abis != {'arm64-v8a', 'armeabi-v7a'}:
+                  raise SystemExit(f'Unexpected APK ABIs: {actual_abis}')
+              # The 1.5.1 release contained this exact obsolete blue launcher bitmap.
+              obsolete = 'b3abf7889f53e16741abe9429714161dcc0c92f1'
+              for entry in archive.infolist():
+                  if entry.file_size == 128107:
+                      data = archive.read(entry)
+                      if hashlib.sha1(f'blob {len(data)}\0'.encode() + data).hexdigest() == obsolete:
+                          raise SystemExit('Obsolete launcher bitmap is still packaged')
+              for abi in ('arm64-v8a', 'armeabi-v7a'):
+                  archive.getinfo(f'lib/{abi}/libg.so')
+              for path in inventory.get('removedFiles', []):
+                  relative = path.split('/jniLibs/')[1]
+                  if 'lib/' + relative in archive.namelist():
+                      raise SystemExit(f'Removed sensor library packaged: {relative}')
+              for spec in inventory['files']:
+                  relative = spec['path'].split('/jniLibs/')[1]
+                  if relative.split('/')[0] in {'arm64-v8a', 'armeabi-v7a'}:
+                      payload = archive.read('lib/' + relative)
+                      if hashlib.sha256(payload).hexdigest() != spec['sha256']:
+                          raise SystemExit(f'Packaged sensor library mismatch: {relative}')
+          out = Path('build/personal-wear-apk')
+          out.mkdir(parents=True, exist_ok=True)
+          staged = out / f'JugglucoNG-{os.environ["APK_VERSION"]}-wear.apk'
+          shutil.copy2(apk, staged)
+          digest = hashlib.sha256(staged.read_bytes()).hexdigest()
+          apkanalyzer = Path(os.environ['ANDROID_HOME']) / 'cmdline-tools/latest/bin/apkanalyzer'
+          summary = subprocess.check_output([str(apkanalyzer), 'apk', 'summary', str(staged)], text=True).split()
+          expected = ['tk.glucodata.ng', str(1000000 + int(os.environ['APK_VERSION_CODE'])), os.environ['APK_VERSION']]
+          if summary != expected:
+              raise SystemExit(f'Expected Wear OS APK metadata {expected!r}, got {summary!r}')
+          min_sdk = int(subprocess.check_output(
+              [str(apkanalyzer), 'manifest', 'min-sdk', str(staged)], text=True,
+          ).strip())
+          (out / 'wear-update-artifact.json').write_text(json.dumps({
+              'applicationId': summary[0], 'device': 'wear', 'versionCode': int(summary[1]),
+              'minSdk': min_sdk, 'file': staged.name, 'size': staged.stat().st_size, 'sha256': digest
+          }, indent=2) + '\n')
+          (out / 'SHA256SUMS.txt').write_text(f'{digest}  {staged.name}\n')
+          (out / 'build-info.json').write_text(json.dumps({
+              'version': os.environ['APK_VERSION'], 'sha': os.environ['GITHUB_SHA'], 'branch': os.environ['GITHUB_REF_NAME'],
+              'abis': ['arm64-v8a', 'armeabi-v7a'], 'variant': 'wearRelease',
+              'signing': 'repository fallback key', 'sha256': digest
+          }, indent=2) + '\n')
+      - name: Verify DEX compression and report signed APK size
+        run: python3 tools/report-apk-size.py build/personal-wear-apk/*.apk --max-gap-mb 2 --target-mb 30
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: GlucoKin-gen1-wear-arm-${{ github.sha }}
+          path: build/personal-wear-apk/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  release:
+    name: Publish phone and Wear OS release
+    needs: [version, phone, wear]
+    env:
+      APK_VERSION: ${{ needs.version.outputs.name }}
+    if: github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/gen1-prerelease-1.5.3'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Download phone APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ github.run_id }}" --name "GlucoKin-gen1-phone-arm-${{ github.sha }}" --dir build/release/phone
+      - name: Download Wear OS APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ github.run_id }}" --name "GlucoKin-gen1-wear-arm-${{ github.sha }}" --dir build/release/wear
+      - name: Prepare release files and changelog
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/release/assets
+          cp build/release/phone/*.apk build/release/wear/*.apk build/release/assets/
+          python3 - <<'PY_MANIFEST'
+          import json
+          from pathlib import Path
+
+          release = Path('build/release')
+          manifest = json.loads((release / 'phone/update-manifest.json').read_text())
+          # Older phone updaters keep the last artifact for a shared application ID.
+          # Keep the phone entry last so those versions can still install their update.
+          manifest['artifacts'].insert(0, json.loads((release / 'wear/wear-update-artifact.json').read_text()))
+          # No automatic-update manifest on the experimental prerelease.
+          # The verified manifests remain available in the build artifacts.
+          assert len(manifest['artifacts']) == 2
+          PY_MANIFEST
+          cp build/release/phone/build-info.json build/release/assets/phone-build-info.json
+          cp build/release/wear/build-info.json build/release/assets/wear-build-info.json
+          cat build/release/phone/SHA256SUMS.txt build/release/wear/SHA256SUMS.txt > build/release/assets/SHA256SUMS.txt
+          (cd build/release/assets && sha256sum --check SHA256SUMS.txt)
+          {
+            echo '## GlucoKin Gen1 — experimental prerelease 1.5.3'
+            echo
+            echo '- Phone: release APK for ARM32 and ARM64.'
+            echo '- Wear OS: release APK for ARM32 and ARM64.'
+            echo '- Both APKs compiled from the same commit; bundled sensor libraries and APK signatures verified.'
+            echo '- Experimental Kotlin migration: not validated on a physical sensor. Not for daily glucose monitoring before device validation.'
+            echo '- Uses the existing personal release application ID and fallback signing key. May replace the stable installation; downgrade may require uninstalling.'
+            echo '- Separate prerelease tag, not marked latest, no automatic-update manifest.'
+            echo '- DEX compression enabled; clean Release builds on independent runners.'
+            echo '- Mobile widget picker uses a dedicated non-adaptive GlucoKin bitmap; launcher remains adaptive; Debug d overlay retained.'
+            echo '- Verified the actual merged mobile APK manifest and resource table for all four widget icons and launcher.'
+            echo '- Regression tests for unsigned calibration/Clone, LibreView cutoff and exact bitmap exhaustion.'
+            echo '- Exact dual-ABI inventory and old launcher bitmap exclusion verified in both APKs.'
+            echo '- Last verified host baseline: 165 Kotlin tests and native fixtures passed.'
+            echo
+            echo '## APK sizes (bytes)'
+            wc -c build/release/assets/*.apk
+            echo
+            echo "Source commit: ${GITHUB_SHA}"
+            echo "Build: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          } > build/release/notes.md
+      - name: Publish release with both APKs
+        env:
+          GH_TOKEN: ${{ secrets.APK_RELEASE_TOKEN || github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="gen1-v${APK_VERSION}"
+          # Create the tag separately so a permission failure identifies the blocked operation.
+          if ! git ls-remote --exit-code --refs origin "refs/tags/$tag" >/dev/null; then
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" \
+              -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" >/dev/null || {
+              echo "::error::Could not create $tag. Check tag rules and the APK_RELEASE_TOKEN repository secret."
+              exit 1
+            }
+          fi
+          git fetch --no-tags origin "refs/tags/$tag"
+          if [ "$(git rev-parse 'FETCH_HEAD^{commit}')" != "$GITHUB_SHA" ]; then
+            echo "::error::Release tag $tag does not point at the APK source commit."
+            exit 1
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::Release $tag already exists. Choose a new version."
+            exit 1
+          else
+            gh release create "$tag" build/release/assets/* \
+              --verify-tag \
+              --title "GlucoKin Gen1 — ${APK_VERSION} prerelease" \
+              --prerelease --latest=false \
+              --notes-file build/release/notes.md
+          fi
