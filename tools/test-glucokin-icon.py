@@ -7,22 +7,41 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1] / "Common/src"
 A = "{http://schemas.android.com/apk/res/android}"
 ICON = "@mipmap/glucokin_app_icon"
+PICKER = "@mipmap/glucokin_picker_icon"
 
 
 class IconTests(unittest.TestCase):
     def test_application_and_all_widget_receivers_use_new_resource(self):
         for flavor in ("main", "mobile", "wear"):
             app = ET.parse(ROOT / flavor / "AndroidManifest.xml").getroot().find("application")
-            self.assertEqual(ICON, app.get(A + "icon"), flavor)
+            self.assertEqual(PICKER if flavor == "mobile" else ICON, app.get(A + "icon"), flavor)
             if flavor == "main":
                 self.assertEqual(ICON, app.get(A + "roundIcon"))
             if flavor == "mobile":
+                self.assertEqual(PICKER, app.get(A + "roundIcon"))
                 widgets = [receiver for receiver in app.findall("receiver")
                            if any(meta.get(A + "name") == "android.appwidget.provider"
                                   for meta in receiver.findall("meta-data"))]
                 self.assertEqual(4, len(widgets))
                 for receiver in widgets:
-                    self.assertEqual(ICON, receiver.get(A + "icon"), receiver.get(A + "name"))
+                    self.assertEqual(PICKER, receiver.get(A + "icon"), receiver.get(A + "name"))
+
+    def test_mobile_picker_has_separate_bitmap_and_debug_override(self):
+        import struct
+        bitmap = ROOT / "mobile/res/mipmap-xhdpi/glucokin_picker_icon.png"
+        data = bitmap.read_bytes()
+        self.assertEqual(b"\x89PNG\r\n\x1a\n", data[:8])
+        self.assertEqual((96, 96), struct.unpack_from(">II", data, 16))
+        common = ET.parse(ROOT / "main/AndroidManifest.xml").getroot().find("application")
+        for tag, name in (("activity", ".MainActivity"), ("activity-alias", ".glucodata")):
+            item = next(x for x in common.findall(tag) if x.get(A + "name") == name)
+            self.assertEqual(ICON, item.get(A + "icon"))
+        debug = ET.parse(ROOT / "mobileDebug/AndroidManifest.xml").getroot().find("application")
+        self.assertEqual(ICON, debug.get(A + "icon"))
+        self.assertEqual(ICON, debug.get(A + "roundIcon"))
+        self.assertEqual(4, len(debug.findall("receiver")))
+        for receiver in debug.findall("receiver"):
+            self.assertEqual(ICON, receiver.get(A + "icon"))
 
     def test_release_mark_and_debug_letter_are_distinct(self):
         for flavor, foreground in (

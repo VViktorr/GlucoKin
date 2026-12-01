@@ -65,7 +65,9 @@
 
     <application
         android:name=".Applic"
-        android:icon="@mipmap/glucokin_app_icon"
+        android:icon="@mipmap/glucokin_picker_icon"
+        android:roundIcon="@mipmap/glucokin_picker_icon"
+        tools:replace="android:icon,android:roundIcon"
         android:label="@string/app_display_name"
         android:theme="@style/AppTheme">
         <meta-data
@@ -80,7 +82,7 @@
 
         <receiver
             android:name=".GlucoseWidget"
-            android:icon="@mipmap/glucokin_app_icon"
+            android:icon="@mipmap/glucokin_picker_icon"
             android:label="@string/widget_classic"
             android:exported="false">
             <intent-filter>
@@ -95,7 +97,7 @@
 
         <receiver
             android:name=".widget.ExpressiveWidgetReceiver"
-            android:icon="@mipmap/glucokin_app_icon"
+            android:icon="@mipmap/glucokin_picker_icon"
             android:label="@string/widget_expressive"
             android:enabled="true"
             android:exported="true">
@@ -240,7 +242,7 @@
         <receiver
             android:name=".widgets.RangeGlucoseWidget"
             android:exported="false"
-            android:icon="@mipmap/glucokin_app_icon"
+            android:icon="@mipmap/glucokin_picker_icon"
             android:label="@string/widget_range">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -252,7 +254,7 @@
         <receiver
             android:name=".widgets.ClockWeatherWidget"
             android:exported="false"
-            android:icon="@mipmap/glucokin_app_icon"
+            android:icon="@mipmap/glucokin_picker_icon"
             android:label="@string/widget_clock_weather">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

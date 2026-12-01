@@ -91,6 +91,7 @@
         <activity
             android:exported="true"
             android:name=".MainActivity"
+            android:icon="@mipmap/glucokin_app_icon"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale"
             android:autoRemoveFromRecents="false"
             android:excludeFromRecents="false"
@@ -108,6 +109,7 @@
 
         <activity-alias
             android:name=".glucodata"
+            android:icon="@mipmap/glucokin_app_icon"
             android:enabled="true"
             android:exported="true"
             android:label="@string/app_display_name"
