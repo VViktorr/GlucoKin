@@ -94,3 +94,34 @@ unreviewed code publication.
 ## Coordination
 
 Use AGENTS.md on the Kotlin branch. Never auto-merge, force push, alter unrelated drivers, expose private data or claim hardware parity from unit tests. Do not run multiple agents on the same files at the same time. Results are reviewed by the owner/coordinator before any integration.
+
+## External provider qualification
+
+The owner-only workflow `Free external agent qualification` runs separately
+from the serial OpenCode Gen1 queue. The assignment scopes do not overlap:
+
+| Tool | Exclusive assignment | Activation |
+| --- | --- | --- |
+| Kilo | Read-only APK packaging/resource-size audit | Anonymous fixed kilo-auto/free Gateway, explicit current zero price check; smoke first |
+| Cline | Build/CI failure reproduction and test diagnostics, not Gen1 algorithms | CLI version/help probe; blocked until isolated verified free provider configured |
+| Qodo | Review completed PRs only, no implementation or auto-approval | Owner installs eligible free plan; OSS Marketplace requires 200+ stars |
+| Snyk | Dependency and static security scan only | CLI probe; owner-confirmed Free organization and token required |
+
+Kilo is invoked through its documented OpenAI-compatible Gateway directly,
+not through autonomous CLI execution. No tools are offered, no credentials,
+and only the two allowlisted public packaging documents are sent. Auto Free
+may route to providers that retain inputs; never send private or medical
+data. Any missing, ambiguous or nonzero price stops the worker. Results
+are artifacts for human/coordinator review, never executable. CLI availability
+does not establish model access or scan entitlement. No paid trials enabled.
+No external provider runs automatically every ten minutes; the existing
+OpenCode schedule remains unchanged, and the owner may invoke qualification
+manually on main. Check existing reports before repeating a packaging audit.
+
+Official setup:
+- https://kilo.ai/docs/gateway/authentication
+- https://kilo.ai/docs/getting-started/using-kilo-for-free
+- https://github.com/cline/cline/tree/main/apps/cli
+- https://github.com/marketplace/qodo-merge-pro-for-open-source
+- https://snyk.io/plans/
+- https://docs.snyk.io/developer-tools/snyk-cli/authenticate-to-use-the-cli
