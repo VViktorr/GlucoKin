@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 from decimal import InvalidOperation
-from free_external_agents import verify_price, MODEL, complete
+from free_external_agents import verify_price, MODEL, complete, audit, Rejected
 
 def catalog(**pricing):
     return {"data": [{"id": MODEL, "pricing": pricing}]}
@@ -30,6 +30,20 @@ class GateTests(unittest.TestCase):
             self.assertEqual(MODEL, body["model"])
             self.assertNotIn("tools", body)
             self.assertFalse(body["stream"])
+
+    def test_retry_empty_only_and_recheck_prices(self):
+        empty = {"choices": [{"message": {"content": ""}, "finish_reason": "length"}]}
+        ok = {"choices": [{"message": {"content": "audit"}}]}
+        with patch("free_external_agents.request", side_effect=[
+            catalog(prompt=0, completion=0), empty, catalog(prompt=0, completion=0), ok]) as api:
+            self.assertEqual("audit", audit("test"))
+            self.assertEqual(4, api.call_count)
+            self.assertEqual(8192, api.call_args.args[1]["max_tokens"])
+        with patch("free_external_agents.request", side_effect=[
+            catalog(prompt=0, completion=0), dict(empty, usage={"cost": 1})]) as api:
+            with self.assertRaisesRegex(Rejected, "NONZERO_COST"):
+                audit("test")
+            self.assertEqual(2, api.call_count)
 
 if __name__ == "__main__":
     unittest.main()
