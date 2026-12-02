@@ -52,7 +52,7 @@ jobs:
           opts=()
           if [ -n "$SNYK_ORG" ]; then opts+=("--org=$SNYK_ORG"); fi
           rc=0
-          "$RUNNER_TEMP/snyk-cli/node_modules/.bin/snyk" code test "${opts[@]}" --json "$target" > "$RUNNER_TEMP/snyk-raw.json" 2> "$RUNNER_TEMP/snyk-raw.err" || rc=$?
+          "$RUNNER_TEMP/snyk-cli/node_modules/.bin/snyk" code test "${opts[@]}" --sarif "$target" > "$RUNNER_TEMP/snyk-raw.json" 2> "$RUNNER_TEMP/snyk-raw.err" || rc=$?
           RC="$rc" python3 - <<'PY'
           import json, os, pathlib
           tmp = pathlib.Path(os.environ["RUNNER_TEMP"])
@@ -68,7 +68,21 @@ jobs:
           count = sum(len(r.get("results", [])) for r in runs) if valid else None
           passed = rc in (0, 1) and valid and (rc != 1 or count > 0) and (rc != 0 or count == 0)
           # Emit only a bounded status, not vulnerability content or provider messages.
+          raw = " ".join((tmp / f).read_text(errors="replace")[:200000].lower()
+                         for f in ("snyk-raw.json", "snyk-raw.err"))
+          categories = {
+              "authentication": ("unauthorized", "invalid token", "401", "snyk-0005"),
+              "code_disabled": ("snyk code is not enabled", "enable snyk code", "snyk code is disabled"),
+              "permission": ("forbidden", "403", "not authorized", "permission"),
+              "quota": ("test limit", "quota", "rate limit", "429", "upgrade your plan"),
+              "organization": ("organization not found", "org not found", "invalid organization"),
+              "unsupported": ("no supported", "no supported files", "no supported projects"),
+              "network": ("econn", "timed out", "network error", "certificate"),
+          }
+          diagnostic = [key for key, patterns in categories.items()
+                        if any(p in raw for p in patterns)]
           report = {"exit_code": rc, "scan_completed": passed, "findings": count,
+                    "diagnostic_categories": diagnostic,
                     "scope": "Gen1 Kotlin drivers", "mode": "Snyk Code read-only"}
           print(json.dumps(report))
           (tmp / "snyk-report" / "result.json").write_text(json.dumps(report, indent=2) + "\n")

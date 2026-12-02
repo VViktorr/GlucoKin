@@ -30,6 +30,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_body(code, json.dumps(obj).encode())
 
     def do_GET(self):
+        self.server.model_requests += 1
         if self.path != "/v1/models":
             self.json_body(404, {"error": {"message": "blocked"}})
             return
@@ -42,6 +43,7 @@ class Handler(BaseHTTPRequestHandler):
             {"id": MODEL, "object": "model", "owned_by": "kilo"}]})
 
     def do_POST(self):
+        self.server.completion_requests += 1
         try:
             size = int(self.headers.get("Content-Length", "0"))
             if self.path != "/v1/chat/completions" or not 0 < size <= 1000000:
@@ -88,6 +90,8 @@ def main(binary):
     server.lock = threading.Lock()
     server.used = False
     server.live_pass = False
+    server.model_requests = 0
+    server.completion_requests = 0
     t = threading.Thread(target=server.serve_forever, daemon=True)
     t.start()
     try:
@@ -98,7 +102,9 @@ def main(binary):
                 d.mkdir()
             env = {"HOME": str(home), "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
                    "TERM": "dumb", "CI": "true", "NO_PROXY": "127.0.0.1,localhost"}
-            base = [str(Path(binary).resolve()), "--data-dir", str(state)]
+            config = state / "data" / "settings"
+            config.mkdir(parents=True, exist_ok=True)
+            base = [str(Path(binary).resolve()), "--data-dir", str(state), "--config", str(config)]
             def invoke(args, timeout):
                 return subprocess.run(base + args, cwd=empty, env=env, input="",
                     text=True, capture_output=True, timeout=timeout)
@@ -107,7 +113,9 @@ def main(binary):
                 "http://127.0.0.1:" + str(server.server_port) + "/v1"], 30)
             if auth.returncode:
                 raise SystemExit("Cline local provider setup failed: exit " + str(auth.returncode))
-            proc = invoke(["--json", "--auto-approve", "false", "--retries", "0",
+            proc = invoke(["--json", "--plan", "--auto-approve", "false",
+                           "--provider", "openai-compatible", "--model", MODEL,
+                           "--thinking", "none", "--retries", "1",
                            "--timeout", "120", PROMPT], 150)
             events = []
             for line in proc.stdout.splitlines():
@@ -119,7 +127,24 @@ def main(binary):
                     pass
             texts = [e.get("event", {}).get("text") for e in events
                      if e.get("type") == "agent_event" and isinstance(e.get("event"), dict)]
+            texts += [e.get("text") for e in events if e.get("type") == "run_result"]
             received = any(isinstance(v, str) and v.strip() == ANSWER for v in texts)
+            # Fixed diagnostics only; never dump CLI configuration or full errors.
+            diagnostics = (proc.stderr + "\n" + proc.stdout).lower()
+            categories = {
+                "unauthorized": ("unauthorized", "401", "authentication failed"),
+                "provider": ("invalid provider", "unknown provider", "provider not configured"),
+                "argument": ("unknown option", "invalid argument", "invalid value", "must be"),
+                "connection": ("econnrefused", "connection refused", "failed to fetch"),
+                "model": ("unknown model", "model not found", "invalid model"),
+                "approval": ("approval required", "auto-approve", "interactive mode"),
+            }
+            print("Cline diagnostic categories:", [key for key, patterns in categories.items()
+                  if any(p in diagnostics for p in patterns)], flush=True)
+            print("Cline loopback requests:", server.model_requests,
+                  server.completion_requests, flush=True)
+            print("Cline event types:", sorted({e.get("type") for e in events
+                  if e.get("type") in ("run_result", "agent_event", "error", "run_aborted")}), flush=True)
             print("Cline live free reply served:", server.live_pass, flush=True)
             print("Cline exact agent response observed:", received, flush=True)
             print("Cline exit:", proc.returncode, flush=True)
