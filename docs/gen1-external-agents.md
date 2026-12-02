@@ -1,16 +1,32 @@
-# External free-agent coordination (Gen1 Kotlin)
+# Seven-tool Gen1 Kotlin coordination
 
-All application work targets `libre2-gen1-kotlin`. The existing owner-triggered OpenCode workflow on main freezes that branch for DeepSeek (migration), Nemotron (tests), Hy4 (audit). This separate read-only qualification does not replace the coordinator or modify the main schedule.
+Application changes target `libre2-gen1-kotlin`. ChatGPT coordinates GitHub issues, reviews proposals against the exact base SHA and complete source, and closes only independently verified scopes. The existing trusted owner-triggered OpenCode workflow on main freezes the Kotlin branch; main is not an application migration target.
 
-| Worker | Non-overlapping scope | Evidence required before marking active |
+| Worker | Exclusive scope | Invocation / evidence |
 | --- | --- | --- |
-| Kilo | APK packaging and resources | Anonymous smoke and completed zero-cost report artifact with base.txt |
-| Cline | Build/test/CI diagnostics | Successful CLI probe plus independently verified free-only inference; no auto-approval |
-| Qodo | Review changes and PRs | Actual Qodo review for the relevant Kotlin PR; PR #31 has prior review evidence |
-| Snyk | Dependency and static security scan | Owner-confirmed Free organization and actual scan/check report; installation alone is not evidence |
+| DeepSeek | Gen1-specific production migration | Owner issue `[ai-free batch]`; validated proposal artifact |
+| Nemotron | Regression tests | Same batch; independent test proposal |
+| Hy4 | Read-only parity audit | Same batch; report |
+| Qodo | Review existing PRs | GitHub App; review of exact head SHA |
+| Kilo | APK packaging and resources | `free-external-agents.yml`; live zero-price check and packaging report |
+| Cline Cloud | Build/CI diagnostics and documentation | Owner starts free-model browser session on Kotlin; actual `cline-cloud[bot]` issue comment |
+| Snyk | Scoped static security analysis | `free-snyk-qualification.yml`; owner-confirmed Free and token, SARIF-derived summary |
 
-The qualification runs on a dedicated task branch push and on changes to these qualification files on Kotlin, with the same serialized concurrency group as the earlier experiment. It checks out the latest Kotlin source for Kilo only, records its exact SHA, and sends only the two existing public packaging files after the fixed anonymous model's price is checked. A single smoke timeout can be retried with a fresh price check, never a paid fallback. The other CLI probes use an empty workspace. The entitlement job checks configuration presence without exposing or using credentials; it does not run scans. Qodo and Snyk GitHub App access and provider quotas are managed separately by the owner.
+## Queue and review
 
-The coordinator records actual jobs, findings and artifact links on GitHub Issues, requests fixes as necessary, and closes only independently verified completed scopes. Do not equate CLI availability, successful CI, or a review with completed migration. Never auto-merge or duplicate an active scope. No changes to application algorithms, signing, or CI token permissions.
+- Before dispatching, inspect open scopes, current source SHA, running jobs and existing artifacts. Do not duplicate work or use a green workflow as proof of production migration.
+- Record each assignment on a GitHub issue with bounded scope, exclusions, source SHA, expected evidence and review criteria. Workers report in that issue (or linked artifacts/PRs).
+- For Cline Cloud prepare one explicit issue prompt and let the owner launch it in the browser with a FREE model. No documented, verified cloud dispatch through this connector; do not treat an issue comment or mention as starting a cloud session. The failed loopback CLI experiment is retired.
+- Kilo sends only the two allowlisted public packaging documents, uses a fixed anonymous free model with live zero-price checks, never executes output and stops on quota or pricing failures.
+- Snyk runs a read-only scan of the Gen1 Kotlin driver directory after explicit Free confirmation and token presence. No monitor, raw finding publication or credentials in logs. A zero-finding result is not proof of whole-app security.
+- Review actual patch contents and tests against the exact SHA; request corrections or keep issues open when verification is incomplete. Never auto-merge, alter CI permissions, signing, glucose/calibration logic, storage/wire formats, other sensors, or remove safeguards without demonstrated parity and explicit authorization as required by AGENTS.md.
+- Use only free verified providers, no paid fallback or private/medical logs. Do not repeat external scans or inference solely because an hourly check ran; require changed relevant source, unresolved concrete scope or an explicit retry.
 
-Prior evidence: PR #31; run 46649133199; PR CI run 46727378358. Consult the current provider documentation for free entitlement before any inference or scan.
+## Verified baseline (2026-12-02)
+
+- OpenCode three roles: [46830274533](https://github.com/VViktorr/JugglucoNG-personal/actions/runs/46830274533); later migration job failed, so verify each run separately.
+- Qodo: [PR 40 review](https://github.com/VViktorr/JugglucoNG-personal/pull/40#issuecomment-7338219973).
+- Kilo: [real packaging audit](https://github.com/VViktorr/JugglucoNG-personal/actions/runs/46837321439/artifacts/15581514255).
+- Cline Cloud: [bot README review](https://github.com/VViktorr/JugglucoNG-personal/issues/41#issuecomment-7339951514).
+- Snyk: [run 46840489431 attempt 2](https://github.com/VViktorr/JugglucoNG-personal/actions/runs/46840489431), scoped scan completed, zero findings.
+- Qualification #41 is closed. Verified capability does not mean all workers are automatically dispatched. PR #40 requires review and CI before integration.
