@@ -1263,7 +1263,11 @@ class SensorViewModel : ViewModel() {
         val gatt = findGatt(serial)
         if (gatt != null) {
             val normalizedMode = ManagedSensorViewModeStore.sanitize(mode)
-            ManagedSensorViewModeStore.write(Applic.app, serial, normalizedMode)
+            if (gatt is Libre2Gen1KotlinGattCallback) {
+                ManagedSensorViewModeStore.writeLibre2Gen1(Applic.app, gatt.SerialNumber, normalizedMode)
+            } else {
+                ManagedSensorViewModeStore.write(Applic.app, serial, normalizedMode)
+            }
             if (gatt is ManagedBluetoothSensorDriver) {
                 gatt.viewMode = normalizedMode
             }

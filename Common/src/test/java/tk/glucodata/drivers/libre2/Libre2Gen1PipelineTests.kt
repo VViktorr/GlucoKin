@@ -473,7 +473,7 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
-    fun factoryClockActivationStartPreservesUnsignedNativeArithmetic() {
+    fun factoryClockActivationStartPreservesUnsignedArithmeticAndUnchangedProfiles() {
         val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
         val profiles = mapOf(0x30 to 20160, 0x31 to 21600, 0x32 to 30240,
             0x33 to 43200, 0x34 to 14400, 4 to 21600, 6 to 30240, 5 to 14400,
@@ -493,10 +493,64 @@ class Libre2Gen1PipelineTests {
                     words[4] = (now ushr 16).toShort()
                     processor.accept(words)
                     assertEquals(1, words[7].toInt())
-                    assertEquals(now - read(elapsed, 0), read(words, 5))
+                    val expectedElapsed = if (type == 0x30 && clock == 20880) 1234 * 60
+                        else read(elapsed, 0)
+                    assertEquals(now - expectedElapsed, read(words, 5))
                 }
             }
         }
+    }
+
+    @Test
+    fun standardGen1InitialStartRemainsStableAsSensorAges() {
+        val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
+        val syntheticStart = 900_000_000
+        val expectedWear = 14 * 86400 + 12 * 3600
+        fun read(words: ShortArray, slot: Int) =
+            (words[slot].toInt() and 0xffff) or (words[slot + 1].toInt() shl 16)
+        for (age in listOf(0, 1, 60, 1440, 10000, 19700, 20160, 20880)) {
+            val now = syntheticStart + age * 60
+            val words = ShortArray(Libre2Gen1ActivationState.ACTIVATION_START_WORDS)
+            words[0] = age.toShort()
+            words[1] = 20880
+            words[2] = 0x30
+            words[3] = now.toShort()
+            words[4] = (now ushr 16).toShort()
+            processor.accept(words)
+            assertEquals(1, words[7].toInt())
+            assertEquals(syntheticStart, read(words, 5))
+            assertEquals(syntheticStart + expectedWear, read(words, 5) + expectedWear)
+        }
+    }
+
+    @Test
+    fun standardGen1InitialStartCorrectionDoesNotChangeOtherClockProfilesOrLegacyElapsed() {
+        val processor = Libre2Gen1Samples.nfcProcessor(ShortArray(258), FloatArray(1))
+        val now = 900_000_000
+        val age = 19700
+        fun read(words: ShortArray, slot: Int) =
+            (words[slot].toInt() and 0xffff) or (words[slot + 1].toInt() shl 16)
+        fun start(type: Int, clock: Int): Int {
+            val words = ShortArray(Libre2Gen1ActivationState.ACTIVATION_START_WORDS)
+            words[0] = age.toShort()
+            words[1] = clock.toShort()
+            words[2] = type.toShort()
+            words[3] = now.toShort()
+            words[4] = (now ushr 16).toShort()
+            processor.accept(words)
+            assertEquals(1, words[7].toInt())
+            return read(words, 5)
+        }
+        val legacy = shortArrayOf(age.toShort(), 20880, 20160)
+        processor.accept(legacy)
+        // Independently computed from the original unit-scale formula.
+        assertEquals(1_190_865, read(legacy, 0))
+        assertEquals(now - 1_182_000, start(0x30, 20880))
+        assertEquals(now - 1_190_865, start(0x35, 20880))
+        val otherClock = shortArrayOf(age.toShort(), 20881, 20160)
+        processor.accept(otherClock)
+        assertEquals(now - read(otherClock, 0), start(0x30, 20881))
+        assertEquals(now, start(0x30, 0))
     }
 
     @Test
@@ -1339,7 +1393,8 @@ class Libre2Gen1PipelineTests {
         val p = Libre2Gen1ConnectionPolicy
         assertFalse(p.needsReconnect(true, false, 1000, 150999))
         assertTrue(p.needsReconnect(true, false, 1000, 151000))
-        assertTrue(p.needsReconnect(false, false, 1000, 1001))
+        assertFalse(p.needsReconnect(false, false, -1, 1001))
+        assertTrue(p.needsReconnect(false, true, -1, 1001))
         assertTrue(p.needsReconnect(true, true, 1000, 1001))
         assertTrue(p.needsReconnect(true, false, -1, 1001))
         assertFalse(p.shouldEscalate(2, 0, 150000))

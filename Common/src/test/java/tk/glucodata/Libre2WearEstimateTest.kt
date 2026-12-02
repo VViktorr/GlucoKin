@@ -4,10 +4,23 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import tk.glucodata.drivers.libre2.Libre2Gen2Crypto
+import tk.glucodata.drivers.libre2.Libre2WearDates
 import tk.glucodata.drivers.libre2.Libre2WearSample
 
 class Libre2WearEstimateTest {
     private val start = 1_795_019_820_000L
+
+    @Test
+    fun countdownDatesUseLatestValidScanAndRetainNativeDurationAsFallback() {
+        val dates = Libre2WearDates(start - 120_000L, start + 1_000L, start + 2_000L)
+        val valid = Libre2WearSample(start + 20_000L * 60_300L, 20_000, 20_880)
+        val later = Libre2WearSample(start + 20_001L * 60_310L, 20_001, 20_880)
+        assertEquals(start + 20_880L * 60_300L, dates.withConfirmedStart(start, valid)?.expectedEndMs)
+        assertEquals(start + 20_880L * 60_310L, dates.withConfirmedStart(start, later)?.expectedEndMs)
+        val invalid = Libre2WearSample(start + 60_000L, 1, 20_880)
+        assertEquals(Libre2WearDates(start, start + 121_000L, start + 122_000L), dates.withConfirmedStart(start, invalid))
+        assertNull(dates.withConfirmedStart(0L, valid))
+    }
 
     @Test
     fun projectsEndFromMeasuredClockRate() {

@@ -33,6 +33,9 @@
 #include "meal/Meal.hpp"
 #endif
 #include <string.h>
+#include <mutex>
+#include <string>
+#include <algorithm>
 
 //string_view filesdir;
 //int filesdirlen;
@@ -578,9 +581,49 @@ static void mkdeviceID(std::array<char,36> &uit) {
         const uint16_t *small=(const uint16_t*)(buf+6);
         snprintf(uit.data(),37,"%08x-%04x-%04x-%04x-%012llx",*((uint32_t *)(buf+12)),small[0],small[1],small[2],*((uint64_t *)buf)&0xFFFFFFFFFFFFLL);
         } */
-std::array<char,36> &getDeviceID(bool libre3) {
-	auto &deviceID= libre3?settings->data()->libre3viewDeviceID:settings->data()->libreviewDeviceID;
-    if(!deviceID[0])
-            mkdeviceID(deviceID);
-     return deviceID;
+// Serialize allocation and explicit restore. Never overwrite an allocated ID.
+static std::mutex libreDeviceIdentityMutex;
+
+static bool validLibre2DeviceIdentity(std::string_view id) {
+    if (id.size()!=36) return false;
+    bool nonzero=false;
+    for (std::size_t i=0;i<id.size();++i) {
+        const char c=id[i];
+        if (i==8 || i==13 || i==18 || i==23) {
+            if (c!='-') return false;
+        } else {
+            if (!((c>='0' && c<='9') || (c>='a' && c<='f'))) return false;
+            nonzero |= c!='0';
+        }
     }
+    return nonzero;
+}
+
+std::string savedLibre2DeviceIdentity() {
+    std::lock_guard lock(libreDeviceIdentityMutex);
+    const auto &id=settings->data()->libreviewDeviceID;
+    const std::string_view view(id.data(),id.size());
+    return validLibre2DeviceIdentity(view) ? std::string(view) : std::string{};
+}
+
+bool restoreLibre2DeviceIdentity(std::string_view id) {
+    if (!validLibre2DeviceIdentity(id)) return false;
+    std::lock_guard lock(libreDeviceIdentityMutex);
+    auto *data=settings->data();
+    const auto &current=data->libreviewDeviceID;
+    // Restore only before allocating the first ID or enabling upload.
+    // Never edit sensor flags, upload cursors or account credentials.
+    if (data->libreinit || data->tokensize || data->uselibre ||
+        data->sendtolibreview || data->lastlibretime) return false;
+    if (current[0]) return std::string_view(current.data(),current.size())==id;
+    std::copy(id.begin(),id.end(),data->libreviewDeviceID.begin());
+    data->_nullchar='\0';
+    return true;
+}
+
+std::array<char,36> &getDeviceID(bool libre3) {
+    std::lock_guard lock(libreDeviceIdentityMutex);
+    auto &deviceID=libre3?settings->data()->libre3viewDeviceID:settings->data()->libreviewDeviceID;
+    if(!deviceID[0]) mkdeviceID(deviceID);
+    return deviceID;
+}

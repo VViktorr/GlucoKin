@@ -13,7 +13,7 @@ internal object Libre2Gen1ConnectionPolicy {
     private val recoveryDelays = longArrayOf(8_000L, 12_000L, 24_000L)
 
     fun needsReconnect(streaming: Boolean, disconnecting: Boolean, lastFrame: Long, now: Long): Boolean =
-        !streaming || disconnecting || lastFrame < 0L || now - lastFrame >= STREAM_SILENCE_MS
+        disconnecting || (streaming && (lastFrame < 0L || now - lastFrame >= STREAM_SILENCE_MS))
 
     fun shouldEscalate(failures: Int, gapAt: Long, now: Long): Boolean =
         failures >= 3 && gapAt >= 0L && now - gapAt >= STREAM_SILENCE_MS

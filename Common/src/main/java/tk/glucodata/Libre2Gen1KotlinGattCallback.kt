@@ -58,6 +58,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     private var recoveryWakeLock: PowerManager.WakeLock? = null
     private var lastCompleted = "connect-queued"
     private var lastResult = "none"
+    private var operationStartedAt = 0L
     private var firstReadingPending = true
     private var historyRows = 0L
     private val frameStats = LongArray(2)
@@ -108,10 +109,12 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         if (!ownsConnection() || recovering) return false
         val now = SystemClock.elapsedRealtime()
         mBluetoothGatt?.let { gatt ->
+            // The connection, handshake and stream deadlines supervise startup until the first frame.
             if (Policy.needsReconnect(streamingGatt === gatt, disconnectingGatt != null, lastFrameAt, now))
                 requestDisconnect(gatt, delayMillis)
             return true
         }
+        if (hasPendingConnectionAttempt()) return true
         if (Policy.shouldEscalate(failures, packetGapAt, now) &&
             hardRecover("repeated-attempts-without-packet")
         ) return true
@@ -301,10 +304,13 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
             "gapMs=${age(packetGapAt)} failedAttempts=$failures recoveryAttempts=$recoveryAttempts $detail")
     }
 
-    private fun reportGen1Step(step: String?, result: String) {
+    private fun operationElapsedMs(): Long = SystemClock.elapsedRealtime() - operationStartedAt
+
+    private fun reportGen1Step(step: String?, result: String, operationMs: Long? = null) {
         if (step != null) lastCompleted = step
         lastResult = result
-        libre2Diag("gen1-operation", "result=$result")
+        val timing = operationMs?.let { " operationMs=$it" }.orEmpty()
+        libre2Diag("gen1-operation", "result=$result$timing")
     }
 
     private fun acquireWakeLock(name: String, timeout: Long): PowerManager.WakeLock? =
@@ -365,6 +371,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     private fun discoverLibreServices(gatt: BluetoothGatt): Boolean {
         clearSession()
         phase = Phase.DISCOVERING
+        operationStartedAt = SystemClock.elapsedRealtime()
         val queued = gatt.discoverServices()
         if (queued) handshakeDeadline.arm(gatt, Policy.HANDSHAKE_TIMEOUT_MS)
         return queued
@@ -374,10 +381,10 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
         if (!acceptGattCallback(gatt) || phase != Phase.DISCOVERING) return
         if (status != BluetoothGatt.GATT_SUCCESS) {
-            fail(gatt, "service-discovery-$status", status)
+            fail(gatt, "service-discovery-$status", status, operationElapsedMs())
             return
         }
-        reportGen1Step("services-discovered", "service-discovery-$status")
+        reportGen1Step("services-discovered", "service-discovery-$status", operationElapsedMs())
         val service = gatt.getService(getService())
         val login = service?.getCharacteristic(mCharacteristicUUID_BLELogin)
         rawCharacteristic = service?.getCharacteristic(mCharacteristicUUID_CompositeRawData)
@@ -397,6 +404,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     }
 
     private fun writeLogin(gatt: BluetoothGatt, login: BluetoothGattCharacteristic, unlock: ByteArray, retryCount: Int) {
+        operationStartedAt = SystemClock.elapsedRealtime()
         val result = gatt.writeCharacteristic(login, unlock, login.writeType)
         reportGen1Step(null, "login-write-$result")
         when {
@@ -416,10 +424,10 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     override fun onCharacteristicWrite(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
         if (!acceptGattCallback(gatt) || phase != Phase.LOGIN || characteristic.uuid != mCharacteristicUUID_BLELogin) return
         if (status != BluetoothGatt.GATT_SUCCESS) {
-            fail(gatt, "characteristic-write-$status", status)
+            fail(gatt, "characteristic-write-$status", status, operationElapsedMs())
             return
         }
-        reportGen1Step("characteristic-written", "characteristic-write-$status")
+        reportGen1Step("characteristic-written", "characteristic-write-$status", operationElapsedMs())
         val raw = rawCharacteristic ?: return
         val descriptor = raw.getDescriptor(mCharacteristicConfigDescriptor)
         if (descriptor == null || !gatt.setCharacteristicNotification(raw, true)) {
@@ -427,6 +435,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
             return
         }
         phase = Phase.SUBSCRIBING
+        operationStartedAt = SystemClock.elapsedRealtime()
         val result = gatt.writeDescriptor(descriptor, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
         reportGen1Step(null, "stream-subscribe-$result")
         if (result != BluetoothStatusCodes.SUCCESS) {
@@ -444,12 +453,12 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
             descriptor.characteristic.uuid != mCharacteristicUUID_CompositeRawData
         ) return
         if (status != BluetoothGatt.GATT_SUCCESS) {
-            fail(gatt, "descriptor-write-$status", status)
+            fail(gatt, "descriptor-write-$status", status, operationElapsedMs())
             return
         }
         phase = Phase.STREAMING
         handshakeDeadline.cancel()
-        reportGen1Step("stream-subscribed", "descriptor-write-$status")
+        reportGen1Step("stream-subscribed", "descriptor-write-$status", operationElapsedMs())
     }
 
     @Synchronized
@@ -471,7 +480,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         if (phase == Phase.SUBSCRIBING) {
             phase = Phase.STREAMING
             handshakeDeadline.cancel()
-            reportGen1Step("stream-subscribed", "valid-notification-before-descriptor")
+            reportGen1Step("stream-subscribed", "valid-notification-before-descriptor", operationElapsedMs())
         }
         streamingGatt = gatt
         processFrame(gatt, frame.size, decoded)
@@ -573,11 +582,16 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         frames.reset()
     }
 
-    private fun fail(gatt: BluetoothGatt, result: String, status: Int? = null) {
+    private fun fail(
+        gatt: BluetoothGatt,
+        result: String,
+        status: Int? = null,
+        operationMs: Long? = null,
+    ) {
         handshakeDeadline.cancel()
         handshake = result
         wrotepass[1] = System.currentTimeMillis()
-        reportGen1Step(null, result)
+        reportGen1Step(null, result, operationMs)
         status?.let { setConStatus(it, false) }
         requestDisconnect(gatt, 0L, result)
     }

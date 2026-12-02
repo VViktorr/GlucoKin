@@ -156,8 +156,17 @@ internal object Libre2Gen1ActivationState {
             5, 0x3c, 0x74, 0x7c -> 14400
             else -> 20160
         }
-        val elapsed = elapsedSecondsValue(words[0].toInt() and 0xffff,
-            words[1].toInt() and 0xffff, wear)
+        val minute = words[0].toInt() and 0xffff
+        val clock = words[1].toInt() and 0xffff
+        // The standard 14-day Gen1 footer with a 20880-minute factory
+        // clock already has unit scale (14.5 * 24 * 60 / 20880).
+        // Adding the inherited 0.75% correction biases the initial
+        // wall-clock start earlier as the sensor ages. On this verified
+        // profile, use the same minute-to-seconds basis as BLE.
+        // Leave other footer/clock profiles and the legacy elapsed callback
+        // unchanged until independently checked against sensor observations.
+        val elapsed = if (type == 0x30 && clock == 20880) minute * 60
+            else elapsedSecondsValue(minute, clock, wear)
         val start = readDword(words, 3) - elapsed
         words[5] = start.toShort()
         words[6] = (start ushr 16).toShort()
