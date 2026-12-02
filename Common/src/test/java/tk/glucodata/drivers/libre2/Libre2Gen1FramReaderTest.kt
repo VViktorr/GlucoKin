@@ -11,16 +11,21 @@ class Libre2Gen1FramReaderTest {
         val raw = ByteArray(344) { (it * 31).toByte() }
         val commands = mutableListOf<ByteArray>()
         val result = Libre2Gen1FramReader.read { command ->
-            commands.add(command)
+            commands.add(command.copyOf())
             val block = command[2].toInt() and 255
             val count = (command[3].toInt() and 255) + 1
             byteArrayOf(0) + raw.copyOfRange(block * 8, (block + count) * 8)
         }
         assertTrue(result is Libre2Gen1FramReader.Result.Complete)
         assertArrayEquals(raw, (result as Libre2Gen1FramReader.Result.Complete).bytes)
-        assertEquals(15, commands.size)
-        assertArrayEquals(byteArrayOf(2, 0x23, 0, 2), commands.first())
-        assertArrayEquals(byteArrayOf(2, 0x23, 42, 0), commands.last())
+        val expectedCommands = (0 until 43 step 3).map { block ->
+            val count = minOf(3, 43 - block)
+            byteArrayOf(2, 0x23, block.toByte(), (count - 1).toByte())
+        }
+        assertEquals(expectedCommands.size, commands.size)
+        expectedCommands.forEachIndexed { index, expected ->
+            assertArrayEquals(expected, commands[index])
+        }
     }
 
     @Test
@@ -38,6 +43,25 @@ class Libre2Gen1FramReaderTest {
             }
             assertEquals(Libre2Gen1FramReader.Result.Failed(3, 3, reason), result)
             assertEquals(2, calls)
+        }
+    }
+
+    @Test
+    fun rejectsFinalBlockFailuresAfterAllEarlierBatchesWithoutReturningPartialFram() {
+        for ((response, reason) in listOf(
+            null to "no-valid-response",
+            byteArrayOf(1) to "invalid-response",
+            byteArrayOf(0, 0x7f) to "short-response",
+        )) {
+            var calls = 0
+            val result = Libre2Gen1FramReader.read { command ->
+                calls++
+                val block = command[2].toInt() and 0xff
+                val count = (command[3].toInt() and 0xff) + 1
+                if (block == 42) response else byteArrayOf(0) + ByteArray(count * 8)
+            }
+            assertEquals(Libre2Gen1FramReader.Result.Failed(42, 1, reason), result)
+            assertEquals(15, calls)
         }
     }
 }
