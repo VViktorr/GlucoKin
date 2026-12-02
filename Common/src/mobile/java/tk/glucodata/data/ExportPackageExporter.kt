@@ -219,12 +219,30 @@ object ExportPackageExporter {
         }
     }
 
+    private const val GEN1_SENSOR_SECTION = "gen1Sensor"
+
+    internal suspend fun containsGen1SensorBackup(context: Context, uri: Uri): Boolean =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val payload = readPayload(context.applicationContext, uri, mapOf(
+                    HISTORY_READINGS to StreamedArraySink {},
+                    HISTORY_DELETED_READINGS to StreamedArraySink {},
+                ))
+                val sections = payload.optJSONArray("sections")
+                sections != null && (0 until sections.length()).any {
+                    sections.optString(it) == GEN1_SENSOR_SECTION
+                } && payload.optJSONObject(GEN1_SENSOR_SECTION) != null
+            }.getOrDefault(false)
+        }
+
     private fun validateExportPackageSections(payload: JSONObject) {
         val sections = payload.optJSONArray("sections") ?: error("Backup section list is missing")
         val sectionNames = List(sections.length()) { sections.getString(it) }
         require(sectionNames.isNotEmpty()) { "Backup contains no restorable sections" }
         require(sectionNames.distinct().size == sectionNames.size) { "Backup contains duplicate sections" }
-        val supported = setOf("settings", "history", "calibrations")
+        val regular = setOf("settings", "history", "calibrations")
+        val supported = regular + GEN1_SENSOR_SECTION
+        require(sectionNames.any { it in regular }) { "Backup has no settings, history or calibrations to restore" }
         require(sectionNames.all { it in supported }) {
             "Backup contains an unsupported section"
         }

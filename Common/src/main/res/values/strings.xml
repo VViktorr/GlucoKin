@@ -882,6 +882,8 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="settings_import_confirm_message">This replaces app settings, credentials, device keys, and mirror configuration, then restarts the app.</string>
     <string name="backup_import_confirm_title">Restore backup?</string>
     <string name="backup_import_confirm_message">The backup can restore settings, history and calibrations. If it contains settings, the app will restart after import.</string>
+    <string name="backup_restore_gen1">Restore Libre 2 Gen1 sensor</string>
+    <string name="backup_restore_gen1_unavailable">Use this option only for the same physical sensor and the same phone. This build cannot restore sensor state yet.</string>
     <string name="settings_import_successful">Settings imported. Restarting…</string>
     <string name="days_to_export">Days to export</string>
     <string name="quick_range">Quick range</string>

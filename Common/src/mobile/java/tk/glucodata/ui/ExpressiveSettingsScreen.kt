@@ -209,6 +209,7 @@ fun ExpressiveSettingsScreen(
     }
     var pendingSettingsImportUri by remember { mutableStateOf<Uri?>(null) }
     var pendingExportPackageImportUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingExportContainsGen1 by remember { mutableStateOf(false) }
 
     // Search. The query survives a trip into a result's screen, so Back lands on the
     // same results and the next one is a tap away.
@@ -329,7 +330,11 @@ fun ExpressiveSettingsScreen(
                             withContext(Dispatchers.Main) { pendingSettingsImportUri = uri }
                         }
                         tk.glucodata.data.ExportPackageExporter.ImportFileType.EXPORT_PACKAGE -> {
-                            withContext(Dispatchers.Main) { pendingExportPackageImportUri = uri }
+                            val containsGen1 = tk.glucodata.data.ExportPackageExporter.containsGen1SensorBackup(context, uri)
+                            withContext(Dispatchers.Main) {
+                                pendingExportContainsGen1 = containsGen1
+                                pendingExportPackageImportUri = uri
+                            }
                         }
                         tk.glucodata.data.ExportPackageExporter.ImportFileType.OTHER -> {
                             val result = tk.glucodata.data.HistoryExporter.importFromCsv(context, uri)
@@ -1162,6 +1167,20 @@ fun ExpressiveSettingsScreen(
         ConfirmActionDialog(
             title = stringResource(R.string.backup_import_confirm_title),
             message = stringResource(R.string.backup_import_confirm_message),
+            details = if (pendingExportContainsGen1) {
+                {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = false, onCheckedChange = null, enabled = false)
+                        Column {
+                            Text(stringResource(R.string.backup_restore_gen1))
+                            Text(
+                                stringResource(R.string.backup_restore_gen1_unavailable),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            } else null,
             confirmLabel = stringResource(R.string.import_data_settings),
             icon = Symbols.FolderOpenFilled,
             onConfirm = {
@@ -1817,13 +1836,19 @@ private fun ConfirmActionDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     isDestructive: Boolean = false,
-    confirmLabel: String? = null
+    confirmLabel: String? = null,
+    details: (@Composable () -> Unit)? = null
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(icon, null, tint = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) },
         title = { Text(title) },
-        text = { Text(message) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(message)
+                details?.invoke()
+            }
+        },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
