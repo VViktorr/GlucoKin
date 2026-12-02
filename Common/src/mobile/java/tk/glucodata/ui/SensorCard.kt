@@ -727,17 +727,12 @@ fun SensorCard(
     allowDisconnect: Boolean = false,
 ) {
     val context = LocalContext.current
-    var showWearDialog by remember(sensor.serial, restricted) { mutableStateOf(false) }
     val displayedSensor = if (sensor.isLibre2Gen1) {
         val revision by Libre2WearEstimates.revision.collectAsStateWithLifecycle()
         val confirmedStart = remember(context, sensor.serial, revision) {
             Libre2WearEstimates.confirmedStart(context, sensor.serial)
         }
-        if (showWearDialog && !restricted) {
-            Libre2WearDialog(sensor.startMs, confirmedStart, { time ->
-                Libre2WearEstimates.setConfirmedStart(context, sensor.serial, time)
-            }, { showWearDialog = false })
-        }
+
         val dates = remember(context, sensor.serial, sensor.startMs, sensor.officialEndMs, sensor.expectedEndMs, revision) {
             Libre2WearEstimates.adjustedDates(
                 context, sensor.serial, Libre2WearDates(sensor.startMs, sensor.officialEndMs, sensor.expectedEndMs),
@@ -2777,11 +2772,6 @@ fun SensorCard(
                         }
                         if (expectedEndText != null && expectedEndText != officialEndText && expectedEndText != tileEndText) {
                             DataRow(stringResource(R.string.sensor_expected_end), expectedEndText)
-                        }
-                        if (sensor.isLibre2Gen1 && !restricted) {
-                            TextButton(onClick = { showWearDialog = true }) {
-                                Text(stringResource(R.string.libre2_confirmed_start))
-                            }
                         }
                         if (life == null) {
                             if (sensor.sensorRemainingHours >= 0) {
