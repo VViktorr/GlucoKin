@@ -432,13 +432,11 @@ scanstate *Abbott::initnewsensor( scandata *data) {
         const auto scanned=static_cast<long long>(data->gettime());
         const auto elapsed=scanned-static_cast<long long>(start);
         const auto rawStart=scanned-60LL*age;
-        // 1.0075 = 403/400; diagnostic inverse of the rounded elapsed estimate.
-        const auto withoutCorrection=scanned-(elapsed*400+201)/403;
         LOGGER("LIBRE2_EXPIRY stage=first-nfc scanned=%lld framAgeMinutes=%u factoryClock=%u "
-               "footerType=%u nominalMinutes=%d correctedElapsedSeconds=%lld rawElapsedSeconds=%lld "
-               "nfcStart=%lld rawStart=%lld startWithout10075Approx=%lld deltaRawSeconds=%lld\n",
+               "footerType=%u nominalMinutes=%d estimatedElapsedSeconds=%lld rawElapsedSeconds=%lld "
+               "nfcStart=%lld rawStart=%lld deltaRawSeconds=%lld\n",
                scanned,age,clock,unsigned(fram[0x142]),int(times.wear),elapsed,60LL*age,
-               static_cast<long long>(start),rawStart,withoutCorrection,
+               static_cast<long long>(start),rawStart,
                static_cast<long long>(start)-rawStart);
     }
 #endif
