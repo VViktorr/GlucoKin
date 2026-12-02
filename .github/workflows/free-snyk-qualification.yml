@@ -1,0 +1,85 @@
+name: Snyk Free Gen1 security smoke
+on:
+  push:
+    branches: [gen1-external-agent-coordination, libre2-gen1-kotlin]
+    paths:
+      - '.github/workflows/free-snyk-qualification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: free-snyk-gen1
+  cancel-in-progress: false
+jobs:
+  scan:
+    if: github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && (github.ref == 'refs/heads/gen1-external-agent-coordination' || github.ref == 'refs/heads/libre2-gen1-kotlin')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Confirm Free plan and credential presence
+        env:
+          FREE_CONFIRMED: ${{ vars.SNYK_FREE_CONFIRMED }}
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          set -eu
+          if [ "$FREE_CONFIRMED" != true ] || [ -z "$SNYK_TOKEN" ]; then
+            echo "Missing Free confirmation or token; no request sent."
+            exit 1
+          fi
+          echo "Owner Free confirmation and credential present."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: libre2-gen1-kotlin
+          path: source
+          persist-credentials: false
+      - name: Install pinned CLI without credentials
+        run: |
+          mkdir -p "$RUNNER_TEMP/snyk-cli"
+          npm install --prefix "$RUNNER_TEMP/snyk-cli" --no-audit --no-fund snyk@1.1309.0
+          "$RUNNER_TEMP/snyk-cli/node_modules/.bin/snyk" --version
+      - name: One scoped read-only Snyk Code test
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+          SNYK_ORG: ${{ vars.SNYK_ORG }}
+        shell: bash
+        run: |
+          set -eu
+          target="$GITHUB_WORKSPACE/source/Common/src/main/java/tk/glucodata/drivers/libre2"
+          test -d "$target"
+          mkdir -p "$RUNNER_TEMP/snyk-report"
+          git -C source rev-parse HEAD > "$RUNNER_TEMP/snyk-report/base.txt"
+          # No report/monitor, no code execution or dependency build. Do not publish raw findings or token to public CI.
+          opts=()
+          if [ -n "$SNYK_ORG" ]; then opts+=("--org=$SNYK_ORG"); fi
+          rc=0
+          "$RUNNER_TEMP/snyk-cli/node_modules/.bin/snyk" code test "${opts[@]}" --json "$target" > "$RUNNER_TEMP/snyk-raw.json" 2> "$RUNNER_TEMP/snyk-raw.err" || rc=$?
+          RC="$rc" python3 - <<'PY'
+          import json, os, pathlib
+          tmp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          rc = int(os.environ["RC"])
+          try:
+              data = json.loads((tmp / "snyk-raw.json").read_text())
+          except (ValueError, OSError):
+              data = {}
+          runs = data.get("runs", []) if isinstance(data, dict) else []
+          valid = isinstance(runs, list) and bool(runs) and all(
+              isinstance(r, dict) and isinstance(r.get("results", []), list)
+              for r in runs)
+          count = sum(len(r.get("results", [])) for r in runs) if valid else None
+          passed = rc in (0, 1) and valid and (rc != 1 or count > 0) and (rc != 0 or count == 0)
+          # Emit only a bounded status, not vulnerability content or provider messages.
+          report = {"exit_code": rc, "scan_completed": passed, "findings": count,
+                    "scope": "Gen1 Kotlin drivers", "mode": "Snyk Code read-only"}
+          print(json.dumps(report))
+          (tmp / "snyk-report" / "result.json").write_text(json.dumps(report, indent=2) + "\n")
+          for f in ("snyk-raw.json", "snyk-raw.err"):
+              (tmp / f).unlink(missing_ok=True)
+          raise SystemExit(0 if passed else 1)
+          PY
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: snyk-gen1-scan-summary
+          path: ${{ runner.temp }}/snyk-report/
+          if-no-files-found: warn
+          retention-days: 7
