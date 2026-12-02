@@ -72,6 +72,22 @@ def verify_nfr1_jni_contract():
 verify_nfr1_jni_contract()
 
 
+def verify_gen1_bluetooth_action_contract():
+    checkpoint = root / 'Common/src/main/java/tk/glucodata/drivers/libre2/Libre2Gen1Checkpoint.kt'
+    keep_rules = root / 'Common/proguard-rules.my'
+    native = (cpp / 'libre2.cpp').read_text()
+    if not re.search(r'GetStaticMethodID\(backupCodec,\s*"bluetoothRecordAction",\s*"\(ZZ\)I"\)', native):
+        raise SystemExit('Gen1 BLE record action: JNI signature changed')
+    if not re.search(r'@JvmStatic\s+fun bluetoothRecordAction\(exists: Boolean, create: Boolean\): Int', checkpoint.read_text()):
+        raise SystemExit('Gen1 BLE record action: Kotlin static method changed')
+    if 'public static int bluetoothRecordAction(boolean, boolean);' not in keep_rules.read_text():
+        raise SystemExit('Gen1 BLE record action: R8 keep signature is missing')
+    print('PASS: Gen1 BLE record action JNI and R8 contract')
+
+
+verify_gen1_bluetooth_action_contract()
+
+
 # The error fields and constants, up to the first method that uses them.
 start = source.index('  bool sensorerror = false;')
 fields = source[start:source.index('  bool receivingPackets(', start)]
