@@ -1042,8 +1042,12 @@ extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
     const auto starttime = static_cast<time_t>(enabledAt);
     std::lock_guard lock(libre2StreamingRecordMutex);
     auto *hist=sensors->getSensorData(serial.data());
-    if (bool(hist)==bool(create)) return 1;
-    if (create) {
+    const auto selectAction=env->GetStaticMethodID(backupCodec,"bluetoothRecordAction","(ZZ)I");
+    if (!selectAction) return -1;
+    const auto action=env->CallStaticIntMethod(backupCodec,selectAction,jboolean(hist!=nullptr),create);
+    if (env->ExceptionCheck()) return -1;
+    if (action==0) return 1;
+    if (action==1 && !hist) {
         const data_t *uid = fromjbyteArray(env, sensorident);
         destruct freeUid([uid] { data_t::deleteex(uid); });
         const data_t *info = fromjbyteArray(env, patchinfo);
@@ -1079,6 +1083,7 @@ extern "C" JNIEXPORT jint JNICALL fromjava(writeLibre2Gen1StreamingRecord)(
         return createBluetoothRecord(serial,uid,info,starttime,{60,static_cast<uint16_t>(wearMinutes)},
             &writer,halfdays,&rosterWriter) ? 0 : -1;
     }
+    if (action!=2 || !hist) return -1;
     if (!updateGen1BluetoothRecord(env,backupCodec,*hist,enabledAt,patchinfo) || env->ExceptionCheck()) {
         if (env->ExceptionCheck()) env->ExceptionClear();
         return -1;

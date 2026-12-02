@@ -12,6 +12,14 @@ import org.junit.Test
 class Libre2Gen1StorageTests {
 
     @Test
+    fun gen1BluetoothRecordActionHandlesRosterChanges() {
+        assertEquals(0, Libre2Gen1Checkpoint.bluetoothRecordAction(exists = false, create = false))
+        assertEquals(0, Libre2Gen1Checkpoint.bluetoothRecordAction(exists = true, create = true))
+        assertEquals(1, Libre2Gen1Checkpoint.bluetoothRecordAction(exists = false, create = true))
+        assertEquals(2, Libre2Gen1Checkpoint.bluetoothRecordAction(exists = true, create = false))
+    }
+
+    @Test
     fun nfcRouteConfirmsTheActionIncludingTheZeroCase() {
         val processor = Libre2Gen1Samples.nfcProcessor(null, null)
         for ((state, knownStart, action) in listOf(
