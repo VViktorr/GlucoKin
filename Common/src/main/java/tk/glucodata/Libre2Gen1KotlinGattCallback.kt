@@ -109,6 +109,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         if (!ownsConnection() || recovering) return false
         val now = SystemClock.elapsedRealtime()
         mBluetoothGatt?.let { gatt ->
+            // The connection, handshake and stream deadlines supervise startup until the first frame.
             if (Policy.needsReconnect(streamingGatt === gatt, disconnectingGatt != null, lastFrameAt, now))
                 requestDisconnect(gatt, delayMillis)
             return true
