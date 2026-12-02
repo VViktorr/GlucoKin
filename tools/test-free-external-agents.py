@@ -1,4 +1,7 @@
 import unittest
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.error import URLError
 from unittest.mock import patch
 from decimal import InvalidOperation
@@ -127,6 +130,19 @@ class GateTests(unittest.TestCase):
                     with self.assertRaisesRegex(Rejected, "INCOMPLETE_FINISH"):
                         audit("test")
                     self.assertEqual(2, api.call_count)
+
+    def test_smoke_only_does_not_read_source_or_request_audit(self):
+        from free_external_agents import run
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp) / "output"
+            with patch("free_external_agents.complete", return_value="FREE_KILO_OK") as call:
+                run(Path(tmp) / "missing_source", out, smoke_only=True)
+            call.assert_called_once_with("Return exactly FREE_KILO_OK and nothing else.")
+            result = json.loads((out / "result.json").read_text())
+            self.assertEqual("passed", result["smoke"])
+            self.assertEqual("not_run", result["report"])
+            self.assertEqual("connectivity", result["scope"])
+            self.assertFalse((out / "packaging-audit.txt").exists())
 
     def test_exact_report_limit_is_preserved(self):
         exact = "x" * MAX_REPORT_CHARS

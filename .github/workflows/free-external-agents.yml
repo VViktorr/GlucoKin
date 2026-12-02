@@ -40,12 +40,12 @@ jobs:
         run: |
           mkdir -p external-result
           git -C source rev-parse HEAD > external-result/base.txt
-      - name: Anonymous free Kilo Gateway smoke and packaging audit
-        run: python3 control/tools/free_external_agents.py source external-result
+      - name: Anonymous free Kilo Gateway connectivity task (issue 41)
+        run: python3 control/tools/free_external_agents.py source external-result --smoke-only
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
-          name: kilo-free-packaging-report
+          name: kilo-free-smoke-report
           path: external-result/
           retention-days: 7
           if-no-files-found: error

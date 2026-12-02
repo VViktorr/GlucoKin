@@ -111,13 +111,20 @@ def audit(prompt):
         print("Retrying empty/truncated response with larger token budget", flush=True)
         return complete(prompt, max_tokens=8192)
 
-def run(source, output):
+def run(source, output, smoke_only=False):
     output.mkdir(parents=True, exist_ok=True)
     smoke = smoke_check()
     if smoke.strip() != "FREE_KILO_OK":
         raise Rejected("SMOKE_MISMATCH")
-    print("Anonymous smoke passed; starting allowlisted packaging audit", flush=True)
     (output / "smoke.txt").write_text("Anonymous fixed free tier: passed\n")
+    if smoke_only:
+        (output / "result.json").write_text(json.dumps({
+            "provider": "Kilo Gateway", "model": MODEL, "scope": "connectivity",
+            "smoke": "passed", "report": "not_run", "generated_code_executed": False,
+            "published": False}, indent=2) + "\n")
+        print("Anonymous smoke passed; no source sent", flush=True)
+        return
+    print("Anonymous smoke passed; starting allowlisted packaging audit", flush=True)
     # Explicit public packaging-only allowlist. No source tree or Git metadata
     # given to the model, no native medical logic, no signing/config inputs.
     allowed = ("docs/apk-size.md", "tools/report-apk-size.py")
@@ -141,7 +148,7 @@ def run(source, output):
 
 if __name__ == "__main__":
     try:
-        run(Path(sys.argv[1]), Path(sys.argv[2]))
+        run(Path(sys.argv[1]), Path(sys.argv[2]), smoke_only="--smoke-only" in sys.argv[3:])
     except Exception as exc:
         # Keep any untrusted response out of logs.
         out = Path(sys.argv[2])
