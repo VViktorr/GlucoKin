@@ -932,10 +932,6 @@ public class Natives {
 
         public static native String getlibreDeviceID(boolean l3);
 
-        public static native String getSavedLibre2DeviceID();
-
-        public static native boolean restoreLibre2DeviceID(String id);
-
         public static native void setlibreAccountID(String AccountID);
 
         public static native void askServerforAccountID();

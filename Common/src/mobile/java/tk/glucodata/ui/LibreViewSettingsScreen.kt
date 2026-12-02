@@ -1,12 +1,7 @@
 package tk.glucodata.ui
 
 import tk.glucodata.ui.components.IconButtonTooltip
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import tk.glucodata.data.LibreViewDeviceIdentity
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.Arrangement
@@ -100,58 +95,7 @@ fun LibreViewSettingsScreen(navController: NavController) {
     var isResendingData by remember { mutableStateOf(false) }
     var isFetchingAccountId by remember { mutableStateOf(false) }
     var isReregisteringLibre2 by remember { mutableStateOf(false) }
-    var identityBusy by remember { mutableStateOf(false) }
-    var identityMessage by remember { mutableStateOf<Int?>(null) }
-    val hasStoredIdentity = remember(identityMessage, isActive) {
-        !Natives.getSavedLibre2DeviceID().isNullOrBlank()
-    }
-    val exportIdentity = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/plain")
-    ) { uri ->
-        if (uri != null) {
-            val savedEmail = Natives.getlibreemail().orEmpty()
-            val payload = if (email.trim().equals(savedEmail.trim(), ignoreCase = true))
-                LibreViewDeviceIdentity.encode(Natives.getSavedLibre2DeviceID().orEmpty(), savedEmail)
-            else null
-            if (payload == null) {
-                identityMessage = R.string.libreview_identity_export_failed
-            } else {
-                identityBusy = true
-                coroutineScope.launch {
-                    val ok = withContext(Dispatchers.IO) {
-                        runCatching {
-                            val output = context.contentResolver.openOutputStream(uri, "wt")
-                                ?: error("No identity output")
-                            output.use { it.write(payload) }
-                        }.isSuccess
-                    }
-                    identityMessage = if (ok) R.string.libreview_identity_exported
-                        else R.string.libreview_identity_export_failed
-                    identityBusy = false
-                }
-            }
-        }
-    }
-    val importIdentity = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val selectedEmail = email.trim()
-            identityBusy = true
-            coroutineScope.launch {
-                val id = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openInputStream(uri)?.use {
-                            LibreViewDeviceIdentity.decode(it, selectedEmail)
-                        }
-                    }.getOrNull()
-                }
-                val ok = id != null && !isActive && email.trim().equals(selectedEmail, ignoreCase = true) &&
-                    Natives.restoreLibre2DeviceID(id)
-                identityMessage = if (ok) R.string.libreview_identity_restored
-                    else R.string.libreview_identity_import_failed
-                identityBusy = false
-            }
-        }
-    }
+
     val reregisteringLibre2Text = stringResource(R.string.libreview_reregistering_libre2_device)
     val hasCredentials = email.isNotBlank() && password.isNotBlank()
     val sendingNowText = stringResource(R.string.sending_now)
@@ -241,7 +185,7 @@ fun LibreViewSettingsScreen(navController: NavController) {
             )
         }
     ) { padding ->
-        val isBusy = isSendingNow || isResendingData || isFetchingAccountId || isReregisteringLibre2 || identityBusy
+        val isBusy = isSendingNow || isResendingData || isFetchingAccountId || isReregisteringLibre2
         val canSendData = isActive && !isBusy
         Column(
             modifier = Modifier
@@ -540,42 +484,6 @@ fun LibreViewSettingsScreen(navController: NavController) {
                     Spacer(modifier = Modifier.size(8.dp))
                 }
                 Text(stringResource(R.string.libreview_reregister_libre2_device))
-            }
-
-            Card(
-                shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(stringResource(R.string.libreview_identity_title),
-                        style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.libreview_identity_desc),
-                        style = MaterialTheme.typography.bodyMedium)
-                    OutlinedButton(
-                        onClick = {
-                            val savedEmail = Natives.getlibreemail().orEmpty()
-                            if (email.trim().equals(savedEmail.trim(), ignoreCase = true) &&
-                                LibreViewDeviceIdentity.encode(Natives.getSavedLibre2DeviceID().orEmpty(), savedEmail) != null) {
-                                exportIdentity.launch("GlucoKin-Libre2-identity.txt")
-                            } else identityMessage = R.string.libreview_identity_export_failed
-                        },
-                        enabled = !isBusy && email.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.libreview_identity_export)) }
-                    when {
-                        hasStoredIdentity -> Text(stringResource(R.string.libreview_identity_already_present))
-                        isActive -> Text(stringResource(R.string.libreview_identity_upload_active))
-                        else -> OutlinedButton(
-                            onClick = { importIdentity.launch(arrayOf("text/plain", "application/octet-stream")) },
-                            enabled = !isBusy && email.isNotBlank(),
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(stringResource(R.string.libreview_identity_import)) }
-                    }
-                    identityMessage?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
-                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -856,17 +856,6 @@ object CurrentDisplaySource {
         if (sensorName.isNullOrEmpty()) {
             return false
         }
-        val gen1 = SensorBluetooth.gattcallbacks.firstOrNull {
-            it is Libre2Gen1KotlinGattCallback && SensorIdentity.matches(it.SerialNumber, sensorName)
-        }
-        if (gen1 != null) {
-            tk.glucodata.drivers.ManagedSensorViewModeStore.writeLibre2Gen1(Applic.app, gen1.SerialNumber, normalized)
-            if (gen1.SerialNumber != sensorName) {
-                tk.glucodata.drivers.ManagedSensorViewModeStore.write(Applic.app, sensorName, normalized)
-            }
-            if (gen1.dataptr != 0L) Natives.setViewMode(gen1.dataptr, normalized)
-            return true
-        }
         tk.glucodata.drivers.ManagedSensorViewModeStore.write(Applic.app, sensorName, normalized)
         tk.glucodata.drivers.ManagedSensorRuntime.resolveDriver(sensorName)?.let { driver ->
             driver.viewMode = normalized

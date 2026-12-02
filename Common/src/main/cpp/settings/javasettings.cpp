@@ -1103,23 +1103,6 @@ libre3?settings->data()->libre3viewDeviceID:settings->data()->libreviewDeviceID;
     deviceID.data()[deviceID.size()]='\0';
      } */
 
-extern std::string savedLibre2DeviceIdentity();
-extern bool restoreLibre2DeviceIdentity(std::string_view id);
-extern "C" JNIEXPORT jstring JNICALL
-fromjava(getSavedLibre2DeviceID)(JNIEnv *env, jclass) {
-    const auto id=savedLibre2DeviceIdentity();
-    return env->NewStringUTF(id.c_str());
-}
-extern "C" JNIEXPORT jboolean JNICALL
-fromjava(restoreLibre2DeviceID)(JNIEnv *env, jclass, jstring value) {
-    if (!value || env->GetStringUTFLength(value)!=36) return false;
-    const char *chars=env->GetStringUTFChars(value,nullptr);
-    if (!chars) return false;
-    const bool restored=restoreLibre2DeviceIdentity(std::string_view(chars,36));
-    env->ReleaseStringUTFChars(value,chars);
-    return restored;
-}
-
 extern std::array<char, 36> &getDeviceID(bool libre3);
 extern "C" JNIEXPORT jstring JNICALL
 fromjava(getlibreDeviceID)(JNIEnv *env, jclass cl, jboolean libre3) {
