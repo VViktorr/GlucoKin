@@ -10,6 +10,7 @@ root=Path(__file__).resolve().parents[1]
 java=(root/'Common/src/mobile/java/tk/glucodata/Libreview.java').read_text()
 native=(root/'Common/src/main/cpp/net/libreview/libreview.cpp').read_text()
 settings=(root/'Common/src/main/cpp/settings/settings.hpp').read_text()
+identity_source=(root/'Common/src/main/cpp/settings/settings.cpp').read_text()
 def method(source,signature):
  start=source.index(signature);brace=source.index('{',start);end=brace+1;depth=1
  while depth:
@@ -23,6 +24,8 @@ cpp=r"""
 #include <cstring>
 #include <ctime>
 #include <cassert>
+#include <mutex>
+#include <algorithm>
 using std::string_view;
 #define LOGGER(...) ((void)0)
 #define LOGAR(...) ((void)0)
@@ -39,7 +42,14 @@ struct SensorGlucoseData {
  time_t officialendtime(){return time(nullptr)+3600;}
  string_view showsensorname(){return name;}
 };
-struct Data { int unit=2,country=3; bool libreinit=true; int getLibreCountry(){return country;} };
+struct Data {
+ int unit=2,country=3;
+ bool libreinit=true,uselibre=false,sendtolibreview=false;
+ unsigned tokensize=0,lastlibretime=0;
+ std::array<char,36> libreviewDeviceID{},libre3viewDeviceID{};
+ char _nullchar=0;
+ int getLibreCountry(){return country;}
+};
 struct Settings {
  Data values;
  Data* data() {return &values;}
@@ -47,6 +57,13 @@ struct Settings {
  UNITLABEL
 } setting;
 Settings* settings=&setting;
+int randomCalls=0;
+void mkdeviceID(std::array<char,36>& id) {
+ ++randomCalls;
+ const std::string example="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+ std::copy(example.begin(),example.end(),id.begin());
+}
+IDENTITY_METHODS
 struct Sensors {
  std::vector<SensorGlucoseData*> items;
  template<class F> void onallsensors(F f) { for(auto* sensor:items) f(sensor); }
@@ -87,6 +104,28 @@ int main(){
  assert(fresh.info.cursor==123 && !setting.values.libreinit && alwaysnewstatus);
  assert(librecondition.wakes==1 && threadStarts==1);
  assert(putwhenneeded(false,&fresh));assert(registrations==before+1);
+ SensorGlucoseData next;next.name="OTHER_SENSOR";
+ assert(putwhenneeded(false,&next));assert(next.info.putsensor);
+ assert(registrations==before+2 && fresh.info.putsensor);
+ setting.values=Data{};setting.values.libreinit=false;
+ const std::string first="12345678-1234-1234-1234-123456789abc";
+ const std::string different="87654321-4321-4321-4321-cba987654321";
+ assert(savedLibre2DeviceIdentity().empty());
+ assert(!restoreLibre2DeviceIdentity("invalid"));
+ assert(!restoreLibre2DeviceIdentity("00000000-0000-0000-0000-000000000000"));
+ setting.values.tokensize=1;assert(!restoreLibre2DeviceIdentity(first));
+ setting.values.tokensize=0;setting.values.sendtolibreview=true;
+ assert(!restoreLibre2DeviceIdentity(first));setting.values.sendtolibreview=false;
+ assert(restoreLibre2DeviceIdentity(first));
+ assert(savedLibre2DeviceIdentity()==first);
+ assert(!restoreLibre2DeviceIdentity(different));
+ assert(restoreLibre2DeviceIdentity(first));
+ const auto& id=getDeviceID(false);assert(std::string_view(id.data(),id.size())==first);
+ assert(randomCalls==0);
+ getDeviceID(true);assert(randomCalls==1 && savedLibre2DeviceIdentity()==first);
+ setting.values.libreviewDeviceID={};
+ getDeviceID(false);assert(randomCalls==2);
+ assert(!restoreLibre2DeviceIdentity(first));
 }
 """
 label=method(settings,'  string_view getunitlabel() const')
@@ -94,6 +133,11 @@ label=method(settings,'  string_view getunitlabel() const')
 cpp=cpp.replace('Data* data() {return &values;}','const Data* data() const{return &values;} Data* data(){return &values;}')
 cpp=cpp.replace('UNITLABEL',label).replace('REGISTER',method(native,'bool putwhenneeded('))
 cpp=cpp.replace('RESET',method(native,'extern "C" JNIEXPORT void JNICALL fromjava(resetLibre2ViewAuth)'))
+identity_methods='static std::mutex libreDeviceIdentityMutex;\n'+'\n'.join(method(identity_source,sig) for sig in [
+ 'static bool validLibre2DeviceIdentity(', 'std::string savedLibre2DeviceIdentity(',
+ 'bool restoreLibre2DeviceIdentity(', 'std::array<char,36> &getDeviceID(bool libre3)'
+])
+cpp=cpp.replace('IDENTITY_METHODS',identity_methods)
 constants=[]
 for name in ['datastart','afterunit','appstart','countries']:
  match=re.search(r'^[ \t]*(?:constexpr|const constexpr)[^\n]*\b'+name+r'\b[^;]*;',native,re.M)
@@ -105,7 +149,7 @@ for name in ['datastart','afterunit','appstart','countries']:
  constants.append(match)
 cpp=cpp.replace('CONSTANTS','\n'.join(constants))
 a=native.index('  const int country = settings->data()->getLibreCountry();')
-b=native.index('  SensorGlucoseData *currentsensor',a)
+b=native.index('  if (!currentsensor || !currentsensor->pollcount()) {',a)
 uom=native[a:b].replace('  char *uitptr = uitbuf;','')
 cpp=cpp.replace('\n UOM\n','\n'+uom+'\n')
 cpp=cpp.replace('MODEL','  addstrview(uitptr, appstart);\n  addar(uitptr, countries[country]);')
@@ -227,4 +271,4 @@ with tempfile.TemporaryDirectory() as tmp:
  subprocess.run([str(d/'native')],check=True)
  subprocess.run(['javac','-d',str(d),str(d/'Test.java')],check=True)
  subprocess.run(['java','-cp',str(d),'Test'],check=True)
-print('PASS: mg/dL/mmol and region changes; new-sensor registration retry; reregistration preserves history; finite auth/device retry; JSON/HTTP 429 cooldown; timeouts and cleanup')
+print('PASS: device identity restore guards; stable device ID with new sensor registration; mg/dL/mmol and region changes; new-sensor registration retry; reregistration preserves history; finite auth/device retry; JSON/HTTP 429 cooldown; timeouts and cleanup')
