@@ -144,6 +144,46 @@ int main() {
     assert(failedWrite.added == 0 && !failedWrite.persisted);
     assert(!std::filesystem::exists(missingParent));
 
+    // The managed Gen1 writer must be invoked under the native append boundary.
+    // Its result is returned unchanged and the native fallback serializer must not run.
+    const auto managedPath = directory / "managed.dat";
+    NfcRawHistory managed(managedPath.string());
+    const std::vector<NfcRawSample> managedIncoming{
+        valid,
+        {1700000160u, 11, 420u},
+    };
+    bool writerCalled = false;
+    std::string receivedPath;
+    std::vector<NfcRawSample> receivedRows;
+    NfcRawHistory::Writer managedWriter = [&](const std::string &writerPath,
+                                               const std::vector<NfcRawSample> &rows) {
+        writerCalled = true;
+        receivedPath = writerPath;
+        receivedRows = rows;
+        return NfcRawHistory::Result{2, 3, true};
+    };
+    const auto managedResult = managed.append(managedIncoming, &managedWriter);
+    assert(writerCalled);
+    assert(receivedPath == managedPath.string());
+    assert(receivedRows.size() == managedIncoming.size());
+    for (size_t i = 0; i < managedIncoming.size(); ++i) {
+        assert(receivedRows[i].time == managedIncoming[i].time);
+        assert(receivedRows[i].id == managedIncoming[i].id);
+        assert(receivedRows[i].rawMgdlTimes10 == managedIncoming[i].rawMgdlTimes10);
+    }
+    assert(managedResult.added == 2 && managedResult.known == 3 && managedResult.persisted);
+    assert(!std::filesystem::exists(managedPath));
+    assert(!std::filesystem::exists(managedPath.string() + ".tmp"));
+
+    NfcRawHistory::Writer failedManagedWriter = [](const std::string &,
+                                                    const std::vector<NfcRawSample> &) {
+        return NfcRawHistory::Result{0, 2, false};
+    };
+    const auto failedManagedResult = managed.append(managedIncoming, &failedManagedWriter);
+    assert(failedManagedResult.added == 0 && failedManagedResult.known == 2 &&
+           !failedManagedResult.persisted);
+    assert(!std::filesystem::exists(managedPath));
+
     std::filesystem::remove_all(directory);
     std::cout << "PASS: native NFR1 header, merge, validity, corruption preservation and write failure\n";
     return 0;
