@@ -489,48 +489,58 @@ static int staged_timing_and_record_writes_reject_bad_bytes() {
           "mismatched row size was accepted");
     return 0;
 }
+enum class CompletionOutcome { refused, duplicate, historyOnly, current };
+
+static int check_managed_completion(CompletionOutcome outcome, bool checkpointEnabled,
+        bool bridgeReturns, int marker, int duplicateFlag, int mask) {
+    complete=bridgeReturns;
+    SensorGlucoseData history;
+    history.generation=1;
+    libre2stream stream(&history);
+    const auto *old = stream.state;
+    const auto priorWakes=backup->wakes;
+    const auto priorNotifications=notifications;
+    const auto priorCheckpoints=checkpoints;
+    const auto priorHistory=histories;
+    int samples[45]{};
+    forceDuplicate=(outcome==CompletionOutcome::duplicate);
+    responseMask=mask;
+    responseDuplicate=duplicateFlag;
+    responseMarker=marker;
+    const auto verdict=forceDuplicate ? Reading :
+        outcome==CompletionOutcome::historyOnly ? NoValue : outcome==CompletionOutcome::current ? Reading : Refused;
+    const auto result=frame(stream,verdict,nullptr,&stream,samples,true,checkpointEnabled);
+    const bool live=outcome==CompletionOutcome::current;
+    const bool historyOnly=outcome==CompletionOutcome::historyOnly;
+    // A current result can publish only with the documented viable masks,
+    // an accepted marker and a non-duplicate new reading.
+    const bool checkpointResponse=mask==13 || mask==15;
+    const bool approved=live && bridgeReturns && marker==1 && duplicateFlag==0 &&
+        (mask==9 || mask==11 || (checkpointResponse && checkpointEnabled));
+    CHECK(result==(approved ? 1000 : outcome==CompletionOutcome::duplicate ? 1 : 0),"unexpected publication for outcome %d, mask %d",int(outcome),mask);
+    CHECK((stream.state!=old)==(live || historyOnly),"saved state mismatch, outcome %d",int(outcome));
+    CHECK(history.pollcount()==int(live),"poll count mismatch, outcome %d",int(outcome));
+    CHECK(histories-priorHistory==int(live || historyOnly),"history count mismatch, outcome %d",int(outcome));
+    CHECK(notifications-priorNotifications==unsigned(approved),"notification mismatch, outcome %d",int(outcome));
+    CHECK(checkpoints-priorCheckpoints==unsigned(approved && checkpointResponse),"checkpoint mismatch, outcome %d",int(outcome));
+    const auto expectedWakes=unsigned(live || historyOnly)+unsigned(approved && (mask==11 || mask==15));
+    CHECK(backup->wakes-priorWakes==expectedWakes,"backup mismatch, outcome %d, mask %d",int(outcome),mask);
+    return 0;
+}
+
 static int managed_completion_matrix() {
     clock_now = 100000 + 2 * 3600;
     disk = Usable;
     unsigned cases = 0;
-    for (const int outcome : {0, 1, 2, 3}) {
+    for (const auto outcome : {CompletionOutcome::refused, CompletionOutcome::duplicate,
+            CompletionOutcome::historyOnly, CompletionOutcome::current}) {
         for (const bool checkpointEnabled : {false,true}) {
             for (const bool bridgeReturns : {false,true}) {
                 for (const int marker : {0,1,2}) {
                     for (const int duplicateFlag : {-1,0,1,2}) {
                         for (const int mask : {-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}) {
-                            SensorGlucoseData history;
-                            history.generation=1;
-                            libre2stream stream(&history);
-                            const auto *old = stream.state;
-                            const auto priorWakes=backup->wakes;
-                            const auto priorNotifications=notifications;
-                            const auto priorCheckpoints=checkpoints;
-                            const auto priorHistory=histories;
-                            int samples[45]{};
-                            complete=bridgeReturns;
-                            forceDuplicate=(outcome==1);
-                            responseMask=mask;
-                            responseDuplicate=duplicateFlag;
-                            responseMarker=marker;
-                            const auto lastId=forceDuplicate ? Reading :
-                                outcome==2 ? NoValue : outcome==3 ? Reading : Refused;
-                            const auto result=frame(stream,lastId,nullptr,&stream,samples,true,checkpointEnabled);
-                            const bool live=outcome==3;
-                            const bool historyOnly=outcome==2;
-                            // A current result can publish only with the documented viable masks,
-                            // an accepted marker and a non-duplicate new reading.
-                            const bool checkpointResponse=mask==13 || mask==15;
-                            const bool approved=live && bridgeReturns && marker==1 && duplicateFlag==0 &&
-                                (mask==9 || mask==11 || (checkpointResponse && checkpointEnabled));
-                            CHECK(result==(approved ? 1000 : outcome==1 ? 1 : 0),"unexpected publication for outcome %d, mask %d",outcome,mask);
-                            CHECK((stream.state!=old)==(live || historyOnly),"saved state mismatch, outcome %d",outcome);
-                            CHECK(history.pollcount()==int(live),"poll count mismatch, outcome %d",outcome);
-                            CHECK(histories-priorHistory==int(live || historyOnly),"history count mismatch, outcome %d",outcome);
-                            CHECK(notifications-priorNotifications==unsigned(approved),"notification mismatch, outcome %d",outcome);
-                            CHECK(checkpoints-priorCheckpoints==unsigned(approved && checkpointResponse),"checkpoint mismatch, outcome %d",outcome);
-                            const auto expectedWakes=unsigned(live || historyOnly)+unsigned(approved && (mask==11 || mask==15));
-                            CHECK(backup->wakes-priorWakes==expectedWakes,"backup mismatch, outcome %d, mask %d",outcome,mask);
+                            if (check_managed_completion(outcome, checkpointEnabled, bridgeReturns,
+                                    marker, duplicateFlag, mask)) return 1;
                             ++cases;
                         }
                     }
