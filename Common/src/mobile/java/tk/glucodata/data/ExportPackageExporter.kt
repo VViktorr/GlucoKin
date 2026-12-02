@@ -221,16 +221,18 @@ object ExportPackageExporter {
 
     private fun validateExportPackageSections(payload: JSONObject) {
         val sections = payload.optJSONArray("sections") ?: error("Backup section list is missing")
-        val sectionNames = buildSet {
-            for (index in 0 until sections.length()) add(sections.getString(index))
-        }
+        val sectionNames = List(sections.length()) { sections.getString(it) }
         require(sectionNames.isNotEmpty()) { "Backup contains no restorable sections" }
+        require(sectionNames.distinct().size == sectionNames.size) { "Backup contains duplicate sections" }
         val supported = setOf("settings", "history", "calibrations")
         require(sectionNames.all { it in supported }) {
             "Backup contains an unsupported section"
         }
         sectionNames.forEach { section ->
             require(payload.optJSONObject(section) != null) { "Backup section is missing: $section" }
+        }
+        require(supported.none { payload.has(it) && it !in sectionNames }) {
+            "Backup contains an undeclared section"
         }
     }
 
