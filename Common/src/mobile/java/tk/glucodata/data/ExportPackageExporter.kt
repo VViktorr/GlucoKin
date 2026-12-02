@@ -2,6 +2,7 @@ package tk.glucodata.data
 
 import android.content.Context
 import android.net.Uri
+import android.util.Base64
 import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,6 +26,7 @@ import tk.glucodata.data.food.FoodLibraryDatabase
 import tk.glucodata.data.journal.JournalFoodEntity
 import tk.glucodata.data.journal.JournalInsulinPresetEntity
 import tk.glucodata.data.journal.JournalPendingDeleteEntity
+import tk.glucodata.drivers.libre2.Libre2Gen1BackupArchive
 import tk.glucodata.drivers.sibionics.SibionicsSourceJournalBackup
 import tk.glucodata.drivers.aidex.AiDexSourceJournalBackup
 import tk.glucodata.drivers.aidex.AiDexSampleJournal
@@ -228,10 +230,15 @@ object ExportPackageExporter {
                     HISTORY_READINGS to StreamedArraySink {},
                     HISTORY_DELETED_READINGS to StreamedArraySink {},
                 ))
-                val sections = payload.optJSONArray("sections")
-                sections != null && (0 until sections.length()).any {
-                    sections.optString(it) == GEN1_SENSOR_SECTION
-                } && payload.optJSONObject(GEN1_SENSOR_SECTION) != null
+                val sections = payload.optJSONArray("sections") ?: return@runCatching false
+                if ((0 until sections.length()).none { sections.optString(it) == GEN1_SENSOR_SECTION }) {
+                    return@runCatching false
+                }
+                val encoded = payload.optJSONObject(GEN1_SENSOR_SECTION)
+                    ?.opt("archive") as? String ?: return@runCatching false
+                val maxEncoded = (Libre2Gen1BackupArchive.MAX_ARCHIVE_BYTES + 2) / 3 * 4
+                encoded.length <= maxEncoded &&
+                    Libre2Gen1BackupArchive.decode(Base64.decode(encoded, Base64.NO_WRAP)) != null
             }.getOrDefault(false)
         }
 
