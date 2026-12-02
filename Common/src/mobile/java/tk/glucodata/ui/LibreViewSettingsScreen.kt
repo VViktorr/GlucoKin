@@ -102,6 +102,9 @@ fun LibreViewSettingsScreen(navController: NavController) {
     var isReregisteringLibre2 by remember { mutableStateOf(false) }
     var identityBusy by remember { mutableStateOf(false) }
     var identityMessage by remember { mutableStateOf<Int?>(null) }
+    val hasStoredIdentity = remember(identityMessage, isActive) {
+        !Natives.getSavedLibre2DeviceID().isNullOrBlank()
+    }
     val exportIdentity = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain")
     ) { uri ->
@@ -562,11 +565,15 @@ fun LibreViewSettingsScreen(navController: NavController) {
                         enabled = !isBusy && email.isNotBlank(),
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(stringResource(R.string.libreview_identity_export)) }
-                    OutlinedButton(
-                        onClick = { importIdentity.launch(arrayOf("text/plain", "application/octet-stream")) },
-                        enabled = !isBusy && !isActive && email.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.libreview_identity_import)) }
+                    when {
+                        hasStoredIdentity -> Text(stringResource(R.string.libreview_identity_already_present))
+                        isActive -> Text(stringResource(R.string.libreview_identity_upload_active))
+                        else -> OutlinedButton(
+                            onClick = { importIdentity.launch(arrayOf("text/plain", "application/octet-stream")) },
+                            enabled = !isBusy && email.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(stringResource(R.string.libreview_identity_import)) }
+                    }
                     identityMessage?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
                 }
             }

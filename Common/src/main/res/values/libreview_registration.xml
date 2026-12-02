@@ -6,7 +6,9 @@
     <string name="libreview_uom_value">Units sent to LibreView: %1$s</string>
     <string name="libreview_region_value">LibreView region: %1$s</string>
     <string name="libreview_identity_title">Libre 2 device identity</string>
-    <string name="libreview_identity_desc">Save this private file outside the app before uninstalling. On a fresh installation, enter the same LibreView email, restore the file before enabling upload or requesting an account ID, then sign in normally. New physical sensors are still registered separately. The file contains the device ID and an email fingerprint, not passwords or readings.</string>
+    <string name="libreview_identity_desc">The main backup with Settings selected includes the saved LibreView connection and Libre 2 device identity. Use the separate file only when restoring without that backup. On a fresh installation, enter the same email, restore the file before enabling upload or requesting an account ID, then sign in.</string>
+    <string name="libreview_identity_already_present">A Libre 2 device identity is already saved. You can continue using it without importing a separate file.</string>
+    <string name="libreview_identity_upload_active">Restore a separate identity file on a fresh installation before enabling upload.</string>
     <string name="libreview_identity_export">Export Libre 2 identity</string>
     <string name="libreview_identity_import">Restore Libre 2 identity</string>
     <string name="libreview_identity_export_failed">No saved identity for this email, or the file could not be written. Sign in and save settings before exporting.</string>

@@ -96,6 +96,7 @@ import tk.glucodata.sensorBadge
 import tk.glucodata.UiRefreshBus
 import tk.glucodata.data.HistoryRepository
 import tk.glucodata.drivers.ManagedSensorCalibrationSource
+import tk.glucodata.drivers.libre2.Libre2WearDates
 import tk.glucodata.drivers.libre2.Libre2WearEstimates
 import tk.glucodata.drivers.anytime.AnytimeCalibrationPolicy
 import tk.glucodata.drivers.sibionics.SibionicsSensitivity
@@ -737,17 +738,14 @@ fun SensorCard(
                 Libre2WearEstimates.setConfirmedStart(context, sensor.serial, time)
             }, { showWearDialog = false })
         }
-        val predictedEnd = remember(context, sensor.serial, confirmedStart, revision) {
-            Libre2WearEstimates.predictedEnd(context, sensor.serial, confirmedStart)
-        }
-        if (confirmedStart > 0L && sensor.startMs > 0L) {
-            val shift = confirmedStart - sensor.startMs
-            sensor.copy(
-                startMs = confirmedStart,
-                officialEndMs = if (sensor.officialEndMs > 0L) sensor.officialEndMs + shift else 0L,
-                expectedEndMs = predictedEnd ?: if (sensor.expectedEndMs > 0L) sensor.expectedEndMs + shift else 0L,
+        val dates = remember(context, sensor.serial, sensor.startMs, sensor.officialEndMs, sensor.expectedEndMs, revision) {
+            Libre2WearEstimates.adjustedDates(
+                context, sensor.serial, Libre2WearDates(sensor.startMs, sensor.officialEndMs, sensor.expectedEndMs),
             )
-        } else sensor
+        }
+        dates?.let {
+            sensor.copy(startMs = it.startMs, officialEndMs = it.officialEndMs, expectedEndMs = it.expectedEndMs)
+        } ?: sensor
     } else sensor
     var showTerminateDialog by remember { mutableStateOf(false) }
     var unbindAiDexChecked by remember(sensor.serial, sensor.isVendorPaired) {

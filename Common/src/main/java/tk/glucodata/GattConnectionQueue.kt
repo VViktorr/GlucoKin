@@ -46,6 +46,8 @@ internal class GattConnectionQueue(private val callback: SuperGattCallback) {
         true
     }
 
+    fun hasPendingAttempt(): Boolean = synchronized(callback) { ticket != null }
+
     fun cancel() {
         synchronized(callback) {
             ticket = null

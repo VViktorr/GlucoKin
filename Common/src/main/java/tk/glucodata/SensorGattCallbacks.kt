@@ -10,6 +10,7 @@ import android.bluetooth.le.ScanResult
 import android.os.Build
 import tk.glucodata.drivers.ManagedBluetoothSensorDriver
 import tk.glucodata.drivers.ManagedSensorIdentityRegistry
+import tk.glucodata.drivers.ManagedSensorViewModeStore
 import tk.glucodata.drivers.aidex.AiDexNativeFactory
 
 internal object SensorGattCallbacks {
@@ -36,6 +37,10 @@ internal object SensorGattCallbacks {
         }
 
         return if (Natives.getsensorgen(dataPtr) == 1) {
+            ManagedSensorViewModeStore.restoreLibre2Gen1(Applic.app, name, newlyRegistered = false) { mode ->
+                Natives.setViewMode(dataPtr, mode)
+                true
+            }
             Libre2Gen1KotlinGattCallback(name, dataPtr)
         } else {
             Libre2GattCallback(name, dataPtr)

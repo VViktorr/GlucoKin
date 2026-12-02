@@ -1233,7 +1233,32 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
         if (hasFocus) {
             hideSystemUI();
             requestRender();
+            requestFirstLaunchLocation();
         }
+    }
+
+    private static final String FIRST_LAUNCH_PERMISSION_PREFS = "first_launch_permissions";
+    private static final String FIRST_LAUNCH_LOCATION_PROMPTED = "location_prompted";
+    private boolean firstLaunchLocationInFlight;
+
+    private void requestFirstLaunchLocation() {
+        if (isWearable || locationPermissionRequestInFlight || firstLaunchLocationInFlight ||
+                !Intent.ACTION_MAIN.equals(getIntent().getAction())) return;
+
+        // The phone manifest declares approximate location for the weather widget.
+        String permission = Manifest.permission.ACCESS_COARSE_LOCATION;
+        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return;
+
+        var prefs = getSharedPreferences(FIRST_LAUNCH_PERMISSION_PREFS, MODE_PRIVATE);
+        if (prefs.getBoolean(FIRST_LAUNCH_LOCATION_PROMPTED, false)) return;
+        try {
+            var info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (info.firstInstallTime != info.lastUpdateTime) return;
+        } catch (PackageManager.NameNotFoundException ignored) {
+            return;
+        }
+        firstLaunchLocationInFlight = true;
+        requestPermissions(new String[] { permission }, FIRST_LAUNCH_LOCATION_REQUEST_CODE);
     }
 
     @UiThread
@@ -1511,6 +1536,7 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
 
     static final int LOCATION_PERMISSION_REQUEST_CODE = 0x942365;
     private static final int NOTIFICATION_PERMISSION_REQUEST_CODE = 0x8878;
+    private static final int FIRST_LAUNCH_LOCATION_REQUEST_CODE = 0x8879;
 
     // private final int STORAGE_PERMISSION_REQUEST_CODE=0x445533;
     private void hasLocationContinue() {
@@ -1527,6 +1553,13 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         var granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
         switch (requestCode) {
+            case FIRST_LAUNCH_LOCATION_REQUEST_CODE:
+                firstLaunchLocationInFlight = false;
+                if (grantResults.length > 0) {
+                    getSharedPreferences(FIRST_LAUNCH_PERMISSION_PREFS, MODE_PRIVATE).edit()
+                            .putBoolean(FIRST_LAUNCH_LOCATION_PROMPTED, true).apply();
+                }
+                return;
             case NOTIFICATION_PERMISSION_REQUEST_CODE: {
                 if (granted) {
                     {

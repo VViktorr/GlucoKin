@@ -26,6 +26,7 @@ import android.nfc.tech.NfcV
 import android.os.Build
 import android.os.SystemClock
 import java.io.IOException
+import tk.glucodata.drivers.ManagedSensorViewModeStore
 import tk.glucodata.drivers.libre2.Libre2Gen1Checkpoint
 import tk.glucodata.drivers.libre2.Libre2Gen1Crypto
 import tk.glucodata.drivers.libre2.Libre2Gen1FramReader
@@ -65,6 +66,8 @@ internal object Libre2Gen1Nfc {
             logStage(ENABLE, "reserve", "invalid-tag", startedAt)
             return false
         }
+        val serial = Libre2Gen1RecordLifecycle.sensorSerial(uid, info)
+        val newlyRegistered = serial != null && Natives.resolveFullSensorName(serial) == null
         val result = Libre2Gen1RecordLifecycle.enableStreaming(
             uid, info,
             timestamp = { System.currentTimeMillis() / 1000 },
@@ -82,6 +85,9 @@ internal object Libre2Gen1Nfc {
             },
             storeAddress = { Build.VERSION.SDK_INT >= 26 || !Applic.mayscan() },
         )
+        if (result == Libre2Gen1RecordLifecycle.StreamingResult.ENABLED && serial != null) {
+            restoreDataMode(serial, newlyRegistered)
+        }
         val (stage, outcome) = when (result) {
             Libre2Gen1RecordLifecycle.StreamingResult.UNSUPPORTED -> "reserve" to "invalid-tag"
             Libre2Gen1RecordLifecycle.StreamingResult.RECORD_UNAVAILABLE -> "reserve" to "unavailable"
@@ -135,12 +141,14 @@ internal object Libre2Gen1Nfc {
         val scannedAt = System.currentTimeMillis()
         val input = Libre2Gen1ScanInput.prepare(uid, info, fram)
         val sample = input.wearSample(scannedAt)
+        val fullSerial = Libre2Gen1RecordLifecycle.sensorSerial(uid, info)
+        val newlyRegistered = fullSerial != null && Natives.resolveFullSensorName(fullSerial) == null
         val nativeStartedAt = SystemClock.elapsedRealtime()
         val result = Natives.nfcdataGen1(uid, info, fram, input.decoded, input.records, input.divisors,
             input.processor, Libre2Gen1Checkpoint, Libre2Gen1RawHistoryFile, Libre2Gen1Checkpoint::class.java)
-        if (sample != null) {
-            val serial = Libre2Gen1RecordLifecycle.shortSensorSerial(uid, info)
-            if (serial != null) Libre2WearEstimates.recordScan(Applic.app, serial, sample)
+        if (fullSerial != null) {
+            restoreDataMode(fullSerial, newlyRegistered)
+            if (sample != null) Libre2WearEstimates.recordScan(Applic.app, fullSerial.substring(5), sample)
         }
         logStage(SCAN, "native-scan", if ((result and 0xffff) != 0) "reading" else "no-reading", scanStartedAt) {
             val status = result ushr 16
@@ -207,6 +215,12 @@ internal object Libre2Gen1Nfc {
             return
         }
         requestBleReset(serial, "streaming-enabled")
+    }
+
+    private fun restoreDataMode(fullSerial: String, newlyRegistered: Boolean) {
+        ManagedSensorViewModeStore.restoreLibre2Gen1(Applic.app, fullSerial.substring(5), newlyRegistered) {
+            Natives.setSensorViewMode(fullSerial, it)
+        }
     }
 
     private fun requestBleReset(serial: String?, reason: String) {

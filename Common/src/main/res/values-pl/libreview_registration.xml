@@ -6,7 +6,9 @@
     <string name="libreview_uom_value">Jednostki wysyłane do LibreView: %1$s</string>
     <string name="libreview_region_value">Region LibreView: %1$s</string>
     <string name="libreview_identity_title">Tożsamość urządzenia Libre 2</string>
-    <string name="libreview_identity_desc">Przed odinstalowaniem zapisz prywatny plik poza aplikacją. Po świeżej instalacji wpisz ten sam e-mail LibreView i przywróć plik przed włączeniem wysyłania lub pobraniem ID konta. Następnie zaloguj się normalnie. Nowe fizyczne sensory nadal są rejestrowane osobno. Plik zawiera ID urządzenia i skrót e-maila, bez haseł i pomiarów.</string>
+    <string name="libreview_identity_desc">Główna kopia z zaznaczoną opcją Ustawienia zawiera zapisane połączenie z LibreView i tożsamość urządzenia Libre 2. Użyj osobnego pliku, jeśli przywracasz tożsamość bez tej kopii. Na świeżej instalacji wpisz ten sam e-mail, przywróć plik przed włączeniem wysyłania lub pobraniem ID konta, a potem się zaloguj.</string>
+    <string name="libreview_identity_already_present">Tożsamość urządzenia Libre 2 jest już zapisana. Możesz jej używać bez importowania osobnego pliku.</string>
+    <string name="libreview_identity_upload_active">Osobny plik tożsamości przywróć na świeżej instalacji przed włączeniem wysyłania.</string>
     <string name="libreview_identity_export">Eksportuj tożsamość Libre 2</string>
     <string name="libreview_identity_import">Przywróć tożsamość Libre 2</string>
     <string name="libreview_identity_export_failed">Brak zapisanej tożsamości dla tego e-maila albo błąd zapisu pliku. Zaloguj się i zapisz ustawienia przed eksportem.</string>
