@@ -211,7 +211,12 @@ internal object Libre2Gen1RecordLifecycle {
         if (words.size != ROSTER_LINK_WORDS || destination.isReadOnly ||
             destination.limit() != destination.capacity()) return false
         val index = words[0].toInt() and 0xffff
-        val tail = words[1].toInt() and 0xffff
+        val suppliedTail = words[1].toInt() and 0xffff
+        val discoverTail = when (words[2].toInt()) {
+            0 -> false // Explicit tail retained for reference fixtures.
+            1 -> true
+            else -> return false
+        }
         val stride = 32
         val sentinel = 0xffff
         if (index == sentinel || destination.capacity() != (index + 1) * stride) return false
@@ -221,6 +226,20 @@ internal object Libre2Gen1RecordLifecycle {
         fun previous(i: Int) = data.getShort(i * stride + 30).toInt() and 0xffff
         fun putNext(i: Int, v: Int) = data.putShort(i * stride + 28, v.toShort())
         fun putPrevious(i: Int, v: Int) = data.putShort(i * stride + 30, v.toShort())
+        // The native Gen1 caller supplies the staged roster and the insertion
+        // index only. Follow the old bounded forward traversal from the last
+        // allocated slot, which need not be the chronological tail.
+        if (discoverTail && suppliedTail != sentinel) return false
+        val tail = if (discoverTail && index > 0) {
+            var current = index - 1
+            var visited = 0
+            while (next(current) != sentinel) {
+                val following = next(current)
+                if (following !in 0 until index || ++visited >= index) return false
+                current = following
+            }
+            current
+        } else suppliedTail
         if (index == 0) {
             if (tail != sentinel) return false
             putNext(index, sentinel)
