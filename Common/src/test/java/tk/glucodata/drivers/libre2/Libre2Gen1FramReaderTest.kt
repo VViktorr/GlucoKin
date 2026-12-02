@@ -64,4 +64,21 @@ class Libre2Gen1FramReaderTest {
             assertEquals(15, calls)
         }
     }
+
+    @Test
+    fun rejectsFullLengthFinalBlockErrorWithSignedStatusByte() {
+        var calls = 0
+        val result = Libre2Gen1FramReader.read { command ->
+            calls++
+            val block = command[2].toInt() and 0xff
+            val count = (command[3].toInt() and 0xff) + 1
+            if (block == 42) byteArrayOf(0x81.toByte()) + ByteArray(count * 8)
+            else byteArrayOf(0) + ByteArray(count * 8)
+        }
+        assertEquals(
+            Libre2Gen1FramReader.Result.Failed(42, 1, "invalid-response"),
+            result,
+        )
+        assertEquals(15, calls)
+    }
 }
