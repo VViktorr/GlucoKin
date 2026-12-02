@@ -825,6 +825,84 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun gen1RosterDiscoversTailFromAllocationOrderWithoutChangingLegacyLinks() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val stride = 32
+        val sentinel = 0xffff
+        val starts = intArrayOf(100, 400, 200, 300, 50, 400)
+        val explicit = ByteBuffer.allocateDirect(starts.size * stride).order(ByteOrder.LITTLE_ENDIAN)
+        val managed = ByteBuffer.allocateDirect(starts.size * stride).order(ByteOrder.LITTLE_ENDIAN)
+        fun bytes(buffer: ByteBuffer) = ByteArray(buffer.capacity()) { buffer.get(it) }
+        fun view(buffer: ByteBuffer, index: Int) =
+            buffer.duplicate().apply { limit((index + 1) * stride) }.slice()
+        fun next(buffer: ByteBuffer, index: Int) = buffer.getShort(index * stride + 28).toInt() and sentinel
+        fun oldTail(buffer: ByteBuffer, count: Int): Int {
+            if (count == 0) return sentinel
+            var tail = count - 1
+            var steps = 0
+            while (next(buffer, tail) != sentinel) {
+                tail = next(buffer, tail)
+                check(tail in 0 until count && ++steps < count)
+            }
+            return tail
+        }
+        fun words(index: Int, tail: Int, mode: Int) =
+            ShortArray(Libre2Gen1RecordLifecycle.ROSTER_LINK_WORDS).apply {
+                this[0] = index.toShort()
+                this[1] = tail.toShort()
+                this[2] = mode.toShort()
+            }
+        for (index in starts.indices) {
+            explicit.putInt(index * stride, starts[index])
+            managed.putInt(index * stride, starts[index])
+            assertTrue(processor.writeRecord(words(index, oldTail(explicit, index), 0), view(explicit, index)))
+            assertTrue(processor.writeRecord(words(index, sentinel, 1), view(managed, index)))
+            assertArrayEquals(bytes(explicit), bytes(managed))
+        }
+        assertEquals(5, oldTail(managed, starts.size))
+    }
+
+    @Test
+    fun gen1RosterTailDiscoveryRejectsCyclesOutOfRangeAndDisconnectedSlotsAtomically() {
+        val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
+        val data = ByteBuffer.allocateDirect(4 * 32).order(ByteOrder.LITTLE_ENDIAN)
+        val sentinel = 0xffff.toShort()
+        for (i in 0..3) data.putInt(i * 32, (i + 1) * 100)
+        data.putShort(28, 1)
+        data.putShort(30, sentinel)
+        data.putShort(32 + 28, 2)
+        data.putShort(32 + 30, 0)
+        data.putShort(64 + 28, sentinel)
+        data.putShort(64 + 30, 1)
+        val words = ShortArray(Libre2Gen1RecordLifecycle.ROSTER_LINK_WORDS).apply {
+            this[0] = 3
+            this[1] = sentinel
+            this[2] = 1
+        }
+        fun rejected() {
+            val before = ByteArray(data.capacity()) { data.get(it) }
+            assertFalse(processor.writeRecord(words, data))
+            assertArrayEquals(before, ByteArray(data.capacity()) { data.get(it) })
+        }
+        data.putShort(64 + 28, 2) // self-loop from last allocated slot
+        rejected()
+        data.putShort(64 + 28, 3) // points into unregistered slot
+        rejected()
+        data.putShort(64 + 28, sentinel)
+        data.putShort(64 + 30, sentinel) // disconnected chain
+        rejected()
+        data.putShort(64 + 30, 1)
+        words[2] = 2 // unknown transient request mode
+        rejected()
+        words[2] = 1
+        words[1] = 2 // contradictory explicit tail
+        rejected()
+        words[1] = sentinel
+        assertTrue(processor.writeRecord(words, data))
+        assertEquals(3, data.getShort(64 + 28).toInt())
+    }
+
+    @Test
     fun gen1RosterWriterInitializesOnlyRecordPrefix() {
         val processor = Libre2Gen1Checkpoint.reader() as Libre2Gen1Samples.Processor
         val store = ByteBuffer.allocateDirect(32).order(ByteOrder.LITTLE_ENDIAN)
