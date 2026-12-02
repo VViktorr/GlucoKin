@@ -1160,8 +1160,9 @@ fun ExpressiveSettingsScreen(
     }
     pendingExportPackageImportUri?.let { uri ->
         ConfirmActionDialog(
-            title = stringResource(R.string.import_data_settings),
-            message = stringResource(R.string.settings_import_confirm_message),
+            title = stringResource(R.string.backup_import_confirm_title),
+            message = stringResource(R.string.backup_import_confirm_message),
+            confirmLabel = stringResource(R.string.import_data_settings),
             icon = Symbols.FolderOpenFilled,
             onConfirm = {
                 pendingExportPackageImportUri = null

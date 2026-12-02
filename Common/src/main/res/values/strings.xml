@@ -880,6 +880,8 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="import_data_settings_desc">Restore a history CSV or JugglucoNG export</string>
     <string name="settings_import_confirm_title">Import settings?</string>
     <string name="settings_import_confirm_message">This replaces app settings, credentials, device keys, and mirror configuration, then restarts the app.</string>
+    <string name="backup_import_confirm_title">Restore backup?</string>
+    <string name="backup_import_confirm_message">The backup can restore settings, history and calibrations. If it contains settings, the app will restart after import.</string>
     <string name="settings_import_successful">Settings imported. Restarting…</string>
     <string name="days_to_export">Days to export</string>
     <string name="quick_range">Quick range</string>
