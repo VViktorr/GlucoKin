@@ -78,8 +78,11 @@ def complete(prompt, max_tokens=4096):
         raise Rejected("NO_CHOICES")
     choice = result["choices"][0]
     # A nonempty body can still be incomplete when the gateway hit its token cap.
-    if choice.get("finish_reason") == "length":
+    finish_reason = choice.get("finish_reason")
+    if finish_reason == "length":
         raise Rejected("OUTPUT_LIMIT")
+    if finish_reason != "stop":
+        raise Rejected("INCOMPLETE_FINISH")
     content = choice.get("message", {}).get("content")
     if not isinstance(content, str) or not content.strip():
         raise Rejected("NO_TEXT")
@@ -92,7 +95,9 @@ def smoke_check():
     """Retry one transient anonymous smoke timeout; complete rechecks zero price."""
     try:
         return complete("Return exactly FREE_KILO_OK and nothing else.")
-    except TimeoutError:
+    except (TimeoutError, urllib.error.URLError) as error:
+        if isinstance(error, urllib.error.URLError) and not isinstance(error.reason, TimeoutError):
+            raise
         print("Anonymous smoke timed out; retry once with fresh zero-price check", flush=True)
         return complete("Return exactly FREE_KILO_OK and nothing else.")
 

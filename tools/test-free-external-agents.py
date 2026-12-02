@@ -1,4 +1,5 @@
 import unittest
+from urllib.error import URLError
 from unittest.mock import patch
 from decimal import InvalidOperation
 from free_external_agents import verify_price, MODEL, complete, audit, smoke_check, Rejected, MAX_REPORT_CHARS
@@ -96,6 +97,36 @@ class GateTests(unittest.TestCase):
             with self.assertRaises(TimeoutError):
                 smoke_check()
             self.assertEqual(4, api.call_count)
+
+    def test_wrapped_smoke_timeout_retries_once_but_other_url_errors_do_not(self):
+        ok = {"choices": [{"message": {"content": "FREE_KILO_OK"}, "finish_reason": "stop"}]}
+        with patch("free_external_agents.request", side_effect=[
+            catalog(prompt=0, completion=0), URLError(TimeoutError()),
+            catalog(prompt=0, completion=0), ok]) as api:
+            self.assertEqual("FREE_KILO_OK", smoke_check())
+            self.assertEqual(4, api.call_count)
+        with patch("free_external_agents.request", side_effect=[
+            catalog(prompt=0, completion=0), URLError("DNS failure")]) as api:
+            with self.assertRaises(URLError):
+                smoke_check()
+            self.assertEqual(2, api.call_count)
+        with patch("free_external_agents.request", side_effect=[
+            catalog(prompt=0, completion=0), URLError(TimeoutError()),
+            catalog(prompt=0, completion=1)]) as api:
+            with self.assertRaisesRegex(Rejected, "PRICE_NOT_ZERO"):
+                smoke_check()
+            self.assertEqual(3, api.call_count)
+
+    def test_incomplete_finish_never_publishes_or_retries(self):
+        for reason in ("content_filter", "tool_calls", "function_call", "error", None):
+            with self.subTest(reason=reason):
+                response = {"choices": [{"message": {"content": "partial audit"},
+                                         "finish_reason": reason}]}
+                with patch("free_external_agents.request", side_effect=[
+                    catalog(prompt=0, completion=0), response]) as api:
+                    with self.assertRaisesRegex(Rejected, "INCOMPLETE_FINISH"):
+                        audit("test")
+                    self.assertEqual(2, api.call_count)
 
     def test_exact_report_limit_is_preserved(self):
         exact = "x" * MAX_REPORT_CHARS
