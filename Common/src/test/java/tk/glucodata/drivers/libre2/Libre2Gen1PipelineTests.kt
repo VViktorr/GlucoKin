@@ -1339,7 +1339,8 @@ class Libre2Gen1PipelineTests {
         val p = Libre2Gen1ConnectionPolicy
         assertFalse(p.needsReconnect(true, false, 1000, 150999))
         assertTrue(p.needsReconnect(true, false, 1000, 151000))
-        assertTrue(p.needsReconnect(false, false, 1000, 1001))
+        assertFalse(p.needsReconnect(false, false, -1, 1001))
+        assertTrue(p.needsReconnect(false, true, -1, 1001))
         assertTrue(p.needsReconnect(true, true, 1000, 1001))
         assertTrue(p.needsReconnect(true, false, -1, 1001))
         assertFalse(p.shouldEscalate(2, 0, 150000))
