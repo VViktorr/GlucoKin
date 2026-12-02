@@ -93,6 +93,14 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         }
 
     /** Validates the reservation against the Gen1 identity and wear profile before native lookup. */
+    /** Selects a write after native code has checked the roster under its lock. */
+    @JvmStatic
+    fun bluetoothRecordAction(exists: Boolean, create: Boolean): Int = when {
+        exists == create -> 0
+        create -> 1
+        else -> 2
+    }
+
     @JvmStatic
     fun bluetoothReservationHalfDays(uid: ByteArray, patch: ByteArray, serial: String, start: Long, wear: Int): Int {
         if (start !in 0L..0xffffffffL || Libre2Gen1RecordLifecycle.sensorSerial(uid, patch) != serial) return -1
@@ -293,7 +301,7 @@ internal object Libre2Gen1Checkpoint : BiPredicate<ByteArray, ByteArray> {
         status: ByteBuffer,
         deviceAddress: ByteBuffer,
     ): Boolean {
-        if (enabled && currentStart != expectedStart) return false
+        if (expectedStart !in 0L..0xffffffffL || (enabled && currentStart != expectedStart)) return false
         if (!writable(status, 1) || !writable(deviceAddress, 18)) return false
         if (enabled && address != null) {
             if (address.length != 17 || address.indices.any { index ->

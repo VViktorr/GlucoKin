@@ -115,6 +115,7 @@
 -keepclassmembers class tk.glucodata.drivers.libre2.Libre2Gen1Checkpoint {
     public static boolean finishBluetoothRecord(long, long, boolean, java.lang.String, java.nio.ByteBuffer, java.nio.ByteBuffer);
     public static boolean resetBluetoothRecord(java.nio.ByteBuffer);
+    public static int bluetoothRecordAction(boolean, boolean);
     public static int bluetoothReservationHalfDays(byte[], byte[], java.lang.String, long, int);
     public static boolean writeInfoRecord(byte[], byte[], int[]);
     public static boolean writeBluetoothRoster(short[], java.nio.ByteBuffer);

@@ -72,6 +72,45 @@ def verify_nfr1_jni_contract():
 verify_nfr1_jni_contract()
 
 
+def verify_gen1_bluetooth_action_contract():
+    checkpoint = root / 'Common/src/main/java/tk/glucodata/drivers/libre2/Libre2Gen1Checkpoint.kt'
+    keep_rules = root / 'Common/proguard-rules.my'
+    native = (cpp / 'libre2.cpp').read_text()
+    write_record = extract('fromjava(writeLibre2Gen1StreamingRecord)', native)
+    if not re.search(r'GetStaticMethodID\(backupCodec,\s*"bluetoothRecordAction",\s*"\(ZZ\)I"\)', write_record):
+        raise SystemExit('Gen1 BLE record action: JNI signature changed')
+
+    source = re.sub(r'/\*[\s\S]*?\*/|//[^\n]*', '', checkpoint.read_text())
+    kotlin_action = re.search(
+        r'@JvmStatic\s+fun bluetoothRecordAction\(exists: Boolean, create: Boolean\): Int'
+        r'\s*=\s*when\s*\{([^}]*)\}', source)
+    if not kotlin_action:
+        raise SystemExit('Gen1 BLE record action: Kotlin static method changed')
+    expected_actions = ['exists == create -> 0', 'create -> 1', 'else -> 2']
+    if [' '.join(line.split()) for line in kotlin_action[1].splitlines() if line.strip()] != expected_actions:
+        raise SystemExit('Gen1 BLE record action: Kotlin action codes changed')
+    native_actions = (
+        r'if\s*\(action\s*==\s*0\)\s*return\s+1\s*;',
+        r'if\s*\(action\s*==\s*1\s*&&\s*!hist\)\s*\{[\s\S]*?return createBluetoothRecord\(',
+        r'if\s*\(action\s*!=\s*2\s*\|\|\s*!hist\)\s*return\s+-1\s*;\s*'
+        r'if\s*\(!updateGen1BluetoothRecord\(',
+    )
+    if not all(re.search(pattern, write_record) for pattern in native_actions):
+        raise SystemExit('Gen1 BLE record action: native dispatch codes changed')
+
+    rules = re.sub(r'#[^\n]*', '', keep_rules.read_text())
+    keep_block = re.search(
+        r'-keepclassmembers\s+class\s+tk\.glucodata\.drivers\.libre2\.Libre2Gen1Checkpoint\s*\{([^}]*)\}',
+        rules)
+    if not keep_block or not re.search(
+        r'^\s*public static int bluetoothRecordAction\(boolean, boolean\);\s*$', keep_block[1], re.M):
+        raise SystemExit('Gen1 BLE record action: active R8 keep signature is missing')
+    print('PASS: Gen1 BLE record action JNI and R8 contract')
+
+
+verify_gen1_bluetooth_action_contract()
+
+
 # The error fields and constants, up to the first method that uses them.
 start = source.index('  bool sensorerror = false;')
 fields = source[start:source.index('  bool receivingPackets(', start)]

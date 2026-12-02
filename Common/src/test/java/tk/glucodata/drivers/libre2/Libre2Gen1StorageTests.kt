@@ -12,6 +12,14 @@ import org.junit.Test
 class Libre2Gen1StorageTests {
 
     @Test
+    fun gen1BluetoothRecordActionHandlesRosterChanges() {
+        assertEquals(0, Libre2Gen1Checkpoint.bluetoothRecordAction(exists = false, create = false))
+        assertEquals(0, Libre2Gen1Checkpoint.bluetoothRecordAction(exists = true, create = true))
+        assertEquals(1, Libre2Gen1Checkpoint.bluetoothRecordAction(exists = false, create = true))
+        assertEquals(2, Libre2Gen1Checkpoint.bluetoothRecordAction(exists = true, create = false))
+    }
+
+    @Test
     fun nfcRouteConfirmsTheActionIncludingTheZeroCase() {
         val processor = Libre2Gen1Samples.nfcProcessor(null, null)
         for ((state, knownStart, action) in listOf(
@@ -1959,6 +1967,18 @@ class Libre2Gen1StorageTests {
             storeAddress = { false },
         )
         assertEquals(Libre2Gen1RecordLifecycle.StreamingResult.ENABLED, result)
+    }
+
+    @Test
+    fun finishBluetoothRecordRejectsOutOfRangeReservationEvenWhenDisabling() {
+        val status = ByteBuffer.allocate(1)
+        val address = ByteBuffer.allocate(18)
+        for (invalid in listOf(-1L, 0x100000000L)) {
+            assertFalse(Libre2Gen1Checkpoint.finishBluetoothRecord(20L, invalid, false, null, status, address))
+            assertEquals(0, status.get(0).toInt())
+        }
+        assertTrue(Libre2Gen1Checkpoint.finishBluetoothRecord(20L, 0xffffffffL, false, null, status, address))
+        assertEquals(2, status.get(0).toInt())
     }
 
     @Test
