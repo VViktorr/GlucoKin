@@ -1970,6 +1970,18 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun finishBluetoothRecordRejectsOutOfRangeReservationEvenWhenDisabling() {
+        val status = ByteBuffer.allocate(1)
+        val address = ByteBuffer.allocate(18)
+        for (invalid in listOf(-1L, 0x100000000L)) {
+            assertFalse(Libre2Gen1Checkpoint.finishBluetoothRecord(20L, invalid, false, null, status, address))
+            assertEquals(0, status.get(0).toInt())
+        }
+        assertTrue(Libre2Gen1Checkpoint.finishBluetoothRecord(20L, 0xffffffffL, false, null, status, address))
+        assertEquals(2, status.get(0).toInt())
+    }
+
+    @Test
     fun finishBluetoothRecordRejectsStaleAndMalformedInputsWithoutPartialWrites() {
         val status = ByteBuffer.allocate(1)
         status.put(0, 7)

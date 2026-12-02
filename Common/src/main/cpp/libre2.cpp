@@ -1173,7 +1173,7 @@ extern "C" JNIEXPORT void JNICALL fromjava(bluetoothback)(JNIEnv *env, jclass cl
 
 extern "C" JNIEXPORT void JNICALL fromjava(rollbackLibre2Gen1StreamingRecord)(
         JNIEnv *env,jclass,jstring recordName,jlong enabledAt,jclass codec) {
-    if (!recordName || !codec || enabledAt<0 || std::uint64_t(enabledAt)>UINT32_MAX) return;
+    if (!recordName || !codec) return;
     const char *name=env->GetStringUTFChars(recordName,nullptr);
     if (!name) return;
     const string serial(name);
@@ -1222,8 +1222,7 @@ extern void sendstreaming(SensorGlucoseData *hist);
 
 extern "C" JNIEXPORT jboolean JNICALL fromjava(finishLibre2Gen1StreamingRecord)(
         JNIEnv *env,jclass,jstring recordName,jlong enabledAt,jboolean enabled,jstring address,jclass codec) {
-    if (!codec || !recordName || env->GetStringUTFLength(recordName)!=16 ||
-        enabledAt<0 || std::uint64_t(enabledAt)>UINT32_MAX) return false;
+    if (!codec || !recordName || env->GetStringUTFLength(recordName)!=16) return false;
     const auto finish=env->GetStaticMethodID(codec,"finishBluetoothRecord",
         "(JJZLjava/lang/String;Ljava/nio/ByteBuffer;Ljava/nio/ByteBuffer;)Z");
     if (!finish) {
