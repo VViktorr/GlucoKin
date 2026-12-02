@@ -1,8 +1,8 @@
-name: Libre 2 Gen1 Kotlin debug APK
+name: Gen1 GATT and data mode validation
 
 on:
   push:
-    branches: [libre2-gen1-kotlin]
+    branches: [gen1-validation-gatt-backup]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   host-kotlin:
-    if: github.ref == 'refs/heads/libre2-gen1-kotlin'
+    if: github.ref == 'refs/heads/gen1-validation-gatt-backup'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -56,7 +56,7 @@ jobs:
 
 
   host-native:
-    if: github.ref == 'refs/heads/libre2-gen1-kotlin'
+    if: github.ref == 'refs/heads/gen1-validation-gatt-backup'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -70,7 +70,7 @@ jobs:
         run: python3 tools/test-libre2-processing.py
 
   phone-debug:
-    if: github.ref == 'refs/heads/libre2-gen1-kotlin'
+    if: github.ref == 'refs/heads/gen1-validation-gatt-backup'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -127,6 +127,7 @@ jobs:
           --tests tk.glucodata.ClockWeatherWidgetWiringTests
           --tests tk.glucodata.RedesignedWidgetsWiringTests
           --tests tk.glucodata.WidgetCurrentFreshnessTests
+          --tests tk.glucodata.Libre2Gen1DataModeBackupTests
           -PjugglucoAbi=arm64-v8a
           --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
       # The ordinary APK has already been copied outside Common/build.
