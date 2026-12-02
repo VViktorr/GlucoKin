@@ -316,6 +316,62 @@ class Libre2Gen1StorageTests {
     }
 
     @Test
+    fun scanHistoryTimestampMatchesNativeReferenceAtFutureAndValidityEdges() {
+        data class Case(
+            val now: Int,
+            val currentId: Int,
+            val id: Int,
+            val expectedTimestamp: Long,
+            val expectedWrittenRows: Int,
+        )
+        val cases = listOf(
+            Case(1_700_000_000, 5_000, 5_002, 1_700_000_120L, 1),
+            Case(1_598_911_201, 5_000, 5_000, 1_598_911_201L, 1),
+            Case(1_598_911_200, 5_000, 5_000, 1_598_911_200L, 2),
+            Case(2_145_909_599, 5_000, 5_000, 2_145_909_599L, 1),
+            Case(2_145_909_600, 5_000, 5_000, 2_145_909_600L, 2),
+            Case(1_700_000_000, 65_534, 65_535, 1_700_000_060L, 1),
+            Case(1_700_000_000, 65_535, 0, 1_696_067_900L, 1),
+        )
+        for (case in cases) {
+            val words = ShortArray(Libre2Gen1ScanHistory.MESSAGE_WORDS)
+            words[0] = 2
+            words[1] = 0
+            words[2] = 2
+            words[3] = 4
+            fun storeDword(offset: Int, value: Int) {
+                words[offset] = value.toShort()
+                words[offset + 1] = (value ushr 16).toShort()
+            }
+            storeDword(4, case.currentId)
+            storeDword(6, case.now)
+            repeat(2) { index ->
+                val row = 10 + 8 * index
+                words[row] = case.id.toShort()
+                words[row + 1] = 1
+                words[row + 2] = 0
+                words[row + 3] = 100
+                words[row + 4] = 0
+                words[row + 5] = 0
+                words[row + 6] = 0
+            }
+
+            Libre2Gen1ScanHistory.apply(words)
+
+            val actualTimestamp = (words[12].toInt() and 0xffff).toLong() or
+                ((words[13].toInt() and 0xffff).toLong() shl 16)
+            assertEquals(
+                "now=${case.now} currentId=${case.currentId} id=${case.id}",
+                case.expectedTimestamp,
+                actualTimestamp,
+            )
+            assertEquals(case.expectedWrittenRows, words[Libre2Gen1ScanHistory.BATCH_COUNT_WORD].toInt())
+            assertEquals(1, words[10].toInt())
+            assertEquals(if (case.expectedWrittenRows == 2) 1 else 0, words[18].toInt())
+        }
+    }
+
+    @Test
     fun nfcHistoryPositionPlannerUsesHalfUpRoundingAndRejectsInvalidInputs() {
         val history = Libre2Gen1ScanHistory
         val words = ShortArray(history.POSITION_MESSAGE_WORDS)
