@@ -93,6 +93,56 @@ class Libre2Gen1LibreViewHistoryTest {
     }
 
     @Test
+    fun saturatedPollModeKeepsDistinctHistoryAndPollCursorUnits() {
+        val model = Libre2Gen1HistoryExport
+        assertEquals(1920, model.planStoredLibreViewMode(IntArray(0x3fff) { -1 },
+            intArrayOf(), 0x3fff, 1920, true, 1920))
+        assertEquals(-1, model.planStoredLibreViewMode(IntArray(0x3fff) { -1 },
+            intArrayOf(), 0x3fff, 1921, true, 1920))
+        // Leaving real history returns a poll index, NOT a history bitmap index.
+        assertEquals(2, model.planStoredLibreViewMode(intArrayOf(-1, 15, 30, 45),
+            intArrayOf(20, -1), 0x3fff, 2, false, 1920))
+        val polls = IntArray(1922) { -1 }.also { it[1921] = 15 }
+        assertEquals(1922, model.planStoredLibreViewMode(polls,
+            intArrayOf(20), 0x3fff, 1, false, 1920))
+        assertEquals(-1, model.planStoredLibreViewMode(intArrayOf(-1, 15),
+            intArrayOf(), 0x3fff, 1, false, 1920))
+    }
+
+    @Test
+    fun scanPublicationAcceptsExactUnsignedIdAndSignedOffsetBoundaries() {
+        val expected = longArrayOf(65534, 0, 1, 8000, 0)
+        val model = Libre2Gen1HistoryExport
+        assertEquals(0x8000ffffL, model.planLibreViewPublication(1, expected, expected,
+            longArrayOf(65535, -32768), intArrayOf(65535)))
+        assertEquals(0x7fffffffL, model.planLibreViewPublication(1, expected, expected,
+            longArrayOf(65535, 32767), intArrayOf(65535)))
+        assertEquals(-1L, model.planLibreViewPublication(1, expected, expected,
+            longArrayOf(65535, 32768), intArrayOf(65535)))
+        assertEquals(-1L, model.planLibreViewPublication(1, expected, expected,
+            longArrayOf(65536, -32768), intArrayOf(65536)))
+    }
+
+    @Test
+    fun minimalFlagTableAndMaximumPollCursorAreIndependentlyBounded() {
+        val model = Libre2Gen1HistoryExport
+        val flags = java.nio.ByteBuffer.allocateDirect(1)
+        assertEquals(-1L, model.planLibreViewAcknowledgement(intArrayOf(0, 15),
+            flags, 17, 0, 0x3fff, 0))
+        assertEquals(0.toByte(), flags.get(0))
+        assertEquals(0x3fffL, model.planLibreViewAcknowledgement(intArrayOf(0),
+            flags, 17, 0, 0x3fff, 0))
+        assertEquals(1.toByte(), flags.get(0))
+    }
+
+    @Test
+    fun absenceOfPollsSelectsRealHistoryRegardlessOfStreamMarker() {
+        val model = Libre2Gen1HistoryExport
+        assertEquals(1, model.selectLibreViewHistoryMode(12, 11, 0))
+        assertEquals(0, model.selectLibreViewHistoryMode(12, 11, 1))
+    }
+
+    @Test
     fun publicationRejectsStaleCurrentCursorAndUnsentOrOutOfRangeSlots() {
         val expected = longArrayOf(100, 8000)
         fun plan(observed: LongArray = expected, next: Long = 105, rows: IntArray = intArrayOf(104, 100)) =
