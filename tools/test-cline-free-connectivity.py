@@ -101,20 +101,30 @@ def main(binary):
             for d in (home, empty, state):
                 d.mkdir()
             env = {"HOME": str(home), "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
-                   "TERM": "dumb", "CI": "true", "NO_PROXY": "127.0.0.1,localhost"}
+                   "TERM": "dumb", "CI": "true", "NO_PROXY": "127.0.0.1,localhost",
+                   "CLINE_SESSION_BACKEND_MODE": "local",
+                   "CLINE_DATA_DIR": str(state / "data"),
+                   "CLINE_COMMAND_PERMISSIONS": json.dumps({"allow": [], "deny": ["*"], "allowRedirects": False})}
             config = state / "data" / "settings"
             config.mkdir(parents=True, exist_ok=True)
             base = [str(Path(binary).resolve()), "--data-dir", str(state), "--config", str(config)]
             def invoke(args, timeout):
                 return subprocess.run(base + args, cwd=empty, env=env, input="",
                     text=True, capture_output=True, timeout=timeout)
-            auth = invoke(["auth", "--provider", "openai-compatible", "--apikey",
-                "local-smoke-not-a-secret", "--modelid", MODEL, "--baseurl",
-                "http://127.0.0.1:" + str(server.server_port) + "/v1"], 30)
-            if auth.returncode:
-                raise SystemExit("Cline local provider setup failed: exit " + str(auth.returncode))
+            # Pin the provider in the actual settings file, not just the auth CLI
+            # exit status. Only a nonsecret loopback key is ever configured.
+            provider = "openai-compatible"
+            settings = {"provider": provider, "model": MODEL,
+                        "baseUrl": "http://127.0.0.1:" + str(server.server_port) + "/v1",
+                        "apiKey": "local-smoke-not-a-secret", "reasoning": {"enabled": False}}
+            providers = {"version": 1, "lastUsedProvider": provider, "modes": {},
+                         "providers": {provider: {"settings": settings,
+                             "updatedAt": "2026-01-01T00:00:00.000Z", "tokenSource": "manual"}}}
+            (config / "providers.json").write_text(json.dumps(providers))
+            print("Cline isolated provider settings written", flush=True)
             proc = invoke(["--json", "--plan", "--auto-approve", "false",
-                           "--provider", "openai-compatible", "--model", MODEL,
+                           "--provider", provider, "--model", MODEL,
+                           "--key", "local-smoke-not-a-secret",
                            "--thinking", "none", "--retries", "1",
                            "--timeout", "120", PROMPT], 150)
             events = []
@@ -127,7 +137,7 @@ def main(binary):
                     pass
             texts = [e.get("event", {}).get("text") for e in events
                      if e.get("type") == "agent_event" and isinstance(e.get("event"), dict)]
-            texts += [e.get("text") for e in events if e.get("type") == "run_result"]
+            texts += [e.get("text") for e in events if e.get("type") in ("run_result", "say")]
             received = any(isinstance(v, str) and v.strip() == ANSWER for v in texts)
             # Fixed diagnostics only; never dump CLI configuration or full errors.
             diagnostics = (proc.stderr + "\n" + proc.stdout).lower()
@@ -138,6 +148,9 @@ def main(binary):
                 "connection": ("econnrefused", "connection refused", "failed to fetch"),
                 "model": ("unknown model", "model not found", "invalid model"),
                 "approval": ("approval required", "auto-approve", "interactive mode"),
+                "missing_credentials": ("no api key", "api key is required", "not authenticated", "no credentials"),
+                "sandbox": ("sandbox", "permission denied", "not supported"),
+                "model_config": ("model configuration", "model info", "model metadata", "provider configuration"),
             }
             print("Cline diagnostic categories:", [key for key, patterns in categories.items()
                   if any(p in diagnostics for p in patterns)], flush=True)
