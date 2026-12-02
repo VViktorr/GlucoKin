@@ -219,15 +219,7 @@ object ExportPackageExporter {
         }
     }
 
-    private fun validateExportPackagePayload(
-        payload: JSONObject,
-        streamedReadings: StreamedRecords?,
-        streamedDeletedReadings: StreamedRecords?
-    ): BackupValidationSummary {
-        val schemaVersion = payload.optInt("schemaVersion", 0)
-        require(schemaVersion in 1..SCHEMA_VERSION) {
-            "Unsupported export package version: $schemaVersion"
-        }
+    private fun validateExportPackageSections(payload: JSONObject) {
         val sections = payload.optJSONArray("sections") ?: error("Backup section list is missing")
         val sectionNames = buildSet {
             for (index in 0 until sections.length()) add(sections.getString(index))
@@ -240,6 +232,18 @@ object ExportPackageExporter {
         sectionNames.forEach { section ->
             require(payload.optJSONObject(section) != null) { "Backup section is missing: $section" }
         }
+    }
+
+    private fun validateExportPackagePayload(
+        payload: JSONObject,
+        streamedReadings: StreamedRecords?,
+        streamedDeletedReadings: StreamedRecords?
+    ): BackupValidationSummary {
+        val schemaVersion = payload.optInt("schemaVersion", 0)
+        require(schemaVersion in 1..SCHEMA_VERSION) {
+            "Unsupported export package version: $schemaVersion"
+        }
+        validateExportPackageSections(payload)
 
         payload.optJSONObject("settings")?.let { settings ->
             SettingsExporter.validatePayload(settings, requireJournalData = false)
@@ -339,6 +343,9 @@ object ExportPackageExporter {
                     require(schemaVersion in 1..SCHEMA_VERSION) {
                         "Unsupported export package version: $schemaVersion"
                     }
+                    // Validate declared sections before writing any part of the backup.
+                    // Older packages without a section list keep their legacy import path.
+                    if (payload.has("sections")) validateExportPackageSections(payload)
                     val aidex = prepareAiDexImport(appContext, uri, imported, drivers)
 
                     val settingsResult = payload.optJSONObject("settings")?.let { settings ->
