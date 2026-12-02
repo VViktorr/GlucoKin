@@ -2039,4 +2039,178 @@ class Libre2Gen1StorageTests {
         assertEquals(0, storeAddressCalls)
     }
 
+
+    @Test
+    fun rawArchiveWritesNativeNfr1HeaderAndMergesSortedUniqueRows() {
+        val directory = Files.createTempDirectory("gen1-nfr1-")
+        val path = directory.resolve("nfc-raw-history.dat")
+        try {
+            val samples = rawArchiveSamples(
+                Triple(1700000010, 10, 410),
+                Triple(1700000000, 2, 400),
+                Triple(1700000020, 10, 420),
+                Triple(1700000030, 3, 500),
+            )
+            assertArrayEquals(
+                intArrayOf(3, 1, 1),
+                Libre2Gen1RawHistoryFile.apply(path.toString().encodeToByteArray(), samples),
+            )
+
+            val file = ByteBuffer.wrap(Files.readAllBytes(path)).order(ByteOrder.LITTLE_ENDIAN)
+            assertEquals(0x3152464e, file.int)
+            assertEquals(1, file.int)
+            assertEquals(3, file.int)
+            assertEquals(1700000000, file.int)
+            assertEquals(2, file.int)
+            assertEquals(400, file.int)
+            assertEquals(1700000030, file.int)
+            assertEquals(3, file.int)
+            assertEquals(500, file.int)
+            assertEquals(1700000010, file.int)
+            assertEquals(10, file.int)
+            assertEquals(410, file.int)
+            assertEquals(0, file.remaining())
+        } finally {
+            Files.deleteIfExists(path)
+            Files.deleteIfExists(directory)
+        }
+    }
+
+    @Test
+    fun rawArchiveUsesNativeExclusiveValidityBoundaries() {
+        val directory = Files.createTempDirectory("gen1-nfr1-bounds-")
+        val path = directory.resolve("nfc-raw-history.dat")
+        try {
+            val samples = rawArchiveSamples(
+                Triple(1598911201, 0, 381),
+                Triple(2145909599, 99999, 5019),
+                Triple(1598911200, 1, 400),
+                Triple(2145909600, 2, 400),
+                Triple(1700000000, -1, 400),
+                Triple(1700000000, 100000, 400),
+                Triple(1700000000, 3, 380),
+                Triple(1700000000, 4, 5020),
+            )
+            assertArrayEquals(
+                intArrayOf(2, 0, 1),
+                Libre2Gen1RawHistoryFile.apply(path.toString().encodeToByteArray(), samples),
+            )
+            val file = ByteBuffer.wrap(Files.readAllBytes(path)).order(ByteOrder.LITTLE_ENDIAN)
+            assertEquals(0x3152464e, file.int)
+            assertEquals(1, file.int)
+            assertEquals(2, file.int)
+            assertEquals(1598911201, file.int)
+            assertEquals(0, file.int)
+            assertEquals(381, file.int)
+            assertEquals(2145909599, file.int)
+            assertEquals(99999, file.int)
+            assertEquals(5019, file.int)
+            assertEquals(0, file.remaining())
+        } finally {
+            Files.deleteIfExists(path)
+            Files.deleteIfExists(directory)
+        }
+    }
+
+    @Test
+    fun rawArchiveRejectsMalformedExistingFilesWithoutOverwritingThem() {
+        val directory = Files.createTempDirectory("gen1-nfr1-corrupt-")
+        val path = directory.resolve("nfc-raw-history.dat")
+        try {
+            val malformed = listOf(
+                rawArchiveFile(listOf(Triple(1700000000, 1, 400)), magic = 0),
+                rawArchiveFile(listOf(Triple(1700000000, 1, 400)), version = 2),
+                rawArchiveFile(listOf(Triple(1700000000, 1, 400)), declaredCount = 2),
+                rawArchiveFile(listOf(
+                    Triple(1700000000, 2, 400),
+                    Triple(1700000001, 1, 401),
+                )),
+                rawArchiveFile(listOf(Triple(1700000000, 1, 380))),
+                rawArchiveFile(emptyList(), declaredCount = 100001),
+            )
+            val incoming = rawArchiveSamples(Triple(1700000100, 10, 410))
+            for (bytes in malformed) {
+                Files.write(path, bytes)
+                assertArrayEquals(
+                    intArrayOf(0, 0, 0),
+                    Libre2Gen1RawHistoryFile.apply(path.toString().encodeToByteArray(), incoming),
+                )
+                assertArrayEquals(bytes, Files.readAllBytes(path))
+            }
+        } finally {
+            Files.deleteIfExists(path)
+            Files.deleteIfExists(directory)
+        }
+    }
+
+    @Test
+    fun rawArchiveKeepsExistingRowsAndDoesNotRewriteWhenEveryIdIsKnown() {
+        val directory = Files.createTempDirectory("gen1-nfr1-known-")
+        val path = directory.resolve("nfc-raw-history.dat")
+        try {
+            val existing = rawArchiveFile(listOf(Triple(1700000000, 7, 410)))
+            Files.write(path, existing)
+            val incoming = rawArchiveSamples(
+                Triple(1700000100, 7, 420),
+                Triple(1700000200, 7, 430),
+            )
+            assertArrayEquals(
+                intArrayOf(0, 2, 1),
+                Libre2Gen1RawHistoryFile.apply(path.toString().encodeToByteArray(), incoming),
+            )
+            assertArrayEquals(existing, Files.readAllBytes(path))
+        } finally {
+            Files.deleteIfExists(path)
+            Files.deleteIfExists(directory)
+        }
+    }
+
+    @Test
+    fun rawArchiveReportsAtomicWriteFailureWithoutCreatingMissingParents() {
+        val directory = Files.createTempDirectory("gen1-nfr1-write-failure-")
+        val parent = directory.resolve("missing")
+        val path = parent.resolve("nfc-raw-history.dat")
+        try {
+            assertArrayEquals(
+                intArrayOf(0, 0, 0),
+                Libre2Gen1RawHistoryFile.apply(
+                    path.toString().encodeToByteArray(),
+                    rawArchiveSamples(Triple(1700000000, 1, 400)),
+                ),
+            )
+            assertFalse(Files.exists(parent))
+            assertFalse(Files.exists(path))
+        } finally {
+            Files.deleteIfExists(directory)
+        }
+    }
+
+    private fun rawArchiveSamples(vararg rows: Triple<Int, Int, Int>): ByteArray {
+        val buffer = ByteBuffer.allocate(rows.size * 12).order(ByteOrder.LITTLE_ENDIAN)
+        rows.forEach { (time, id, raw) ->
+            buffer.putInt(time)
+            buffer.putInt(id)
+            buffer.putInt(raw)
+        }
+        return buffer.array()
+    }
+
+    private fun rawArchiveFile(
+        rows: List<Triple<Int, Int, Int>>,
+        magic: Int = 0x3152464e,
+        version: Int = 1,
+        declaredCount: Int = rows.size,
+    ): ByteArray {
+        val buffer = ByteBuffer.allocate(12 + rows.size * 12).order(ByteOrder.LITTLE_ENDIAN)
+        buffer.putInt(magic)
+        buffer.putInt(version)
+        buffer.putInt(declaredCount)
+        rows.forEach { (time, id, raw) ->
+            buffer.putInt(time)
+            buffer.putInt(id)
+            buffer.putInt(raw)
+        }
+        return buffer.array()
+    }
+
 }
