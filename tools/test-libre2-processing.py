@@ -72,7 +72,7 @@ history_writer = '\n'.join([
     extract('static bool writeGen1HistorySlot(', history_source),
     extract('bool addStreamHistory(', history_source),
 ])
-fixtures = ['libre2-processing', 'libre2-frames', 'libre2-wear', 'libre2-history-write', 'libre2-scan-timestamp']
+fixtures = ['libre2-processing', 'libre2-frames', 'libre2-wear', 'libre2-history-write', 'libre2-scan-timestamp', 'libre2-nfr1-history']
 selected = sys.argv[1:] or fixtures
 if any(name not in fixtures for name in selected):
     raise SystemExit("Unknown Libre 2 fixture")
