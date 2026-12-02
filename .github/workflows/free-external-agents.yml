@@ -6,6 +6,7 @@ on:
       - '.github/workflows/free-external-agents.yml'
       - 'tools/free_external_agents.py'
       - 'tools/test-free-external-agents.py'
+      - 'tools/test-cline-free-connectivity.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,12 +41,12 @@ jobs:
         run: |
           mkdir -p external-result
           git -C source rev-parse HEAD > external-result/base.txt
-      - name: Anonymous free Kilo Gateway connectivity task (issue 41)
-        run: python3 control/tools/free_external_agents.py source external-result --smoke-only
+      - name: Anonymous free Kilo Gateway packaging audit
+        run: python3 control/tools/free_external_agents.py source external-result
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
-          name: kilo-free-smoke-report
+          name: kilo-free-packaging-report
           path: external-result/
           retention-days: 7
           if-no-files-found: error
@@ -62,7 +63,7 @@ jobs:
           - package: 'snyk@1.1309.0'
             binary: snyk
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       # No source checkout, token or account. Only install and run version/help.
       - name: Install pinned CLI and verify availability
@@ -90,6 +91,14 @@ jobs:
           "$bin" --version
           "$bin" --help > /dev/null
           echo "CLI available; no authenticated inference or security scan invoked." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: matrix.binary == 'cline'
+        with:
+          path: control
+          persist-credentials: false
+      - name: Cline isolated live free connectivity test
+        if: matrix.binary == 'cline'
+        run: python3 control/tools/test-cline-free-connectivity.py "$RUNNER_TEMP/external-cli/node_modules/@cline/cli-linux-x64/bin/cline"
   entitlement:
     needs: gate
     runs-on: ubuntu-24.04
@@ -114,7 +123,7 @@ jobs:
         run: |
           {
             echo '### External provider activation'
-            echo '- Cline: CLI qualification only; require verified zero-cost provider and isolated approval policy before inference.'
+            echo '- Cline: separate isolated smoke job uses the same anonymous, price-checked Kilo model; no independent provider entitlement is implied.'
             echo '- Qodo: a review was observed on PR #31; verify new Kotlin PR review and free entitlement separately.'
             echo '- Snyk: CLI qualification only; require owner-confirmed Free organization and SNYK_TOKEN; no scans until approval.'
             echo '- No paid trials, secret inheritance, auto-approval of code, or automatic merges.'
