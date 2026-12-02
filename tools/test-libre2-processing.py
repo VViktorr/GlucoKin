@@ -27,6 +27,51 @@ def extract(signature, source=source):
     return source[start:end]
 
 
+def verify_nfr1_jni_contract():
+    """Guard the Java/Kotlin/C++ ABI and the managed Gen1 writer dispatch."""
+    java = (root / 'Common/src/main/java/tk/glucodata/Natives.java').read_text()
+    nfc = (root / 'Common/src/main/java/tk/glucodata/Libre2Gen1Nfc.kt').read_text()
+    kotlin_writer = (root / 'Common/src/main/java/tk/glucodata/drivers/libre2/Libre2Gen1RawHistoryFile.kt').read_text()
+    native = (cpp / 'g.cpp').read_text()
+    archive = (cpp / 'NfcRawHistory.hpp').read_text()
+    scan_history = (cpp / 'share/savehistory.cpp').read_text()
+
+    checks = [
+        ('Natives.nfcdataGen1 exposes BiFunction<byte[], byte[], int[]>',
+         re.search(r'public\s+static\s+native\s+int\s+nfcdataGen1\s*\([\s\S]*?java\.util\.function\.BiFunction<byte\[\],\s*byte\[\],\s*int\[\]>\s+rawHistoryWriter\s*,\s*Class<\?>\s+infoWriter', java)),
+        ('JNI entry accepts the raw-history writer object',
+         re.search(r'fromjava\(nfcdataGen1\)\s*\([^)]*jobject\s+rawHistoryWriter\s*,\s*jclass\s+infoWriter\s*\)', native)),
+        ('JNI invokes the erased BiFunction.apply(Object, Object): Object ABI',
+         re.search(r'GetMethodID\(type,\s*"apply",\s*"\(Ljava/lang/Object;Ljava/lang/Object;\)Ljava/lang/Object;"\)', native)),
+        ('JNI rejects a missing Gen1 raw-history writer',
+         re.search(r'!rawHistoryWriter', native)),
+        ('Kotlin writer implements the matching BiFunction type',
+         re.search(r'internal\s+object\s+Libre2Gen1RawHistoryFile\s*:\s*BiFunction<ByteArray,\s*ByteArray,\s*IntArray>', kotlin_writer)),
+        ('Kotlin writer returns the three-field result array',
+         re.search(r'override\s+fun\s+apply\(filename:\s*ByteArray,\s*samples:\s*ByteArray\):\s*IntArray', kotlin_writer)),
+        ('Gen1 NFC passes the managed raw-history writer to JNI',
+         re.search(r'Natives\.nfcdataGen1\(\s*uid,\s*info,\s*fram,\s*input\.decoded,\s*input\.records,\s*input\.divisors,\s*input\.processor,\s*Libre2Gen1Checkpoint,\s*Libre2Gen1RawHistoryFile,\s*Libre2Gen1Checkpoint::class\.java\s*\)', nfc, re.S)),
+        ('native archive mutex protects the managed writer dispatch',
+         re.search(r'std::lock_guard<std::mutex>\s+lock\(fileMutex\);[\s\S]*?if\s*\(writer\)\s*return\s*\(\*writer\)\(path_,\s*incoming\);', archive)),
+        ('Gen1 uses the managed writer while other Libre 2 paths retain native persistence',
+         re.search(r'const\s+bool\s+managedGen1\s*=\s*processor\s*&&\s*generation\s*==\s*1;', scan_history)
+         and re.search(r'const\s+auto\s+result\s*=\s*managedGen1\s*\?\s*\(\*writer\)\(save,\s*rows\)\s*:\s*save\.saveNfcRawHistory\(rows\);', scan_history)),
+    ]
+    for label, matched in checks:
+        if not matched:
+            raise SystemExit(f'NFR1 JNI contract drift: {label}')
+
+    installed = native.find('datptr->gen1RawHistoryWriter = &persistRawHistory;')
+    processed = native.find('auto [alg, scanda] = ab.ProcessOne(datptr);', installed)
+    if installed < 0 or processed < 0:
+        raise SystemExit('NFR1 JNI contract drift: managed writer is not installed before synchronous NFC processing')
+
+    print('PASS: Gen1 NFR1 Java/Kotlin/C++ BiFunction ABI, callback wiring, native mutex and non-Gen1 fallback')
+
+
+verify_nfr1_jni_contract()
+
+
 # The error fields and constants, up to the first method that uses them.
 start = source.index('  bool sensorerror = false;')
 fields = source[start:source.index('  bool receivingPackets(', start)]
