@@ -417,19 +417,13 @@ public:
       // Never enter the unbounded legacy link traversal on malformed records.
       const auto count=last()+1;
       stagedRoster.resize(std::size_t(count)+1);
-      if (count) {
+      if (count)
         memcpy(stagedRoster.data(),sensorlist(),std::size_t(count)*sizeof(sensor));
-        endindex=count-1;
-        int visited=0;
-        while (stagedRoster[endindex].next!=LISTEND) {
-          const auto next=stagedRoster[endindex].next;
-          if (next>=count || ++visited>=count) return -1;
-          endindex=next;
-        }
-      }
       static_assert(sizeof(sensor)==32 && offsetof(sensor,next)==28 && offsetof(sensor,prev)==30);
       memcpy(&stagedRoster[count],managedPrefix.data(),managedPrefix.size());
-      const std::array<std::int16_t,12> words{std::int16_t(count),std::int16_t(endindex<0 ? LISTEND : endindex)};
+      // Gen1 Kotlin discovers the tail and validates the whole old chain on
+      // this staged view. Shared native allocation and publication stay here.
+      const std::array<std::int16_t,12> words{std::int16_t(count),std::int16_t(LISTEND),1};
       if (!gen1Writer->writeRecord(words,{reinterpret_cast<std::uint8_t *>(stagedRoster.data()),
           stagedRoster.size()*sizeof(sensor)})) return -1;
     } else {
