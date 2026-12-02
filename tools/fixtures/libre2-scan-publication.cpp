@@ -5,6 +5,8 @@
 
 #define LOGSTRING(...)
 
+// Model only the fields and rewind operation consumed by finishGen1ScanHistory.
+// This fixture does not instantiate the real store or verify its Info layout.
 struct SensorGlucoseData {
     struct Info {
         std::int32_t endhistory = 7;
@@ -96,16 +98,33 @@ int main() {
     }
 
     sensor = {};
-    backup = nullptr;
-    info.libreviewnotsendHistory = 12;
-    processor.writeRecord = [](auto words, auto staged) {
-        assert(words[5] == 0 && words[7] == 0 && staged.size() == 10);
-        put(staged, 0, std::int32_t{12});
-        return true;
+    processor.writeRecord = [&](auto, auto staged) {
+        info.update[0].histstart = 11;
+        info.libreviewnotsendHistory = 12;
+        put(staged, 0, std::int32_t{60});
+        return false;
     };
-    finishGen1ScanHistory(sensor, 12, {}, processor);
-    assert(info.endhistory == 12 && info.libreviewnotsendHistory == 12);
-    assert(info.update[0].histstart == 2 && sensor.recoveries == 0);
+    finishGen1ScanHistory(sensor, 12, committed, processor);
+    assert(info.endhistory == 12 && info.libreviewnotsendHistory == 6);
+    assert(info.update[0].histstart == 4 && info.update[1].histstart == 3);
+    assert(info.update[2].histstart == 19 && sensor.recoveries == 1);
+
+    // Empty commits may advance the scan cursor but leave all peer cursors alone.
+    for (auto *peers : {&configured, static_cast<Backup *>(nullptr)}) {
+        sensor = {};
+        backup = peers;
+        info.libreviewnotsendHistory = 12;
+        processor.writeRecord = [peers](auto words, auto staged) {
+            assert(words[5] == (peers ? 2 : 0) && words[7] == 0);
+            assert(staged.size() == (peers ? 18 : 10));
+            put(staged, 0, std::int32_t{12});
+            return true;
+        };
+        finishGen1ScanHistory(sensor, 12, {}, processor);
+        assert(info.endhistory == 12 && info.libreviewnotsendHistory == 12);
+        assert(info.update[0].histstart == 2 && info.update[1].histstart == 3);
+        assert(info.update[2].histstart == 19 && sensor.recoveries == 0);
+    }
 
     std::puts("PASS: Gen1 NFC scan publication rechecks cursors and recovers after staged rejection");
 }
