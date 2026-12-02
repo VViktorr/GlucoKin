@@ -149,7 +149,7 @@ for name in ['datastart','afterunit','appstart','countries']:
  constants.append(match)
 cpp=cpp.replace('CONSTANTS','\n'.join(constants))
 a=native.index('  const int country = settings->data()->getLibreCountry();')
-b=native.index('  SensorGlucoseData *currentsensor',a)
+b=native.index('  if (!currentsensor || !currentsensor->pollcount()) {',a)
 uom=native[a:b].replace('  char *uitptr = uitbuf;','')
 cpp=cpp.replace('\n UOM\n','\n'+uom+'\n')
 cpp=cpp.replace('MODEL','  addstrview(uitptr, appstart);\n  addar(uitptr, countries[country]);')
