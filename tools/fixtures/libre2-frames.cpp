@@ -171,8 +171,10 @@ static AlgorithmResults *processBlue(data_t *, jbyte, const data_t *, const data
 struct sensor { bool finished = false; bool reactivateFromData() { return true; } };
 struct Sensors { sensor one; sensor *getsensor(int) { return &one; } } sensors_, *sensors = &sensors_;
 struct Backup { enum { wakestream }; unsigned wakes=0; void wakebackup(int) { ++wakes; } void resensordata(int) {} } backup_, *backup = &backup_;
-static bool savestate(libre2stream *, JNIEnv *, jobject) { return true; }
-static void wakewithcurrent() {}
+static unsigned checkpoints;
+static bool savestate(libre2stream *, JNIEnv *, jobject) { ++checkpoints; return true; }
+static unsigned notifications;
+static void wakewithcurrent() { ++notifications; }
 static jlong glucoseback(uint32_t, uint32_t value, float, SensorGlucoseData *) { return jlong(value) * 10; }
 
 struct Gen1PublicationPlan { bool managed{},clearError{},reactivate{},notify{}; };
@@ -183,6 +185,10 @@ static bool rejectSavePlan=false;
 static bool rejectStatePlan=false;
 static bool rejectTimingWrite=false;
 static bool omitManagedHistoryWriter=false;
+static bool forceDuplicate=false;
+static bool complete=false;
+static std::int16_t responseMask, responseDuplicate, responseMarker;
+
 
 static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *, jobject processor) {
     if (!processor) return {};
@@ -204,11 +210,19 @@ static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *, jobject process
             words[16]=1;
             return true;
         }
+
+        if (words.size()==19 && complete) {
+            words[2]=responseMask;
+            words[3]=responseDuplicate;
+            words[4]=responseMarker;
+            return true;
+        }
         if (words.size()!=44) return false;
+
         words[24]=words[4];
         words[25]=words[5];
         words[14]=1;
-        words[15]=1;
+        words[15]=forceDuplicate ? 0 : 1;
         words[34]=1;
         return true;
     };
@@ -224,12 +238,12 @@ static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *, jobject process
 /* FRAME_METHODS */
 
 static jlong frame(libre2stream &s, Verdict v, jlongArray stats = nullptr, jbyteArray decoded = nullptr,
-        jintArray samples = nullptr, bool hasProcessor = true) {
+        jintArray samples = nullptr, bool hasProcessor = true, bool checkpointEnabled = false) {
     clock_now += 60;
     verdict = v;
     JNIEnv env;
     return processTooth(&env, nullptr, reinterpret_cast<jlong>(&s), &s, decoded, stats, samples,
-        decoded && hasProcessor ? &s : nullptr, nullptr);
+        decoded && hasProcessor ? &s : nullptr, checkpointEnabled ? &s : nullptr);
 }
 static int kotlin_samples_are_forwarded() {
     clock_now = 100000 + 24 * 3600;
@@ -475,7 +489,63 @@ static int staged_timing_and_record_writes_reject_bad_bytes() {
           "mismatched row size was accepted");
     return 0;
 }
+static int managed_completion_matrix() {
+    clock_now = 100000 + 2 * 3600;
+    disk = Usable;
+    unsigned cases = 0;
+    for (const int outcome : {0, 1, 2, 3}) {
+        for (const bool checkpointEnabled : {false,true}) {
+            for (const bool bridgeReturns : {false,true}) {
+                for (const int marker : {0,1,2}) {
+                    for (const int duplicateFlag : {-1,0,1,2}) {
+                        for (const int mask : {-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}) {
+                            SensorGlucoseData history;
+                            history.generation=1;
+                            libre2stream stream(&history);
+                            const auto *old = stream.state;
+                            const auto priorWakes=backup->wakes;
+                            const auto priorNotifications=notifications;
+                            const auto priorCheckpoints=checkpoints;
+                            const auto priorHistory=histories;
+                            int samples[45]{};
+                            complete=bridgeReturns;
+                            forceDuplicate=(outcome==1);
+                            responseMask=mask;
+                            responseDuplicate=duplicateFlag;
+                            responseMarker=marker;
+                            const auto lastId=forceDuplicate ? Reading :
+                                outcome==2 ? NoValue : outcome==3 ? Reading : Refused;
+                            const auto result=frame(stream,lastId,nullptr,&stream,samples,true,checkpointEnabled);
+                            const bool live=outcome==3;
+                            const bool historyOnly=outcome==2;
+                            // A current result can publish only with the documented viable masks,
+                            // an accepted marker and a non-duplicate new reading.
+                            const bool checkpointResponse=mask==13 || mask==15;
+                            const bool approved=live && bridgeReturns && marker==1 && duplicateFlag==0 &&
+                                (mask==9 || mask==11 || (checkpointResponse && checkpointEnabled));
+                            CHECK(result==(approved ? 1000 : outcome==1 ? 1 : 0),"unexpected publication for outcome %d, mask %d",outcome,mask);
+                            CHECK((stream.state!=old)==(live || historyOnly),"saved state mismatch, outcome %d",outcome);
+                            CHECK(history.pollcount()==int(live),"poll count mismatch, outcome %d",outcome);
+                            CHECK(histories-priorHistory==int(live || historyOnly),"history count mismatch, outcome %d",outcome);
+                            CHECK(notifications-priorNotifications==unsigned(approved),"notification mismatch, outcome %d",outcome);
+                            CHECK(checkpoints-priorCheckpoints==unsigned(approved && checkpointResponse),"checkpoint mismatch, outcome %d",outcome);
+                            const auto expectedWakes=unsigned(live || historyOnly)+unsigned(approved && (mask==11 || mask==15));
+                            CHECK(backup->wakes-priorWakes==expectedWakes,"backup mismatch, outcome %d, mask %d",outcome,mask);
+                            ++cases;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    complete=false;
+    forceDuplicate=false;
+    std::printf("PASS: %u Gen1 BLE native completion cases\n",cases);
+    return 0;
+}
+
 int main() {
+    if (managed_completion_matrix()) return 1;
     if (staged_timing_and_record_writes_reject_bad_bytes() || staged_scalar_writes_are_atomic_on_rejection() || kotlin_samples_are_forwarded() || completion_failure_preserves_committed_frame() || save_plan_failure_keeps_previous_state() || state_plan_failure_does_not_request_nfc() || rejected_timing_write_preserves_sensor_metadata()) return 1;
     if(refused_frames() || unusable_state() || past_wear() || frame_statistics()) return 1;
     std::puts("PASS: Libre 2 refused frames, state rebuilt under a running stream, frames past the wear");
