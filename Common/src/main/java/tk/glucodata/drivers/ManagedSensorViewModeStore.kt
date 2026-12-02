@@ -6,6 +6,7 @@ import tk.glucodata.Applic
 object ManagedSensorViewModeStore {
     private const val PREFS_NAME = "managed_sensor_view_modes"
     private const val KEY_PREFIX = "view_mode_"
+    private const val LAST_LIBRE2_GEN1_MODE = "last_libre2_gen1_mode"
 
     fun sanitize(mode: Int): Int = mode.coerceIn(0, 3)
 
@@ -26,6 +27,36 @@ object ManagedSensorViewModeStore {
         val key = keyFor(sensorId) ?: return
         val prefs = prefs(context) ?: return
         prefs.edit().putInt(key, sanitize(mode)).apply()
+    }
+
+    @Synchronized
+    fun writeLibre2Gen1(context: Context?, sensorId: String?, mode: Int) {
+        val key = keyFor(sensorId) ?: return
+        val prefs = prefs(context) ?: return
+        val value = sanitize(mode)
+        prefs.edit().putInt(key, value).putInt(LAST_LIBRE2_GEN1_MODE, value).apply()
+    }
+
+    /** Restore the current serial first. Only a newly registered serial inherits the family mode. */
+    @Synchronized
+    fun restoreLibre2Gen1(
+        context: Context?,
+        sensorId: String?,
+        newlyRegistered: Boolean,
+        applyNativeMode: (Int) -> Boolean,
+    ) {
+        val key = keyFor(sensorId) ?: return
+        val prefs = prefs(context) ?: return
+        val values = prefs.all
+        val savedMode = values[key] as? Int
+        val mode = savedMode ?: (values[LAST_LIBRE2_GEN1_MODE] as? Int)
+            ?.takeIf { newlyRegistered }
+            ?: return
+        if (mode !in 0..3 || !applyNativeMode(mode)) return
+
+        // Keep the inherited choice with that sensor. A later selection for
+        // another sensor must not change this one on its next startup.
+        if (savedMode == null) prefs.edit().putInt(key, mode).apply()
     }
 
     fun clear(context: Context? = Applic.app, sensorId: String?) {

@@ -31,13 +31,15 @@ internal object Libre2WearEstimates {
         changes.value++
     }
 
-    fun predictedEnd(context: Context, serial: String, confirmedStartMs: Long): Long? {
+    @Synchronized
+    fun adjustedDates(context: Context, serial: String, dates: Libre2WearDates): Libre2WearDates? {
         val prefs = preferences(context)
-        return Libre2WearSample(
+        val sample = Libre2WearSample(
             scannedAtMs = prefs.getLong("$serial.scan", 0L),
             ageMinutes = prefs.getInt("$serial.age", 0),
             lastMinute = prefs.getInt("$serial.last", 0),
-        ).predictEnd(confirmedStartMs)
+        )
+        return dates.withConfirmedStart(prefs.getLong("$serial.start", 0L), sample)
     }
 
     private fun preferences(context: Context): SharedPreferences =

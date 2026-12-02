@@ -2,6 +2,18 @@ package tk.glucodata.drivers.libre2
 
 import kotlin.math.roundToLong
 
+internal data class Libre2WearDates(val startMs: Long, val officialEndMs: Long, val expectedEndMs: Long) {
+    fun withConfirmedStart(confirmedStartMs: Long, sample: Libre2WearSample): Libre2WearDates? {
+        if (confirmedStartMs <= 0L || startMs <= 0L) return null
+        val shift = confirmedStartMs - startMs
+        return Libre2WearDates(
+            confirmedStartMs,
+            if (officialEndMs > 0L) officialEndMs + shift else 0L,
+            sample.predictEnd(confirmedStartMs) ?: if (expectedEndMs > 0L) expectedEndMs + shift else 0L,
+        )
+    }
+}
+
 internal data class Libre2WearSample(val scannedAtMs: Long, val ageMinutes: Int, val lastMinute: Int) {
     fun predictEnd(confirmedStartMs: Long): Long? {
         if (confirmedStartMs <= 0L || ageMinutes < 24 * 60 || lastMinute <= 0) return null

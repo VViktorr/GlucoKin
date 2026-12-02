@@ -105,6 +105,17 @@ not yet started sensor (phase, checksums, ring pointers and age 0).
 
 ## End of wear
 
+For new managed Gen1 registrations with the standard 14-day footer type
+`0x30` and factory clock `20880`, the NFC activation estimate now subtracts
+the sensor age in seconds directly, consistent with the unit factory scale
+and BLE minute estimate. The inherited extra factor 1.0075 otherwise moves
+the estimated start earlier with increasing sensor age. Other clock/footer
+profiles keep the existing conversion pending independent device evidence.
+Existing stored starts are not rewritten; the sensor-minute/time admission
+checks, nominal wear, grace periods, database format and non-Gen1 code are
+unchanged. This is a targeted initial-time correction, not proof of device
+parity or authority to extend sensor wear.
+
 A Libre 2 sends frames for 12 hours past the nominal wear (14.5 days for a 14-day sensor,
 `wear_grace_minutes`). A scan with the sensor's final readings is read for 24 hours past it
 (`final_scan_grace`). The saved start and the nominal wear stay as they are, and the official and

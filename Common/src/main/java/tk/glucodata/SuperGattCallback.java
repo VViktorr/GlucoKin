@@ -651,6 +651,10 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
         connectionQueue.noteFirstCallback(which, gatt);
     }
 
+    protected final boolean hasPendingConnectionAttempt() {
+        return connectionQueue.hasPendingAttempt();
+    }
+
     public synchronized boolean connectDevice(long delayMillis) {
         return connectionQueue.enqueue(delayMillis);
     }
