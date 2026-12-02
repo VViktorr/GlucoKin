@@ -43,7 +43,13 @@ Click any screenshot to view it at full size.
 - **Home-screen widgets.** Classic, chart, range, and clock/weather layouts with adjustable sizes, colors, visibility, and font weights. Transfer shared settings to the other widget types in one action. The chart can span sensor handovers.
 - **Phone and watch notifications.** Configure the glucose content shown by Android Live Updates where supported. On Wear OS, choose a standard icon, glucose value, trend arrow, or value and arrow together.
 - **Reports and journal.** Create [LibreView-style PDF reports](docs/libreview-report-layout.md) with AGP percentiles, calendar summaries, meal profiles, and configurable fonts. The journal refreshes Health Connect activity when opened.
-- **Libre 2 and LibreView.** Libre 2 and Libre 2 Plus use the upstream Kotlin Gen2 connection and open Libre 2 processing, with the fork’s additional recovery for streams that stop delivering readings. LibreView supports region and unit selection, reauthentication, and registration retries.
+- **Libre 2 and LibreView.** This branch uses the managed Kotlin driver for Libre 2 Gen1 and the upstream Kotlin connection for supported Gen2 sensors. LibreView supports region and unit selection, reauthentication, and registration retries.
+
+## Libre 2 Gen1 Kotlin migration
+
+On `libre2-gen1-kotlin`, Kotlin handles Gen1 NFC activation and FRAM reads, BLE communication and frame decoding, and glucose, trend, and history processing. JNI still connects the driver to shared native storage and synchronization. Libre 1 and Gen2 continue to use the open native numeric backend. The old Libre 1/2 vendor libraries have been removed. The shared store retains defensive checks and read-only compatibility fallbacks.
+
+See the [managed driver guide](docs/libre2-managed-driver.md) for the driver split, recovery behavior, and device checks.
 
 ## Download and updates
 
@@ -148,6 +154,17 @@ bash scripts/dist/install-sdk.sh
 ```
 
 See [build scripts](scripts/README.md) and the [numbered build workflow](.github/workflows/personal-apk.yml) for build and release tooling.
+
+### Verify Libre 2 Gen1 changes
+
+Run the host Kotlin tests on JDK 21 with the pinned JARs listed in the [Gen1 debug workflow](.github/workflows/libre2-gen1-debug.yml). The native fixture command additionally requires Python 3 and a C++ compiler.
+
+```sh
+bash tools/test-libre2-gen1-host.sh /path/to/test-jars
+python3 tools/test-libre2-processing.py
+```
+
+The same workflow builds and verifies the ARM64 phone debug APK. Device checks still cover NFC scanning, BLE streaming, and continuity across a restart.
 
 ## License and credits
 
