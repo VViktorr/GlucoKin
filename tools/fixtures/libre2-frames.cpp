@@ -489,6 +489,17 @@ static int staged_timing_and_record_writes_reject_bad_bytes() {
           "mismatched row size was accepted");
     return 0;
 }
+// Wire bits from Libre2Gen1StreamHistory.planFrameCompletion. Kotlin emits
+// retain + publish, plus checkpoint when available. The native bridge also
+// permits an explicit backup wake; the synthetic matrix covers that extension.
+constexpr int completionRetain = 1 << 0;
+constexpr int completionWake = 1 << 1;
+constexpr int completionCheckpoint = 1 << 2;
+constexpr int completionPublish = 1 << 3;
+constexpr int acceptedCompletion = 1;
+constexpr int newReading = 0;
+constexpr int liveCompletion = completionRetain | completionPublish;
+
 enum class CompletionOutcome { refused, duplicate, historyOnly, current };
 
 static int check_managed_completion(CompletionOutcome outcome, bool checkpointEnabled,
@@ -512,18 +523,19 @@ static int check_managed_completion(CompletionOutcome outcome, bool checkpointEn
     const auto result=frame(stream,verdict,nullptr,&stream,samples,true,checkpointEnabled);
     const bool live=outcome==CompletionOutcome::current;
     const bool historyOnly=outcome==CompletionOutcome::historyOnly;
-    // A current result can publish only with the documented viable masks,
-    // an accepted marker and a non-duplicate new reading.
-    const bool checkpointResponse=mask==13 || mask==15;
-    const bool approved=live && bridgeReturns && marker==1 && duplicateFlag==0 &&
-        (mask==9 || mask==11 || (checkpointResponse && checkpointEnabled));
+    const bool checkpointResponse = (mask & completionCheckpoint) != 0;
+    const int withoutWake = mask & ~completionWake;
+    const bool liveMask = withoutWake == liveCompletion ||
+        (checkpointEnabled && withoutWake == (liveCompletion | completionCheckpoint));
+    const bool approved = live && bridgeReturns && marker == acceptedCompletion &&
+        duplicateFlag == newReading && liveMask;
     CHECK(result==(approved ? 1000 : outcome==CompletionOutcome::duplicate ? 1 : 0),"unexpected publication for outcome %d, mask %d",int(outcome),mask);
     CHECK((stream.state!=old)==(live || historyOnly),"saved state mismatch, outcome %d",int(outcome));
     CHECK(history.pollcount()==int(live),"poll count mismatch, outcome %d",int(outcome));
     CHECK(histories-priorHistory==int(live || historyOnly),"history count mismatch, outcome %d",int(outcome));
     CHECK(notifications-priorNotifications==unsigned(approved),"notification mismatch, outcome %d",int(outcome));
     CHECK(checkpoints-priorCheckpoints==unsigned(approved && checkpointResponse),"checkpoint mismatch, outcome %d",int(outcome));
-    const auto expectedWakes=unsigned(live || historyOnly)+unsigned(approved && (mask==11 || mask==15));
+    const auto expectedWakes=unsigned(live || historyOnly)+unsigned(approved && (mask & completionWake));
     CHECK(backup->wakes-priorWakes==expectedWakes,"backup mismatch, outcome %d, mask %d",int(outcome),mask);
     return 0;
 }
