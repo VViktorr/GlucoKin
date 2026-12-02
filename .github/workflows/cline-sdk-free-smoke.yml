@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/cline-sdk-free-smoke.yml'
       - 'tools/cline-sdk-free-smoke.mjs'
+      - 'tools/free_external_agents.py'
       - 'tools/test-cline-sdk-free.py'
   workflow_dispatch:
 permissions:

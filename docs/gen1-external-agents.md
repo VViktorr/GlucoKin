@@ -22,11 +22,11 @@ Application changes target `libre2-gen1-kotlin`. ChatGPT coordinates GitHub issu
 - Review actual patch contents and tests against the exact SHA; request corrections or keep issues open when verification is incomplete. Never auto-merge, alter CI permissions, signing, glucose/calibration logic, storage/wire formats, other sensors, or remove safeguards without demonstrated parity and explicit authorization as required by AGENTS.md.
 - Use only free verified providers, no paid fallback or private/medical logs. Do not repeat external scans or inference solely because an hourly check ran; require changed relevant source, unresolved concrete scope or an explicit retry.
 
-## Verified baseline (2026-12-02)
+## Historical qualification evidence (2026-12-02)
 
-- OpenCode three roles: [46830274533](https://github.com/VViktorr/JugglucoNG-personal/actions/runs/46830274533); later migration job failed, so verify each run separately.
-- Qodo: [PR 40 review](https://github.com/VViktorr/JugglucoNG-personal/pull/40#issuecomment-7338219973).
-- Kilo: [real packaging audit](https://github.com/VViktorr/JugglucoNG-personal/actions/runs/46837321439/artifacts/15581514255).
-- Cline Cloud: [bot README review](https://github.com/VViktorr/JugglucoNG-personal/issues/41#issuecomment-7339951514).
-- Snyk: [run 46840489431 attempt 2](https://github.com/VViktorr/JugglucoNG-personal/actions/runs/46840489431), scoped scan completed, zero findings.
+- OpenCode three roles: [46830274533](https://github.com/VViktorr/JugglucoNG-personal/actions/runs/46830274533) used Kotlin source `0d305160b67944b0cf5cf0164dd5d5954dbffc12`. Verify each later run separately.
+- Qodo: [PR 40 findings](https://github.com/VViktorr/JugglucoNG-personal/pull/40#issuecomment-7338219973). Read the bot's result for the head SHA under review before recording approval.
+- Kilo: [packaging audit](https://github.com/VViktorr/JugglucoNG-personal/actions/runs/46845515597/artifacts/15587190923) used Kotlin source `0d305160b67944b0cf5cf0164dd5d5954dbffc12`.
+- Cline Cloud: [bot README review](https://github.com/VViktorr/JugglucoNG-personal/issues/41#issuecomment-7339951514) examined README at `0d305160b67944b0cf5cf0164dd5d5954dbffc12`.
+- Snyk: [run 46840489431 attempt 2](https://github.com/VViktorr/JugglucoNG-personal/actions/runs/46840489431) reported zero findings in its scoped scan of `0d305160b67944b0cf5cf0164dd5d5954dbffc12`.
 - Qualification #41 is closed. Verified capability does not mean all workers are automatically dispatched. PR #40 requires review and CI before integration.

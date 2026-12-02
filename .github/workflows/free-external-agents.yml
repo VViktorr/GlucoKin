@@ -73,9 +73,8 @@ jobs:
         run: |
           {
             echo '### External provider activation'
-            echo '- Cline Cloud: verified GitHub bot report on issue #41; browser task launch only. No CLI inference.'
-            echo '- Qodo: verify actual bot review of the current Kotlin PR SHA.'
-            echo '- Snyk: separate free-snyk-qualification.yml runs the scoped Code test; verify its summary artifact.'
+            echo '- This job checks Snyk token presence and the owner Free-plan confirmation flag only.'
+            echo '- Check the scoped Snyk Code artifact and the Cline Cloud and Qodo reports separately.'
             echo '- No paid trials, secret inheritance, auto-approval of code, or automatic merges.'
             echo '- Qualification only: CLI installed does not equal an active agent; report verified results on the tracking issue.'
           } >> "$GITHUB_STEP_SUMMARY"
