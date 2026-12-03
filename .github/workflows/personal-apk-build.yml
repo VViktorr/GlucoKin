@@ -1,4 +1,4 @@
-name: Build and publish GlucoKin Gen1 APKs
+name: Build and publish GlucoKin APKs
 
 on:
   workflow_call:
@@ -306,7 +306,7 @@ jobs:
           cat build/release/phone/SHA256SUMS.txt build/release/wear/SHA256SUMS.txt > build/release/assets/SHA256SUMS.txt
           (cd build/release/assets && sha256sum --check SHA256SUMS.txt)
           {
-            echo '## GlucoKin Gen1'
+            echo '## GlucoKin'
             echo
             echo '- Phone and Wear OS APKs for ARM32 and ARM64.'
             echo '- Both APKs were built from the same commit and verified before publication.'
@@ -340,7 +340,7 @@ jobs:
           else
             gh release create "$tag" build/release/assets/* \
               --verify-tag \
-              --latest=false \
-              --title "GlucoKin Gen1 — ${APK_VERSION}" \
+              --latest=true \
+              --title "GlucoKin — ${APK_VERSION}" \
               --notes-file build/release/notes.md
           fi
