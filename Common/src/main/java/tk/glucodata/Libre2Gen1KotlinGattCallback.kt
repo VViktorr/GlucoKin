@@ -59,6 +59,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     private var lastCompleted = "connect-queued"
     private var lastResult = "none"
     private var operationStartedAt = 0L
+    private var lastConnectionParams = "none"
     private var firstReadingPending = true
     private var historyRows = 0L
     private val frameStats = LongArray(2)
@@ -127,6 +128,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         firstReadingPending = true
         lastCompleted = "connect-queued"
         lastResult = "none"
+        lastConnectionParams = "none"
         libre2Diag("connect-queued", "delayMs=${maxOf(delayMillis, wait)} relinkWaitMs=$wait")
         return true
     }
@@ -200,6 +202,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         if (disconnectingGatt === gatt) return
         disconnectingGatt = gatt
         disconnectReason = reason
+        libre2Diag("disconnect-requested", "reason=$reason phase=$phase")
         loginRetryDeadline.cancel()
         retryLoginWrite = null
         handshakeDeadline.cancel()
@@ -290,15 +293,25 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
 
     private fun endAttempt(reason: String) {
         if (attemptStartedAt < 0L) return
-        libre2Diag("attempt-summary", "end=$reason lastCompleted=$lastCompleted lastGattResult=$lastResult")
+        val operationMs = when (phase) {
+            Phase.DISCOVERING, Phase.LOGIN, Phase.SUBSCRIBING -> operationElapsedMs()
+            Phase.IDLE, Phase.STREAMING -> -1L
+        }
+        val requestedDisconnect = if (disconnectingGatt != null) disconnectReason else "none"
+        libre2Diag(
+            "attempt-summary",
+            "end=$reason lastCompleted=$lastCompleted lastGattResult=$lastResult phase=$phase " +
+                "operationMs=$operationMs disconnectRequest=$requestedDisconnect lastParams=$lastConnectionParams",
+        )
         attemptStartedAt = -1L
     }
 
-    private fun libre2Diag(stage: String, detail: String) {
+    private fun libre2Diag(stage: String, detail: String, gatt: BluetoothGatt? = mBluetoothGatt) {
         if (!Log.doLog && stage != "hard-recovery") return
         val now = SystemClock.elapsedRealtime()
         fun age(timestamp: Long) = if (timestamp < 0L) -1L else now - timestamp
-        Log.i(TAG, "${LogPrivacy.sensorAlias(SerialNumber)} LIBRE2_DIAG link=$linkId attempt=$attempt " +
+        val gattId = gatt?.let { System.identityHashCode(it).toUInt().toString(16) } ?: "none"
+        Log.i(TAG, "${LogPrivacy.sensorAlias(SerialNumber)} LIBRE2_DIAG link=$linkId attempt=$attempt gatt=$gattId " +
             "gen=1 driver=kotlin-gen1 stage=$stage packets=$packets linkAgeMs=${age(linkStartedAt)} " +
             "packetAgeMs=${age(lastFrameAt)} attemptAgeMs=${age(attemptStartedAt)} " +
             "gapMs=${age(packetGapAt)} failedAttempts=$failures recoveryAttempts=$recoveryAttempts $detail")
@@ -378,8 +391,29 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     }
 
     @Synchronized
+    override fun onConnectionParamsUpdated(gatt: BluetoothGatt, interval: Int, latency: Int, timeout: Int, status: Int) {
+        if (!Log.doLog || gatt !== mBluetoothGatt) return
+        lastConnectionParams = "$interval/$latency/$timeout/$status"
+        libre2Diag(
+            "connection-params",
+            "interval1250us=$interval latency=$latency timeout10ms=$timeout status=$status phase=$phase",
+            gatt,
+        )
+    }
+
+    @Synchronized
     override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
-        if (!acceptGattCallback(gatt) || phase != Phase.DISCOVERING) return
+        val accepted = acceptGattCallback(gatt) && phase == Phase.DISCOVERING
+        if (Log.doLog) {
+            val current = gatt === mBluetoothGatt
+            val elapsed = if (current && phase == Phase.DISCOVERING) operationElapsedMs() else -1L
+            libre2Diag(
+                "service-discovery-callback",
+                "status=$status accepted=$accepted currentGatt=$current phase=$phase operationMs=$elapsed",
+                gatt,
+            )
+        }
+        if (!accepted) return
         if (status != BluetoothGatt.GATT_SUCCESS) {
             fail(gatt, "service-discovery-$status", status, operationElapsedMs())
             return
