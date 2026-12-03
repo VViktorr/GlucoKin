@@ -25,6 +25,8 @@ import tk.glucodata.R
 import tk.glucodata.settings.observeChanges
 import tk.glucodata.ui.WearNavigationRow
 import tk.glucodata.ui.WearSectionTitle
+import tk.glucodata.ui.util.findActivity
+import tk.glucodata.ui.util.fullRestart
 
 @Composable
 fun SettingsScreen(
@@ -60,6 +62,12 @@ fun SettingsScreen(
             }
             item {
                 WearNavigationRow(stringResource(R.string.app_updates_title), onClick = onOpenUpdates)
+            }
+            item {
+                WearNavigationRow(
+                    stringResource(R.string.restart_app),
+                    onClick = { context.findActivity()?.fullRestart() },
+                )
             }
             item { WearSectionTitle(stringResource(R.string.wear_ongoing_icon_title)) }
             val iconOptions = listOf(
