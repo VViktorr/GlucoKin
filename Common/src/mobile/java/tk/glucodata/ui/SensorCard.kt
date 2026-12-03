@@ -2247,7 +2247,8 @@ fun SensorCard(
                 )
 
                 Column(modifier = Modifier.padding(16.dp).weight(1f)) {
-                    val pausedText = stringResource(R.string.disabled_status)
+                    // Says what the play button undid, in the same word the drivers use.
+                    val pausedText = stringResource(R.string.sensor_status_paused)
 
                     val displayName = sensor.displayName.ifBlank { sensor.serial }
                     val badge = remember(sensor.vendor, sensor.sensorType, sensor.vendorModel, sensor.vendorBrand) {
@@ -2861,6 +2862,18 @@ fun SensorCard(
                             DataRow(
                                 stringResource(if (sensor.isIcan) R.string.ican_calibration_marker else R.string.anytime_sensor_telemetry),
                                 sensor.sensorDetailTelemetry
+                            )
+                        }
+                        if (sensor.isIcan && sensor.factoryCalibrationInstalled != null) {
+                            DataRow(
+                                stringResource(R.string.ican_calibration_status),
+                                stringResource(
+                                    if (sensor.factoryCalibrationInstalled == true) {
+                                        R.string.ican_calibration_installed
+                                    } else {
+                                        R.string.ican_calibration_not_installed
+                                    }
+                                )
                             )
                         }
                         if (sensor.vendorFirmware.isNotEmpty()) {

@@ -23,7 +23,7 @@ internal object LibreNfcScanner {
         val vibrator = ScanNfcV.getvibrator(activity)!!
         ScanNfcV.startvibration(vibrator)
         curve.render.stepresult = GlucoseCurve.STEPBACK
-        if (!Natives.gethaslibrary()) {
+        if (!tk.glucodata.drivers.libre3.Libre3ManagedNfc.isLibre3Tag(tag) && !Natives.gethaslibrary()) {
             vibrator.cancel()
             ScanNfcV.failure(vibrator)
             return

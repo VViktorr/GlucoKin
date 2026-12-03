@@ -23,13 +23,42 @@ internal object NfcSensorCalendar {
         } else {
             activity.getString(R.string.ready_for_use)
         }
-        showSensor(activity, message, serial, accountId)
+        val sensorEndData = Natives.getSensorEndData(serial)
+        showSensor(activity, message, serial, accountId, (sensorEndData and 0xffffffffL) * 1_000L, sensorEndData shr 32 != 0L)
         return 0
     }
 
-    private fun showSensor(activity: Activity, message: String, serial: String?, accountId: Long) {
-        if (!Applic.isWearable) {
-            XInfuus.sendSensorActivateBroadcast(activity, serial, Natives.laststarttime())
+    fun showManaged(
+        activity: Activity,
+        serial: String,
+        waitMinutes: Long,
+        startTimeMs: Long,
+        endTime: Long,
+        accountId: Long,
+        activated: Boolean
+    ): Int {
+        if (!ScanNfcV.askcalendar) return 0
+        val message = if (waitMinutes > 0) {
+            "${activity.getString(R.string.sensor)} $serial${activity.getString(R.string.ready_in)}" +
+                "$waitMinutes ${activity.getString(R.string.minutes)}"
+        } else {
+            activity.getString(R.string.ready_for_use)
+        }
+        showSensor(activity, message, serial, accountId, endTime, activated, if (activated) startTimeMs / 1000L else null)
+        return 0
+    }
+
+    private fun showSensor(
+        activity: Activity,
+        message: String,
+        serial: String?,
+        accountId: Long,
+        endTime: Long,
+        calendarChecked: Boolean,
+        activationTime: Long? = Natives.laststarttime()
+    ) {
+        if (!Applic.isWearable && activationTime != null) {
+            XInfuus.sendSensorActivateBroadcast(activity, serial, activationTime)
         }
         val padding = activity.resources.displayMetrics.widthPixels / 30
         if (Log.doLog) Log.i(TAG, "newsensor $serial")
@@ -40,12 +69,10 @@ internal object NfcSensorCalendar {
             val messageLabel = util.getlabel(activity, message)
             if (!Applic.isWearable) messageLabel.setTextSize(TypedValue.COMPLEX_UNIT_PX, Applic.largefontsize)
 
-            val sensorEndData = Natives.getSensorEndData(serial)
-            val endTime = (sensorEndData and 0xffffffffL) * 1_000L
             val stillInUse = endTime > System.currentTimeMillis()
             val calendarOption = CheckBox(activity).apply {
                 setPadding(0, padding, 0, padding)
-                isChecked = sensorEndData shr 32 != 0L
+                isChecked = calendarChecked
                 setText(R.string.addsensorenddate)
                 if (!stillInUse) visibility = View.GONE
             }

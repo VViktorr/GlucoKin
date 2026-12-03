@@ -25,9 +25,7 @@ The Gen1 connection lifecycle, reconnects and stream watchdog run in
 in the same sensor record used for BLE unlock. It validates decoded scans and saves glucose
 and history, using the existing sensor state and storage.
 
-Libre 3 is separate. Its legacy path keeps `liblibre3extension.so`, `libcrl_dp.so` and
-`libinit.so`; the Kotlin Libre 3 driver in PR #839 replaces them when it is on. Nothing here
-touches either Libre 3 path.
+Libre 3 uses its own [Kotlin driver](libre3-managed-handoff.md), independently of the Libre 1/2 pipeline.
 
 ## Sensors already running when the app is updated
 

@@ -24,7 +24,7 @@ internal object SensorGattCallbacks {
         val hasSibionics = BuildConfig.SiBionics == 1
         if (hasLibre3 || hasDexcom || hasSibionics) {
             val version = Natives.getLibreVersion(dataPtr)
-            if (hasLibre3 && version == 3) return Libre3GattCallback(name, dataPtr)
+            if (hasLibre3 && version == 3) return tk.glucodata.drivers.libre3.Libre3Registry.adoptLegacySensor(Applic.app, name, dataPtr)
             if (hasDexcom) {
                 when (version) {
                     0x40 -> return DexGattCallback(name, dataPtr)

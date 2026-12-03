@@ -27,7 +27,8 @@ internal object LiveGlucoseNotification {
         SuperGattCallback.previousglucosevalue = glucose
         SuperGattCallback.previousglucosesensorid = serial
         val floatingView = Floating.floatview
-        val alarmSpeech = evaluation.standardGlucoseAlertStarted && !Applic.DontTalk && Natives.speakalarms()
+        val alarmSpeech = evaluation.standardGlucoseAlertStarted && !Applic.DontTalk &&
+            VoiceAudioTrigger.isAlarmSpeechEnabled(Applic.app)
         if (alarmSpeech) Talker.nexttime = 0L
         floatingView?.postInvalidate()
 

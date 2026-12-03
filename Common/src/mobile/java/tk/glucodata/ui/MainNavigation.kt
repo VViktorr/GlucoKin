@@ -1005,7 +1005,7 @@ fun MainApp(themeMode: ThemeMode, onThemeChanged: (ThemeMode) -> Unit) {
             add(NavItem("journal", stringResource(R.string.journal_title), Symbols.EditNoteFilled, Symbols.EditNote, TabGlyph.JOURNAL))
         }
         add(NavItem("dashboard", stringResource(R.string.dashboard), Symbols.LegendToggleFilled, Symbols.LegendToggle, TabGlyph.DASHBOARD))
-        add(NavItem("sensors", stringResource(R.string.sensor), Symbols.SensorsFilled, Symbols.Sensors, TabGlyph.SENSORS))
+        add(NavItem("sensors", stringResource(R.string.sensors_title), Symbols.SensorsFilled, Symbols.Sensors, TabGlyph.SENSORS))
         add(NavItem("settings", stringResource(R.string.settings), Symbols.SettingsFilled, Symbols.Settings, TabGlyph.SETTINGS))
     }
     val selectedNavRoute = navItems.firstOrNull {
@@ -1253,6 +1253,7 @@ private fun NavGraphBuilder.appDestinations(
     gatedComposable("settings/restricted-mode") { RestrictedModeSettingsScreen(navController) }
     gatedComposable("settings/restricted-mode/pin") { RestrictedPinSetupScreen(navController) }
     gatedComposable("settings/nightscout") { NightscoutSettingsScreen(navController) }
+    gatedComposable("settings/libre3") { Libre3SettingsScreen(onBack = { navController.popBackStack() }) }
     gatedComposable("settings/libreview") { LibreViewSettingsScreen(navController) }
     gatedComposable("settings/mq-account") { MQAccountSettingsScreen(navController) }
     gatedComposable("settings/mq-follower") { MQFollowerSettingsScreen(navController) }
@@ -1304,6 +1305,7 @@ private fun NavGraphBuilder.appDestinations(
     gatedComposable("settings/debug") { DebugSettingsScreen(navController) }
     gatedComposable("settings/cgm-readiness") { CgmReadinessScreen(navController) }
     gatedComposable("settings/app-updates") { AppUpdatesScreen(navController) }
+    gatedComposable(LANGUAGE_SETTINGS_ROUTE) { LanguageSettingsScreen(navController) }
     gatedComposable("settings/alerts") { tk.glucodata.ui.alerts.AlertSettingsScreen(navController) }
     gatedComposable("settings/alerts/talker") { tk.glucodata.ui.alerts.TalkerSettingsScreen(navController) }
     gatedComposable("settings/journal") { JournalSettingsScreen(navController, dashboardViewModel) }

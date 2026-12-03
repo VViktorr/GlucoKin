@@ -86,6 +86,7 @@ data class SensorInfo(
     val supportsHardwareReset: Boolean = false,
     val supportsClearCalibration: Boolean = false,
     val sensorDetailTelemetry: String = "",
+    val factoryCalibrationInstalled: Boolean? = null,  // iCan: F6 marker (null = not yet reported)
     val detailedStatus: String = "",
     val isActive: Boolean = false,  // True if this is the primary data source
     val isVendorPaired: Boolean = false,  // AiDex: has saved vendor pairing keys
@@ -481,6 +482,7 @@ class SensorViewModel : ViewModel() {
             supportsHardwareReset = snapshot.supportsHardwareReset,
             supportsClearCalibration = snapshot.supportsClearCalibration,
             sensorDetailTelemetry = snapshot.sensorDetailTelemetry,
+            factoryCalibrationInstalled = snapshot.factoryCalibrationInstalled,
             detailedStatus = handoffStatus ?: snapshot.subtitleStatus.ifBlank {
                 snapshot.detailedStatus.ifBlank { snapshot.connectionStatus }
             },

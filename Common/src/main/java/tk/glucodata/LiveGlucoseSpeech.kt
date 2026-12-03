@@ -54,7 +54,11 @@ internal object LiveGlucoseSpeech {
 
     @JvmStatic
     fun announce(reading: notGlucose, alarmSpeechStarted: Boolean) {
-        if (Applic.DontTalk || !SuperGattCallback.dotalk || alarmSpeechStarted) return
+        if (Applic.DontTalk) return
+        val autoVoiceActive = VoiceAudioTrigger.refreshAndCheckReadingSpeech(Applic.app)
+        if (VoiceAudioTrigger.isSessionPaused(Applic.app) ||
+            (!SuperGattCallback.dotalk && !autoVoiceActive) || alarmSpeechStarted
+        ) return
 
         val talker = SuperGattCallback.talker
         if (talker == null) {
@@ -70,7 +74,7 @@ internal object LiveGlucoseSpeech {
         val current = CurrentDisplaySource.resolveCurrent(Notify.glucosetimeout)
         val message = if (current != null) GlucoseSpeech.format(Applic.app, current)
         else GlucoseSpeech.format(Applic.app, reading.value, reading.rate)
-        talker.selspeak(message)
+        talker.selspeak(message, current?.timeMillis ?: reading.time)
     }
 
     private const val TAG = "SuperGattCallback"

@@ -253,6 +253,38 @@ public class SensorBluetooth {
         SensorGattCallbacks.rehomeAfterRemoval(removedSerial, null);
     }
 
+    /** Retire the exact callback without removing the persisted sensor. */
+    public static void retireCallback(SuperGattCallback callback) {
+        if (callback == null) return;
+        final SensorBluetooth blue = blueone;
+        if (blue != null) {
+            blue.retireCallbackLocked(callback);
+            return;
+        }
+        synchronized (SensorBluetooth.class) {
+            if (gattcallbacks.remove(callback)) {
+                callback.free();
+                Natives.setmaxsensors(gattcallbacks.size());
+            }
+        }
+    }
+
+    private synchronized void retireCallbackLocked(SuperGattCallback callback) {
+        if (!gattcallbacks.remove(callback)) return;
+        if (doLog) {
+            Log.i(LOG_ID, "retireCallback " + callback.SerialNumber);
+        }
+        callback.free();
+        Natives.setmaxsensors(gattcallbacks.size());
+    }
+
+    public static void finishDriverHandover(CurrentSensorSelection.DriverHandover handover, String successor) {
+        if (handover != null && CurrentSensorSelection.completeDriverHandover(handover, successor)) {
+            BluetoothSensorSelection.refresh(handover.getPrevious(), successor);
+        }
+        GlucoseUpdateBroadcaster.sendNow();
+    }
+
     private synchronized void removeDevice(String serial) {
         SensorGattCallbacks.remove(this, serial);
     }

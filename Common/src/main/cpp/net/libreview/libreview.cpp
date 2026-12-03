@@ -39,6 +39,7 @@
 #include <unistd.h>
 #ifdef LIBRENUMBERS
 #include "librenumbers.hpp"
+#include "managedlibre3history.hpp"
 #endif
 constexpr const int DEBUGLEN = 0;
 constexpr const int EXTRALEN =
@@ -182,7 +183,7 @@ static char *libreScanel(const SensorGlucoseData *sens, const ScanData &scanel,
   ptr += sprintf(
       ptr,
       R"(","trendArrow":"%s","isActionable":true,"isFirstAfterTimeChange":false},"recordNumber":%hd,"timestamp":")",
-      trendName[scanel.tr], id);
+      trendName(scanel.tr), id);
   ptr += Tdatestringlocal(scanel.gettime(), mil, ptr);
   addar(ptr, R"("})");
   return ptr;
@@ -219,7 +220,7 @@ extern jlong planGen1LibreViewPublication(int,std::span<const jlong>,std::span<c
 static LibreHist librehistory(SensorGlucoseData *sensdata, uint32_t starttime,
                               uint32_t nu) {
 #ifdef __ANDROID__
-  if (sensdata->isLibre2() && !sensdata->isAiDex() && sensdata->hasLibrePatchInfo() &&
+  if (sensdata->libreviewLibre2() && !sensdata->isAiDex() && sensdata->hasLibrePatchInfo() &&
       sensdata->getsensorgen()==1) {
     LibreHist managed{};
     if (managedGen1LibreViewPollHistory(sensdata,starttime,managed)) return managed;
@@ -492,7 +493,10 @@ bool putwhenneeded(bool libre3, SensorGlucoseData *sensdata) {
   }
   if (!sensdata->getinfo()->putsensor) {
     time_t nu = time(nullptr);
-    const char *sensorid = sensdata->showsensorname().data();
+    // The serial; both names end the sensor directory, so data() is terminated.
+    extern std::string_view libre3viewname(const SensorGlucoseData *sens);
+    const char *sensorid = (libre3 ? libre3viewname(sensdata)
+                                   : sensdata->showsensorname()).data();
     if (nu < sensdata->officialendtime()) {
       if (!(sensdata->getinfo()->putsensor = putsensor(libre3, sensorid))) {
         LOGGER("putsensor %s failed\n", sensorid);
@@ -524,7 +528,7 @@ static char *onecurrent(const SensorGlucoseData *sens, const ScanData &scanel,
   const int id = nr * 256;
   ptr += sprintf(ptr, currentformat, isviewed ? "true" : "false",
                  mgdL < 40 ? "true" : "false", mgdL > 500 ? "true" : "false",
-                 trendName[scanel.tr], id);
+                 trendName(scanel.tr), id);
   ptr += Tdatestringlocal(scanel.gettime(), mil, ptr);
   addar(ptr, R"("})");
   return ptr;
@@ -677,7 +681,7 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
       }
       auto *info = sensdata->getinfo();
       if (!info->libreviewsendall) {
-        if (sensdata->isLibre2()) {
+        if (sensdata->libreviewLibre2()) {
           if (info->libreStarttime) {
             LOGGER("set starttimeiter=%d=libreStarttime=%d\n", starttimeiter,
                    info->libreStarttime);
@@ -784,7 +788,7 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
           }
           ++usedsensor;
         } else {
-          if (sensdata->isLibre3()) {
+          if (sensdata->libreviewLibre3()) {
             if (index >= settings->data()->startlibre3view) {
               settings->data()->haslibre3 = true;
             }
@@ -891,7 +895,7 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
 
   SensorGlucoseData *currentsensor = sensors->getSensorData(newcurrent);
 #ifdef __ANDROID__
-  const bool managedCurrent=currentsensor && currentsensor->isLibre2() &&
+  const bool managedCurrent=currentsensor && currentsensor->libreviewLibre2() &&
       !currentsensor->isAiDex() && currentsensor->hasLibrePatchInfo() && currentsensor->getsensorgen()==1;
   struct CurrentRow { int slot; ScanData data; int raw; bool viewed; };
   std::vector<CurrentRow> currentRows;
@@ -1238,7 +1242,7 @@ bool sendlibreviewdata(const int newcurrent, const uint32_t nu) {
           if (!sensdata)
             continue;
           if (!sensdata->getinfo()->libreviewsendall) {
-            if (sensdata->isLibre2()) {
+            if (sensdata->libreviewLibre2()) {
 #ifdef __ANDROID__
               if (sensdata->hasLibrePatchInfo() && !sensdata->isAiDex() && sensdata->getsensorgen()==1) {
                 // The acknowledged current prefix was retired with its cursor.
@@ -1383,7 +1387,7 @@ static int askhasnewcurrent2(time_t nu) {
     const auto *sens = sensors->getSensorData(i);
     if (sens->getinfo()->libreviewsendall)
       continue;
-    if (!sens->isLibre2())
+    if (!sens->libreviewLibre2())
       continue;
     if (sens->getmaxtime() < nu || libreviewPastCutoff(sens, nu))
       continue;
@@ -1424,7 +1428,7 @@ static int askhasnewcurrent3(time_t nu) {
     const auto *sens = sensors->getSensorData(i);
     if (sens->getinfo()->libreviewsendall)
       continue;
-    if (!sens->isLibre3())
+    if (!sens->libreviewLibre3())
       continue;
     if (sens->getmaxtime() < nu)
       continue;
@@ -1469,7 +1473,7 @@ int askhasnewcurrent(time_t nu) {
       if(sens->isSibionics())
          continue;
          int
-start=sens->isLibre3()?sens->getinfo()->libreviewScan:sens->getinfo()->libreCurrentIter;
+start=sens->libreviewLibre3()?sens->getinfo()->libreviewScan:sens->getinfo()->libreCurrentIter;
         int pollstart= sens->getinfo()->pollstart;
         if(start<pollstart)
             start=pollstart;
@@ -1665,7 +1669,7 @@ void clearfromDate(const uint32_t starttime, bool initall = true) {
       info->sendsensorstart = false;
     }
 #ifdef __ANDROID__
-    if (firstuse->isLibre2() && firstuse->hasLibrePatchInfo() && !firstuse->isAiDex() &&
+    if (firstuse->libreviewLibre2() && firstuse->hasLibrePatchInfo() && !firstuse->isAiDex() &&
         firstuse->getsensorgen()==1) {
       if (!resetGen1LibreViewDate(firstuse,starttime,false) &&
           !resetGen1LibreViewDate(firstuse,starttime,true)) {
@@ -1687,7 +1691,16 @@ void clearfromDate(const uint32_t starttime, bool initall = true) {
     {
     const int streampos = firstuse->getbackuptimestream(starttime);
     uint32_t histpos = firstuse->getbackuptimehistory(starttime);
-    if (firstuse->isLibre3()) {
+    if (firstuse->isManagedLibre3()) {
+      // History goes by five-minute lifeCount slot (managedlibre3history.hpp).
+      const uint32_t activation = firstuse->managedLibre3Activation();
+      info->libreviewnotsend =
+          (activation && starttime > activation)
+              ? std::min<uint32_t>((starttime - activation) / (5 * 60),
+                                   managed_libre3_history::maxSlots)
+              : 0;
+      info->libreviewScan = streampos;
+    } else if (firstuse->libreviewLibre3()) {
       info->libreviewnotsend = histpos; // Volgend history
       info->libreviewScan = streampos;  // geef waarde van Stream op startijd
 #ifndef NOLOG
@@ -1695,7 +1708,7 @@ void clearfromDate(const uint32_t starttime, bool initall = true) {
              index, histpos, streampos, ctime(&tim));
 #endif
     } else {
-      if (firstuse->isLibre2()) {
+      if (firstuse->libreviewLibre2()) {
         info->clearLibreSendEnd(histpos);
         const int scanpos = firstuse->getbackuptimescan(starttime);
         info->realHistory = false;
@@ -1719,7 +1732,7 @@ void clearfromDate(const uint32_t starttime, bool initall = true) {
           sens && sens->isLibre()) {
         auto *info = sens->getinfo();
 #ifdef __ANDROID__
-        if (sens->isLibre2() && sens->hasLibrePatchInfo() && !sens->isAiDex() &&
+        if (sens->libreviewLibre2() && sens->hasLibrePatchInfo() && !sens->isAiDex() &&
             sens->getsensorgen()==1 && resetGen1LibreViewDate(sens,0,true)) {
           info->putsensor=false;
           info->sendsensorstart=false;
@@ -1737,7 +1750,7 @@ void clearfromDate(const uint32_t starttime, bool initall = true) {
         info->libreCurrentIter = 0;
         info->scanoff = 0;
 #ifdef __ANDROID__
-        if (sens->isLibre2() && sens->hasLibrePatchInfo() && !sens->isAiDex() && sens->getsensorgen()==1) {
+        if (sens->libreviewLibre2() && sens->hasLibrePatchInfo() && !sens->isAiDex() && sens->getsensorgen()==1) {
           info->realHistory=false;
           info->libreStarttime=0;
           info->newscan=false;
@@ -1772,7 +1785,7 @@ static void clearlibregegs() {
     if (sens->isLibre()) {
       auto *info = sens->getinfo();
 #ifdef __ANDROID__
-      if (sens->isLibre2() && sens->hasLibrePatchInfo() && !sens->isAiDex() &&
+      if (sens->libreviewLibre2() && sens->hasLibrePatchInfo() && !sens->isAiDex() &&
           sens->getsensorgen()==1 && resetGen1LibreViewDate(sens,0,true)) {
         info->putsensor=false;
         info->sendsensorstart=false;
@@ -1790,7 +1803,7 @@ static void clearlibregegs() {
       info->libreCurrentIter = 0;
       info->scanoff = 0;
 #ifdef __ANDROID__
-      if (sens->isLibre2() && sens->hasLibrePatchInfo() && !sens->isAiDex() && sens->getsensorgen()==1) {
+      if (sens->libreviewLibre2() && sens->hasLibrePatchInfo() && !sens->isAiDex() && sens->getsensorgen()==1) {
         info->realHistory=false;
         info->libreStarttime=0;
         info->newscan=false;
@@ -1847,7 +1860,7 @@ extern "C" JNIEXPORT void JNICALL fromjava(resetLibre2ViewAuth)(JNIEnv *env,
                                                                  jclass cl) {
   settings->data()->libreinit = false;
   if (sensors) sensors->onallsensors([](SensorGlucoseData *sensor) {
-    if (sensor->isLibre2()) sensor->getinfo()->putsensor = false;
+    if (sensor->libreviewLibre2()) sensor->getinfo()->putsensor = false;
   });
   alwaysnewstatus = true;
   startlibrethread();

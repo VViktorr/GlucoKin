@@ -45,6 +45,11 @@ internal object BluetoothSensorSelection {
     fun select(serial: String?) {
         val previous = SensorIdentity.resolveMainSensor()
         CurrentSensorSelection.select(serial)
+        refresh(previous, serial)
+    }
+
+    @JvmStatic
+    fun refresh(previous: String?, serial: String?) {
         if (previous == null || serial == null || !SensorIdentity.matches(previous, serial)) {
             Notify.clearSignalLoss()
             Notify.stoplossalarm()
