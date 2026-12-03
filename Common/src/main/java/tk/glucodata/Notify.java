@@ -5383,15 +5383,13 @@ public class Notify {
     private void signalLoss(long lastReadingMillis) {
         final String message = signalLossStatus(lastReadingMillis);
         if (isWearable) {
-            // The watch owns its reading through the ongoing notification. Replace its
-            // status text instead of posting a second notification; the next reading
-            // calls updateStatus() and restores the normal value. If no ongoing activity
-            // can be recovered, fall back to the normal notification slot.
+            // Replace the reading and icon in the existing Wear notification.
+            // If it is unavailable, use the separate loss notification as a fallback.
             notificationManager.cancel(glucosealarmid);
             boolean updated = false;
             final var ongoing = OngoingNotificationAccess.get();
             if (ongoing != null) {
-                updated = ongoing.updateStatusText(Applic.app, glucosenotificationid, message);
+                updated = ongoing.updateStatusText(Applic.app, glucosenotificationid, "—");
             }
             if (!updated) {
                 final Notification lossNotification = makenotification(

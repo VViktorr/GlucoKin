@@ -8,15 +8,19 @@ import android.os.Handler
 import android.os.Looper
 import android.app.Notification
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
 
 object WearOngoingActivity : OngoingNotification {
     private const val LOG_ID = "WearOngoingActivity"
+    private const val NO_READING = "—"
 
     const val MODE_NORMAL = 0
     const val MODE_VALUE = 1
@@ -28,6 +32,27 @@ object WearOngoingActivity : OngoingNotification {
     private val expiryLock = Any()
     private var expiryTask: Runnable? = null
     private val refreshQueued = AtomicBoolean(false)
+    private val wakeRefreshRegistered = AtomicBoolean(false)
+    private val wakeRefreshReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            requestRefresh()
+        }
+    }
+
+    private fun registerWakeRefresh(context: Context) {
+        if (!wakeRefreshRegistered.compareAndSet(false, true)) return
+        try {
+            val filter = IntentFilter(Intent.ACTION_SCREEN_ON).apply {
+                addAction(Intent.ACTION_TIME_CHANGED)
+            }
+            ContextCompat.registerReceiver(
+                context.applicationContext, wakeRefreshReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        } catch (th: Throwable) {
+            wakeRefreshRegistered.set(false)
+            Log.stack(LOG_ID, "registerWakeRefresh", th)
+        }
+    }
 
     /** Every data refresh reaches this path even while the watch app is closed. */
     @JvmStatic
@@ -67,15 +92,14 @@ object WearOngoingActivity : OngoingNotification {
     }
 
     override fun applySmallIcon(context: Context, notification: Notification): Notification {
+        registerWakeRefresh(context)
         return try {
-            val mode = iconMode(context)
-            val reading = GlucoseComplicationData.currentReading()
-            Notification.Builder.recoverBuilder(context, notification)
-                .apply {
-                    if (mode == MODE_NORMAL) setSmallIcon(R.drawable.novalue)
-                    else setSmallIcon(icon(context, reading, mode))
-                }
+            val reading = currentReading()
+            val updated = Notification.Builder.recoverBuilder(context, notification)
+                .setSmallIcon(icon(context, reading, iconMode(context)))
                 .build()
+            scheduleExpiry(reading)
+            updated
         } catch (th: Throwable) {
             Log.stack(LOG_ID, "applySmallIcon", th)
             notification
@@ -83,78 +107,78 @@ object WearOngoingActivity : OngoingNotification {
     }
 
     override fun attach(context: Context, notification: Notification, notificationId: Int): Notification {
+        registerWakeRefresh(context)
         return try {
-            currentNotificationId = notificationId
-            val reading = GlucoseComplicationData.currentReading()
-            val mode = iconMode(context)
-            val displayIcon = icon(context, reading, mode)
-            // Keep the active, ambient and notification-fallback icon paths consistent.
-            // recoverBuilder preserves the channel, foreground metadata, views and actions.
-            // It requires API 24; the Wear variant's minimum is API 26.
-            val baseNotification = Notification.Builder.recoverBuilder(context, notification)
-                .apply {
-                    if (mode == MODE_NORMAL) setSmallIcon(R.drawable.novalue)
-                    else setSmallIcon(displayIcon)
-                }
-                .build()
-            val builder = NotificationCompat.Builder(context, baseNotification).setOnlyAlertOnce(true)
-            OngoingActivity.Builder(context, notificationId, builder)
-                .setAnimatedIcon(displayIcon)
-                .setStaticIcon(displayIcon)
-                .setStatus(status(context, reading))
-                .setTouchIntent(mainPendingIntent(context))
-                .setOngoingActivityId(notificationId)
-                .setCategory(Notification.CATEGORY_SERVICE)
-                .setTitle(context.getString(R.string.app_display_name))
-                .build()
-                .apply(context)
-            scheduleExpiry(context.applicationContext, notificationId, reading)
-            builder.build().also {
-                it.flags = it.flags or Notification.FLAG_ONGOING_EVENT
-                Log.i(LOG_ID, "attached mode=$mode iconType=${it.smallIcon?.type} readingPresent=${reading != null}")
-            }
+            buildNotification(context, notification, notificationId, currentReading())
         } catch (th: Throwable) {
             Log.stack(LOG_ID, "attach", th)
             notification
         }
     }
 
+    private fun currentReading(): GlucoseComplicationData.Reading? =
+        if (Notify.hasSignalLoss()) null else GlucoseComplicationData.currentReading()
+
+    private fun buildNotification(
+        context: Context,
+        notification: Notification,
+        notificationId: Int,
+        reading: GlucoseComplicationData.Reading?,
+        statusText: String? = null
+    ): Notification {
+        val displayIcon = icon(context, reading, iconMode(context))
+        val base = Notification.Builder.recoverBuilder(context, notification)
+            .setSmallIcon(displayIcon)
+            .build()
+        val builder = NotificationCompat.Builder(context, base).setOnlyAlertOnce(true)
+        val text = statusText ?: reading?.text?.takeIf { it.isNotBlank() } ?: NO_READING
+        OngoingActivity.Builder(context, notificationId, builder)
+            .setAnimatedIcon(displayIcon)
+            .setStaticIcon(displayIcon)
+            .setStatus(Status.forPart(Status.TextPart(text)))
+            .setTouchIntent(mainPendingIntent(context))
+            .setOngoingActivityId(notificationId)
+            .setCategory(Notification.CATEGORY_SERVICE)
+            .setTitle(context.getString(R.string.app_display_name))
+            .build()
+            .apply(context)
+        currentNotificationId = notificationId
+        scheduleExpiry(reading)
+        return builder.build().also { it.flags = it.flags or Notification.FLAG_ONGOING_EVENT }
+    }
+
     override fun updateStatus(context: Context?, notificationId: Int) {
         context ?: return
-        try {
-            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            // An icon cannot be changed with OngoingActivity.update(), which updates only Status.
-            // Reattach to the existing notification, preserving its ID, channel and tap action.
-            val active = manager.activeNotifications.firstOrNull {
-                it.id == notificationId && it.tag == null
-            } ?: return // Never resurrect a stopped foreground notification.
-            if (!Notify.hasSignalLoss()) {
-                manager.notify(notificationId, attach(context, active.notification, notificationId))
-            }
-        } catch (th: Throwable) {
-            Log.stack(LOG_ID, "updateStatus", th)
-        }
+        refreshPostedNotification(context, notificationId)
     }
 
     override fun updateStatusText(context: Context?, notificationId: Int, text: String): Boolean {
-        context ?: return false
-        if (text.isBlank()) return false
-        return try {
-            val activity = OngoingActivity.recoverOngoingActivity(context, notificationId)
-                ?: return false
-            activity.update(context, Status.forPart(Status.TextPart(text)))
-            true
-        } catch (th: Throwable) {
-            Log.stack(LOG_ID, "updateStatusText", th)
-            false
-        }
+        if (context == null || text.isBlank()) return false
+        // This is the signal-loss callback. Updating the status alone leaves the old icon in place.
+        return refreshPostedNotification(context, notificationId, statusText = text)
     }
 
-    private fun status(context: Context, reading: GlucoseComplicationData.Reading?): Status {
-        val value = reading?.text
-            ?.takeIf { it.isNotBlank() }
-            ?: context.getString(R.string.novalue)
-        return Status.forPart(Status.TextPart(value))
+    @Synchronized
+    private fun refreshPostedNotification(
+        context: Context,
+        notificationId: Int,
+        statusText: String? = null
+    ): Boolean {
+        return try {
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+            val active = manager.activeNotifications.firstOrNull {
+                it.id == notificationId && it.tag == null
+            } ?: return false
+            val reading = if (statusText == null) currentReading() else null
+            manager.notify(
+                notificationId,
+                buildNotification(context, active.notification, notificationId, reading, statusText)
+            )
+            true
+        } catch (th: Throwable) {
+            Log.stack(LOG_ID, "refreshPostedNotification", th)
+            false
+        }
     }
 
     private fun icon(context: Context, reading: GlucoseComplicationData.Reading?, mode: Int): Icon {
@@ -168,17 +192,14 @@ object WearOngoingActivity : OngoingNotification {
         return Icon.createWithResource(context, resource)
     }
 
-    private fun scheduleExpiry(context: Context, notificationId: Int, reading: GlucoseComplicationData.Reading?) {
+    private fun scheduleExpiry(reading: GlucoseComplicationData.Reading?) {
         synchronized(expiryLock) {
             expiryTask?.let { expiryHandler.removeCallbacks(it) }
             expiryTask = null
             if (reading == null) return
             val delay = (reading.timeMillis + Notify.glucosetimeout - System.currentTimeMillis() + 1L)
                 .coerceAtLeast(1L)
-            val task = Runnable {
-                updateStatus(context, notificationId)
-                Notify.refreshWearNotificationIcon()
-            }
+            val task = Runnable { requestRefresh() }
             expiryTask = task
             expiryHandler.postDelayed(task, delay)
         }
