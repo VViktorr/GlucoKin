@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'GlucoKin Gen1 version, e.g. 1.6.0'
+        description: 'GlucoKin version, e.g. 1.6.0'
         required: true
         type: string
 
