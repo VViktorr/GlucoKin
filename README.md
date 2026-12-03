@@ -47,7 +47,7 @@ Click any screenshot to view it at full size.
 
 ## Libre 2 Gen1 Kotlin migration
 
-On `libre2-gen1-kotlin`, Kotlin handles Gen1 NFC activation and FRAM reads, BLE communication and frame decoding, and glucose, trend, and history processing. JNI still connects the driver to shared native storage and synchronization. Libre 1 and Gen2 continue to use the open native numeric backend. The old Libre 1/2 vendor libraries have been removed. The shared store retains defensive checks and read-only compatibility fallbacks.
+On `main`, Kotlin handles Gen1 NFC activation and FRAM reads, BLE communication and frame decoding, and glucose, trend, and history processing. JNI still connects the driver to shared native storage and synchronization. Libre 1 and Gen2 continue to use the open native numeric backend. The old Libre 1/2 vendor libraries have been removed. The shared store retains defensive checks and read-only compatibility fallbacks.
 
 - **Sensor warm-up.** The home-screen sensor bar for a locally connected Libre 2 Gen1 shows a red fill that shrinks from right to left over the first 60 minutes from the recorded sensor start. The reading-age counter is replaced by the minutes until the sensor is ready. An early reading does not end the countdown.
 - **BLE reconnect diagnostics.** With diagnostic logging enabled, `LIBRE2_DIAG` lines correlate GATT sessions and record service-discovery callbacks, whether they were accepted, the handshake phase and timings, connection parameters, and app-requested disconnects. The added fields contain no sensor payload or Bluetooth address.

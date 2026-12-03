@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   version:
-    if: inputs.stable_gen1 && github.event_name == 'workflow_dispatch' && github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/libre2-gen1-kotlin'
+    if: inputs.stable_gen1 && github.event_name == 'workflow_dispatch' && github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     outputs:
       name: ${{ steps.validate.outputs.name }}
@@ -54,7 +54,7 @@ jobs:
       APK_VERSION: ${{ needs.version.outputs.name }}
       APK_VERSION_CODE: ${{ needs.version.outputs.code }}
     name: Phone release APK (ARM32 + ARM64)
-    if: inputs.stable_gen1 && github.event_name == 'workflow_dispatch' && github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/libre2-gen1-kotlin'
+    if: inputs.stable_gen1 && github.event_name == 'workflow_dispatch' && github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -175,7 +175,7 @@ jobs:
       APK_VERSION: ${{ needs.version.outputs.name }}
       APK_VERSION_CODE: ${{ needs.version.outputs.code }}
     name: Wear OS release APK (ARM32 + ARM64)
-    if: inputs.stable_gen1 && github.event_name == 'workflow_dispatch' && github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/libre2-gen1-kotlin'
+    if: inputs.stable_gen1 && github.event_name == 'workflow_dispatch' && github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -266,7 +266,7 @@ jobs:
     needs: [version, phone, wear]
     env:
       APK_VERSION: ${{ needs.version.outputs.name }}
-    if: inputs.stable_gen1 && github.event_name == 'workflow_dispatch' && github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/libre2-gen1-kotlin'
+    if: inputs.stable_gen1 && github.event_name == 'workflow_dispatch' && github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
