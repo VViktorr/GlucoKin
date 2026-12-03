@@ -68,6 +68,10 @@ jobs:
         run: python3 tools/test-glucokin-icon.py
       - name: Test native Gen1 processing and history bridge
         run: python3 tools/test-libre2-processing.py
+      - name: Test native sensor lifetime and page-size portability
+        run: |
+          python3 tools/test-sensor-lifetime.py
+          python3 tools/test-native-page-size.py
 
   phone-debug:
     if: github.ref == 'refs/heads/libre2-gen1-kotlin'

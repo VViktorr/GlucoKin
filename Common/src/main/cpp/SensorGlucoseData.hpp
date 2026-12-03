@@ -623,7 +623,8 @@ public:
     writeall(filename, &inf, sizeof(inf));
   }
 
-  inline static const int blocksize = sysconf(_SC_PAGESIZE);
+  // Scan file sizes are part of the persisted format and independent of OS pages.
+  static constexpr int blocksize = 4096;
 
   static constexpr uint16_t defaultinterval = 15 * 60;
 
@@ -897,11 +898,20 @@ public:
   int getmininterval() const { return getinterval() / 60; }
 
   const int perhour() const { return 60 / getmininterval(); }
+  // Whether a direct-stream driver stored this sensor's own wear
+  // (setSensorWearDays, aidexSetWearDays). Its shell is a Libre 2 by
+  // elimination and keeps a default wear of 14 days beside it. Until the driver
+  // writes one, wearduration2 still holds ident.len, which it shares storage
+  // with, so anything under a day is not a wear.
+  bool hasNegotiatedWear() const {
+    return isDriverShell() && getinfo()->wearduration2 >= 24 * 60;
+  }
   int getweardurationMIN() const {
     auto *info = getinfo();
     if (!info)
       return 14 * 24 * 60;
-    const int wear = (isLibre2() || isDexcom() || isAccuChek() || isAir())
+    const int wear = (!hasNegotiatedWear() &&
+                      (isLibre2() || isDexcom() || isAccuChek() || isAir()))
                          ? info->wearduration
                          : info->wearduration2;
     if (isAiDex()) {
@@ -1477,6 +1487,8 @@ static int getgeneration(const char *info) {
     }
     return false;
   }
+  // Managed drivers and mirrors use records without the Libre NFC patch info.
+  bool isDriverShell() const { return isLibre2() && !hasLibrePatchInfo(); }
   bool isNfcLibre2() const { return isLibre2() && !isAiDex() && hasLibrePatchInfo(); }
   // The plain record a watch builds for a phone's sensor from mirrored
   // readings alone: no driver of its own and nothing but polls. Anything with
@@ -2134,7 +2146,9 @@ uint32_t getlastpolltime() const {
 
   void saveglucose(const nfcdata *nfc, time_t tim, int id, int glu, int trend,
                    float change) {
-    savetrend(nfc, gettrendsbuf(scancount()));
+    // Past the end of the file is only writable as far as its last page goes.
+    if (static_cast<size_t>(scancount()) < trends.count())
+      savetrend(nfc, gettrendsbuf(scancount()));
     if (saveglucosedata(scans, getinfo()->scancount, tim, id, glu, trend,
                         change, 0))
       setlastscantime(tim);
@@ -3729,15 +3743,16 @@ public:
                   }
             else
             */
-        {
+        if (!isDriverShell()) {
           return false;
         }
       }
     }
-    const uint32_t diff = nu - lastused();
-    const bool res = diff < youngsensorsecs;
-    LOGGER("hasData nu=%d lastused=%d diff=%d return=%d\n", nu, lastused(),
-           diff, res);
+    // A driver's shell is stored past the rated wear as long as it sends
+    // (extended wear, a follower); a reading can be stamped slightly ahead.
+    const uint32_t last = lastused();
+    const bool res = last + youngsensorsecs > nu;
+    LOGGER("hasData nu=%u lastused=%u return=%d\n", nu, last, res);
     return res;
   }
   //         return
