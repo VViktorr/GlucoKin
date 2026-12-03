@@ -41,10 +41,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.semantics.ScrollAxisRange
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.horizontalScrollAxisRange
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -202,6 +205,7 @@ internal fun InteractiveWearChartPanel(
     requestInitialFocus: Boolean = true,
     rangeIndexOverride: Int? = null,
     showRangeOverlay: Boolean = true,
+    showEmptyPlaceholder: Boolean = true,
     onRangeIndexChange: ((Int) -> Unit)? = null,
     onGestureOwnership: ((Boolean) -> Unit)? = null,
     /** Tapping the scrub chip acts on the reading it is showing. */
@@ -425,15 +429,24 @@ internal fun InteractiveWearChartPanel(
                     )
                 }
             }
-            if (data.points.isEmpty()) {
-                Text(
-                    stringResource(R.string.nodata),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.Center),
-                )
+            if (showEmptyPlaceholder && data.points.isEmpty()) {
+                WearMissingGlucose(Modifier.align(Alignment.Center))
             }
     }
+}
+
+@Composable
+internal fun WearMissingGlucose(
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.titleMedium,
+) {
+    val noValue = stringResource(R.string.novalue)
+    Text(
+        text = "—",
+        style = style,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.clearAndSetSemantics { contentDescription = noValue },
+    )
 }
 
 /**

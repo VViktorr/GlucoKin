@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,10 +48,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tk.glucodata.Applic
 import tk.glucodata.CurrentDisplaySource
-import tk.glucodata.DisplayDataState
 import tk.glucodata.GlucosePoint
 import tk.glucodata.Natives
 import tk.glucodata.NotificationHistorySource
+import tk.glucodata.Notify
 import tk.glucodata.R
 import tk.glucodata.TrendAccess
 import tk.glucodata.UiRefreshBus
@@ -71,10 +70,6 @@ private fun currentSnapshot(): CurrentDisplaySource.Snapshot? =
         )
     }.getOrNull()
 
-private fun sensorPresent(): Boolean = runCatching {
-    Natives.activeSensors()?.isNotEmpty() == true
-}.getOrDefault(false)
-
 /**
  * The band colour for an alarm's value, or null while it is in range so the
  * caller keeps its own neutral tone. An alarm is worth colouring outright —
@@ -89,6 +84,13 @@ internal fun primaryLaneValue(point: GlucosePoint, viewMode: Int): Float =
         point.rawValue.takeIf { it.isFinite() && it > 0f } ?: point.value
     } else {
         point.value
+    }
+
+/** History stays available after its newest point stops representing current glucose. */
+internal fun currentWearHeadlineReading(point: GlucosePoint?, viewMode: Int, now: Long): GlucosePoint? =
+    point?.takeIf {
+        it.timestamp > 0L && now - it.timestamp in 0L until Notify.glucosetimeout &&
+            primaryLaneValue(it, viewMode).let { value -> value.isFinite() && value > 0f }
     }
 
 /**
@@ -199,12 +201,7 @@ fun MainScreen(
         ) {
             item {
                 val snap = snapshot
-                val status = DisplayDataState.resolve(
-                    sensorPresent = sensorPresent() || snap != null || newestReading != null,
-                    currentTimestampMillis = newestReading?.timestamp ?: 0L,
-                    latestHistoryTimestampMillis = 0L,
-                    nowMillis = now,
-                )
+                val headlineReading = currentWearHeadlineReading(newestReading, viewMode, now)
                 // The chart IS the first screen: it takes the entire viewport
                 // and the hero floats over it instead of stacking above.
                 Box(Modifier.fillParentMaxHeight(0.86f).fillMaxWidth()) {
@@ -213,11 +210,20 @@ fun MainScreen(
                     // so the scrub chip butts straight against it instead of
                     // landing over the curve at a hand-tuned offset.
                     var heroBottom by remember { mutableStateOf(HERO_TOP_OFFSET) }
+                    val headlineModifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .offset(y = -HERO_TOP_OFFSET)
+                        .onSizeChanged {
+                            heroBottom = with(density) {
+                                (it.height.toDp() - HERO_TOP_OFFSET).coerceAtLeast(0.dp)
+                            }
+                        }
                     InteractiveWearChartPanel(
                         initialRangeIndex = 0,
                         requestInitialFocus = false,
                         rangeIndexOverride = chartRangeIndex,
                         showRangeOverlay = true,
+                        showEmptyPlaceholder = false,
                         onRangeIndexChange = { chartRangeIndex = it },
                         onGestureOwnership = { chartOwnsDrag = it },
                         // The scrub chip acts on the reading it shows, the same
@@ -226,49 +232,33 @@ fun MainScreen(
                         headlineTopPadding = heroBottom,
                         modifier = Modifier.fillMaxSize(),
                     )
-                    if (newestReading != null && status.hasData) {
+                    if (headlineReading != null) {
                         HeroCard(
-                            point = newestReading,
+                            point = headlineReading,
                             isMmol = isMmol,
                             viewMode = viewMode,
-                            stale = status.isStale,
-                            deltaText = if (showDelta && status.isFresh) deltaText else "",
+                            deltaText = if (showDelta) deltaText else "",
                             sensorId = snap?.sensorId,
                             // Do not borrow the rate of a different (newer/older) reading.
-                            velocity = snap?.takeIf { it.timeMillis == newestReading.timestamp &&
+                            velocity = snap?.takeIf { it.timeMillis == headlineReading.timestamp &&
                                 it.viewMode == viewMode }?.rate?.takeIf { it.isFinite() }
-                                ?: velocities[newestReading.timestamp] ?: 0f,
+                                ?: velocities[headlineReading.timestamp] ?: 0f,
                             peers = peerReadings,
-                            onClick = { onCalibrateReading(newestReading) },
-                            // As on the phone's hero: a peer's chip promotes it.
+                            onClick = { onCalibrateReading(headlineReading) },
                             onPeerClick = { tk.glucodata.ui.WearSensorSelection.makePrimary(it) },
-                            // Sits as high as the clock allows so the big value
-                            // overlaps as little of the curve as possible.
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .offset(y = -HERO_TOP_OFFSET)
-                                .onSizeChanged {
-                                    heroBottom = with(density) {
-                                        (it.height.toDp() - HERO_TOP_OFFSET).coerceAtLeast(0.dp)
-                                    }
-                                },
+                            modifier = headlineModifier,
                         )
                     } else {
-                        Column(
-                            Modifier
-                                .align(Alignment.TopCenter)
-                                .padding(top = 32.dp)
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.65f))
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                stringResource(if (status.kind == DisplayDataState.Kind.NO_SENSOR) R.string.no_sensor_title else R.string.nodata),
-                                style = MaterialTheme.typography.titleMedium,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
+                        WearMissingGlucose(
+                            modifier = headlineModifier
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.60f))
+                                .padding(horizontal = 12.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.displayLarge.copy(
+                                fontSize = 44.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                        )
                     }
                 }
             }
@@ -531,7 +521,6 @@ internal fun HeroCard(
     point: GlucosePoint,
     isMmol: Boolean,
     viewMode: Int,
-    stale: Boolean,
     sensorId: String?,
     velocity: Float,
     peers: List<PeerReading> = emptyList(),
@@ -550,13 +539,9 @@ internal fun HeroCard(
     val neutral = MaterialTheme.colorScheme.onSurface
     // Same rule as the phone hero: the number is neutral unless the user has
     // value range colours on, and the container carries the band tint instead.
-    val valueColor = if (stale) {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    } else {
-        tk.glucodata.ui.WearGlucoseColors.valueColor(primaryValue, isMmol, neutral)
-    }
+    val valueColor = tk.glucodata.ui.WearGlucoseColors.valueColor(primaryValue, isMmol, neutral)
     val scrim = MaterialTheme.colorScheme.background.copy(alpha = 0.60f)
-    val tint = tk.glucodata.ui.WearGlucoseColors.heroTint(primaryValue, isMmol, isFresh = !stale)
+    val tint = tk.glucodata.ui.WearGlucoseColors.heroTint(primaryValue, isMmol, isFresh = true)
     val background = tint?.let { (tone, fraction) ->
         androidx.compose.ui.graphics.lerp(scrim, tone.copy(alpha = scrim.alpha), fraction)
     } ?: scrim
@@ -620,7 +605,7 @@ internal fun HeroCard(
             color = valueColor,
         )
     }
-    if (!stale && deltaText.isNotEmpty()) {
+    if (deltaText.isNotEmpty()) {
         Text("Δ $deltaText", style = MaterialTheme.typography.labelMedium, color = valueColor)
     }
     if (peers.isNotEmpty()) {
