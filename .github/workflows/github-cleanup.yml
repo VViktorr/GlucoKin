@@ -1,49 +1,38 @@
-name: Audit and clean up GlucoKin branches
+name: Archive branch changes and clean up GlucoKin
 
 on:
   push:
     branches: [libre2-gen1-kotlin]
     paths: ['.github/workflows/github-cleanup.yml']
-  workflow_dispatch:
 
 permissions:
   contents: write
 
-concurrency:
-  group: glucokin-branch-cleanup
-  cancel-in-progress: false
-
 jobs:
   cleanup:
-    if: github.repository == 'VViktorr/JugglucoNG-personal' && github.ref == 'refs/heads/libre2-gen1-kotlin' && github.actor == github.repository_owner
+    if: github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/libre2-gen1-kotlin'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-      - name: Audit branch history and remove fully preserved branches
+      - name: Save branch inventory and remove archived branches atomically
         shell: bash
         run: |
           python3 - <<'PY'
           import os
           import subprocess
+          from collections import defaultdict
           from pathlib import Path
 
           keep = {"main", "main5", "1.2.5-ok", "libre2-gen1-kotlin", "libre2-hybridOK"}
-          removed_workflows = {
-              f".github/workflows/{name}.yml"
-              for name in ("dev-build", "nightly", "readme-downloads", "release", "signed-build")
-          }
+          target = "libre2-gen1-kotlin"
+          tag = "archive/glucokin-branches-2026-12-03"
+          note = Path("docs/branch-changes-archive-2026-12-03.md")
 
           def git(*args):
               return subprocess.check_output(["git", *args], text=True).strip()
-
-          def preserved(commit):
-              return any(
-                  subprocess.run(["git", "merge-base", "--is-ancestor", commit, refs[name]]).returncode == 0
-                  for name in keep
-              )
 
           refs = {}
           for row in git("for-each-ref", "--format=%(refname:strip=3) %(objectname)", "refs/remotes/origin").splitlines():
@@ -51,40 +40,58 @@ jobs:
               if name != "HEAD":
                   refs[name] = sha
           if missing := keep - refs.keys():
-              raise SystemExit(f"Cannot audit missing retained branches: {sorted(missing)}")
+              raise SystemExit(f"Missing retained branches: {sorted(missing)}")
+          if refs[target] != os.environ["GITHUB_SHA"]:
+              raise SystemExit("Gen1 advanced before the audit")
+          obsolete = {name: refs[name] for name in sorted(refs.keys() - keep)}
+          if not obsolete:
+              raise SystemExit("No branches to archive")
 
-          def original_tip(sha):
-              # The previous cleanup added deletion-only commits independently
-              # on existing branch tips. Their deleted files are in Git history.
-              parts = git("rev-list", "--parents", "-n", "1", sha).split()
-              if len(parts) != 2 or git("show", "-s", "--format=%s", sha) != "Remove workflows reserved for upstream JugglucoNG":
-                  return sha
-              changes = [line.split("\t") for line in git("diff", "--name-status", parts[1], sha).splitlines()]
-              if changes and all(len(row) == 2 and row[0] == "D" and row[1] in removed_workflows for row in changes):
-                  return parts[1]
-              return sha
+          kept_tips = [refs[name] for name in sorted(keep)]
+          commits = defaultdict(list)
+          stats = {}
+          for name, sha in obsolete.items():
+              rows = git("log", "--format=%H%x09%s", sha, "--not", *kept_tips).splitlines()
+              stats[name] = len(rows)
+              for row in rows:
+                  commit, _, subject = row.partition("\t")
+                  commits[(commit, subject)].append(name)
 
-          candidates = []
-          report = ["## GlucoKin branch audit", "", "Retained branches: " + ", ".join(sorted(keep)), "",
-                    "| Branch | Result |", "| --- | --- |"]
-          for name, sha in sorted(refs.items()):
-              if name in keep:
-                  continue
-              original = original_tip(sha)
-              if preserved(original):
-                  candidates.append((name, sha))
-                  report.append(f"| `{name}` | Eligible for deletion |")
-              else:
-                  count = git("rev-list", "--count", original, "--not", *(refs[n] for n in sorted(keep)))
-                  report.append(f"| `{name}` | Retained for review ({count} commits outside retained history) |")
+          lines = [
+              "# Archiwum zmian GlucoKin z 3 grudnia 2026",
+              "",
+              "Tag archiwalny: `" + tag + "`. Zachowuje oryginalne końcówki usuniętych gałęzi.",
+              "Commit na tej liście może mieć odpowiednik pod innym SHA po squash lub cherry-pick.",
+              "Zapis w archiwum nie oznacza przeniesienia zmiany do kodu Gen1.",
+              "",
+              "## Gałęzie zachowane",
+              "",
+          ]
+          lines += [f"- `{name}` ({refs[name]})" for name in sorted(keep)]
+          lines += ["", "## Gałęzie zarchiwizowane", "", "| Gałąź | SHA | Commity poza zachowywaną historią |", "| --- | --- | ---: |"]
+          lines += [f"| `{name}` | `{sha}` | {stats[name]} |" for name, sha in obsolete.items()]
+          lines += ["", "## Commity do sprawdzenia przy przyszłych zmianach", ""]
+          for (commit, subject), branches in commits.items():
+              group = ", ".join(f"`{name}`" for name in branches)
+              lines.append(f"- [`{commit[:10]}`](https://github.com/VViktorr/JugglucoNG-personal/commit/{commit}) {subject} ({group})")
+          note.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+          git("config", "user.name", "github-actions[bot]")
+          git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
+          tree = git("rev-parse", "HEAD^{tree}")
+          parents = [arg for sha in dict.fromkeys(obsolete.values()) for arg in ("-p", sha)]
+          archive = git("commit-tree", tree, *parents, "-m", "Archive original GlucoKin branch tips")
+          git("add", "--", str(note))
+          git("commit", "-m", "Document archived branch changes [skip ci]")
+          updated = git("rev-parse", "HEAD")
+
+          leases = [f"--force-with-lease=refs/heads/{name}:{sha}" for name, sha in obsolete.items()]
+          leases += [f"--force-with-lease=refs/heads/{target}:{refs[target]}", f"--force-with-lease=refs/tags/{tag}:"]
+          updates = [f":refs/heads/{name}" for name in obsolete]
+          updates += [f"{updated}:refs/heads/{target}", f"{archive}:refs/tags/{tag}"]
+          subprocess.run(["git", "push", "--atomic", *leases, "origin", *updates], check=True)
 
           with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as summary:
-              summary.write("\n".join(report) + "\n")
-
-          if candidates:
-              leases = [f"--force-with-lease=refs/heads/{name}:{sha}" for name, sha in candidates]
-              deletes = [f":refs/heads/{name}" for name, _ in candidates]
-              subprocess.run(["git", "push", "--atomic", *leases, "origin", *deletes], check=True)
-          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as summary:
-              summary.write(f"\nDeleted {len(candidates)} fully preserved branches.\n")
+              summary.write(f"Archived {len(obsolete)} branches and {len(commits)} commits outside the retained history.\n\n")
+              summary.write(f"Commit: `{updated}`\n\nTag: `{tag}`\n\nNote: `{note}`\n")
           PY
