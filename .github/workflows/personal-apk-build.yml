@@ -320,7 +320,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="gen1-stable-v${APK_VERSION}"
+          tag="main-v${APK_VERSION}"
           # Create the tag separately so a permission failure identifies the blocked operation.
           if ! git ls-remote --exit-code --refs origin "refs/tags/$tag" >/dev/null; then
             gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" \
