@@ -1,22 +1,57 @@
 <img src="Common/src/main/ic_launcher-playstore.png" alt="GlucoKin app icon" width="144" height="144" align="left">
 
-### GlucoKin
+# GlucoKin
 
-GlucoKin is an independent fork of [JugglucoNG](https://github.com), an experimental continuous glucose monitoring app for Android. JugglucoNG began as a fork of [Juggluco](https://github.com) by Jaap Korthals Altes.
+GlucoKin is an experimental continuous glucose monitoring app for Android and Wear OS, based on [JugglucoNG](https://github.com/ctqvva/JugglucoNG). It brings glucose readings, trends, alarms, reports, and a treatment journal together in a Material 3 Expressive interface.
 
 <br clear="left"/>
 
-
-The `main` branch combines the newer upstream codebase with personal changes from [`main5`](https://github.com/VViktorr/JugglucoNG-personal/tree/main5). It includes a Material 3 Expressive interface on Android and Wear OS, a sensor-independent data layer, and a treatment journal with IOB/eIOB/COB tracking.
-
-<sub>English · Беларуская · 中文 · Deutsch · Español · Français · Italiano · Nederlands · Polski · Português · Русский · Svenska · Soomaali · Türkçe · Українська · Монгол</sub>
-
 > [!WARNING]
-> **Experimental software — not a medical device.**
+> **Experimental software. GlucoKin is not a medical device.**
 >
-> GlucoKin may contain bugs and may display incorrect, delayed, or missing data. Do not rely on it as the sole basis for treatment, insulin dosing, diagnosis, or other medical decisions. Always verify clinically significant readings using the manufacturer's official system or another appropriate method.
+> Readings may be incorrect, delayed, or missing. Use the manufacturer’s official system or another appropriate method to verify clinically significant readings before making treatment decisions.
 
-## Screenshots — Libre 2 Gen1 Kotlin
+## Download and updates
+
+Download APKs from [GitHub Releases](https://github.com/VViktorr/JugglucoNG-personal/releases). The phone app requires Android 14 or later. The watch app requires Wear OS 5 or later.
+
+| APK filename suffix | Install on |
+| --- | --- |
+| `-phone.apk` | Android phone |
+| `-wear.apk` | Wear OS watch |
+
+Both packages include ARM64 and ARM32 support. Releases include checksums in `SHA256SUMS.txt` and build metadata. Back up your settings and data before switching from another build. An in-place Android update requires a matching app ID and signing key.
+
+## Libre 2 Gen1 in Kotlin
+
+**GlucoKin uses a Kotlin driver for FreeStyle Libre 2 Gen1.** Kotlin handles NFC activation and FRAM reads, Bluetooth LE communication, frame decoding, and processing of glucose, trend, and history. The driver uses JNI to access shared native storage and synchronization. Supported Gen2 sensors use a separate Kotlin connection path.
+
+- **Warm-up.** The home-screen sensor bar counts down the first 60 minutes from the recorded sensor start. Its red fill shrinks from right to left. The countdown continues if a reading arrives before warm-up ends.
+- **Bluetooth diagnostics.** Diagnostic logs record GATT session identifiers, service-discovery results, handshake timing, and app-requested disconnects. These diagnostic fields exclude Bluetooth addresses and sensor payloads.
+- **LibreView.** Choose the region and units, reauthenticate, and retry sensor registration.
+
+See the [Libre 2 driver guide](docs/libre2-managed-driver.md) for recovery behavior and verification commands.
+
+## Features
+
+- **Dashboard and charts.** Customize panel order, width, and typography. Adjust the graph scale and see glucose, trend, delta, and active insulin. Statistics include time in range, GMI, and AGP percentiles.
+- **Widgets and notifications.** Choose from classic, chart, range, and clock/weather widgets. Use the always-on display, floating glucose overlay, or Android Live Updates on supported devices. On Wear OS, choose a standard notification icon, glucose value, trend arrow, or both.
+- **Alarms.** Configure low and high glucose, rapid changes, forecast, signal loss, and sensor expiry alerts. Available options include spoken alerts and vibration first.
+- **Journal and prediction.** Log meals and treatments, track insulin and carbs on board, import AAPS treatment information, and use configurable on-device glucose prediction. The journal refreshes Health Connect activity when opened.
+- **PDF reports.** Export [LibreView-style reports](docs/libreview-report-layout.md) with AGP views, calendar summaries, and meal profiles.
+- **History and integrations.** Back up settings, import Juggluco TSV history, and export data and calibrations. Follow or upload to Nightscout, synchronize with another phone using [Clone](docs/clone.md), or share readings through broadcasts and the [outbound API](docs/outbound-api.md).
+
+## Sensors and data sources
+
+- Abbott FreeStyle Libre, Libre 2, Libre 2+, Libre 3, and Libre 3+
+- Dexcom G7 and ONE+
+- CareSens Air and Accu-Chek SmartGuide
+- Sibionics GS1 (EU, Chinese, and Hematonix) and Sibionics 2
+- AiDex X, LinX, iCan i3/i6, Anytime, Yuwell, MQ, Glutec, Ottai, and SyAi
+
+Nightscout and HTTP API follower sources are supported. Multiple direct sensors can run together, with optional handover when the current sensor reaches its official expiry. Compatible Bluetooth glucose meters can log readings directly to the journal. Sensor compatibility may change with firmware, protocol, or online service updates.
+
+## Screenshots
 
 ### Android phone
 
@@ -35,70 +70,6 @@ The `main` branch combines the newer upstream codebase with personal changes fro
 | <a href="docs/assets/kotlin/wear-dashboard.webp"><img src="docs/assets/kotlin/wear-dashboard.webp" width="200" alt="Wear OS dashboard"></a> | <a href="docs/assets/kotlin/wear-watchface.webp"><img src="docs/assets/kotlin/wear-watchface.webp" width="200" alt="Watch face complication"></a> | <a href="docs/assets/kotlin/wear-notification-settings.webp"><img src="docs/assets/kotlin/wear-notification-settings.webp" width="200" alt="Notification icon settings"></a> |
 
 Click any screenshot to view it at full size.
-
-## Changes in this fork
-
-- **Dashboard and chart.** Reorder glucose and information panels, adjust their widths and proportions, and set the chart’s vertical limits or drag the Y axis to rescale. The active insulin summary sits on the right of the dashboard chart. The floating glucose display has a drag handle after a position reset.
-- **Appearance and settings.** Choose the app and widget fonts independently. App typography can sync to Wear OS, and widgets preview and apply font changes separately. Settings search links directly to options such as the chart scale limits and the Wear OS notification icon.
-- **Home-screen widgets.** Classic, chart, range, and clock/weather layouts with adjustable sizes, colors, visibility, and font weights. Transfer shared settings to the other widget types in one action. The chart can span sensor handovers.
-- **Phone and watch notifications.** Configure the glucose content shown by Android Live Updates where supported. On Wear OS, choose a standard icon, glucose value, trend arrow, or value and arrow together.
-- **Reports and journal.** Create [LibreView-style PDF reports](docs/libreview-report-layout.md) with AGP percentiles, calendar summaries, meal profiles, and configurable fonts. The journal refreshes Health Connect activity when opened.
-- **Libre 2 and LibreView.** This branch uses the managed Kotlin driver for Libre 2 Gen1 and the upstream Kotlin connection for supported Gen2 sensors. LibreView supports region and unit selection, reauthentication, and registration retries.
-
-## Libre 2 Gen1 Kotlin migration
-
-On `main`, Kotlin handles Gen1 NFC activation and FRAM reads, BLE communication and frame decoding, and glucose, trend, and history processing. JNI still connects the driver to shared native storage and synchronization. Libre 1 and Gen2 continue to use the open native numeric backend. The old Libre 1/2 vendor libraries have been removed. The shared store retains defensive checks and read-only compatibility fallbacks.
-
-- **Sensor warm-up.** The home-screen sensor bar for a locally connected Libre 2 Gen1 shows a red fill that shrinks from right to left over the first 60 minutes from the recorded sensor start. The reading-age counter is replaced by the minutes until the sensor is ready. An early reading does not end the countdown.
-- **BLE reconnect diagnostics.** With diagnostic logging enabled, `LIBRE2_DIAG` lines correlate GATT sessions and record service-discovery callbacks, whether they were accepted, the handshake phase and timings, connection parameters, and app-requested disconnects. The added fields contain no sensor payload or Bluetooth address.
-
-See the [managed driver guide](docs/libre2-managed-driver.md) for the driver split, recovery behavior, and device checks.
-
-## Download and updates
-
-Use [Releases](https://github.com/VViktorr/JugglucoNG-personal/releases) for APKs from this fork. The [numbered build workflow](https://github.com/VViktorr/JugglucoNG-personal/actions/workflows/personal-apk.yml) publishes `main` builds with tags in the form `main-v<version>`.
-
-| APK filename suffix | Device |
-| --- | --- |
-| `-phone.apk` | Android phone |
-| `-wear.apk` | Wear OS watch |
-
-Both APKs are built for ARM64 and ARM32. Release assets include `SHA256SUMS.txt` and build metadata. Back up your settings and data before switching from `main5` or an upstream build. Android requires the app ID and signing key to match for an in-place update.
-
-## Sensor and data-source support
-
-- Abbott FreeStyle Libre / 2 / 2+ / 3 / 3+
-- Dexcom G7 / ONE+
-- CareSens Air
-- Accu-Chek SmartGuide
-- Sibionics GS1 (EU, Chinese, and Hematonix), Sibionics 2
-- AiDex X / LinX
-- iCan i3 / i6 (Sinocare)
-- Anytime / Yuwell
-- MQ / Glutec
-- Ottai / SyAi
-
-Follower sources: Nightscout and the HTTP API.
-
-Multiple direct sensors can run at the same time. An opt-in handover mode starts the next sensor automatically when the current one reaches its official expiry. Bluetooth fingerstick meters can log readings straight into the journal.
-
-Support for individual sensors is community-developed and may change or stop working as manufacturers update firmware, protocols, or online services.
-
-## Features
-
-**Glucose display.** Material 3 dashboard with trend arrow, delta, and reading history; statistics (time in range, GMI, AGP percentile views, exportable reports) with persistent time ranges; charts in the notification shade; always-on display; floating overlay; home-screen widgets; automatic dark mode.
-
-**Alarms.** Custom alarm engine: low/high with time ranges and episodes, rate-of-change alarms (falling/rising fast), sensor-expiry warnings at configurable thresholds, signal-loss and forecast alerts, follower alerts. Alarms can be spoken (TTS), delayed, or vibrate-first, and a failed delivery does not silently consume the alarm.
-
-**Journal and insulin.** Food database with meal curves, dose calculator, insulin-on-board (IOB/eIOB) and carbs-on-board (COB) tracking, treatment intake from AAPS, treatment sync with Nightscout, quick-add entries.
-
-**Prediction.** On-device predictive simulation of glucose, insulin, and meals, with configurable model profiles.
-
-**Nightscout.** Upload readings and treatments, follow a remote site, and exchange IOB/eIOB/COB through `devicestatus` in both roles (opt-in). Long-acting insulin entries are supported.
-
-**Data.** Sensor-independent local database with export/import, direct import of Juggluco's TSV export, settings export, and non-destructive calibration exports. Per-sensor calibration models with chart and table views.
-
-**Sharing and integrations.** [Clone the app to another phone](docs/clone.md) over LAN or the internet (ICE/TURN, no account needed); `glucodata`-style broadcasts for other apps and watchfaces; Health Connect; Pebble; an [outbound API](docs/outbound-api.md) that pushes readings to chatbots, emergency SMS, or any webhook.
 
 ## Building
 
@@ -156,9 +127,9 @@ bash scripts/dist/install-sdk.sh
 ./gradlew :Common:assembleMobileDebug :Common:assembleWearDebug
 ```
 
-See [build scripts](scripts/README.md) and the [numbered build workflow](.github/workflows/personal-apk.yml) for build and release tooling.
+See the [build scripts](scripts/README.md) and the [release workflow](.github/workflows/personal-apk-release.yml) for build and release tooling.
 
-### Verify Libre 2 Gen1 changes
+### Test the Libre 2 Gen1 driver
 
 Run the host Kotlin tests on JDK 21 with the pinned JARs listed in the [Gen1 debug workflow](.github/workflows/libre2-gen1-debug.yml). The native fixture command additionally requires Python 3 and a C++ compiler.
 
@@ -167,11 +138,11 @@ bash tools/test-libre2-gen1-host.sh /path/to/test-jars
 python3 tools/test-libre2-processing.py
 ```
 
-The same workflow builds and verifies the ARM64 phone debug APK. Device checks still cover NFC scanning, BLE streaming, and continuity across a restart.
+The same workflow builds and verifies the ARM64 phone Debug APK. Use a phone and sensor to verify NFC scanning, BLE streaming, and recovery after an app restart.
 
 ## License and credits
 
-The app source is licensed under GPL-3.0. See [LICENSE.txt](LICENSE.txt). Thanks to Jaap Korthals Altes, [ctqvva](https://github.com/ctqvva), and the Juggluco and JugglucoNG contributors.
+GlucoKin is licensed under [GPL-3.0](LICENSE.txt). It builds on [JugglucoNG](https://github.com/ctqvva/JugglucoNG) and Juggluco by Jaap Korthals Altes. See the license for redistribution terms and the warranty disclaimer.
 
 ### Bundled font licenses
 
@@ -185,5 +156,3 @@ The app source is licensed under GPL-3.0. See [LICENSE.txt](LICENSE.txt). Thanks
 | Carlito subset in the native renderer | [SIL Open Font License 1.1](Common/src/main/assets/font_licenses/carlito.txt) |
 
 The selectable fonts’ licenses are available under **About → Font licences** on the phone and in the watch settings. For font sources and checksums, see the [font catalog documentation](docs/fonts/README.md).
-
-**Disclaimer:** This software is provided **"as is"**, without warranty of any kind, to the fullest extent permitted by applicable law. GlucoKin is experimental software and is **not a medical device**. The authors and contributors make no guarantees regarding its accuracy, reliability, availability, or fitness for any particular purpose. Always verify clinically significant readings using the manufacturer's official system or another appropriate method before making treatment decisions.
