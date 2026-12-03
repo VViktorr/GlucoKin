@@ -3,6 +3,9 @@ name: Libre 2 Gen1 Kotlin debug APK
 on:
   push:
     branches: [libre2-gen1-kotlin]
+    paths-ignore:
+      - '.github/workflows/github-cleanup.yml'
+      - '.github/workflows/libre2-gen1-debug.yml'
   workflow_dispatch:
 
 permissions:
