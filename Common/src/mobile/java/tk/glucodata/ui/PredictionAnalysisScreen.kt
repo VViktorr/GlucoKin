@@ -2,8 +2,6 @@
 
 package tk.glucodata.ui
 
-import tk.glucodata.ui.util.appButtonShapes
-
 import android.text.format.Formatter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -25,10 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -82,6 +76,7 @@ import tk.glucodata.ui.util.GlucoseFormatter
 import tk.glucodata.ui.viewmodel.DashboardViewModel
 import tk.glucodata.ui.viewmodel.PredictionAnalysisViewModel
 import kotlin.math.abs
+import tk.glucodata.ui.symbols.Symbols
 
 private val AnalysisCardShape = RoundedCornerShape(20.dp)
 private val TileShape = RoundedCornerShape(12.dp)
@@ -132,21 +127,21 @@ fun PredictionAnalysisScreen(navController: NavController, dashboardViewModel: D
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            icon = { Icon(Icons.Default.DeleteForever, null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Symbols.DeleteForeverFilled, null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringResource(R.string.prediction_analysis_clear_title)) },
             text = { Text(stringResource(R.string.prediction_analysis_clear_body)) },
             confirmButton = {
                 TextButton(
                     onClick = { confirmClear = false; viewModel.clearRecorded() },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = {
                 TextButton(
                     onClick = { confirmClear = false },
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) { Text(stringResource(R.string.cancel)) }
             },
@@ -213,7 +208,7 @@ internal fun PredictionAnalysisContent(
                 title = stringResource(R.string.prediction_analysis_past_title),
                 subtitle = stringResource(R.string.prediction_analysis_past_summary),
                 onClick = onOpenPastForecasts,
-                icon = Icons.Default.Timeline,
+                icon = Symbols.TimelineFilled,
                 iconTint = MaterialTheme.colorScheme.secondary,
             )
         }
@@ -224,7 +219,7 @@ internal fun PredictionAnalysisContent(
                     DangerItem(
                         title = stringResource(R.string.prediction_analysis_clear),
                         subtitle = stringResource(R.string.prediction_analysis_clear_summary),
-                        icon = Icons.Default.DeleteForever,
+                        icon = Symbols.DeleteForeverFilled,
                         onClick = onClear,
                     )
                     Text(
@@ -258,7 +253,7 @@ private fun AnalysisCard(content: @Composable ColumnScope.() -> Unit) {
 private fun EmptyAnalysisCard(recording: Boolean, onTurnOn: () -> Unit) {
     AnalysisCard {
         Icon(
-            imageVector = Icons.Default.Insights,
+            imageVector = Symbols.InsightsFilled,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.secondary,
             modifier = Modifier.size(24.dp),
@@ -275,7 +270,7 @@ private fun EmptyAnalysisCard(recording: Boolean, onTurnOn: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = onTurnOn,
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.prediction_analysis_turn_on)) }
         }
@@ -339,7 +334,7 @@ private fun HorizonTile(minutes: Int, stats: HorizonAccuracy?, isMmol: Boolean, 
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = if (enough) formatError(stats!!.meanAbsoluteError, isMmol) else "–",
+                text = if (enough) formatError(stats.meanAbsoluteError, isMmol) else "–",
                 style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
             )
             Text(

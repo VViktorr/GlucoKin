@@ -2,8 +2,6 @@
 
 package tk.glucodata.ui
 
-import tk.glucodata.ui.util.appButtonShapes
-
 import androidx.compose.material3.ButtonDefaults
 import android.text.format.DateUtils
 import android.text.format.Formatter
@@ -22,18 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.DeveloperMode
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.NewReleases
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Smartphone
-import androidx.compose.material.icons.filled.Storefront
-import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -70,11 +56,15 @@ import tk.glucodata.ui.components.SectionLabel
 import tk.glucodata.ui.components.SettingsItem
 import tk.glucodata.ui.components.SettingsSwitchItem
 import tk.glucodata.update.AppUpdateController
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import tk.glucodata.update.WearUpdateRequest
 import tk.glucodata.update.AppUpdateUiState
 import tk.glucodata.update.UpdateEligibility
 import tk.glucodata.update.UpdateError
 import tk.glucodata.update.UpdateSource
 import tk.glucodata.update.UpdateStage
+import tk.glucodata.ui.symbols.Symbols
 
 /**
  * "App updates" — the detail screen behind the Data management entry.
@@ -88,6 +78,8 @@ fun AppUpdatesScreen(navController: NavController) {
     val context = LocalContext.current
     val state by AppUpdateController.state.collectAsStateWithLifecycle()
     var showSourceDialog by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    var sendingToWatch by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { AppUpdateController.initialize(context) }
 
@@ -130,7 +122,7 @@ fun AppUpdatesScreen(navController: NavController) {
                         Formatter.formatShortFileSize(context, update.artifact.sizeBytes)
                     )
                 } ?: stringResource(R.string.app_updates_latest_none),
-                icon = Icons.Filled.NewReleases,
+                icon = Symbols.NewReleasesFilled,
                 iconTint = MaterialTheme.colorScheme.secondary,
                 position = CardPosition.BOTTOM
             )
@@ -160,6 +152,26 @@ fun AppUpdatesScreen(navController: NavController) {
                 onClick = { AppUpdateController.checkNow(context) }
             )
 
+            UpdateWatchAction(
+                sending = sendingToWatch,
+                onClick = {
+                    sendingToWatch = true
+                    scope.launch {
+                        try {
+                            val sent = WearUpdateRequest.send(context)
+                            val message = if (sent > 0) R.string.wear_app_update_sent else R.string.wear_app_update_no_watch
+                            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            android.widget.Toast.makeText(context, R.string.wear_app_update_no_watch, android.widget.Toast.LENGTH_LONG).show()
+                        } finally {
+                            sendingToWatch = false
+                        }
+                    }
+                },
+            )
+
             if (!hasStatusCard && !state.checking && state.lastCheckAtMillis > 0L) {
                 Spacer(Modifier.height(12.dp))
 
@@ -180,17 +192,19 @@ fun AppUpdatesScreen(navController: NavController) {
 
             SettingsSwitchItem(
                 title = stringResource(R.string.app_updates_auto_title),
+                searchAnchor = SettingsSearchAnchors.forRow(R.string.app_updates_auto_title),
                 subtitle = stringResource(R.string.app_updates_auto_desc),
                 checked = state.autoCheckEnabled,
-                icon = Icons.Filled.NotificationsActive,
+                icon = Symbols.NotificationsActiveFilled,
                 iconTint = MaterialTheme.colorScheme.secondary,
                 position = CardPosition.TOP,
                 onCheckedChange = { AppUpdateController.setAutoCheckEnabled(context, it) }
             )
             SettingsItem(
                 title = stringResource(R.string.app_updates_source_title),
+                searchAnchor = SettingsSearchAnchors.forRow(R.string.app_updates_source_title),
                 subtitle = state.updateSource,
-                icon = Icons.Filled.Link,
+                icon = Symbols.LinkFilled,
                 iconTint = MaterialTheme.colorScheme.secondary,
                 position = CardPosition.BOTTOM,
                 onClick = { showSourceDialog = true }
@@ -249,15 +263,15 @@ private fun CheckForUpdatesButton(
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.app_updates_state_checking))
         } else {
-            Icon(Icons.Filled.Refresh, contentDescription = null)
+            Icon(Symbols.RefreshFilled, contentDescription = null)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.app_updates_action_check))
         }
     }
     if (emphasised) {
-        Button(onClick = onClick, enabled = !checking, modifier = modifier, content = content, shapes = appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding)
+        Button(onClick = onClick, enabled = !checking, modifier = modifier, content = content, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding)
     } else {
-        OutlinedButton(onClick = onClick, enabled = !checking, modifier = modifier, content = content, shapes = appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding)
+        OutlinedButton(onClick = onClick, enabled = !checking, modifier = modifier, content = content, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding)
     }
 }
 
@@ -273,7 +287,7 @@ private fun UnsupportedCard(state: AppUpdateUiState) {
                 accent = MaterialTheme.colorScheme.secondary,
                 title = stringResource(R.string.app_updates_unsupported_store_title),
                 body = stringResource(R.string.app_updates_unsupported_store_body, installer),
-                icon = Icons.Filled.Storefront
+                icon = Symbols.StorefrontFilled
             )
         }
 
@@ -281,7 +295,7 @@ private fun UnsupportedCard(state: AppUpdateUiState) {
             accent = MaterialTheme.colorScheme.secondary,
             title = stringResource(R.string.app_updates_unsupported_debug_title),
             body = stringResource(R.string.app_updates_unsupported_debug_body),
-            icon = Icons.Filled.DeveloperMode
+            icon = Symbols.DeveloperModeFilled
         )
     }
 }
@@ -295,7 +309,7 @@ private fun InstalledVersionRow(position: CardPosition) {
             BuildConfig.BASE_VERSION_NAME,
             BuildConfig.VERSION_CODE
         ),
-        icon = Icons.Filled.Smartphone,
+        icon = Symbols.SmartphoneFilled,
         iconTint = MaterialTheme.colorScheme.secondary,
         position = position
     )
@@ -338,19 +352,19 @@ private fun UpdateSourceDialog(
                 )
                 if (!isDefault) {
                     Spacer(Modifier.height(4.dp))
-                    TextButton(onClick = { onSave(null) }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                    TextButton(onClick = { onSave(null) }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                         Text(stringResource(R.string.app_updates_source_reset))
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(enabled = valid, onClick = { onSave(text) }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+            TextButton(enabled = valid, onClick = { onSave(text) }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                 Text(stringResource(R.string.app_updates_action_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
         }
     )
 }
@@ -366,3 +380,15 @@ private fun AppUpdateUiState.lastCheckedLabel(): String =
     } else {
         stringResource(R.string.app_updates_never_checked)
     }
+
+
+@Composable
+private fun UpdateWatchAction(sending: Boolean, onClick: () -> Unit) {
+    androidx.compose.material3.TextButton(
+        onClick = onClick,
+        enabled = !sending,
+        shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+    ) {
+        Text(stringResource(if (sending) R.string.app_updates_checking_title else R.string.wear_app_update_send))
+    }
+}

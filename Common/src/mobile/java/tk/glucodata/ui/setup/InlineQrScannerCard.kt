@@ -1,9 +1,5 @@
 package tk.glucodata.ui.setup
 
-import tk.glucodata.ui.util.appIconButtonShapes
-
-import tk.glucodata.ui.util.appButtonShapes
-
 import tk.glucodata.ui.components.IconButtonTooltip
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
@@ -27,6 +23,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,10 +31,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FlashOff
-import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,7 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -77,6 +70,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import tk.glucodata.R
+import tk.glucodata.ui.symbols.Symbols
 
 private fun Context.hasCameraPermission(): Boolean {
     return ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -422,17 +416,21 @@ fun InlineQrScannerCard(
                     )
             )
 
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(260.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .border(
-                        width = 2.dp,
-                        color = Color.White.copy(alpha = 0.88f),
-                        shape = RoundedCornerShape(20.dp)
-                    )
-            )
+            // The framing guide: 260 dp, or less where the card is shorter (240 dp on phones),
+            // so it always fits with a margin.
+            BoxWithConstraints(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+                val frame = minOf(260.dp, maxHeight - 24.dp, maxWidth - 24.dp).coerceAtLeast(0.dp)
+                Box(
+                    modifier = Modifier
+                        .size(frame)
+                        .clip(RoundedCornerShape(20.dp))
+                        .border(
+                            width = 2.dp,
+                            color = Color.White.copy(alpha = 0.88f),
+                            shape = RoundedCornerShape(20.dp)
+                        )
+                )
+            }
 
             if (hasPermission && camera?.cameraInfo?.hasFlashUnit() == true) {
                 Surface(
@@ -453,10 +451,10 @@ fun InlineQrScannerCard(
                                     scannerError = throwable.message ?: throwable.javaClass.simpleName
                                 }
                             },
-                            shapes = appIconButtonShapes()
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
-                                imageVector = if (torchEnabled) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
+                                imageVector = if (torchEnabled) Symbols.FlashOnFilled else Symbols.FlashOffFilled,
                                 contentDescription = stringResource(R.string.flash),
                                 tint = Color.White
                             )
@@ -485,9 +483,9 @@ fun InlineQrScannerCard(
                             previewInstanceNonce++
                             onManualFallback()
                         },
-                        shapes = appIconButtonShapes()) {
+                        shapes = IconButtonDefaults.shapes()) {
                             Icon(
-                                imageVector = Icons.Filled.OpenInFull,
+                                imageVector = Symbols.OpenInFullFilled,
                                 contentDescription = stringResource(R.string.scan_qr_button),
                                 tint = Color.White
                             )
@@ -522,12 +520,12 @@ fun InlineQrScannerCard(
                         )
                     }
 
-                    Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
+                    Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
                         Text(stringResource(R.string.permission))
                     }
 
                     if (onManualFallback != null) {
-                        OutlinedButton(onClick = onManualFallback, shapes = appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
+                        OutlinedButton(onClick = onManualFallback, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
                             Text(manualFallbackLabel ?: stringResource(R.string.scanname))
                         }
                     }

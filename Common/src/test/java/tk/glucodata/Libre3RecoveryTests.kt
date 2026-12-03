@@ -8,7 +8,7 @@ import org.junit.Test
 
 class Libre3RecoveryTests {
     private fun regression(script: String) {
-        val root = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+        val root = generateSequence(File(checkNotNull(System.getProperty("user.dir")))) { it.parentFile }
             .first { File(it, "tools/$script").isFile }
         val output = File.createTempFile("libre3-recovery-", ".log")
         try {

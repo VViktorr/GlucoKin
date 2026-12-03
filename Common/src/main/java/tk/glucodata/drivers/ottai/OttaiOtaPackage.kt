@@ -103,8 +103,8 @@ internal object OttaiOtaProtocol {
     }
 
     /**
-     * Cloud spelling of a composite revision, without the BLE variant suffix.
-     * Returns null when there is no variant to remove.
+     * The spelling the cloud stores for a composite revision: `E1.2.6(V1.7.SH2616.1)` for the
+     * sensor's `E1.2.6(V1.7.SH2616.1),STDRD`. Null when there is no variant to drop.
      */
     fun withoutVariant(value: String): String? {
         val raw = version(value) ?: return null

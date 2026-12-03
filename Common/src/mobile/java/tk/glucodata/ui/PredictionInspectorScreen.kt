@@ -1,11 +1,6 @@
 package tk.glucodata.ui
 
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
-import tk.glucodata.ui.util.appIconButtonShapes
+import tk.glucodata.ui.components.ControlledSlider
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -21,19 +16,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -59,9 +54,9 @@ import tk.glucodata.data.prediction.analysis.ForecastMoment
 import tk.glucodata.data.prediction.analysis.Outcome
 import tk.glucodata.data.prediction.analysis.PredictionAccuracy
 import tk.glucodata.data.prediction.analysis.RecordedForecastEntity
+import tk.glucodata.ui.components.AppScaffold
 import tk.glucodata.ui.components.AppTopBar
 import tk.glucodata.ui.components.scrollsUnderTopBar
-import tk.glucodata.ui.components.AppScaffold
 import tk.glucodata.ui.components.IconButtonTooltip
 import tk.glucodata.ui.util.GlucoseFormatter
 import tk.glucodata.ui.viewmodel.DashboardViewModel
@@ -69,6 +64,7 @@ import tk.glucodata.ui.viewmodel.PredictionAnalysisViewModel
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.roundToInt
+import tk.glucodata.ui.symbols.Symbols
 
 private const val MINUTE_MS = 60_000L
 private val InspectorCardShape = RoundedCornerShape(20.dp)
@@ -150,8 +146,8 @@ internal fun PredictionInspectorContent(
         Row(verticalAlignment = Alignment.CenterVertically) {
             val previous = stringResource(R.string.prediction_inspector_previous)
             IconButtonTooltip(previous) {
-                IconButton(onClick = { onSelect(selected - 1) }, enabled = selected > 0, shapes = appIconButtonShapes()) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = previous)
+                IconButton(onClick = { onSelect(selected - 1) }, enabled = selected > 0, shapes = IconButtonDefaults.shapes()) {
+                    Icon(Symbols.KeyboardArrowLeftFilled, contentDescription = previous)
                 }
             }
             Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -168,15 +164,15 @@ internal fun PredictionInspectorContent(
             }
             val next = stringResource(R.string.prediction_inspector_next)
             IconButtonTooltip(next) {
-                IconButton(onClick = { onSelect(selected + 1) }, enabled = selected < list.lastIndex, shapes = appIconButtonShapes()) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = next)
+                IconButton(onClick = { onSelect(selected + 1) }, enabled = selected < list.lastIndex, shapes = IconButtonDefaults.shapes()) {
+                    Icon(Symbols.KeyboardArrowRightFilled, contentDescription = next)
                 }
             }
         }
 
         if (list.size > 1) {
             var dragging by remember(selected) { mutableFloatStateOf(selected.toFloat()) }
-            tk.glucodata.ui.components.AppSlider(
+            ControlledSlider(
                 value = dragging,
                 onValueChange = { dragging = it },
                 onValueChangeFinished = { onSelect(dragging.roundToInt()) },

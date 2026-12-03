@@ -124,7 +124,7 @@ class ExpressiveAppWidget : GlanceAppWidget() {
         val config = state.config
         val snapshot = state.snapshot
         val density = context.resources.displayMetrics.density
-        val fontScale = context.resources.displayMetrics.scaledDensity / density
+        val fontScale = context.resources.configuration.fontScale
         val headerHeightDp = ChartWidgetSizing.headerHeightDp(
             size.height.value, config, fontScale
         )
@@ -177,7 +177,7 @@ class ExpressiveAppWidget : GlanceAppWidget() {
                 .clickable(actionStartActivity(Intent(context, MainActivity::class.java))),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // System font uses native TextClock; custom-font bitmaps follow clockRevision.
+            // The system-font clock ticks in the launcher. Bundled fonts use clockRevision.
             AndroidRemoteViews(
                 remoteViews = headerViews,
                 modifier = GlanceModifier.fillMaxWidth().height(headerHeightDp.dp)

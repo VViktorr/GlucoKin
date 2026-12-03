@@ -1,12 +1,6 @@
 package tk.glucodata.ui
 
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
-import tk.glucodata.ui.components.AppSlider
-
-import tk.glucodata.ui.util.appButtonShapes
+import tk.glucodata.ui.components.ControlledSlider
 
 import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.ButtonDefaults
@@ -28,23 +22,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.FactCheck
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -55,9 +38,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -76,6 +61,8 @@ import kotlinx.coroutines.withContext
 import androidx.compose.runtime.rememberCoroutineScope
 import tk.glucodata.Natives
 import tk.glucodata.R
+import tk.glucodata.ui.components.SliderHeader
+import tk.glucodata.ui.components.SliderHeaderGap
 import tk.glucodata.data.ExportCompression
 import tk.glucodata.data.ExportPackageExporter
 import tk.glucodata.data.GlucoseRepository
@@ -97,6 +84,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import tk.glucodata.ui.symbols.Symbols
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -220,11 +208,11 @@ fun HistoryExportSheet(
                         csvLauncher.launch(fileName)
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     androidx.compose.material3.Icon(
-                        imageVector = Icons.AutoMirrored.Filled.List,
+                        imageVector = Symbols.ListFilled,
                         contentDescription = null,
                         modifier = Modifier.padding(end = 8.dp)
                     )
@@ -237,11 +225,11 @@ fun HistoryExportSheet(
                         textLauncher.launch(fileName)
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     androidx.compose.material3.Icon(
-                        imageVector = Icons.Default.Info,
+                        imageVector = Symbols.InfoFilled,
                         contentDescription = null,
                         modifier = Modifier.padding(end = 8.dp)
                     )
@@ -569,7 +557,7 @@ fun ExportDataSettingsSheet(
             ExportContentRow(
                 title = stringResource(R.string.settings),
                 subtitle = stringResource(R.string.export_settings_desc),
-                icon = Icons.Default.Settings,
+                icon = Symbols.SettingsFilled,
                 checked = includeSettings,
                 position = CardPosition.TOP,
                 onCheckedChange = { includeSettings = it }
@@ -577,7 +565,7 @@ fun ExportDataSettingsSheet(
             ExportContentRow(
                 title = stringResource(R.string.export_data),
                 subtitle = stringResource(R.string.export_history_data_desc),
-                icon = Icons.Default.History,
+                icon = Symbols.HistoryFilled,
                 checked = includeHistory,
                 position = CardPosition.MIDDLE,
                 onCheckedChange = { includeHistory = it }
@@ -585,7 +573,7 @@ fun ExportDataSettingsSheet(
             ExportContentRow(
                 title = stringResource(R.string.calibrations),
                 subtitle = stringResource(R.string.export_calibrations_desc),
-                icon = Icons.Default.TrackChanges,
+                icon = Symbols.TrackChangesFilled,
                 checked = includeCalibrations,
                 position = CardPosition.BOTTOM,
                 onCheckedChange = { includeCalibrations = it }
@@ -610,11 +598,11 @@ fun ExportDataSettingsSheet(
                     onClick = ::exportCsv,
                     enabled = !isExporting,
                     modifier = Modifier.fillMaxWidth(),
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.List,
+                        imageVector = Symbols.ListFilled,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -626,11 +614,11 @@ fun ExportDataSettingsSheet(
                     onClick = ::exportReadableReport,
                     enabled = !isExporting,
                     modifier = Modifier.fillMaxWidth(),
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Info,
+                        imageVector = Symbols.InfoFilled,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -667,11 +655,11 @@ fun ExportDataSettingsSheet(
                     onClick = ::saveToFilePicker,
                     enabled = !isExporting,
                     modifier = Modifier.fillMaxWidth(),
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Icon(
-                        imageVector = Icons.Default.FolderOpen,
+                        imageVector = Symbols.FolderOpenFilled,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -682,11 +670,11 @@ fun ExportDataSettingsSheet(
                     onClick = ::shareExport,
                     enabled = !isExporting,
                     modifier = Modifier.fillMaxWidth(),
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Share,
+                        imageVector = Symbols.ShareFilled,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -852,7 +840,7 @@ fun ScheduledBackupSettingsSheet(
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
                 ) {
                     Row(modifier = Modifier.padding(16.dp)) {
-                        Icon(Icons.Default.Warning, contentDescription = null)
+                        Icon(Symbols.WarningFilled, contentDescription = null)
                         Spacer(Modifier.width(12.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
@@ -873,7 +861,7 @@ fun ScheduledBackupSettingsSheet(
                                 modifier = Modifier
                                     .align(Alignment.End)
                                     .padding(top = 8.dp),
-                                shapes = appButtonShapes(),
+                                shapes = ButtonDefaults.shapes(),
                                 contentPadding = ButtonDefaults.ContentPadding
                             ) {
                                 Text(stringResource(R.string.scheduled_backup_acknowledge))
@@ -886,7 +874,7 @@ fun ScheduledBackupSettingsSheet(
             SettingsSwitchItem(
                 title = stringResource(R.string.scheduled_backup_enabled),
                 subtitle = stringResource(R.string.scheduled_backup_enabled_desc),
-                icon = Icons.Default.Backup,
+                icon = Symbols.BackupFilled,
                 iconTint = MaterialTheme.colorScheme.primary,
                 checked = config.enabled,
                 position = CardPosition.TOP,
@@ -903,7 +891,7 @@ fun ScheduledBackupSettingsSheet(
                 title = stringResource(R.string.scheduled_backup_folder),
                 subtitle = config.destination?.let(::backupFolderLabel)
                     ?: stringResource(R.string.scheduled_backup_folder_none),
-                icon = Icons.Default.FolderOpen,
+                icon = Symbols.FolderOpenFilled,
                 iconTint = MaterialTheme.colorScheme.primary,
                 position = CardPosition.MIDDLE,
                 onClick = { folderLauncher.launch(config.destination) }
@@ -911,7 +899,7 @@ fun ScheduledBackupSettingsSheet(
             SettingsItem(
                 title = stringResource(R.string.scheduled_backup_time),
                 subtitle = formatBackupTime(context, config.hour, config.minute),
-                icon = Icons.Default.Schedule,
+                icon = Symbols.ScheduleFilled,
                 iconTint = MaterialTheme.colorScheme.primary,
                 position = CardPosition.MIDDLE,
                 onClick = { showTimePicker = true }
@@ -924,7 +912,7 @@ fun ScheduledBackupSettingsSheet(
                     config.weeklyRetention,
                     config.monthlyRetention
                 ),
-                icon = Icons.Default.History,
+                icon = Symbols.HistoryFilled,
                 expanded = retentionExpanded,
                 onExpandedChange = { retentionExpanded = it },
                 position = CardPosition.BOTTOM
@@ -988,7 +976,7 @@ fun ScheduledBackupSettingsSheet(
                 onClick = ::runNow,
                 enabled = config.destination != null && !isRunningNow && !isTestingBackup,
                 modifier = Modifier.fillMaxWidth(),
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.ContentPadding
             ) {
                 if (isRunningNow) {
@@ -997,7 +985,7 @@ fun ScheduledBackupSettingsSheet(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Icon(Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Symbols.BackupFilled, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.scheduled_backup_run_now))
@@ -1011,7 +999,7 @@ fun ScheduledBackupSettingsSheet(
                 },
                 enabled = !isRunningNow && !isTestingBackup,
                 modifier = Modifier.fillMaxWidth(),
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.ContentPadding
             ) {
                 if (isTestingBackup) {
@@ -1020,7 +1008,7 @@ fun ScheduledBackupSettingsSheet(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Icon(Icons.Default.FactCheck, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Symbols.FactCheckFilled, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.scheduled_backup_test))
@@ -1041,12 +1029,12 @@ fun ScheduledBackupSettingsSheet(
                         persist(config.copy(hour = pickerState.hour, minute = pickerState.minute))
                         showTimePicker = false
                     },
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) { Text(stringResource(android.R.string.ok)) }
             },
             dismissButton = {
-                OutlinedButton(onClick = { showTimePicker = false }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
+                OutlinedButton(onClick = { showTimePicker = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
                     Text(stringResource(android.R.string.cancel))
                 }
             },
@@ -1058,13 +1046,13 @@ fun ScheduledBackupSettingsSheet(
         AlertDialog(
             onDismissRequest = { backupTestMessage = null },
             confirmButton = {
-                Button(onClick = { backupTestMessage = null }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
+                Button(onClick = { backupTestMessage = null }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
                     Text(stringResource(android.R.string.ok))
                 }
             },
             icon = {
                 Icon(
-                    if (success) Icons.Default.Backup else Icons.Default.Warning,
+                    if (success) Symbols.BackupFilled else Symbols.WarningFilled,
                     contentDescription = null
                 )
             },
@@ -1084,20 +1072,12 @@ private fun BackupRetentionRow(
     var index by remember(selected) {
         mutableStateOf(options.indexOf(selected).coerceAtLeast(0).toFloat())
     }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = options[index.toInt().coerceIn(options.indices)].toString(),
-                style = MaterialTheme.typography.titleLargeEmphasized.copy(fontFeatureSettings = "tnum")
-            )
-        }
-        AppSlider(
+    Column(verticalArrangement = Arrangement.spacedBy(SliderHeaderGap)) {
+        SliderHeader(
+            label = label,
+            value = options[index.toInt().coerceIn(options.indices)].toString()
+        )
+        ControlledSlider(
             value = index,
             onValueChange = { index = it },
             onValueChangeFinished = { onSelected(options[index.toInt().coerceIn(options.indices)]) },
@@ -1171,6 +1151,8 @@ private fun <T> ExportChoiceGroup(
         label = {},
         labelText = labelText,
         modifier = Modifier.fillMaxWidth(),
+        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
     )
 }
 

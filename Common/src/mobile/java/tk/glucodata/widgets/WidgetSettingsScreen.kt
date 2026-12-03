@@ -2,19 +2,19 @@
 
 package tk.glucodata.widgets
 
-import tk.glucodata.ui.util.appFilterChipShapes
-import tk.glucodata.ui.util.appFilterChipColors
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import tk.glucodata.ui.components.StyledSwitch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
-import tk.glucodata.ui.util.SettingsChoiceChip
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.rememberCoroutineScope
 
 import tk.glucodata.ui.components.AppSlider
 
+import tk.glucodata.ui.util.SettingsChoiceChip
 import tk.glucodata.ui.util.appButtonShapes
 
 import android.Manifest
@@ -32,8 +32,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,6 +54,7 @@ import androidx.navigation.NavController
 import tk.glucodata.composeFamily
 import tk.glucodata.GlucoseWidget
 import tk.glucodata.R
+import tk.glucodata.ui.symbols.Symbols
 import tk.glucodata.widget.ExpressiveWidgetReceiver
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -196,7 +195,7 @@ private fun WidgetCard(kind: WidgetSettingsKind, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Icon(Icons.Default.ChevronRight, contentDescription = null)
+            Icon(Symbols.ChevronRightFilled, contentDescription = null)
         }
     }
 }
@@ -413,11 +412,18 @@ private fun WidgetDetailSettings(
 @Composable
 private fun ApplyOtherWidgets(kind: WidgetSettingsKind, config: WidgetConfig) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     TextButton(shapes = appButtonShapes(), onClick = {
-        val saved = WidgetConfigStore.applyToOthers(context, kind, config)
-        android.widget.Toast.makeText(context,
-            if (saved) R.string.widget_applied_to_others else R.string.widget_apply_failed,
-            android.widget.Toast.LENGTH_SHORT).show()
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                WidgetConfigStore.applyToOthers(context, kind, config)
+            }
+            android.widget.Toast.makeText(
+                context,
+                if (saved) R.string.widget_applied_to_others else R.string.widget_apply_failed,
+                android.widget.Toast.LENGTH_SHORT,
+            ).show()
+        }
     }) {
         Text(stringResource(R.string.widget_apply_all_to_others))
     }

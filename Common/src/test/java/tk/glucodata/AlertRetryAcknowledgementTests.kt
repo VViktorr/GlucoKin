@@ -296,7 +296,7 @@ class AlertRetryAcknowledgementTests {
         @JvmStatic @AfterClass fun cleanup() { loader?.close(); scratch?.deleteRecursively() }
 
         private val compiled: Class<*> by lazy {
-            val root = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+            val root = generateSequence(File(checkNotNull(System.getProperty("user.dir")))) { it.parentFile }
                 .first { File(it, "Common/src/main/java/tk/glucodata/Notify.java").exists() }
             val source = File(root, "Common/src/main/java/tk/glucodata/Notify.java").readText()
             fun blockFrom(source: String, signature: String): String {
@@ -497,6 +497,9 @@ class AlertRetryAcknowledgementTests {
                         static float resolve(AlertType type, AlertConfig config, boolean mmol, float value) { return 180; }
                     }
                     static CurrentDisplaySource.Snapshot resolveNotificationCurrentSnapshot() { return null; }
+                    static float currentAlarmRate() { return Float.NaN; }
+                    static class AlertTestSample { static Float rate(AlertType type) { return null; } }
+                    static void asTestAlarm(Runnable body) { body.run(); }
                     static String glucosestr(float value) { return "" + value; }
                     static String alertChannelForKind(int kind) { return "test"; }
                     static void allowNextAlertEffectsForTest() {}

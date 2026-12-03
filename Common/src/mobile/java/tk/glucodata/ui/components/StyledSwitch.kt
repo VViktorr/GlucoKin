@@ -2,14 +2,13 @@ package tk.glucodata.ui.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import tk.glucodata.ui.symbols.Symbols
 
 /**
  * M3 Expressive styled Switch with checkmark icon when checked.
@@ -26,8 +25,6 @@ fun StyledSwitch(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null
 ) {
-    // The thumb uses onPrimary, so pair its checkmark with primary. A container
-    // foreground can have the same tone as the thumb in dynamic monochrome themes.
     val colors = SwitchDefaults.colors(
         checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
         checkedIconColor = MaterialTheme.colorScheme.primary
@@ -42,7 +39,7 @@ fun StyledSwitch(
         thumbContent = if (checked) {
             {
                 Icon(
-                    imageVector = Icons.Filled.Check,
+                    imageVector = Symbols.CheckFilled,
                     contentDescription = null,
                     modifier = Modifier.size(SwitchDefaults.IconSize),
                     tint = if (enabled) colors.checkedIconColor else colors.disabledCheckedIconColor

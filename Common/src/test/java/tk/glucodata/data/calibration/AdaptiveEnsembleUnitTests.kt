@@ -49,7 +49,8 @@ class AdaptiveEnsembleUnitTests {
         val mgdl = resultIn(points, 130.0, 1.0)
         val mmol = resultIn(points, 130.0, 1.0 / mgdlPerMmol)
 
-        assertEquals(mgdl.confidence!!, mmol.confidence!!, unitInvarianceTolerance)
+        assertEquals(requireNotNull(mgdl.confidence) { "Missing mg/dL confidence" },
+            requireNotNull(mmol.confidence) { "Missing mmol/L confidence" }, unitInvarianceTolerance)
     }
 
     @Test
@@ -76,7 +77,7 @@ class AdaptiveEnsembleUnitTests {
         assertTrue(mgdl.confidence!! < 0.50)
         assertTrue(mmol.confidence!! < 0.50)
         assertEquals(mgdl.anchorInfluence!!, mmol.anchorInfluence!!, 1e-9)
-        assertEquals(mgdl.confidence!!, mmol.confidence!!, unitInvarianceTolerance)
+        assertEquals(mgdl.confidence, mmol.confidence, unitInvarianceTolerance)
         assertEquals(
             mgdl.prediction,
             mmol.prediction * mgdlPerMmol,

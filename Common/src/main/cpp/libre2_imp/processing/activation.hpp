@@ -24,6 +24,7 @@
 #include "eu_crypto.hpp"
 #include "factory_activation.hpp"
 #include "nfc_processing.hpp"
+#include <optional>
 namespace libre2_processing {
 struct ActivationOptions {
     // Display limits (40/500), algorithm version (4) and disabled
@@ -55,13 +56,45 @@ inline std::uint32_t estimate_activation_start_eu(std::span<const std::uint8_t,3
     const auto wear=nominal_wear_minutes(fram[0x142]);
     return now-sensor_elapsed_seconds_eu(read_state_u16(fram.data()+0x13c),read_state_u16(fram.data()+0x146),wear);
 }
+inline std::optional<std::uint32_t> estimate_activation_start_eu(std::span<const std::uint8_t,344>fram,std::uint32_t now,
+        const libre2_imp::BleWindowMerger *processor){
+    if (!processor) return estimate_activation_start_eu(fram,now);
+    std::array<std::int16_t,36> words{std::int16_t(read_state_u16(fram.data()+0x13c)),
+        std::int16_t(read_state_u16(fram.data()+0x146)),std::int16_t(fram[0x142]),
+        std::int16_t(now),std::int16_t(now>>16)};
+    if (!(*processor)(words) || words[7]!=1) return std::nullopt;
+    return std::uint32_t(std::uint16_t(words[5])) | (std::uint32_t(std::uint16_t(words[6]))<<16);
+}
 // Current EU profile, including Juggluco's disabled non-actionable checks.
 // No prior MESS, coefficients or expected glucose are inputs.
 inline InitialStateResult make_initial_state_eu(std::span<const std::uint8_t,344>fram,
-        const ActivationOptions&options={}){
-    InitialStateResult out{};const auto p=decode_nfc_payload(fram);
+        const ActivationOptions&options={}, const std::int16_t *gen1_records=nullptr, const libre2_imp::BleWindowMerger *processor=nullptr){
+    InitialStateResult out{};const auto p=decode_nfc_payload(fram,NfcRecordFormat::libre2,gen1_records);
     if(!p.checksums_valid||!p.pointers_valid)return out;
     auto& s=out.state;std::copy(state_header.begin(),state_header.end(),s.begin());auto*c=s.data()+state_header_size;
+    if (processor) {
+        std::array<std::int16_t,626> words{};
+        words[0]=std::int16_t(p.factory.factory_day);
+        words[1]=std::int16_t(options.warmup_minutes);
+        words[2]=std::int16_t(options.wear_minutes);
+        words[3]=std::int16_t(options.low);
+        words[4]=std::int16_t(options.high);
+        words[5]=options.feature_bits;
+        words[6]=p.factory.references.upper;
+        words[7]=p.factory.references.lower;
+        words[8]=std::int16_t(p.footer_age);
+        words[9]=std::int16_t(p.factory.references.temperature_reference);
+        words[10]=std::int16_t(p.factory.index);
+        words[11]=p.factory.correction_code;
+        words[12]=p.factory.average_delta;
+        words[13]=p.factory.peak_delta;
+        if ((*processor)(words)) {
+            for(unsigned i=0;i<624;++i) write_state_u16(c+2*i,std::uint16_t(words[i]));
+            out.accepted=true;
+            return out;
+        }
+        return out;
+    }
     auto word=[&](unsigned offset,std::uint16_t v){write_state_u16(c+offset,v);};
     write_processing_u32(c+8,10368);word(12,p.factory.factory_day);
     word(0x12,options.warmup_minutes);word(0x14,options.wear_minutes);word(0x16,options.low);word(0x18,options.high);
@@ -70,7 +103,7 @@ inline InitialStateResult make_initial_state_eu(std::span<const std::uint8_t,344
     for(unsigned i=0;i<3;++i)write_processing_float(c+0x34+4*i,4294967296.f);
     std::fill_n(c+0x40,320,0xff);
     word(0x180,std::uint16_t(p.factory.references.upper));word(0x182,std::uint16_t(p.factory.references.lower));
-    word(0x184,read_state_u16(fram.data()+0x146));word(0x186,p.factory.references.temperature_reference);word(0x188,p.factory.index);
+    word(0x184,p.footer_age);word(0x186,p.factory.references.temperature_reference);word(0x188,p.factory.index);
     c[0x190]=p.factory.correction_code;c[0x191]=p.factory.average_delta;c[0x192]=p.factory.peak_delta;
     c[processing_flags_offset]=delayed_history;
     for(unsigned i=0;i<48;++i)word(0x194+10*i+8,0x8000);
@@ -83,11 +116,30 @@ struct ActivationCompletion {bool accepted{};PersistentState state{};};
 // start is the processing epoch's seconds since 2010-01-01. Use an unactivated
 // state: the factory index/day occupy slots later overwritten by coefficients.
 inline ActivationCompletion activation_complete_eu(std::span<const std::uint8_t,state_size>initial,
-        std::int32_t day,std::uint32_t start){
+        std::int32_t day,std::uint32_t start, const libre2_imp::BleWindowMerger *processor=nullptr){
     ActivationCompletion out{};
-    if(!valid_state(initial))return out;
+    if(!has_state_header(initial))return out;
     std::copy_n(initial.begin(),state_header_size+0x520,out.state.begin());
     auto*c=out.state.data()+state_header_size;
+    if (processor) {
+        std::array<std::int16_t,634> words{};
+        for(unsigned i=0;i<624;++i) words[i]=std::int16_t(read_state_u16(c+2*i));
+        const auto day_bits=std::uint32_t(day);
+        words[624]=std::int16_t(day_bits);
+        words[625]=std::int16_t(day_bits>>16);
+        words[626]=std::int16_t(start);
+        words[627]=std::int16_t(start>>16);
+        if ((*processor)(words) && words[629]==1) {
+            if (words[628]!=1) return out;
+            for(unsigned i=0;i<624;++i) write_state_u16(c+2*i,std::uint16_t(words[i]));
+            std::copy(state_header.begin(),state_header.end(),out.state.begin());
+            out.accepted=true;
+            return out;
+        }
+        return out;
+    }
+    // Shared fallback (including non-Gen1 sensors) retains native CRC validation.
+    if(!valid_state(initial))return out;
     if(day!=0&&start){
         FactoryMetadata m{};m.index=read_state_u16(c+0x188);m.factory_day=read_state_u16(c+12);m.correction_code=c[0x190];
         const auto unix_day_seconds=std::uint32_t(std::uint32_t(day)*86400u+1356998400u);

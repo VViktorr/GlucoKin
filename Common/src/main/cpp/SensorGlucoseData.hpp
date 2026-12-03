@@ -22,6 +22,7 @@
 // #define GLUCOSEHISTORY_H
 #pragma once
 #include "NfcRawHistory.hpp"
+#include "libre2_imp/ble_window_merger.hpp"
 // #include <filesystem>
 
 #include <errno.h>
@@ -242,12 +243,12 @@ class SensorGlucoseData {
   string sensordir;
   // inline static  const string basedir{FILEDIR};
 public:
+  WearHistoryOrigin wearHistoryOrigin;
   // NFC trend is independent of polls/rawpolls and cannot advance the live BLE cursor.
-  NfcRawHistory::Result saveNfcRawHistory(const std::vector<NfcRawSample> &rows) const {
-    return NfcRawHistory(sensordir + "/nfc-raw-history.dat").append(rows);
+  NfcRawHistory::Result saveNfcRawHistory(const std::vector<NfcRawSample> &rows, const NfcRawHistory::Writer *writer=nullptr) const {
+    return NfcRawHistory(sensordir + "/nfc-raw-history.dat").append(rows,writer);
   }
 
-  WearHistoryOrigin wearHistoryOrigin;
   struct updatestate {
     uint32_t scanstart;
     uint32_t histstart;
@@ -622,14 +623,12 @@ public:
     writeall(filename, &inf, sizeof(inf));
   }
 
-  // The unit scan storage is sized in. Files outlive the device they were made
-  // on (backups, Clone), so it must not follow this device's page size: in
-  // 16 KB units the first scan file came out at zero bytes, which cannot be
-  // mapped, and every new record read as Libre 2 failed to open.
+  // Scan file sizes are part of the persisted format and independent of OS pages.
   static constexpr int blocksize = 4096;
 
-private:
   static constexpr uint16_t defaultinterval = 15 * 60;
+
+private:
   // pathconcat sensordir;
   // pathconcat scanfile;
   Mmap<unsigned char> meminfo;
@@ -899,11 +898,20 @@ public:
   int getmininterval() const { return getinterval() / 60; }
 
   const int perhour() const { return 60 / getmininterval(); }
+  // Whether a direct-stream driver stored this sensor's own wear
+  // (setSensorWearDays, aidexSetWearDays). Its shell is a Libre 2 by
+  // elimination and keeps a default wear of 14 days beside it. Until the driver
+  // writes one, wearduration2 still holds ident.len, which it shares storage
+  // with, so anything under a day is not a wear.
+  bool hasNegotiatedWear() const {
+    return isDriverShell() && getinfo()->wearduration2 >= 24 * 60;
+  }
   int getweardurationMIN() const {
     auto *info = getinfo();
     if (!info)
       return 14 * 24 * 60;
-    const int wear = (isLibre2() || isDexcom() || isAccuChek() || isAir())
+    const int wear = (!hasNegotiatedWear() &&
+                      (isLibre2() || isDexcom() || isAccuChek() || isAir()))
                          ? info->wearduration
                          : info->wearduration2;
     if (isAiDex()) {
@@ -931,7 +939,13 @@ public:
     auto *info = getinfo();
     if (!info)
       return 60;
-    const int warmup = (isLibre2() || isAccuChek() || isDexcom() || isAir())
+    if (isDexcom()) {
+      // A record saved before the 15-day window was known still stores 30;
+      // derive the model's warm-up from the stored wear duration.
+      const int stored = info->warmup ? info->warmup : 60;
+      return dexcom::upgradedWarmupMinutes(stored, getDexWearMinutes());
+    }
+    const int warmup = (isLibre2() || isAccuChek() || isAir())
                            ? info->warmup
                            : info->warmup2;
     if (warmup)
@@ -982,12 +996,8 @@ public:
     // retires a 28-day sensor on day 14 and it silently leaves the watch feed.
     // Only AiDex, Libre3 and direct-stream shells carry wearduration2, and for
     // the first two it never exceeds days*24*60, so this is a no-op there.
-    int minutes =
+    const int minutes =
         std::max(hours * 60, static_cast<int>(info->wearduration2));
-    // Its frames are read for a day past the nominal wear (wear_grace_minutes in libre2_imp).
-    // info->days normally covers that day already.
-    if (isNfcLibre2())
-      minutes = std::max(minutes, getweardurationMIN() + 24 * 60);
     uint32_t maxtime = minutes * 60 + getstarttime();
 
     // ARCHITECTURAL FIX: Support Custom Calibration for aged sensors.
@@ -1044,6 +1054,15 @@ int32_t getendhistory() const {
     return &historydata[pos * getelsize()];
   }
   inline uint8_t *elstart(int pos) { return &historydata[pos * getelsize()]; }
+
+  // Bounded view used only by the Gen1 history writer while its write lock is held.
+  std::span<uint8_t> gen1HistoryRange(unsigned first,unsigned count) {
+    const auto stride=getelsize();
+    if (stride<12 || !historydata.data() || !count) return {};
+    const auto capacity=historydata.size()/std::size_t(stride);
+    if (first>=capacity || count>capacity-first) return {};
+    return {historydata.data()+std::size_t(first)*stride,std::size_t(count)*stride};
+  }
 
   Glucose *getglucose(int pos) {
     return reinterpret_cast<Glucose *>(&historydata[pos * getelsize()]);
@@ -1302,11 +1321,14 @@ static int getgeneration(const char *info) {
     return 0;
   }
 
+  using InfoFileWriter=std::function<bool(std::string_view,const void *,std::size_t,std::span<const std::int32_t>)>;
+
   static bool mkdatabase(string_view sensordir, time_t start, const char *uid,
                          const char *infodat, const timevalues *timesptr,
                          uint8_t dupl = 3, uint32_t bluestart = 0,
                          const char *blueinfo = nullptr,
-                         uint16_t secinterval = defaultinterval) {
+                         uint16_t secinterval = defaultinterval,
+                         const InfoFileWriter *writer = nullptr) {
     const uint16_t wear = timesptr->wear;
     const uint8_t days = wear / (60 * 24) + 1;
 
@@ -1320,9 +1342,30 @@ static int getgeneration(const char *info) {
       Readall<uint8_t> inf(infoname);
       if (inf.data() && inf.size() >= sizeof(Info)) {
         const Info *in = reinterpret_cast<const Info *>(inf.data());
-        if (in->starttime > 1590000000 && in->dupl > 0 && in->info.len == 6)
-          return false;
+        if (in->starttime > 1590000000 && in->dupl > 0 && in->info.len == 6) {
+          if (writer) settings->data()->haslibre2 = true;
+          return writer != nullptr;
+        }
       }
+    }
+    if (writer && gen == 1) {
+      // C++ owns the target ABI and initializes the bitfields. Kotlin fills the scalar and byte fields.
+      Info seed{.dupl=dupl,.days=days};
+      std::array<std::int32_t,35> fields{
+          offsetof(Info,starttime),offsetof(Info,lastscantime),offsetof(Info,interval),
+          offsetof(Info,warmup),offsetof(Info,wearduration),offsetof(Info,bluestart),
+          offsetof(Info,ident),offsetof(Info,info),offsetof(Info,blueinfo),
+          std::int32_t(start),secinterval,timesptr->warmup,wear,std::int32_t(bluestart),
+      };
+      for(unsigned i=0;i<8;++i) fields[14+i]=std::uint8_t(uid[i]);
+      for(unsigned i=0;i<6;++i) {
+        fields[22+i]=std::uint8_t(infodat[i]);
+        if (blueinfo) fields[28+i]=std::uint8_t(blueinfo[i]);
+      }
+      fields[34]=blueinfo!=nullptr;
+      if (!(*writer)({infoname.data(),std::size_t(infoname.size())},&seed,sizeof(seed),fields)) return false;
+      settings->data()->haslibre2 = true;
+      return true;
     }
     Info inf{.starttime = (uint32_t)start,
              .lastscantime = inf.starttime,
@@ -1356,7 +1399,11 @@ static int getgeneration(const char *info) {
         inf.blueinfo.data[5] = 0;
       }
     }
-    writeall(infoname, &inf, sizeof(inf));
+    if (writer) {
+      if (!(*writer)({infoname.data(),std::size_t(infoname.size())},&inf,sizeof(inf),{})) return false;
+    } else {
+      writeall(infoname,&inf,sizeof(inf));
+    }
     settings->data()->haslibre2 = true;
     return true;
   }
@@ -1440,6 +1487,8 @@ static int getgeneration(const char *info) {
     }
     return false;
   }
+  // Managed drivers and mirrors use records without the Libre NFC patch info.
+  bool isDriverShell() const { return isLibre2() && !hasLibrePatchInfo(); }
   bool isNfcLibre2() const { return isLibre2() && !isAiDex() && hasLibrePatchInfo(); }
   // The plain record a watch builds for a phone's sensor from mirrored
   // readings alone: no driver of its own and nothing but polls. Anything with
@@ -1665,7 +1714,7 @@ bool libreviewable() const {
              .dupl = 3,
              .dexcom = true,
              .days = static_cast<uint8_t>(wearDays + 2),
-             .warmup = 30,
+             .warmup = static_cast<uint16_t>(dexcom::warmupMinutes(wearDays)),
              .wearduration = static_cast<uint16_t>(dexcom::wearMinutes(wearDays)),
              .lastLifeCountReceived = 1,
              .pollcount = 0};
@@ -1703,10 +1752,13 @@ bool bluetoothfirst() const {
     if (write(file, &getinfo()->bluestart, 4) != 4 ||
         write(file, getinfo()->blueinfo.data, 6) != 6)
       return false;
+    setBluetoothFields(start, infoin);
+    return true;
+  }
+  void setBluetoothFields(uint32_t start, const signed char *infoin) {
     getinfo()->bluestart = start;
     getinfo()->blueinfo.len = 6;
     memcpy(getinfo()->blueinfo.data, infoin, 6);
-    return true;
   }
   bool bluetoothback() {
     Readall all(blueback);
@@ -1778,6 +1830,20 @@ public:
     return reinterpret_cast<const Info *>(meminfo.data());
   }
   void updateCaliTime(int ind, const uint32_t time) {
+#ifdef __ANDROID__
+    if (isLibre2() && !isAiDex() && hasLibrePatchInfo() && getsensorgen()==1) {
+      auto *info=getinfo();
+      if (ind<0 || std::size_t(ind)>=std::size(info->caliUpdated)) return;
+      extern int gen1CloneCalibrationCursor(const SensorGlucoseData *,uint32_t);
+      const int cursor=gen1CloneCalibrationCursor(this,time);
+      if (cursor>=0) { info->caliUpdated[ind]=cursor; return; }
+      // A restart is a request to resend, never to skip coefficients. If the
+      // planner is unavailable, resend from zero instead of using another search.
+      if (info->caliNr<=maxcaliNr) info->caliUpdated[ind]=0;
+      LOGAR("GEN1 Clone calibration restart deferred to full resend");
+      return;
+    }
+#endif
     getinfo()->updateCaliTime(ind, time);
   }
 
@@ -2088,6 +2154,72 @@ uint32_t getlastpolltime() const {
       setlastscantime(tim);
   }
 
+  // Prepare the bounded metadata transition before publishing any record
+  // bytes. The native store copies the staged row and publishes count last.
+  template <typename Value,typename Publish>
+  static bool commitGen1AppendMetadata(const libre2_imp::BleWindowMerger &processor,
+      uint32_t &count,uint32_t expected,std::size_t capacity,Value *field,Value value,Publish publish) {
+    static_assert(sizeof(Value)==4 || sizeof(Value)==8);
+    if (!processor.writeRecord || expected==UINT32_MAX ||
+        capacity>UINT32_MAX || expected>=capacity) return false;
+    // Give Kotlin only the count and optional metadata value, not the
+    // unrelated fields between them in the mapped Info structure.
+    if (count!=expected) return false;
+    std::array<std::uint8_t,sizeof(count)+sizeof(Value)> staged{};
+    std::memcpy(staged.data(),&expected,sizeof(expected));
+    std::array<std::uint8_t,sizeof(Value)> previous{};
+    if (field) {
+      std::memcpy(previous.data(),field,sizeof(Value));
+      std::memcpy(staged.data()+sizeof(count),previous.data(),sizeof(Value));
+    }
+    std::array<std::int16_t,11> words{};
+    words[0]=0;
+    words[1]=sizeof(count);
+    words[2]=field ? sizeof(Value) : 0;
+    words[3]=std::int16_t(expected);
+    words[4]=std::int16_t(expected>>16);
+    const auto bits=std::bit_cast<std::array<std::int16_t,sizeof(Value)/2>>(value);
+    std::copy(bits.begin(),bits.end(),words.begin()+5);
+    words[9]=std::int16_t(capacity);
+    words[10]=std::int16_t(capacity>>16);
+    auto view=std::span(staged).first(sizeof(count)+(field ? sizeof(Value) : 0));
+    if (!processor.writeRecord(words,view) || count!=expected ||
+        (field && std::memcmp(previous.data(),field,sizeof(Value))!=0)) return false;
+    uint32_t next=0;
+    std::memcpy(&next,staged.data(),sizeof(next));
+    if (next!=expected+1 || (field &&
+        std::memcmp(staged.data()+sizeof(count),&value,sizeof(value))!=0)) return false;
+    if (!publish()) return false;
+    if (field) std::memcpy(field,staged.data()+sizeof(count),sizeof(Value));
+    count=next;
+    return true;
+  }
+
+  template <typename Writer>
+  bool appendGen1Scan(time_t tim,Writer write,const libre2_imp::BleWindowMerger &processor,
+      std::span<const std::int16_t> trendWords) {
+    auto *info=getinfo();
+    auto &count=info->scancount;
+    const auto slotIndex=count;
+    if (slotIndex>=scans.size() || slotIndex>=trends.size() ||
+        trendWords.size()!=trend::num || !processor.writeRecord) return false;
+    static_assert(sizeof(ScanData)==20 && offsetof(ScanData,t)==0 && offsetof(ScanData,id)==4 &&
+        offsetof(ScanData,g)==8 && offsetof(ScanData,tr)==12 && offsetof(ScanData,ch)==16);
+    std::array<std::uint8_t,16*sizeof(uint16_t)> stagedTrend{};
+    std::array<std::uint8_t,sizeof(ScanData)> stagedScan{};
+    if (!libre2_imp::stageRecordWords(processor,trendWords,stagedTrend) ||
+        !write(std::span<std::uint8_t>(stagedScan)) || count!=slotIndex) return false;
+    const auto capacity=std::min(scans.size(),trends.size());
+    return commitGen1AppendMetadata(processor,count,slotIndex,capacity,
+        &info->lastscantime,std::uint32_t(tim),[&]() {
+          if (count!=slotIndex || slotIndex>=scans.size() || slotIndex>=trends.size()) return false;
+          auto &trendSlot=gettrendsbuf(slotIndex);
+          std::memcpy(trendSlot.data(),stagedTrend.data(),stagedTrend.size());
+          std::memcpy(&scans[slotIndex],stagedScan.data(),stagedScan.size());
+          return true;
+        });
+  }
+
   bool savepoll(time_t tim, int id, int glu, int trend, float change,
                 int raw = 0) {
     if (pollcount()) {
@@ -2125,6 +2257,40 @@ uint32_t getlastpolltime() const {
     }
     return saveglucosedata(polls, getinfo()->pollcount, tim, id, glu, trend,
                            change, raw, temp);
+  }
+
+  template <typename Writer>
+  bool appendGen1Poll(int id,Writer write,const libre2_imp::BleWindowMerger &processor,
+      bool updateInterval,double interval) {
+    auto *info=getinfo();
+    auto &count=info->pollcount;
+    const auto slotIndex=count;
+    if (!processor.writeRecord || slotIndex>=pollStorageCapacity()) return false;
+    if (slotIndex && polls[slotIndex-1].id>=id) return false;
+
+    static_assert(sizeof(ScanData)==20 && offsetof(ScanData,t)==0 && offsetof(ScanData,id)==4 &&
+        offsetof(ScanData,g)==8 && offsetof(ScanData,tr)==12 && offsetof(ScanData,ch)==16);
+    std::array<std::uint8_t,sizeof(ScanData)> stagedPoll{};
+    if (!write(std::span<std::uint8_t>(stagedPoll))) return false;
+    static_assert(sizeof(RawData)==2 && offsetof(RawData,raw)==0);
+    auto &raw=rawpolls[slotIndex].raw;
+    auto &temp=temppolls[slotIndex];
+    static_assert(sizeof(raw)==2 && sizeof(temp)==2);
+    // Both companion fields are zero for this sensor; one Kotlin write
+    // replaces the two JNI round trips.
+    const std::array<std::int16_t,2> zero{};
+    std::array<std::uint8_t,4> stagedCompanions{};
+    if (!libre2_imp::stageRecordWords(processor,zero,stagedCompanions) ||
+        count!=slotIndex) return false;
+    return commitGen1AppendMetadata(processor,count,slotIndex,pollStorageCapacity(),
+        updateInterval ? &info->pollinterval : nullptr,interval,[&]() {
+          if (count!=slotIndex || slotIndex>=pollStorageCapacity() ||
+              (slotIndex && polls[slotIndex-1].id>=id)) return false;
+          std::memcpy(&polls[slotIndex],stagedPoll.data(),stagedPoll.size());
+          std::memcpy(&rawpolls[slotIndex].raw,stagedCompanions.data(),sizeof(raw));
+          std::memcpy(&temppolls[slotIndex],stagedCompanions.data()+sizeof(raw),sizeof(temp));
+          return true;
+        });
   }
 
   void savestream(time_t tim, int id, int glu, int trend, float change,
@@ -2553,7 +2719,6 @@ uint32_t getlastpolltime() const {
   void exportpolls(const char *file) const {
     exportscans(file, pollcount(), polls.data());
   }
-  int nextlock() { return getinfo()->lockcount++; }
   void setlock(uint32_t lock) { getinfo()->lockcount = lock; }
   const string &getsensordir() const { return sensordir; }
 
@@ -3473,19 +3638,43 @@ public:
 
   int updateCali(crypt_t *pass, Connect *connect, int ind, int sensorindex) {
     uint32_t wascaliNr = getinfo()->caliNr;
+#ifdef __ANDROID__
+    const bool managed=isLibre2() && !isAiDex() && hasLibrePatchInfo() && getsensorgen()==1;
+    if (managed && (ind<0 || std::size_t(ind)>=std::size(getinfo()->caliUpdated) ||
+        wascaliNr>maxcaliNr)) return 0;
+#endif
     uint32_t updatefrom = getinfo()->caliUpdated[ind];
     if (updatefrom == wascaliNr)
       return 2;
+    uint32_t sendfrom=updatefrom;
+    const senddata_t *calibrationBytes=nullptr;
+#ifdef __ANDROID__
+    std::array<CaliPara,maxcaliNr> stagedCalibration{};
+    if (managed) {
+      extern int gen1CloneCalibrationStart(unsigned,uint32_t);
+      const int planned=gen1CloneCalibrationStart(wascaliNr,updatefrom);
+      if (planned<0) {
+        LOGAR("GEN1 Clone coefficient suffix planner unavailable; deferring send");
+        return 0;
+      }
+      sendfrom=planned;
+      // sendCalibrates holds caliMutex. Stage bytes as well so an incoming
+      // mapped-store update cannot change the outgoing payload mid-transfer.
+      memcpy(stagedCalibration.data(),getinfo()->caliPara,wascaliNr*sizeof(CaliPara));
+      calibrationBytes=reinterpret_cast<const senddata_t *>(stagedCalibration.data()+sendfrom);
+    }
+#endif
     std::vector<subdata> vect;
-    if (updatefrom < wascaliNr) {
+    if (sendfrom < wascaliNr) {
       vect.reserve(2);
       int caliStart =
-          offsetof(Info, caliPara) + sizeof(Info::caliPara[0]) * updatefrom;
+          offsetof(Info, caliPara) + sizeof(Info::caliPara[0]) * sendfrom;
       int caliEnd =
           offsetof(Info, caliPara) + sizeof(Info::caliPara[0]) * wascaliNr;
 
       vect.push_back(
-          {meminfo.data() + caliStart, caliStart, caliEnd - caliStart});
+          {calibrationBytes ? calibrationBytes : meminfo.data() + caliStart,
+           caliStart, caliEnd - caliStart});
     } else {
       vect.reserve(1);
     }
@@ -3500,6 +3689,25 @@ public:
     }
     LOGGER("updateCali sock=%d ind=%d sensorindex=%d caliNR=%u updatefrom=%u\n",
            connect->getSenderIdent(), ind, sensorindex, wascaliNr, updatefrom);
+    #ifdef __ANDROID__
+    if (managed) {
+      extern int gen1CloneCalibrationAck(unsigned,uint32_t,unsigned,unsigned,uint32_t,bool);
+      const auto observedCount=getinfo()->caliNr;
+      const auto observedCursor=getinfo()->caliUpdated[ind];
+      const bool same=observedCount==wascaliNr &&
+          memcmp(stagedCalibration.data(),getinfo()->caliPara,wascaliNr*sizeof(CaliPara))==0;
+      const int acknowledged=gen1CloneCalibrationAck(wascaliNr,updatefrom,sendfrom,
+          observedCount,observedCursor,same);
+      if (acknowledged<0 || getinfo()->caliNr!=observedCount ||
+          getinfo()->caliUpdated[ind]!=observedCursor ||
+          memcmp(stagedCalibration.data(),getinfo()->caliPara,wascaliNr*sizeof(CaliPara))!=0) {
+        LOGAR("GEN1 Clone coefficient acknowledgement deferred; retaining pending cursor");
+        return 0;
+      }
+      getinfo()->caliUpdated[ind]=uint32_t(acknowledged);
+      return 1;
+    }
+    #endif
     getinfo()->caliUpdated[ind] = wascaliNr;
     return 1;
   }
@@ -3535,15 +3743,16 @@ public:
                   }
             else
             */
-        {
+        if (!isDriverShell()) {
           return false;
         }
       }
     }
-    const uint32_t diff = nu - lastused();
-    const bool res = diff < youngsensorsecs;
-    LOGGER("hasData nu=%d lastused=%d diff=%d return=%d\n", nu, lastused(),
-           diff, res);
+    // A driver's shell is stored past the rated wear as long as it sends
+    // (extended wear, a follower); a reading can be stamped slightly ahead.
+    const uint32_t last = lastused();
+    const bool res = last + youngsensorsecs > nu;
+    LOGGER("hasData nu=%u lastused=%u return=%d\n", nu, last, res);
     return res;
   }
   //         return

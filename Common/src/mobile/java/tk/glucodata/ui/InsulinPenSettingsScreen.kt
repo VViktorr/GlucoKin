@@ -5,19 +5,10 @@
 
 package tk.glucodata.ui
 
-import tk.glucodata.ui.util.appFilterChipColors
-import tk.glucodata.ui.util.appFilterChipShapes
+import tk.glucodata.ui.components.ControlledSlider
+
+import tk.glucodata.ui.SettingsSearchAnchors
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.material3.Slider
-
-import tk.glucodata.ui.util.SettingsChoiceChip
-
-import tk.glucodata.ui.components.AppSlider
-import tk.glucodata.ui.util.appButtonShapes
-
 import androidx.compose.material3.ButtonDefaults
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
@@ -35,10 +26,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Nfc
-import androidx.compose.material.icons.filled.Vaccines
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,11 +36,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import tk.glucodata.ui.components.AppScaffold
 import tk.glucodata.ui.components.AppTopBar
 import tk.glucodata.ui.components.scrollsUnderTopBar
-import tk.glucodata.ui.components.AppScaffold
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
@@ -81,10 +72,13 @@ import tk.glucodata.ui.components.SectionLabel
 import tk.glucodata.ui.components.cardShape
 import tk.glucodata.ui.components.SettingsItem
 import tk.glucodata.ui.components.StableModalBottomSheet
+import tk.glucodata.ui.components.SliderHeader
+import tk.glucodata.ui.components.SliderHeaderGap
 import tk.glucodata.ui.components.SettingsSwitchItem
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
+import tk.glucodata.ui.symbols.Symbols
 
 @Composable
 fun InsulinPenSettingsScreen(navController: NavController) {
@@ -130,7 +124,7 @@ fun InsulinPenSettingsScreen(navController: NavController) {
                         subtitle = stringResource(R.string.insulin_pens_enable_desc),
                         checked = enabled,
                         onCheckedChange = InsulinPenManager::setEnabled,
-                        icon = Icons.Default.Vaccines,
+                        icon = Symbols.VaccinesFilled,
                     )
                     // Doses become journal entries, so with the journal switched off a scan
                     // would land somewhere the reader never looks. Say so rather than
@@ -154,10 +148,11 @@ fun InsulinPenSettingsScreen(navController: NavController) {
                 ) {
                     SettingsSwitchItem(
                         title = stringResource(R.string.insulin_pen_background_title),
+                        searchAnchor = SettingsSearchAnchors.forRow(R.string.insulin_pen_background_title),
                         subtitle = stringResource(R.string.insulin_pen_background_desc),
                         checked = backgroundImportEnabled,
                         onCheckedChange = { InsulinPenManager.setBackgroundImportEnabled(context, it) },
-                        icon = Icons.Default.Nfc,
+                        icon = Symbols.NfcFilled,
                         iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.TOP,
                         enabled = enabled,
@@ -176,23 +171,16 @@ fun InsulinPenSettingsScreen(navController: NavController) {
                         shape = cardShape(CardPosition.BOTTOM),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ) {
-                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    stringResource(R.string.insulin_pen_notification_duration),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text(
-                                    penImportNotificationDurationLabel(pendingDurationMinutes),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                            AppSlider(
+                        Column(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(SliderHeaderGap),
+                        ) {
+                            SliderHeader(
+                                label = stringResource(R.string.insulin_pen_notification_duration),
+                                value = penImportNotificationDurationLabel(pendingDurationMinutes),
+                                enabled = enabled && backgroundImportEnabled,
+                            )
+                            ControlledSlider(
                                 value = notificationDurationIndex,
                                 onValueChange = { value ->
                                     notificationDurationIndex = value.roundToInt().toFloat()
@@ -228,7 +216,7 @@ fun InsulinPenSettingsScreen(navController: NavController) {
                     SettingsItem(
                         title = stringResource(R.string.insulin_pens_none),
                         subtitle = stringResource(R.string.insulin_pens_none_desc),
-                        icon = Icons.Default.Vaccines,
+                        icon = Symbols.VaccinesFilled,
                         iconTint = MaterialTheme.colorScheme.secondary,
                     )
                 }
@@ -237,7 +225,7 @@ fun InsulinPenSettingsScreen(navController: NavController) {
                     SettingsItem(
                         title = stringResource(R.string.insulin_pen_name, pen.serial),
                         subtitle = penRowSubtitle(pen),
-                        icon = Icons.Default.Vaccines,
+                        icon = Symbols.VaccinesFilled,
                         iconTint = MaterialTheme.colorScheme.primary,
                         position = cardPositionFor(index, pens.size),
                         onClick = { editingSerial = pen.serial },
@@ -295,11 +283,11 @@ fun InsulinPenSettingsScreen(navController: NavController) {
                     InsulinPenManager.forget(pen.serial)
                     forgetTarget = null
                 },
-                                shapes = appButtonShapes(),
+                                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.remove)) }
             },
             dismissButton = {
-                TextButton(onClick = { forgetTarget = null }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { forgetTarget = null }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -343,10 +331,10 @@ private fun DuplicateCleanupDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.remove)) }
+            TextButton(onClick = onConfirm, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.remove)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
         },
     )
 }
@@ -392,7 +380,7 @@ private fun HowToScanCard() {
                 shape = RoundedCornerShape(16.dp),
             ) {
                 Icon(
-                    Icons.Default.Nfc,
+                    Symbols.NfcFilled,
                     contentDescription = null,
                     modifier = Modifier.padding(16.dp).size(28.dp),
                 )
@@ -453,10 +441,12 @@ private fun PenDetailSheet(
             Spacer(Modifier.size(8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 presets.forEach { preset ->
-                    SettingsChoiceChip(
+                    FilterChip(
                         selected = preset.id == pen.insulinPresetId,
                         onClick = { onSelected(preset) },
                         label = { Text(preset.displayName) },
+                        shapes = FilterChipDefaults.shapes(),
+                        colors = FilterChipDefaults.filterChipColors(),
                     )
                 }
             }
@@ -469,7 +459,7 @@ private fun PenDetailSheet(
                 onClick = onArmFullRead,
                 enabled = readingEnabled && !fullReadArmed,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.ContentPadding,
             ) {
                 Text(
@@ -496,7 +486,7 @@ private fun PenDetailSheet(
                 onClick = { onCleanup(found) },
                 enabled = found.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.ContentPadding,
             ) {
                 Text(
@@ -520,7 +510,7 @@ private fun PenDetailSheet(
             )
 
             Spacer(Modifier.size(8.dp))
-            TextButton(onClick = onForget, modifier = Modifier.fillMaxWidth(), shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+            TextButton(onClick = onForget, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                 Text(
                     stringResource(R.string.insulin_pen_forget),
                     color = MaterialTheme.colorScheme.error,

@@ -18,6 +18,8 @@ internal object Libre2Gen1Crypto {
     /** The vendor counts sensor time in seconds from 2010-01-01 UTC. */
     const val EPOCH_OFFSET_SECONDS = 1262304000L
 
+    fun protocolSeconds(unixSeconds: Long): Int = (unixSeconds - EPOCH_OFFSET_SECONDS).toInt()
+
     private fun op(value: Int): Int {
         var result = value ushr 2
         if (value and 1 != 0) result = result xor KEY[1]
@@ -66,7 +68,28 @@ internal object Libre2Gen1Crypto {
     private fun valid(uid: ByteArray, info: ByteArray? = null): Boolean =
         uid.size >= 6 && (info == null || info.size >= 6)
 
+    const val FRAM_SIZE = 344
+    private const val FRAM_BLOCK_BYTES = 8
+
+    /** Decrypts a complete FRAM read from a classic Libre 2 Gen1 patch. */
+    fun decryptFram(uid: ByteArray, info: ByteArray, raw: ByteArray): ByteArray? {
+        if (uid.size != 8 || info.size != 6 || raw.size != FRAM_SIZE) return null
+        val argument = word(info, 5, 4) xor 0x44
+        val decoded = ByteArray(FRAM_SIZE)
+        for (block in 0 until FRAM_SIZE / FRAM_BLOCK_BYTES) {
+            val key = processCrypto(prepareVariables(uid, block, argument))
+            val offset = block * FRAM_BLOCK_BYTES
+            for (index in key.indices) {
+                val position = offset + index * 2
+                decoded[position] = (raw[position].toInt() xor key[index]).toByte()
+                decoded[position + 1] = (raw[position + 1].toInt() xor (key[index] ushr 8)).toByte()
+            }
+        }
+        return decoded
+    }
+
     /** NFC `A1 07` parameters that activate a new sensor. */
+    @JvmStatic
     fun activationPayload(uid: ByteArray): ByteArray? {
         if (!valid(uid)) return null
         return byteArrayOf(CMD_ACTIVATE.toByte()) + usefulFunction(uid, CMD_ACTIVATE, SECRET)

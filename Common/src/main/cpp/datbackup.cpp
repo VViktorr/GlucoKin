@@ -529,7 +529,7 @@ extern bool rmInitLayout();
      LOGGER("uptodate %d\n",ind);
     lastuptodate[ind]=time(nullptr);
     #ifdef WEAROS
-        static bool did=rmInitLayout();
+    [[maybe_unused]] static const bool did = rmInitLayout();
     #endif
     }
 

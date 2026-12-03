@@ -27,8 +27,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.material3.Slider
 import tk.glucodata.ui.components.StyledSwitch
@@ -63,9 +61,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.surfaceColorAtElevation
@@ -132,11 +127,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
 
-import androidx.compose.material.icons.automirrored.filled.LastPage
-import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Download
 import kotlinx.coroutines.launch
 import tk.glucodata.CurrentDisplaySource
 import tk.glucodata.DataSmoothing
@@ -183,30 +173,12 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.compose.ui.res.stringResource
 import java.util.Locale
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.ui.platform.LocalUriHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import java.io.File
-import androidx.compose.material.icons.filled.ShowChart
-import androidx.compose.material.icons.outlined.ShowChart
-import androidx.compose.material.icons.filled.Sensors
-import androidx.compose.material.icons.outlined.Sensors
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.LegendToggle
-import androidx.compose.material.icons.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.TrendingDown
-import androidx.compose.material.icons.rounded.TrendingFlat
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.LifecycleEventObserver
 import tk.glucodata.ui.components.CardPosition
@@ -235,14 +207,10 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculateCentroidSize
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.animation.Crossfade
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -251,6 +219,7 @@ import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.changedToUp
@@ -420,6 +389,7 @@ fun DashboardScreen(
     val hasSensorContext = sensorName.isNotBlank() || activeSensorList.isNotEmpty()
     val sensorHoursRemaining by viewModel.sensorHoursRemaining.collectAsStateWithLifecycle()
     val sensorEndTimeMs by viewModel.sensorEndTimeMs.collectAsStateWithLifecycle()
+    val sensorWarmupStartMs by viewModel.sensorWarmupStartMs.collectAsStateWithLifecycle()
     val dashboardBarsStacked by viewModel.dashboardBarsStacked.collectAsStateWithLifecycle()
     val dashboardBarsCustomRatio by viewModel.dashboardBarsCustomRatio.collectAsStateWithLifecycle()
     val dashboardGlucoseWidthPercent by viewModel.dashboardGlucoseWidthPercent.collectAsStateWithLifecycle()
@@ -1114,6 +1084,53 @@ fun DashboardScreen(
                     nowMillis = freshnessTick
                 )
             }
+            // The sensor card's out-of-reach prompt, repeated here for the main sensor:
+            // the hero only says the value is old, not that the phone cannot get to it.
+            // Only this sensor's own readings count: the chart's history and the current
+            // value can come from another sensor that is still sending.
+            val reachSensor = sensorName.ifBlank { activeSensorList.firstOrNull().orEmpty() }
+            val reachRoomSerial = remember(reachSensor, refreshRevision) {
+                tk.glucodata.drivers.ManagedSensorRuntime.resolveUiSnapshot(reachSensor, reachSensor)?.serial ?: reachSensor
+            }
+            val reachLatestReading by remember(reachRoomSerial) {
+                tk.glucodata.data.HistoryRepository().getLatestReadingFlowForSensor(reachRoomSerial)
+            }.collectAsStateWithLifecycle(initialValue = null)
+            val reachOwnCurrentMs = dashboardCurrentSnapshot
+                ?.takeIf { SensorIdentity.matches(it.sensorId, reachRoomSerial) }
+                ?.timeMillis ?: 0L
+            val sensorReach = rememberSensorReach(
+                serial = reachSensor,
+                lastReadingMs = maxOf(reachOwnCurrentMs, reachLatestReading?.timestamp ?: 0L),
+            )
+            val sensorRssi by key(reachSensor) {
+                produceState<Int?>(initialValue = null, key1 = lifecycleOwner) {
+                    if (reachSensor.isBlank()) return@produceState
+                    lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                        var nextRequestAt = 0L
+                        try {
+                            while (true) {
+                                val callback = SensorBluetooth.gattcallbacks.firstOrNull {
+                                    SensorIdentity.matches(it.SerialNumber, reachSensor) &&
+                                        it.hasLocallyConnectedGatt() && !SensorBluetooth.isSensorPaused(it)
+                                }
+                                value = callback?.readrssi?.takeIf { it in -120..-1 }
+                                val now = android.os.SystemClock.elapsedRealtime()
+                                if (callback == null) {
+                                    nextRequestAt = 0L
+                                } else if (now >= nextRequestAt) {
+                                    callback.requestRssi()
+                                    nextRequestAt = now + 10_000L
+                                }
+                                delay(2_000L)
+                            }
+                        } finally {
+                            value = null
+                        }
+                    }
+                }
+            }
+            val showSensorReachPrompt = hasSensorContext &&
+                sensorReach.reach == tk.glucodata.drivers.SensorReach.OUT_OF_REACH
             val adaptiveMetrics = rememberAdaptiveWindowMetrics()
             val isLandscape = adaptiveMetrics.isLandscape
             val topContentInset = padding.calculateTopPadding()
@@ -1626,8 +1643,10 @@ fun DashboardScreen(
                                 sensorProgress = sensorProgress,
                                 sensorHoursRemaining = sensorHoursRemaining,
                                 sensorEndTimeMs = sensorEndTimeMs,
+                                sensorWarmupStartMs = sensorWarmupStartMs,
+                                sensorBluetoothRssi = sensorRssi,
                                 stackBars = dashboardBarsStacked,
-                                glucoseWidthPercent = if (dashboardBarsCustomRatio) dashboardGlucoseWidthPercent else null,
+                                glucoseWidthPercent = if (dashboardBarsCustomRatio) dashboardGlucoseWidthPercent else 70,
                                 currentDay = currentDay,
                                 history = glucoseHistory, // Trend must see measured data: visual smoothing
                                 // reshapes the recent slope, and the notification/broadcast
@@ -1650,7 +1669,6 @@ fun DashboardScreen(
                                 quietWindowUntilMs = quietWindowUntilMs,
                                 onQuietWindowClick = onNavigateToQuietWindow,
                                 onAddSensorClick = onNavigateToSensors,
-                                onSensorCardClick = onNavigateToSensors,
                                 onHeroClick = {
                                     val autoVal = latestPoint?.value ?: tk.glucodata.GlucoseValueParser.parseFirstOrZero(currentGlucose)
                                     val rawVal = latestPoint?.rawValue ?: autoVal
@@ -1663,6 +1681,17 @@ fun DashboardScreen(
                                         )
                                     )
                                 }
+                            )
+                        }
+                    }
+
+                    if (showSensorReachPrompt) {
+                        item(key = "sensor-reach") {
+                            SensorOutOfReachChip(
+                                state = sensorReach,
+                                host = SensorReachPromptHost.DASHBOARD,
+                                onClick = onNavigateToSensors,
+                                modifier = Modifier.fillMaxWidth().animateItem(),
                             )
                         }
                     }
@@ -1952,8 +1981,10 @@ fun DashboardScreen(
                                 sensorProgress = sensorProgress,
                                 sensorHoursRemaining = sensorHoursRemaining,
                                 sensorEndTimeMs = sensorEndTimeMs,
+                                sensorWarmupStartMs = sensorWarmupStartMs,
+                                sensorBluetoothRssi = sensorRssi,
                                 stackBars = dashboardBarsStacked,
-                                glucoseWidthPercent = if (dashboardBarsCustomRatio) dashboardGlucoseWidthPercent else null,
+                                glucoseWidthPercent = if (dashboardBarsCustomRatio) dashboardGlucoseWidthPercent else 70,
                                 currentDay = currentDay,
                                 history = glucoseHistory, // Trend must see measured data: visual smoothing
                                 // reshapes the recent slope, and the notification/broadcast
@@ -1976,7 +2007,6 @@ fun DashboardScreen(
                                 quietWindowUntilMs = quietWindowUntilMs,
                                 onQuietWindowClick = onNavigateToQuietWindow,
                                 onAddSensorClick = onNavigateToSensors,
-                                onSensorCardClick = onNavigateToSensors,
                                 onHeroClick = {
                                     val autoVal = latestPoint?.value ?: tk.glucodata.GlucoseValueParser.parseFirstOrZero(currentGlucose)
                                     val rawVal = latestPoint?.rawValue ?: autoVal
@@ -1991,6 +2021,20 @@ fun DashboardScreen(
                                 }
                             )
                         }
+                    }
+                }
+
+                if (showSensorReachPrompt) {
+                    item(key = "sensor-reach") {
+                        SensorOutOfReachChip(
+                            state = sensorReach,
+                            host = SensorReachPromptHost.DASHBOARD,
+                            onClick = onNavigateToSensors,
+                            modifier = Modifier
+                                .animateItem()
+                                .padding(horizontal = contentHorizontalPadding)
+                                .fillMaxWidth(),
+                        )
                     }
                 }
 

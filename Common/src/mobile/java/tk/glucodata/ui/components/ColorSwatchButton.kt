@@ -1,7 +1,5 @@
 package tk.glucodata.ui.components
 
-import tk.glucodata.ui.util.appIconButtonShapes
-
 import tk.glucodata.R
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -33,7 +31,7 @@ fun ColorSwatchButton(
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = containerColor
         ),
-        shapes = appIconButtonShapes()
+        shapes = IconButtonDefaults.shapes()
     ) {
         Surface(
             modifier = Modifier.size(22.dp),

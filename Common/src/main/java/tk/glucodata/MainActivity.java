@@ -78,6 +78,9 @@ import android.view.accessibility.AccessibilityManager;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.IntentCompat;
 import androidx.annotation.UiThread;
 import androidx.annotation.Keep;
 import androidx.appcompat.app.AlertDialog;
@@ -93,6 +96,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
@@ -143,32 +147,9 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
         }
     }
 
-    private static final String WEAR_NOTIFICATION_PROMPT_ANSWERED = "wear_notification_prompt_answered";
-    private boolean wearNotificationPromptAttempted;
-
-    private void maybeRequestWearNotificationPermission() {
-        if (!isWearable || Build.VERSION.SDK_INT < 33 || !hasWindowFocus()
-                || isFinishing() || isDestroyed() || locationPermissionRequestInFlight
-                || wearNotificationPromptAttempted) {
-            return;
-        }
-        var permission = Manifest.permission.POST_NOTIFICATIONS;
-        if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
-                || getPreferences(MODE_PRIVATE).getBoolean(WEAR_NOTIFICATION_PROMPT_ANSWERED, false)) {
-            return;
-        }
-        wearNotificationPromptAttempted = true;
-        requestPermissions(new String[] { permission }, NOTIFICATION_PERMISSION_REQUEST_CODE);
-    }
-
     boolean askNotify() {
         if (Build.VERSION.SDK_INT >= 33) {
             var perm = Manifest.permission.POST_NOTIFICATIONS;
-            if (isWearable
-                    && ContextCompat.checkSelfPermission(this, perm) != PackageManager.PERMISSION_GRANTED) {
-                // Wear asks from a focused window, even when Bluetooth has not been configured.
-                return false;
-            }
             if (ContextCompat.checkSelfPermission(this, perm) != PackageManager.PERMISSION_GRANTED) {
                 {
                     if (doLog) {
@@ -514,6 +495,7 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
         }
 
         super.onCreate(savedInstanceState);
+        registerRingtonePickers();
         thisone = this;
 
         if (android.os.Build.VERSION.SDK_INT >= 21) {
@@ -671,7 +653,7 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
             }
             ;
             try {
-                Tag tag = intent.getParcelableExtra(NfcAdapter.EXTRA_TAG);
+                Tag tag = IntentCompat.getParcelableExtra(intent, NfcAdapter.EXTRA_TAG, Tag.class);
                 startnfc(tag);
             } catch (Throwable th) {
                 Log.stack(LOG_ID, "handleIntent", th);
@@ -1251,8 +1233,32 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
         if (hasFocus) {
             hideSystemUI();
             requestRender();
-            getWindow().getDecorView().post(this::maybeRequestWearNotificationPermission);
+            requestFirstLaunchLocation();
         }
+    }
+
+    private static final String FIRST_LAUNCH_PERMISSION_PREFS = "first_launch_permissions";
+    private static final String FIRST_LAUNCH_LOCATION_PROMPTED = "location_prompted";
+    private boolean firstLaunchLocationInFlight;
+
+    private void requestFirstLaunchLocation() {
+        if (isWearable || locationPermissionRequestInFlight || firstLaunchLocationInFlight ||
+                !Intent.ACTION_MAIN.equals(getIntent().getAction())) return;
+
+        // The phone manifest declares approximate location for the weather widget.
+        String permission = Manifest.permission.ACCESS_COARSE_LOCATION;
+        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return;
+
+        var prefs = getSharedPreferences(FIRST_LAUNCH_PERMISSION_PREFS, MODE_PRIVATE);
+        if (prefs.getBoolean(FIRST_LAUNCH_LOCATION_PROMPTED, false)) return;
+        try {
+            var info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (info.firstInstallTime != info.lastUpdateTime) return;
+        } catch (PackageManager.NameNotFoundException ignored) {
+            return;
+        }
+        firstLaunchLocationInFlight = true;
+        requestPermissions(new String[] { permission }, FIRST_LAUNCH_LOCATION_REQUEST_CODE);
     }
 
     @UiThread
@@ -1530,6 +1536,7 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
 
     static final int LOCATION_PERMISSION_REQUEST_CODE = 0x942365;
     private static final int NOTIFICATION_PERMISSION_REQUEST_CODE = 0x8878;
+    private static final int FIRST_LAUNCH_LOCATION_REQUEST_CODE = 0x8879;
 
     // private final int STORAGE_PERMISSION_REQUEST_CODE=0x445533;
     private void hasLocationContinue() {
@@ -1546,13 +1553,14 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         var granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
         switch (requestCode) {
-            case NOTIFICATION_PERMISSION_REQUEST_CODE: {
-                if (isWearable) {
-                    // An interrupted request has no answer. Retry on a later activity launch.
-                    if (grantResults.length == 0) return;
-                    getPreferences(MODE_PRIVATE).edit()
-                            .putBoolean(WEAR_NOTIFICATION_PROMPT_ANSWERED, true).apply();
+            case FIRST_LAUNCH_LOCATION_REQUEST_CODE:
+                firstLaunchLocationInFlight = false;
+                if (grantResults.length > 0) {
+                    getSharedPreferences(FIRST_LAUNCH_PERMISSION_PREFS, MODE_PRIVATE).edit()
+                            .putBoolean(FIRST_LAUNCH_LOCATION_PROMPTED, true).apply();
                 }
+                return;
+            case NOTIFICATION_PERMISSION_REQUEST_CODE: {
                 if (granted) {
                     {
                         if (doLog) {
@@ -1589,7 +1597,6 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
              */
             case LOCATION_PERMISSION_REQUEST_CODE: {
                 locationPermissionRequestInFlight = false;
-                getWindow().getDecorView().post(this::maybeRequestWearNotificationPermission);
                 if (doLog) {
                     Log.i(LOG_ID, "onRequestPermissionsResult(LOCATION_PERMISSION_REQUEST_CODE) " + granted);
                 }
@@ -1660,7 +1667,6 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
     public static final int REQUEST_BARCODE_SIB2 = 0x11;
     public static final int REQUEST_EXPORT = 0x70;
     // public static final int REQUEST_EXPORT=0x54e806d0;
-    public static final int REQUEST_RINGTONE = 0x60;
     public static final int REQUEST_MASK = 0xFFFFFF00;
     public static final int IGNORE_BATTERY_OPTIMIZATION_SETTINGS = 0x100;
     static final int OVERLAY_PERMISSION_REQUEST_CODE = 0x40;
@@ -1778,17 +1784,8 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
                 return;
             case REQUEST_BARCODE_SIB2:
             case REQUEST_BARCODE:
-                if (SiBionics == 1 && !isWearable) {
-                    if (PhotoScan.handleUnifiedScanResult(resultCode, data, this, requestCode)) {
-                        return;
-                    }
-                    if (useZXing) {
-                        ZXing.zXingResult(resultCode, data, this, requestCode);
-                        return;
-                    }
-                }
-                ;
-                break;
+                handleBarcodeResult(requestCode, resultCode, data);
+                return;
             case REQUEST_SAVE_LOGCAT:
             case REQUEST_SAVE_LOG: {
                 if (resultCode == Activity.RESULT_OK) {
@@ -1862,30 +1859,50 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
                 return;
             }
         }
-        if ((requestCode & (REQUEST_MASK | REQUEST_RINGTONE)) == REQUEST_RINGTONE) {
-            if (resultCode == Activity.RESULT_OK) {
-                try {
-                    Uri uri = data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
-                    if (uri == null) {
-                        {
-                            if (doLog) {
-                                Log.i(LOG_ID, "getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)==null");
-                            }
-                            ;
-                        }
-                        ;
-                    } else {
-                        String uristr = uri.toString();
-                        if (uristr != null) {
-                            int kind = requestCode & 0xF;
-                            tk.glucodata.RingTones.setring(kind, uristr);
-                        }
-                    }
-                } catch (Throwable e) {
-                    Log.stack(LOG_ID, e);
-                }
-            }
+    }
+
+    private void handleBarcodeResult(int requestCode, int resultCode, Intent data) {
+        if (SiBionics == 1 && !isWearable
+                && !PhotoScan.handleUnifiedScanResult(resultCode, data, this, requestCode)
+                && useZXing) {
+            ZXing.zXingResult(resultCode, data, this, requestCode);
         }
+    }
+
+    private ActivityResultLauncher<Intent> registerBarcodePicker(int requestCode) {
+        return registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
+                result -> handleBarcodeResult(requestCode, result.getResultCode(), result.getData()));
+    }
+
+    private final ActivityResultLauncher<Intent> barcodePicker = registerBarcodePicker(REQUEST_BARCODE);
+    private final ActivityResultLauncher<Intent> sib2BarcodePicker = registerBarcodePicker(REQUEST_BARCODE_SIB2);
+
+    void launchBarcodePicker(Intent intent, int requestCode) {
+        (requestCode == REQUEST_BARCODE_SIB2 ? sib2BarcodePicker : barcodePicker).launch(intent);
+    }
+
+    private final List<ActivityResultLauncher<Intent>> ringtonePickers = new ArrayList<>();
+
+    private void registerRingtonePickers() {
+        for (int kind = 0; kind <= 8; kind++) {
+            final int ringtoneKind = kind;
+            ringtonePickers.add(getActivityResultRegistry().register(
+                    "ringtone-picker:" + kind, this, new ActivityResultContracts.StartActivityForResult(), result -> {
+                        Intent data = result.getData();
+                        if (result.getResultCode() != Activity.RESULT_OK || data == null) return;
+                        try {
+                            Uri uri = IntentCompat.getParcelableExtra(
+                                    data, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri.class);
+                            if (uri != null) RingTones.setring(ringtoneKind, uri.toString());
+                        } catch (Throwable e) {
+                            Log.stack(LOG_ID, e);
+                        }
+                    }));
+        }
+    }
+
+    void launchRingtonePicker(Intent intent, int kind) {
+        ringtonePickers.get(kind).launch(intent);
     }
 
     @Override
@@ -2189,9 +2206,7 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
             // final var colres= android.R.color.holo_blue_bright;
             // final var colres= android.R.color.holo_blue_light; //Very infrequently button
             // not shown. Maybe this helps.
-            final var col = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
-                    ? getResources().getColor(colres, getTheme())
-                    : getResources().getColor(colres);
+            final var col = getColor(colres);
             var negbut = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
             negbut.setTextColor(col);
             // negbut.setAllCaps(false);
@@ -2211,13 +2226,9 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
         fineres = proc;
     }
 
-    private static int getLocationMode(Context context) {
-        return Settings.Secure.getInt(context.getContentResolver(), Settings.Secure.LOCATION_MODE,
-                Settings.Secure.LOCATION_MODE_OFF);
-    }
-
     public static boolean isLocationEnabled(Context context) {
-        return getLocationMode(context) != Settings.Secure.LOCATION_MODE_OFF;
+        var manager = context.getSystemService(android.location.LocationManager.class);
+        return manager != null && androidx.core.location.LocationManagerCompat.isLocationEnabled(manager);
     }
 
     boolean systemlocation() {
@@ -2251,7 +2262,7 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
             }
             ;
         } catch (Throwable th) {
-            Log.stack(LOG_ID, "Settings.Secure.LOCATION_MODE", th);
+            Log.stack(LOG_ID, "isLocationEnabled", th);
             return false;
         }
         return true;

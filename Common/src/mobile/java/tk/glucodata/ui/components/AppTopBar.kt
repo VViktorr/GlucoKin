@@ -6,8 +6,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.TopAppBarScrollBehavior
-import tk.glucodata.ui.util.appIconButtonShapes
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -48,7 +47,6 @@ fun AppTopBar(
     subtitle: String? = null,
     navigationContentDescription: String = stringResource(R.string.navigate_back),
     actions: @Composable RowScope.() -> Unit = {},
-    scrollBehavior: TopAppBarScrollBehavior? = null,
     below: @Composable () -> Unit = {},
 ) {
     val titleContent: @Composable () -> Unit = {
@@ -61,7 +59,7 @@ fun AppTopBar(
     val navigationIcon: @Composable () -> Unit = {
         if (onNavigateBack != null) {
             IconButtonTooltip(navigationContentDescription) {
-                IconButton(onClick = onNavigateBack, shapes = appIconButtonShapes()) {
+                IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
                     Icon(
                         imageVector = Symbols.ArrowBackFilled,
                         contentDescription = navigationContentDescription,
@@ -81,7 +79,7 @@ fun AppTopBar(
     )
     val colors = TopAppBarDefaults.topAppBarColors(
         containerColor = Color.Transparent,
-        scrolledContainerColor = if (scrollBehavior == null) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
+        scrolledContainerColor = Color.Transparent,
     )
     Column(modifier.drawBehind { drawRect(containerColor) }) {
         if (subtitle == null) {
@@ -89,7 +87,6 @@ fun AppTopBar(
                 title = titleContent,
                 navigationIcon = navigationIcon,
                 actions = actions,
-                scrollBehavior = scrollBehavior,
                 colors = colors,
             )
         } else {
@@ -107,7 +104,6 @@ fun AppTopBar(
                 },
                 navigationIcon = navigationIcon,
                 actions = actions,
-                scrollBehavior = scrollBehavior,
                 colors = colors,
             )
         }

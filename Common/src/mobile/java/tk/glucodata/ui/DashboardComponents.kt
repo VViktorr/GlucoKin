@@ -1,10 +1,7 @@
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.rememberAdaptiveModalSheetState
 
-import tk.glucodata.ui.util.appButtonShapes
-
-import androidx.compose.foundation.layout.PaddingValues
-import kotlin.math.roundToInt
 import android.view.HapticFeedbackConstants
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.animateColorAsState
@@ -18,6 +15,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,7 +55,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.mutableIntStateOf
@@ -76,15 +73,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tk.glucodata.ui.theme.displayLargeExpressive
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DateRange
-import androidx.compose.material.icons.rounded.HourglassEmpty
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DoNotDisturbOn
-import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -92,9 +80,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material.icons.filled.History
 import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.animateContentSize
@@ -138,6 +123,7 @@ import tk.glucodata.logic.TrendEngine
 import tk.glucodata.ui.util.AdaptiveContentWidthClass
 import tk.glucodata.ui.util.adaptiveContentWidthClass
 import tk.glucodata.ui.util.rememberAdaptiveWindowMetrics
+import tk.glucodata.ui.symbols.Symbols
 
 private data class GlucoseHeroTone(
     val tint: Color,
@@ -202,6 +188,7 @@ fun DashboardCombinedHeader(
     sensorProgress: Float = 0f,
     sensorHoursRemaining: Long = 999L,
     sensorEndTimeMs: Long = 0L,
+    sensorWarmupStartMs: Long = 0L,
     stackBars: Boolean = false,
     glucoseWidthPercent: Int? = null,
     currentDay: Int = 0,
@@ -223,27 +210,34 @@ fun DashboardCombinedHeader(
     onPeerReadingClick: (String) -> Unit = {},
     onHeroClick: () -> Unit = {},
     onAddSensorClick: () -> Unit = {},
-    onSensorCardClick: () -> Unit = {},
+    // Tapping the sensor card (name, lifetime, status) opens the Sensor tab.
     // The alarm quiet window: 0 = none, and then nothing is drawn. A running one
     // shows as a chip with its end time; tapping it opens the quiet-window screen.
     quietWindowUntilMs: Long = 0L,
-    onQuietWindowClick: () -> Unit = {}
+    onQuietWindowClick: () -> Unit = {},
+    sensorBluetoothRssi: Int? = null,
 ) {
     // Determine Colors based on logic
     // Glucose: primary tonal surface with a very light range tint when fresh data is out of range.
     val glucoseBaseContainerColor = MaterialTheme.colorScheme.primaryContainer
     val glucoseContentColor = MaterialTheme.colorScheme.onPrimaryContainer
 
-    // The remaining lifetime uses the glucose card tone; elapsed time is grey.
     val sensorContainerColor = glucoseBaseContainerColor
     val sensorContentColor = glucoseContentColor
-    val sensorAgedColor = MaterialTheme.colorScheme.surfaceVariant
 
+    // 1. Resolve Values using shared logic (with calibration if active)
+    val refreshRevision by UiRefreshBus.revision.collectAsStateWithLifecycle(initialValue = 0L)
+    val resolvedCurrentSnapshot = currentSnapshot ?: remember(refreshRevision, sensorName, currentGlucose, currentRate, latestPoint?.timestamp, viewMode) {
+        CurrentDisplaySource.resolveCurrent(
+            maxAgeMillis = Notify.glucosetimeout,
+            preferredSensorId = sensorName.ifBlank { null }
+        )
+    }
     // The arrow and Δ describe the shown value, so they end at its reading. With Fewer
     // readings on the current value, that is the last completed interval's reading, older
     // than the newest stored one; readings after it must not move the arrow or the Δ.
-    val movementHistory = remember(history, currentSnapshot?.timeMillis) {
-        val shownAt = currentSnapshot?.timeMillis
+    val movementHistory = remember(history, resolvedCurrentSnapshot?.timeMillis) {
+        val shownAt = resolvedCurrentSnapshot?.timeMillis
         if (shownAt == null || (history.lastOrNull()?.timestamp ?: Long.MIN_VALUE) <= shownAt) {
             history
         } else {
@@ -251,13 +245,13 @@ fun DashboardCombinedHeader(
         }
     }
     // Advanced Trend
-    val trendResult = remember(movementHistory, latestPoint, currentSnapshot) {
+    val trendResult = remember(movementHistory, latestPoint, resolvedCurrentSnapshot, viewMode, isMmol) {
         if (movementHistory.isNotEmpty()) {
              // Map Kotlin UI points to Native Java points for shared TrendEngine
              val nativeList = movementHistory.map { tk.glucodata.GlucosePoint(it.timestamp, it.value, it.rawValue) }
              // The canonical trend list (live-augmented, newest-anchored window) —
              // the same points the notification and broadcast arrows regress over.
-             val trendPoints = tk.glucodata.DisplayTrendSource.resolveTrendPoints(nativeList, currentSnapshot, null)
+             val trendPoints = tk.glucodata.DisplayTrendSource.resolveTrendPoints(nativeList, resolvedCurrentSnapshot, resolvedCurrentSnapshot?.sensorId)
              tk.glucodata.logic.TrendEngine.calculateTrend(trendPoints, useRaw = (viewMode == 1 || viewMode == 3), isMmol = isMmol)
         } else if (latestPoint != null) {
             // Fallback
@@ -267,7 +261,7 @@ fun DashboardCombinedHeader(
             tk.glucodata.logic.TrendEngine.TrendResult(tk.glucodata.logic.TrendEngine.TrendState.Unknown, 0f, 0f, 0f, 0f)
         }
     }
-    val arrowTrend = currentSnapshot?.rate?.takeIf { it.isFinite() }?.let { rate ->
+    val heroTrend = resolvedCurrentSnapshot?.rate?.takeIf { it.isFinite() }?.let { rate ->
         trendResult.copy(state = tk.glucodata.logic.TrendEngine.stateFor(rate), velocity = rate)
     } ?: trendResult
     // Signed change over the selected interval — a raw
@@ -293,16 +287,16 @@ fun DashboardCombinedHeader(
 
     val heroTopStart = 16.dp
     val heroTopEndAnimated by animateDpAsState(
-        targetValue = trendRightCornerRadius(trendResult.velocity, top = true),
+        targetValue = trendRightCornerRadius(heroTrend.velocity, top = true),
         animationSpec = cornerAnimSpec,
         label = "HeroTopEndRadius"
     )
     val heroBottomEndAnimated by animateDpAsState(
-        targetValue = trendRightCornerRadius(trendResult.velocity, top = false),
+        targetValue = trendRightCornerRadius(heroTrend.velocity, top = false),
         animationSpec = cornerAnimSpec,
         label = "HeroBottomEndRadius"
     )
-    // Keep spring overshoot inside the bounds of the 80dp card.
+    // Keep spring overshoot within the original corner range.
     val heroTopEnd = heroTopEndAnimated.coerceIn(16.dp, 40.dp)
     val heroBottomEnd = heroBottomEndAnimated.coerceIn(16.dp, 40.dp)
     val heroBottomStart = 16.dp
@@ -312,14 +306,6 @@ fun DashboardCombinedHeader(
     val sensorBottomEnd = 16.dp
     val sensorBottomStart = 16.dp
 
-    // 1. Resolve Values using shared logic (with calibration if active)
-    val refreshRevision by UiRefreshBus.revision.collectAsStateWithLifecycle(initialValue = 0L)
-    val resolvedCurrentSnapshot = currentSnapshot ?: remember(refreshRevision, sensorName, currentGlucose, currentRate, latestPoint?.timestamp, viewMode) {
-        CurrentDisplaySource.resolveCurrent(
-            maxAgeMillis = Notify.glucosetimeout,
-            preferredSensorId = sensorName.ifBlank { null }
-        )
-    }
     val sensorPresent = sensorName.isNotBlank() || activeSensors.isNotEmpty()
     val sensorDisplayName = remember(refreshRevision, sensorName) {
         tk.glucodata.drivers.ManagedSensorRuntime.resolveUiSnapshot(sensorName)
@@ -489,238 +475,13 @@ fun DashboardCombinedHeader(
         label = "HeroRangeContainerColor"
     )
 
-    val sensorCard: @Composable (Modifier) -> Unit = { modifier ->
-        var sensorContentWidthPx by remember { mutableStateOf(0) }
-        val sensorDensity = LocalDensity.current
-        Card(
-            onClick = onSensorCardClick,
-            modifier = modifier.height(80.dp),
-             colors = CardDefaults.cardColors(
-                containerColor = sensorContainerColor,
-                contentColor = sensorContentColor
-            ),
-            shape = RoundedCornerShape(
-                topStart = sensorTopStart,
-                topEnd = sensorTopEnd,
-                bottomEnd = sensorBottomEnd,
-                bottomStart = sensorBottomStart
-            )
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .onSizeChanged { sensorContentWidthPx = it.width }
-            ) {
-                val showRemainingHours = sensorHoursRemaining in 0L..24L
-                val lifecycleText = if (showRemainingHours) "$sensorHoursRemaining" + "h" else daysRemaining
-                val lifecycleStyle = if (stackBars) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge
-                val lifecycleTextMeasurer = rememberTextMeasurer()
-                val lifecycleTextWidthPx = remember(lifecycleText, lifecycleStyle) {
-                    lifecycleTextMeasurer.measure(
-                        text = lifecycleText,
-                        style = lifecycleStyle,
-                        maxLines = 1
-                    ).size.width
-                }
-                val lifecycleCalendarChromePx = with(sensorDensity) {
-                    // Card padding on both sides, the text/icon gap and the icon itself.
-                    (16.dp * 2 + 8.dp + 14.dp).roundToPx()
-                }
-                // Hide decorative line art only when this exact text/icon composition cannot
-                // fit. Window density classes are intentionally irrelevant: they describe the
-                // whole screen, not the real space inside this card.
-                val showLifecycleCalendar = sensorContentWidthPx == 0 ||
-                    lifecycleTextWidthPx + lifecycleCalendarChromePx <= sensorContentWidthPx
-                // At activation the entire bar matches the glucose card. As the sensor
-                // ages, neutral grey advances from the right edge toward the left.
-                if (sensorProgress > 0f) {
-                    Box(
-                        modifier = Modifier.matchParentSize(),
-                        contentAlignment = Alignment.CenterEnd
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(sensorProgress.coerceIn(0f, 1f))
-                                .background(sensorAgedColor)
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.Start
-                ) {
-                    // 0. Signal quality (start) and how old the newest reading is (end).
-                    // The noise indicator shows as before; only the reading-age
-                    // counter is opt-in via Display → Dashboard readouts (off by
-                    // default). This row already existed with dead space to its
-                    // right, so the counter costs the card no height.
-                    if (trendResult.noiseLevel > 0f || (showReadingAge && primaryReadingMillis != null)) {
-                        SignalQualityAndReadingAgeRow(
-                            noiseLevel = trendResult.noiseLevel,
-                            readingMillis = if (showReadingAge) primaryReadingMillis else null,
-                            contentColor = sensorContentColor,
-                            readingAgeStyle = if (stackBars) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelMedium,
-                            readingAgeIconSize = if (stackBars) 16.dp else 14.dp,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = if (stackBars || sensorEndTimeMs > 0L) 2.dp else 4.dp)
-                        )
-                    }
-                    
-                    // 1. Sensor Name (Top Label)
-                    if (sensorDisplayName.isNotEmpty()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (isCloneSource) {
-                                CloneSourceMark(
-                                    transport = cloneTransport,
-                                    showLabel = true,
-                                    tint = sensorContentColor.copy(alpha = 0.7f),
-                                    textStyle = if (stackBars) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
-                                )
-                            } else {
-                                Text(
-                                    text = sensorDisplayName,
-                                    style = if (stackBars) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
-                                    color = sensorContentColor.copy(alpha = 0.7f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false) // Allow shrinking for dots
-                                )
-                            }
-                            
-                            // Active Indicators (Dots) - Right of Name
-                            // Hidden if only 1 active sensor
-                            if (activeSensors.size > 1) {
-                                val selectedSensorColors = remember(activeSensors) {
-                                    tk.glucodata.SensorVisuals.distinctColorArgbMap(activeSensors)
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                activeSensors.forEach { serial ->
-                                     Box(
-                                         modifier = Modifier
-                                             .size(6.dp)
-                                             .background(
-                                                 Color(
-                                                     selectedSensorColors.entries.firstOrNull { (selected, _) ->
-                                                         tk.glucodata.SensorIdentity.matches(selected, serial)
-                                                     }?.value ?: tk.glucodata.SensorVisuals.colorArgb(serial)
-                                                 ),
-                                                 androidx.compose.foundation.shape.CircleShape
-                                             )
-                                     )
-                                     Spacer(modifier = Modifier.width(4.dp))
-                                }
-                            }
-                        }
-                    }
-
-
-                    // 2. Main Status / Days (Hero Value)
-                    // Priority: Status if critical, else Days "1 / 14"
-                    val heroOwnsAwaitingStatus = resolvedDataState.isAwaitingData &&
-                        statusCopy != null &&
-                        lifecycleText.isNotEmpty()
-                    val showingStatus = shouldShowDashboardSensorStatus(
-                        isCloneSource = isCloneSource,
-                        isFreshData = isFreshData,
-                        sensorStatus = sensorStatus,
-                        heroOwnsAwaitingStatus = heroOwnsAwaitingStatus,
-                    )
-                    val mainText = if (showingStatus) sensorStatus else lifecycleText
-                    if (mainText.isNotEmpty() || (stackBars && sensorEndTimeMs > 0L)) {
-                        Spacer(modifier = Modifier.height(if (stackBars || sensorEndTimeMs > 0L) 2.dp else 4.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                             // Text First
-                             Text(
-                                text = mainText,
-                                style = lifecycleStyle,
-                                color = sensorContentColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = if ((showingStatus && stackBars && sensorEndTimeMs > 0L) ||
-                                    ((!stackBars || sensorEndTimeMs <= 0L) && !showingStatus &&
-                                        (showRemainingHours || showLifecycleCalendar))
-                                ) {
-                                    Modifier.weight(1f, fill = false)
-                                } else {
-                                    Modifier
-                                }
-                            )
-
-                             if (!showingStatus &&
-                                 (showRemainingHours || showLifecycleCalendar)
-                             ) {
-                                 Spacer(modifier = Modifier.width(8.dp))
-
-                                 if (showRemainingHours) {
-                                      // Urgent: Hourglass with Dynamic Speed
-                                      val duration = (500 + (1500 * (sensorHoursRemaining / 24f))).toInt().coerceAtLeast(500)
-                                      AnimatedHourglassIcon(
-                                          color = sensorContentColor.copy(alpha = 0.8f),
-                                          modifier = Modifier.size(14.dp),
-                                          cycleDuration = duration
-                                      )
-                                 } else if (showLifecycleCalendar) {
-                                      // Normal: Custom Calendar with Page Flip
-                                      CustomCalendarIcon(
-                                          color = sensorContentColor.copy(alpha = 0.6f),
-                                          modifier = Modifier.size(14.dp),
-                                          currentDay = currentDay
-                                      )
-                                 }
-                             }
-                             if (stackBars && sensorEndTimeMs > 0L) {
-                                 Spacer(modifier = Modifier.width(12.dp))
-                                 val expiryText = remember(sensorEndTimeMs) {
-                                     java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault())
-                                         .format(java.util.Date(sensorEndTimeMs))
-                                 }
-                                 Text(
-                                     text = expiryText,
-                                     style = if (stackBars) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
-                                     color = sensorContentColor.copy(alpha = 0.85f),
-                                     maxLines = 1,
-                                     softWrap = false,
-                                     overflow = TextOverflow.Ellipsis,
-                                     modifier = Modifier.weight(1f)
-                                 )
-                             }
-                         }
-                     }
-                     if (!stackBars && sensorEndTimeMs > 0L) {
-                         Spacer(modifier = Modifier.height(2.dp))
-                         val expiryText = remember(sensorEndTimeMs) {
-                             java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault())
-                                 .format(java.util.Date(sensorEndTimeMs))
-                         }
-                         Text(
-                             text = expiryText,
-                             style = MaterialTheme.typography.labelMedium,
-                             color = sensorContentColor.copy(alpha = 0.85f),
-                             maxLines = 1,
-                             softWrap = false,
-                             overflow = TextOverflow.Ellipsis,
-                             modifier = Modifier.fillMaxWidth()
-                         )
-                     }
-
-                }
-            }
-        }
-    }
-
     val heroReading = HeroReading(
         primaryText = primaryText,
         secondaryText = secondaryText,
         tertiaryText = tertiaryText,
         deltaText = heroDeltaText,
         rangeText = currentRangeText,
-        trend = arrowTrend,
+        trend = heroTrend,
         valueColor = heroValueColor,
         arrowColor = heroArrowColor,
         contentColor = glucoseContentColor
@@ -743,20 +504,41 @@ fun DashboardCombinedHeader(
         bottomEnd = if (showSensorCard) heroBottomEnd else sensorBottomEnd,
         bottomStart = heroBottomStart
     )
+    val sensorShape = RoundedCornerShape(
+        topStart = sensorTopStart,
+        topEnd = sensorTopEnd,
+        bottomEnd = sensorBottomEnd,
+        bottomStart = sensorBottomStart
+    )
+
+    // Priority: the status when it matters, else the lifetime ("1 / 14").
+    val lifecycleShown = sensorHoursRemaining in 0L..24L || daysRemaining.isNotEmpty()
+    val heroOwnsAwaitingStatus = resolvedDataState.isAwaitingData && statusCopy != null && lifecycleShown
+    val sensorPanelStatus = sensorStatus.takeIf {
+        shouldShowDashboardSensorStatus(
+            isCloneSource = isCloneSource,
+            isFreshData = isFreshData,
+            sensorStatus = sensorStatus,
+            heroOwnsAwaitingStatus = heroOwnsAwaitingStatus,
+        )
+    }
+
     // The header knows its width before it composes: every size-dependent choice below is
     // made for the width the cards really get, in the same pass, not a frame later.
     var sensorPanelCrowded by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(HeroSensorGap)) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(HeroSensorGap),
+    ) {
         androidx.compose.foundation.layout.BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val rowWidthPx = constraints.maxWidth
             val stacked = stackBars
+            val availablePx = (rowWidthPx - with(LocalDensity.current) { HeroSensorGap.roundToPx() }).coerceAtLeast(0)
             val heroShareWidthPx = if (stacked || !showSensorCard) {
                 rowWidthPx
-            } else if (glucoseWidthPercent != null) {
-                val available = (rowWidthPx - with(LocalDensity.current) { HeroSensorGap.roundToPx() }).coerceAtLeast(0)
-                (available * (glucoseWidthPercent.coerceIn(40, 70) / 100f)).roundToInt()
             } else {
-                heroSensorBaseSplit(rowWidthPx - with(LocalDensity.current) { HeroSensorGap.roundToPx() }).first
+                glucoseWidthPercent?.let { availablePx * it.coerceIn(40, 70) / 100 }
+                    ?: heroSensorBaseSplit(availablePx).first
             }
             val heroLayout = resolveHeroLayout(
                 widthPx = heroShareWidthPx,
@@ -765,7 +547,7 @@ fun DashboardCombinedHeader(
                 reading = heroReading,
                 peers = heroPeers,
                 hasStatus = statusCopy != null,
-                sensorPanelCrowded = glucoseWidthPercent == null && !stacked && sensorPanelCrowded
+                sensorPanelCrowded = !stacked && glucoseWidthPercent == null && sensorPanelCrowded
             )
 
             val heroCard: @Composable (Modifier) -> Unit = { modifier ->
@@ -783,28 +565,49 @@ fun DashboardCombinedHeader(
                     modifier = modifier
                 )
             }
+            val sensorPanel: @Composable (Modifier) -> Unit = { modifier ->
+                DashboardSensorPanel(
+                    displayName = sensorDisplayName,
+                    isCloneSource = isCloneSource,
+                    cloneTransport = cloneTransport,
+                    activeSensors = activeSensors,
+                    statusText = sensorPanelStatus,
+                    daysText = daysRemaining,
+                    hoursRemaining = sensorHoursRemaining,
+                    stacked = stackBars,
+                    currentDay = currentDay,
+                    progress = sensorProgress,
+                    noiseLevel = trendResult.noiseLevel,
+                    readingMillis = if (showReadingAge) primaryReadingMillis else null,
+                    sensorEndTimeMs = sensorEndTimeMs,
+                    warmupStartMs = sensorWarmupStartMs,
+                    bluetoothRssi = sensorBluetoothRssi.takeUnless { isCloneSource },
+                    containerColor = sensorContainerColor,
+                    contentColor = sensorContentColor,
+                    shape = sensorShape,
+                    modifier = modifier
+                )
+            }
 
-            if (stacked) {
-                Column(verticalArrangement = Arrangement.spacedBy(HeroSensorGap)) {
-                    if (showSensorCard) sensorCard(Modifier.fillMaxWidth())
-                    heroCard(Modifier.fillMaxWidth())
-                }
-            } else if (glucoseWidthPercent != null) {
-                val share = glucoseWidthPercent.coerceIn(40, 70) / 100f
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(HeroSensorGap)) {
-                    heroCard(Modifier.weight(if (showSensorCard) share else 1f))
-                    if (showSensorCard) sensorCard(Modifier.weight(1f - share))
-                }
-            } else {
-                HeroSensorSplit(heroLayout.contentNeedPx, heroLayout.roomyContentNeedPx,
-                    onPanelCrowded = { sensorPanelCrowded = it }) {
-                    heroCard(Modifier)
-                    if (showSensorCard) sensorCard(Modifier)
+            HeroSensorSplit(
+                heroNeedPx = heroLayout.contentNeedPx,
+                heroRoomyNeedPx = heroLayout.roomyContentNeedPx,
+                onPanelCrowded = { sensorPanelCrowded = it },
+                glucoseWidthPercent = glucoseWidthPercent,
+                stacked = stacked,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                heroCard(Modifier)
+                if (showSensorCard) {
+                    sensorPanel(Modifier)
                 }
             }
         }
         if (quietWindowUntilMs > 0L) {
-            QuietWindowHeaderChip(untilMs = quietWindowUntilMs, onClick = onQuietWindowClick)
+            QuietWindowHeaderChip(
+                untilMs = quietWindowUntilMs,
+                onClick = onQuietWindowClick,
+            )
         }
     }
 }
@@ -888,9 +691,8 @@ private fun resolveHeroLayout(
     val typography = MaterialTheme.typography
     val textMeasurer = rememberTextMeasurer()
     val widthClass = if (isCompactWindow && !isLandscape) {
-        // A low-density / large-font phone reports abundant dp width even though
-        // the physical canvas is still a phone. Width alone would select the
-        // largest display type and make the header dominate the viewport.
+        // A short window can still be wide. Width alone would select the largest
+        // display type and make the header dominate the viewport.
         AdaptiveContentWidthClass.Compact
     } else {
         adaptiveContentWidthClass(
@@ -913,15 +715,16 @@ private fun resolveHeroLayout(
     // smaller, so the scaled value + chip cluster fills the SAME pinned height.
     val singleVerticalPadding = if (compact) 8.dp else 12.dp
     val verticalPadding = if (peers.any) 4.dp else singleVerticalPadding
-    val fullPrimaryStyle = (if (compact) typography.displayMedium else typography.displayLargeExpressive)
+    val unscaledPrimaryStyle = (if (compact) typography.displayMedium else typography.displayLargeExpressive)
         .copy(fontFeatureSettings = "tnum")
-    // Pinned to the MEASURED height of the full style (incl. font padding) + padding, not
-    // the lineHeight estimate, which understated it and made the peer layout smaller.
-    val contentMinHeight = remember(fullPrimaryStyle, density, singleVerticalPadding) {
-        with(density) {
-            textMeasurer.measure("0,0", style = fullPrimaryStyle, maxLines = 1).size.height.toDp()
-        } + singleVerticalPadding * 2
+    val contentMinHeight = DashboardBarHeight
+    val availableValueHeight = if (peers.any) 36.dp else contentMinHeight - singleVerticalPadding * 2
+    val valueHeight = with(density) {
+        textMeasurer.measure("0,0", style = unscaledPrimaryStyle, maxLines = 1).size.height.toDp()
     }
+    val fullPrimaryStyle = unscaledPrimaryStyle.scaleForHero(
+        (availableValueHeight / valueHeight).coerceAtMost(1f)
+    )
     val trendIconSize = when (widthClass) {
         AdaptiveContentWidthClass.Compact -> 30.dp
         AdaptiveContentWidthClass.Medium -> 38.dp
@@ -1041,7 +844,7 @@ private fun DashboardHeroCard(
     when {
         // A state is not a reading: nothing to calibrate, so the card is not a button.
         statusCopy != null -> Card(
-            modifier = modifier.heightIn(min = 96.dp),
+            modifier = modifier.heightIn(min = DashboardBarHeight),
             colors = colors,
             shape = shape
         ) {
@@ -1052,7 +855,7 @@ private fun DashboardHeroCard(
             }
         }
 
-        else -> Card(onClick = onClick, modifier = modifier, colors = colors, shape = shape) {
+        else -> Card(onClick = onClick, modifier = modifier.height(DashboardBarHeight), colors = colors, shape = shape) {
             when {
                 peers.paired != null -> HeroPairedContent(layout, reading, peers, peers.paired, contentModifier)
                 isLandscape -> HeroStackedReadingContent(layout, reading, peers, contentModifier)
@@ -1865,7 +1668,7 @@ internal fun CustomCalendarIcon(
 ) {
     // 1. Subtle Idle "Breathing" Flip (0 -> -6 -> 0)
     val infiniteTransition = rememberInfiniteTransition(label = "CalendarFlip")
-    val subtleFlip by infiniteTransition.animateFloat(
+    val subtleFlip = infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 0f,
         animationSpec = infiniteRepeatable(
@@ -1897,9 +1700,9 @@ internal fun CustomCalendarIcon(
         }
     }
 
-    val totalRotation = subtleFlip + prominentFlip.value
-
     androidx.compose.foundation.Canvas(modifier = modifier) {
+        // Read while drawing: a flip redraws the glyph and recomposes nothing.
+        val totalRotation = subtleFlip.value + prominentFlip.value
         val w = size.width
         val h = size.height
         // Refine stroke: 1.5dp might be too thick for 13dp size. Let's try 1.25dp visual weight equivalence.
@@ -1994,7 +1797,7 @@ internal fun AnimatedHourglassIcon(
     )
 
     Icon(
-        imageVector = Icons.Rounded.HourglassEmpty,
+        imageVector = Symbols.HourglassEmptyFilled,
         contentDescription = null,
         tint = color,
         modifier = modifier.modifierRotate(rotation)
@@ -2049,7 +1852,7 @@ fun RecentReadingsCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.MoreHoriz,
+                            imageVector = Symbols.MoreHorizFilled,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -2147,9 +1950,9 @@ private fun SwipeableDeleteRow(
                 else -> Alignment.Center
             }
             val icon = when (direction) {
-                androidx.compose.material3.SwipeToDismissBoxValue.EndToStart -> Icons.Filled.Delete
-                androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd -> if (isDisabled) Icons.Filled.Check else Icons.Filled.Close
-                else -> Icons.Filled.Delete
+                androidx.compose.material3.SwipeToDismissBoxValue.EndToStart -> Symbols.DeleteFilled
+                androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd -> if (isDisabled) Symbols.CheckFilled else Symbols.CloseFilled
+                else -> Symbols.DeleteFilled
             }
             
             Box(
@@ -2193,8 +1996,7 @@ fun CalibrationsCard(
     val isRawMode = viewMode == 1 || viewMode == 3
     
     // Collect calibrations and enable state
-    val allCalibrations by tk.glucodata.data.calibration.CalibrationManager.getCalibrationsFlow()?.collectAsStateWithLifecycle(initialValue = tk.glucodata.data.calibration.CalibrationManager.getCachedCalibrations())
-        ?: androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(tk.glucodata.data.calibration.CalibrationManager.getCachedCalibrations()) }
+    val allCalibrations by tk.glucodata.data.calibration.CalibrationManager.getCalibrationsFlow().collectAsStateWithLifecycle(initialValue = tk.glucodata.data.calibration.CalibrationManager.getCachedCalibrations())
     val currentSensor = SensorIdentity.resolveAppSensorId(sensorId) ?: sensorId
     val calibrations = allCalibrations.filter {
         currentSensor.isNotBlank() &&
@@ -2230,12 +2032,12 @@ fun CalibrationsCard(
             onClick = onAddCalibration,
             enabled = isCalibrationEnabled,
             modifier = Modifier.fillMaxWidth(),
-            shapes = appButtonShapes(),
+            shapes = androidx.compose.material3.ButtonDefaults.shapes(shape = RoundedCornerShape(28.dp)),
             contentPadding = androidx.compose.material3.ButtonDefaults.ContentPadding,
 //            elevation = androidx.compose.material3.ButtonDefaults.filledTonalButtonElevation(defaultElevation = 2.dp)
         ) {
             Icon(
-                imageVector = Icons.Filled.WaterDrop,
+                imageVector = Symbols.WaterDropFilled,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp)
             )
@@ -2259,61 +2061,12 @@ fun CalibrationsCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
-            // Dual-Action Header (Matching CalibrationListScreen)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                 // Left: Clear All (Visible only if items exist)
-                 if (calibrations.isNotEmpty()) {
-                     androidx.compose.material3.FilledTonalButton(
-                        onClick = { showClearConfirmation = true },
-//                        modifier = Modifier
-//                            .weight(1f),
-//                            .heightIn(min = 48.dp),
-                        shapes = appButtonShapes(),
-                        contentPadding = androidx.compose.material3.ButtonDefaults.ContentPadding,
-                        colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    ) {
-                        Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.clear))
-                    }
-                 } else {
-//                     Spacer(modifier = Modifier.weight(8.dp))
-                 }
+            DashboardCalibrationActions(
+                isCalibrationEnabled = isCalibrationEnabled,
+                onClear = { showClearConfirmation = true },
+                onAddCalibration = onAddCalibration
+            )
 
-                // Right: Calibrate (always shown while the card is populated;
-                // disabled state still reflects isCalibrationEnabled)
-                androidx.compose.material3.Button(
-                    onClick = onAddCalibration,
-                    enabled = isCalibrationEnabled,
-                    modifier = Modifier.weight(1f),
-                    shapes = appButtonShapes(),
-                    contentPadding = androidx.compose.material3.ButtonDefaults.ContentPadding,
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.WaterDrop,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.calibrate_action),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-            }
-            
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             
             // Compact Enable Switch Row - clickable entire row
@@ -2344,7 +2097,7 @@ fun CalibrationsCard(
                     checked = isCalibrationEnabled,
                     onCheckedChange = { enabled ->
                         tk.glucodata.data.calibration.CalibrationManager.setEnabledForMode(isRawMode, enabled, currentSensor)
-                    }
+                    },
                 )
             }
             
@@ -2412,38 +2165,11 @@ fun CalibrationsCard(
                                     }
                                 }
                         ) {
-                                // Row content with disabled visual state
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .defaultMinSize(minHeight = 48.dp) // Enforce M3 Touch Target
-                                        .background(
-                                            if (isRowDisabled) 
-                                                MaterialTheme.colorScheme.surfaceVariant
-                                            else 
-                                                MaterialTheme.colorScheme.surfaceContainerLow
-                                        )
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = dateFormatter.format(java.util.Date(cal.timestamp)),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = if (isRowDisabled) 
-                                            MaterialTheme.colorScheme.outlineVariant
-                                        else 
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = "${String.format(java.util.Locale.getDefault(), format, sensorValue)} → ${String.format(java.util.Locale.getDefault(), format, cal.userValue)}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = if (isRowDisabled)
-                                            MaterialTheme.colorScheme.outlineVariant
-                                        else
-                                            MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
+                                DashboardCalibrationRowContent(
+                                    timestamp = dateFormatter.format(java.util.Date(cal.timestamp)),
+                                    values = "${String.format(java.util.Locale.getDefault(), format, sensorValue)} → ${String.format(java.util.Locale.getDefault(), format, cal.userValue)}",
+                                    isDisabled = isRowDisabled
+                                )
                             }
                             
                             if (index < visibleCalibrations.size - 1) {
@@ -2464,7 +2190,7 @@ fun CalibrationsCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(12.dp),
-                        shapes = appButtonShapes(),
+                        shapes = androidx.compose.material3.ButtonDefaults.shapes(shape = RoundedCornerShape(28.dp)),
                         contentPadding = androidx.compose.material3.ButtonDefaults.ContentPadding,
                         colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -2472,7 +2198,7 @@ fun CalibrationsCard(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.History,
+                            imageVector = Symbols.HistoryFilled,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
@@ -2520,7 +2246,9 @@ fun CalibrationsCard(
 @Composable
 fun SignalQualityIndicator(
     noiseLevel: Float, // Error Variance from Poly Fit
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconSize: Dp = SensorPanelIconSize,
+    iconGap: Dp = SensorPanelIconGap
 ) {
     // Color thresholds (Standard xDrip 0-200+ scale)
     // <10: Clean (Green), 10-25: Light (Lt Green), 25-60: Medium (Amber), >60: Heavy (Red)
@@ -2579,11 +2307,11 @@ fun SignalQualityIndicator(
     ) {
         // Animated Icon
         Icon(
-            imageVector = Icons.Filled.GraphicEq,
+            imageVector = Symbols.GraphicEqFilled,
             contentDescription = null,
             tint = color,
             modifier = Modifier
-                .size(14.dp)
+                .size(iconSize)
                 .graphicsLayer {
                     val scale = pulseScale?.value ?: 1f
                     scaleX = scale
@@ -2592,7 +2320,7 @@ fun SignalQualityIndicator(
                 }
         )
         
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(iconGap))
         
         // Raw noise value (xDrip-style, 1 decimal)
         Text(
@@ -2616,13 +2344,14 @@ fun SignalQualityIndicator(
  * [SIGNAL_AGE_FADE_WIDTH] before the counter starts. When both fit, nothing is drawn extra.
  */
 @Composable
-private fun SignalQualityAndReadingAgeRow(
+internal fun SignalQualityAndReadingAgeRow(
     noiseLevel: Float,
     readingMillis: Long?,
     contentColor: Color,
     modifier: Modifier = Modifier,
     readingAgeStyle: TextStyle = MaterialTheme.typography.labelSmall,
-    readingAgeIconSize: androidx.compose.ui.unit.Dp = 12.dp
+    readingAgeIconSize: Dp = SIGNAL_AGE_CLOCK_SIZE,
+    warmupText: String? = null,
 ) {
     val density = LocalDensity.current
     val gapPx = with(density) { SIGNAL_AGE_GAP.roundToPx() }
@@ -2632,14 +2361,74 @@ private fun SignalQualityAndReadingAgeRow(
     // costs a redraw and never a recomposition.
     var overlapPx by remember { mutableIntStateOf(0) }
 
+    // The counter's widest everyday form, so the row asks its card for the same width at
+    // "9s", "10s" and "1m" and the card's edge does not follow the clock.
+    val counterStyle = readingAgeStyle.copy(fontFeatureSettings = "tnum")
+    val textMeasurer = rememberTextMeasurer()
+    val widestSeconds = stringResource(R.string.sensor_reading_age_seconds, 88)
+    val widestMinutes = stringResource(R.string.sensor_reading_age_minutes, 88)
+    val reservedCounterPx = remember(counterStyle, widestSeconds, widestMinutes, density, readingAgeIconSize) {
+        maxOf(
+            textMeasurer.measure(widestSeconds, style = counterStyle, maxLines = 1).size.width,
+            textMeasurer.measure(widestMinutes, style = counterStyle, maxLines = 1).size.width
+        ) + with(density) { readingAgeIconSize.roundToPx() + SIGNAL_AGE_CLOCK_GAP.roundToPx() }
+    }
+    val hasNoise = noiseLevel > 0f
+    val hasCounter = readingMillis != null || warmupText != null
+    val policy = remember(gapPx, reservedCounterPx, hasNoise, hasCounter) {
+        object : androidx.compose.ui.layout.MeasurePolicy {
+            override fun androidx.compose.ui.layout.MeasureScope.measure(
+                measurables: List<androidx.compose.ui.layout.Measurable>,
+                constraints: Constraints
+            ): androidx.compose.ui.layout.MeasureResult {
+                val loose = constraints.copy(minWidth = 0, minHeight = 0)
+                val counter = if (hasCounter) measurables.last().measure(loose) else null
+                // Unbounded: the indicator keeps its natural width and overflows under the
+                // counter rather than wrapping its text.
+                val noise = if (hasNoise) measurables.first().measure(loose.copy(maxWidth = Constraints.Infinity)) else null
+                val counterWidth = counter?.width ?: 0
+                val noiseWidth = noise?.width ?: 0
+                val width = if (constraints.hasBoundedWidth) {
+                    constraints.maxWidth
+                } else {
+                    (noiseWidth + gapPx + counterWidth).coerceAtLeast(constraints.minWidth)
+                }
+                val height = maxOf(noise?.height ?: 0, counter?.height ?: 0, constraints.minHeight)
+                val counterX = width - counterWidth
+                overlapPx = if (noise != null && counter != null) {
+                    (noiseWidth + gapPx - counterX).coerceAtLeast(0)
+                } else {
+                    0
+                }
+                return layout(width, height) {
+                    noise?.placeRelative(0, (height - noise.height) / 2)
+                    counter?.placeRelative(counterX, (height - counter.height) / 2, zIndex = 1f)
+                }
+            }
+
+            override fun androidx.compose.ui.layout.IntrinsicMeasureScope.maxIntrinsicWidth(
+                measurables: List<androidx.compose.ui.layout.IntrinsicMeasurable>,
+                height: Int
+            ): Int {
+                val noiseWidth = if (hasNoise) measurables.first().maxIntrinsicWidth(height) else 0
+                val counterWidth = if (hasCounter) {
+                    maxOf(measurables.last().maxIntrinsicWidth(height), reservedCounterPx)
+                } else {
+                    0
+                }
+                return noiseWidth + counterWidth + if (hasNoise && hasCounter) gapPx else 0
+            }
+        }
+    }
+
     Layout(
         modifier = modifier,
+        measurePolicy = policy,
         content = {
             if (noiseLevel > 0f) {
                 SignalQualityIndicator(
                     noiseLevel = noiseLevel,
                     modifier = Modifier
-                        .layoutId(SIGNAL_AGE_NOISE_ID)
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
                             drawContent()
@@ -2664,44 +2453,31 @@ private fun SignalQualityAndReadingAgeRow(
                         }
                 )
             }
-            if (readingMillis != null) {
+            if (warmupText != null) {
+                Text(
+                    text = warmupText,
+                    style = counterStyle,
+                    color = contentColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else if (readingMillis != null) {
                 tk.glucodata.ui.util.SensorReadingAgeLabel(
                     readingMillis = readingMillis,
-                    iconTint = contentColor.copy(alpha = 0.55f),
+                    // Match the lifetime calendar's tint.
+                    iconTint = contentColor.copy(alpha = 0.6f),
                     textColor = contentColor.copy(alpha = 0.75f),
-                    textStyle = readingAgeStyle,
+                    textStyle = counterStyle,
                     iconSize = readingAgeIconSize,
-                    modifier = Modifier.layoutId(SIGNAL_AGE_COUNTER_ID)
+                    iconGap = SIGNAL_AGE_CLOCK_GAP
                 )
             }
         }
-    ) { measurables, constraints ->
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val counter = measurables.firstOrNull { it.layoutId == SIGNAL_AGE_COUNTER_ID }?.measure(loose)
-        // Unbounded: the indicator keeps its natural width and overflows under the counter
-        // rather than wrapping its text.
-        val noise = measurables.firstOrNull { it.layoutId == SIGNAL_AGE_NOISE_ID }
-            ?.measure(loose.copy(maxWidth = Constraints.Infinity))
-        val counterWidth = counter?.width ?: 0
-        val noiseWidth = noise?.width ?: 0
-        val width = if (constraints.hasBoundedWidth) {
-            constraints.maxWidth
-        } else {
-            (noiseWidth + gapPx + counterWidth).coerceAtLeast(constraints.minWidth)
-        }
-        val height = maxOf(noise?.height ?: 0, counter?.height ?: 0, constraints.minHeight)
-        val counterX = width - counterWidth
-        overlapPx = if (noise != null && counter != null) {
-            (noiseWidth + gapPx - counterX).coerceAtLeast(0)
-        } else {
-            0
-        }
-        layout(width, height) {
-            noise?.placeRelative(0, (height - noise.height) / 2)
-            counter?.placeRelative(counterX, (height - counter.height) / 2, zIndex = 1f)
-        }
-    }
+    )
 }
+
+private val SIGNAL_AGE_CLOCK_SIZE = 12.dp
+private val SIGNAL_AGE_CLOCK_GAP = 4.dp
 
 private const val SIGNAL_SHAKE_DEGREES = 8f
 private const val SIGNAL_SHAKE_SWING_MS = 80
@@ -2709,8 +2485,6 @@ private const val SIGNAL_SHAKE_SWING_MS = 80
 private const val SIGNAL_SHAKE_SWINGS = 5
 private const val SIGNAL_SHAKE_REST_MS = 4_000L
 
-private const val SIGNAL_AGE_NOISE_ID = "signalQuality"
-private const val SIGNAL_AGE_COUNTER_ID = "readingAge"
 /** Breathing room the indicator wants before the counter; less than this counts as a collision. */
 private val SIGNAL_AGE_GAP = 8.dp
 /** How long the indicator's tail takes to dissolve under the counter. */
@@ -2728,7 +2502,7 @@ private fun DashboardClearOptionsBottomSheet(
     disabledCount: Int,
     totalCount: Int
 ) {
-    val sheetState = androidx.compose.material3.rememberModalBottomSheetState()
+    val sheetState = rememberAdaptiveModalSheetState()
     
     StableModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -2750,10 +2524,10 @@ private fun DashboardClearOptionsBottomSheet(
             if (disabledCount > 0) {
                 androidx.compose.material3.Surface(onClick = onClearDisabled, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                     Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Close, null, tint = MaterialTheme.colorScheme.secondary)
+                        Icon(Symbols.CloseFilled, null, tint = MaterialTheme.colorScheme.secondary)
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.clear_disabled_only), style = MaterialTheme.typography.titleMediumEmphasized)
+                            Text(stringResource(R.string.clear_disabled_only), style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(R.string.disabled_count, disabledCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -2763,7 +2537,7 @@ private fun DashboardClearOptionsBottomSheet(
             
             androidx.compose.material3.Surface(onClick = onClearAll, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f), modifier = Modifier.fillMaxWidth()) {
                 Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error)
+                    Icon(Symbols.DeleteFilled, null, tint = MaterialTheme.colorScheme.error)
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.clear), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
@@ -2773,7 +2547,7 @@ private fun DashboardClearOptionsBottomSheet(
             }
             
             Spacer(modifier = Modifier.height(16.dp))
-            androidx.compose.material3.TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth(), shapes = appButtonShapes(), contentPadding = androidx.compose.material3.ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
+            androidx.compose.material3.TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth(), shapes = androidx.compose.material3.ButtonDefaults.shapes(), contentPadding = androidx.compose.material3.ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
         }
     }
 }
@@ -2783,7 +2557,7 @@ private fun DashboardClearOptionsBottomSheet(
  * pill, drawn only while a window runs. One tap opens the quiet-window screen.
  */
 @Composable
-private fun QuietWindowHeaderChip(
+internal fun QuietWindowHeaderChip(
     untilMs: Long,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -2798,7 +2572,7 @@ private fun QuietWindowHeaderChip(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.Filled.DoNotDisturbOn,
+            imageVector = Symbols.DoNotDisturbOnFilled,
             contentDescription = stringResource(R.string.quiet_window_title),
             tint = MaterialTheme.colorScheme.onTertiaryContainer,
             modifier = Modifier.size(16.dp)

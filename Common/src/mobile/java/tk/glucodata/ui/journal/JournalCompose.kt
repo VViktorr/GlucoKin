@@ -1,23 +1,13 @@
 @file:OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 
 package tk.glucodata.ui.journal
+import tk.glucodata.ui.components.rememberExpandedModalSheetState
 
-import tk.glucodata.ui.util.appFilterChipColors
-import tk.glucodata.ui.util.appFilterChipShapes
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
-import tk.glucodata.ui.util.SettingsChoiceChip
-
-import tk.glucodata.ui.util.appIconButtonShapes
-
-import tk.glucodata.ui.util.appButtonShapes
-
+import tk.glucodata.data.journal.JournalActionOrder
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material3.TimePickerDefaults
 import tk.glucodata.ui.components.IconButtonTooltip
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.animation.AnimatedContent
@@ -66,22 +56,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.Bloodtype
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DirectionsRun
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Vaccines
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -101,7 +75,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.input.TextFieldValue
@@ -112,8 +85,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
@@ -184,6 +159,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tk.glucodata.ui.symbols.Symbols
 
 data class JournalEntryDraft(
     val entryId: Long? = null,
@@ -411,7 +387,7 @@ fun JournalEntrySheet(
     onDelete: ((Long) -> Unit)? = null,
     sensorSerialProvider: () -> String?
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberExpandedModalSheetState()
     val context = LocalContext.current
     val activeInsulinPresets = remember(insulinPresets) { insulinPresets.filter { !it.isArchived } }
     val calculationInsulinPresets = remember(activeInsulinPresets) {
@@ -676,9 +652,9 @@ fun JournalEntrySheet(
                     }
                     existingEntry?.id?.let { entryId ->
                         IconButtonTooltip(stringResource(R.string.delete)) {
-                            IconButton(onClick = { onDelete?.invoke(entryId) }, shapes = appIconButtonShapes()) {
+                            IconButton(onClick = { onDelete?.invoke(entryId) }, shapes = IconButtonDefaults.shapes()) {
                                 Icon(
-                                    imageVector = Icons.Default.Delete,
+                                    imageVector = Symbols.DeleteFilled,
                                     contentDescription = stringResource(R.string.delete),
                                     tint = MaterialTheme.colorScheme.error
                                 )
@@ -970,7 +946,7 @@ fun JournalEntrySheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp),
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(16.dp)),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = saveContainerColor,
                         contentColor = saveContentColor,
@@ -1012,13 +988,13 @@ fun JournalEntrySheet(
                     }
                     showDatePicker = false
                 },
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(text = stringResource(R.string.ok))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { showDatePicker = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(text = stringResource(R.string.cancel))
                 }
             }
@@ -1057,7 +1033,7 @@ fun JournalEntrySheet(
                     )
                     showTimePicker = false
                 },
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(text = stringResource(R.string.ok))
                 }
@@ -1069,12 +1045,12 @@ fun JournalEntrySheet(
                             draft = draft.copy(timestamp = System.currentTimeMillis())
                             showTimePicker = false
                         },
-                        shapes = appButtonShapes(),
+                        shapes = ButtonDefaults.shapes(),
                         contentPadding = ButtonDefaults.TextButtonContentPadding
                     ) {
                         Text(text = stringResource(R.string.now))
                     }
-                    TextButton(onClick = { showTimePicker = false }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                    TextButton(onClick = { showTimePicker = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                         Text(text = stringResource(R.string.cancel))
                     }
                 }
@@ -1183,7 +1159,7 @@ internal fun restoredFoodItem(food: JournalFood, entry: JournalEntry): JournalDr
     if (matches) {
         // The draft's recordFoodUses gate keeps an untouched reopen from learning a use.
         // A real edit may remember this amount because it uses the library's own units.
-        return JournalDraftFoodItem(food.toFoodItem(), tk.glucodata.data.food.FoodAmount(factor!! * (food.referenceGrams ?: 1f)))
+        return JournalDraftFoodItem(food.toFoodItem(), tk.glucodata.data.food.FoodAmount(factor * (food.referenceGrams ?: 1f)))
     }
     // One saved portion of unknown weight. Its macros are exactly the entry's totals, so
     // adding another food preserves them even if the library definition has since changed.
@@ -1711,11 +1687,11 @@ private fun JournalDoseAssistCard(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     }
                 ),
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.ContentPadding
             ) {
                 Icon(
-                    imageVector = if (draft.type == JournalEntryType.CARBS) Icons.Default.Vaccines else Icons.Default.Restaurant,
+                    imageVector = if (draft.type == JournalEntryType.CARBS) Symbols.VaccinesFilled else Symbols.RestaurantFilled,
                     contentDescription = null
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -1924,7 +1900,7 @@ private fun JournalActionRow(
             FilledTonalButton(
                 onClick = { onAction(action) },
                 modifier = Modifier.weight(1f),
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(16.dp)),
                 contentPadding = ButtonDefaults.ContentPadding,
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1933,12 +1909,12 @@ private fun JournalActionRow(
             ) {
                 Icon(
                     imageVector = when (action) {
-                        JournalTrayAction.CALIBRATE -> Icons.Default.Bloodtype
-                        JournalTrayAction.INSULIN -> Icons.Default.Vaccines
-                        JournalTrayAction.CARBS -> Icons.Default.Restaurant
-                        JournalTrayAction.FINGERSTICK -> Icons.Default.Bloodtype
-                        JournalTrayAction.ACTIVITY -> Icons.Default.DirectionsRun
-                        JournalTrayAction.NOTE -> Icons.AutoMirrored.Filled.Label
+                        JournalTrayAction.CALIBRATE -> Symbols.BloodtypeFilled
+                        JournalTrayAction.INSULIN -> Symbols.VaccinesFilled
+                        JournalTrayAction.CARBS -> Symbols.RestaurantFilled
+                        JournalTrayAction.FINGERSTICK -> Symbols.BloodtypeFilled
+                        JournalTrayAction.ACTIVITY -> Symbols.DirectionsRunFilled
+                        JournalTrayAction.NOTE -> Symbols.LabelFilled
                     },
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
@@ -1967,8 +1943,9 @@ private fun JournalTypeSelector(
 ) {
     val selectedContentColor = MaterialTheme.colorScheme.onSurface
     val selectedContainerBase = MaterialTheme.colorScheme.surfaceContainerHigh
+    val menuOrder by JournalActionOrderStore.order.collectAsStateWithLifecycle()
     ConnectedButtonGroup(
-        options = JournalEntryType.journalRowTypes,
+        options = JournalActionOrder.sheetOrder(menuOrder),
         selectedOption = selectedType,
         onOptionSelected = onTypeSelected,
         label = { _ -> },
@@ -2019,18 +1996,23 @@ private fun JournalIntensitySelector(
     selectedIntensity: JournalIntensity?,
     onIntensitySelected: (JournalIntensity) -> Unit
 ) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        JournalIntensity.entries.forEach { intensity ->
-            SettingsChoiceChip(
-                selected = selectedIntensity == intensity,
-                onClick = { onIntensitySelected(intensity) },
-                label = { Text(text = stringResource(intensity.labelRes())) },
-            )
-        }
-    }
+    val labels = JournalIntensity.entries.associateWith { stringResource(it.labelRes()) }
+    ConnectedButtonGroup(
+        options = JournalIntensity.entries.toList(),
+        selectedOption = selectedIntensity,
+        onOptionSelected = onIntensitySelected,
+        label = { },
+        labelText = { labels[it].orEmpty() },
+        modifier = Modifier.fillMaxWidth(),
+        itemHeight = 44.dp,
+        selectedContainerColor = journalTypeSelectedContainerColor(
+            JournalEntryType.ACTIVITY,
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        ),
+        selectedContentColor = MaterialTheme.colorScheme.onSurface,
+        unselectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
+        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable
@@ -2132,7 +2114,7 @@ private fun JournalPresetPill(
                     ) { isSelected ->
                         if (isSelected) {
                             Icon(
-                                imageVector = Icons.Default.Check,
+                                imageVector = Symbols.CheckFilled,
                                 contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(12.dp)
@@ -2149,7 +2131,12 @@ private fun JournalPresetPill(
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = preset.displayName,
+                text = journalPresetButtonLabel(
+                    preset,
+                    stringResource(R.string.journal_preset_rapid_generic),
+                    stringResource(R.string.journal_preset_long_generic),
+                    seededGenericPresetNames(LocalContext.current)
+                ),
                 style = MaterialTheme.typography.titleMediumEmphasized,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -2473,7 +2460,7 @@ private fun JournalDateTimeCard(
         ) {
             JournalDateTimeSegment(
                 modifier = Modifier.weight(1f),
-                icon = Icons.Default.Event,
+                icon = Symbols.EventFilled,
                 contentDescription = stringResource(R.string.date),
                 value = date,
                 onClick = onDateClick
@@ -2486,7 +2473,7 @@ private fun JournalDateTimeCard(
             )
             JournalDateTimeSegment(
                 modifier = Modifier.weight(1f),
-                icon = Icons.Default.AccessTime,
+                icon = Symbols.AccessTimeFilled,
                 contentDescription = stringResource(R.string.time),
                 value = time,
                 onClick = onTimeClick,
@@ -2684,7 +2671,7 @@ private fun JournalInsulinWindowHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.Default.Schedule,
+            imageVector = Symbols.ScheduleFilled,
             contentDescription = null,
             tint = accent,
             modifier = Modifier.size(20.dp)
@@ -2716,7 +2703,7 @@ private fun JournalInsulinWindowHeader(
         }
         Spacer(modifier = Modifier.width(8.dp))
         Icon(
-            imageVector = Icons.Default.Info,
+            imageVector = Symbols.InfoFilled,
             contentDescription = null,
             tint = infoTint,
             modifier = Modifier.size(16.dp)
@@ -2914,7 +2901,7 @@ internal fun JournalStepperField(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             JournalStepButton(
-                icon = Icons.Default.Remove,
+                icon = Symbols.RemoveFilled,
                 description = stringResource(R.string.outbound_api_decrease_value),
                 prominent = prominent,
                 onStep = { stepWithFeedback(-1) }
@@ -3053,7 +3040,7 @@ internal fun JournalStepperField(
                 }
             }
             JournalStepButton(
-                icon = Icons.Default.Add,
+                icon = Symbols.AddFilled,
                 description = stringResource(R.string.outbound_api_increase_value),
                 prominent = prominent,
                 onStep = { stepWithFeedback(1) }
@@ -3108,7 +3095,7 @@ private fun JournalStepButton(
                 if (holdStepped[0]) holdStepped[0] = false else step()
             },
             modifier = if (prominent) Modifier.size(56.dp) else Modifier,
-            shapes = appIconButtonShapes(),
+            shapes = IconButtonDefaults.shapes(shape = RoundedCornerShape(if (prominent) 16.dp else 12.dp)),
             interactionSource = interactionSource
         ) {
             Icon(imageVector = icon, contentDescription = description)
@@ -3273,12 +3260,12 @@ private fun String.trimTrailingLabel(): String {
 
 private fun journalTypeIcon(type: JournalEntryType): ImageVector {
     return when (type) {
-        JournalEntryType.INSULIN -> Icons.Default.Vaccines
-        JournalEntryType.CARBS -> Icons.Default.Restaurant
-        JournalEntryType.FINGERSTICK -> Icons.Default.Bloodtype
-        JournalEntryType.ACTIVITY -> Icons.Default.DirectionsRun
-        JournalEntryType.NOTE -> Icons.AutoMirrored.Filled.Label
-        JournalEntryType.TEMP_BASAL -> Icons.Default.Vaccines
+        JournalEntryType.INSULIN -> Symbols.VaccinesFilled
+        JournalEntryType.CARBS -> Symbols.RestaurantFilled
+        JournalEntryType.FINGERSTICK -> Symbols.BloodtypeFilled
+        JournalEntryType.ACTIVITY -> Symbols.DirectionsRunFilled
+        JournalEntryType.NOTE -> Symbols.LabelFilled
+        JournalEntryType.TEMP_BASAL -> Symbols.VaccinesFilled
     }
 }
 

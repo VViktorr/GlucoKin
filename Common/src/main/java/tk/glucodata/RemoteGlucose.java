@@ -233,13 +233,13 @@ class RemoteGlucose {
       }
    }
 
-   final RemoteViews widgetRemote(CurrentDisplaySource.Snapshot snapshot) {
-      RemoteViews remoteViews = new RemoteViews(Applic.app.getPackageName(), R.layout.arrowandvalue);
+   final RemoteViews widgetRemote(CurrentDisplaySource.Snapshot snapshot, String deltaText) {
+      RemoteViews remoteViews = new RemoteViews(Applic.app.getPackageName(), R.layout.widget_arrow_and_value);
       if (snapshot == null) {
          return remoteViews;
       }
 
-      final boolean isMmol = Applic.unit == 1;
+      final boolean isMmol = snapshot.isMmol();
       // Keep the legacy widget on its fixed legacy foreground instead of
       // following notification/system light-dark theme flips.
       final int glucoseColor = baseForegroundColor;
@@ -248,7 +248,7 @@ class RemoteGlucose {
       final float usedensity = density;
       final int canvasWidth = canvas.getWidth();
       final int canvasHeight = canvas.getHeight();
-      float rate = snapshot.getRate();
+      final float rate = snapshot.getRate();
 
       drawWidgetBackground();
       glucosePaint.setColor(glucoseColor);
@@ -263,23 +263,28 @@ class RemoteGlucose {
       final boolean showArrow = basicWidgetBoolean("showArrow", true);
       final boolean showTime = basicWidgetBoolean("showTime", true);
       Bitmap arrowBitmap = null;
-      if (showArrow && !isNaN(rate)) {
+      if (showArrow && Float.isFinite(rate)) {
          try {
             float displayDensity = Applic.app.getResources().getDisplayMetrics().density;
             float arrowScale = Math.max(0.85f, Math.min(2.05f, useglsize / (30f * displayDensity)));
             arrowBitmap = NotificationChartDrawer.drawArrow(Applic.app, rate, isMmol, glucoseColor, arrowScale);
          } catch (Throwable t) {
+            Log.stack("RemoteGlucose", "widget trend bitmap", t);
             arrowBitmap = null;
          }
       }
 
-      String timestr = minhourstr(snapshot.getTimeMillis());
+      // Do not share Notify.timef with notification threads while rendering on the widget worker.
+      String timestr = Applic.systemtimeformat()
+            ? DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(snapshot.getTimeMillis()))
+            : minhourstr(snapshot.getTimeMillis());
+      final String deltaLabel = deltaText.isEmpty() ? "" : "Δ " + deltaText;
 
       // A 1x1 widget is close to square. Give that shape its own composition:
       // the glucose value uses the center of the whole cell, while trend and age
       // occupy the corners instead of reserving a permanent right-hand column.
       final boolean compactSquare = canvasWidth <= canvasHeight * 1.45f;
-      if (compactSquare) {
+      if (compactSquare && deltaLabel.isEmpty()) {
          final float compactInset = Math.max(2f, usedensity * 4f);
          final float compactTimeSize = Math.max(timesize * .95f,
                Math.min(canvasWidth, canvasHeight) * 0.12f) * detailScale;
@@ -320,9 +325,6 @@ class RemoteGlucose {
             final Rect dst = new Rect(arrowRight - drawArrowWidth, arrowTop,
                   arrowRight, arrowTop + drawArrowHeight);
             canvas.drawBitmap(arrowBitmap, null, dst, null);
-         } else if (showArrow && !isNaN(rate)) {
-            drawarrow(canvas, glucosePaint, usedensity, rate,
-                  canvasWidth - compactInset * 3f, compactInset * 3f);
          }
 
          if (showTime) {
@@ -352,6 +354,28 @@ class RemoteGlucose {
       float arrowHeight = arrowBitmap != null ? arrowBitmap.getHeight() : 0f;
       float clusterWidth = Math.max(arrowWidth, timeWidth);
       float clusterCenterX = canvasWidth - rightInset - clusterWidth / 2f;
+      final float clusterGap = reducedTimeSize * 0.65f;
+      final Paint.FontMetrics timeMetrics = glucosePaint.getFontMetrics();
+      final float timeTextHeight = timeMetrics.descent - timeMetrics.ascent;
+      final float deltaGap = reducedTimeSize * 0.35f;
+      float deltaTextSize = reducedTimeSize;
+      float deltaTextHeight = 0f;
+      if (!deltaLabel.isEmpty()) {
+         // A separate line must fit the existing cluster, never take width from glucose.
+         final float naturalWidth = glucosePaint.measureText(deltaLabel);
+         if (naturalWidth > clusterWidth && naturalWidth > 0f)
+            deltaTextSize *= clusterWidth / naturalWidth;
+         glucosePaint.setTextSize(deltaTextSize);
+         final Paint.FontMetrics deltaMetrics = glucosePaint.getFontMetrics();
+         deltaTextHeight = deltaMetrics.descent - deltaMetrics.ascent;
+         final float availableArrowHeight = Math.max(0f,
+               canvasHeight * 0.95f - clusterGap - timeTextHeight - deltaGap - deltaTextHeight);
+         if (arrowHeight > availableArrowHeight && arrowHeight > 0f) {
+            final float scale = availableArrowHeight / arrowHeight;
+            arrowWidth *= scale;
+            arrowHeight *= scale;
+         }
+      }
 
       // Value text — left-anchored at a small inset (the original notglucosex
       // offset reserved space for a left-side arrow that no longer exists).
@@ -370,7 +394,6 @@ class RemoteGlucose {
          glucosePaint.setTextSize(effectiveSize);
       }
       Paint.FontMetrics valueMetrics = glucosePaint.getFontMetrics();
-      // Font size alone does not constrain a family's full vertical extent.
       float maxValueHeight = Math.max(1f, canvasHeight - usedensity * 4f);
       float valueTextHeight = valueMetrics.bottom - valueMetrics.top;
       if (valueTextHeight > maxValueHeight) {
@@ -387,15 +410,14 @@ class RemoteGlucose {
       // arrow's vertical center aligned to the value's vertical center so the
       // pair reads as a single unit beside the value.
       float valueCenterY = gety + (valueMetrics.top + valueMetrics.bottom) / 2f;
-      float clusterGap = reducedTimeSize * 0.65f;
-      float clusterHeight = arrowHeight + clusterGap + reducedTimeSize;
+      float clusterHeight = arrowHeight + clusterGap + (deltaLabel.isEmpty() ? reducedTimeSize
+            : timeTextHeight + deltaGap + deltaTextHeight);
       float clusterTop = valueCenterY - clusterHeight / 2f;
 
-      if (arrowBitmap != null) {
+      if (arrowBitmap != null && arrowHeight > 0f) {
          float arrowLeft = clusterCenterX - arrowWidth / 2f;
-         canvas.drawBitmap(arrowBitmap, arrowLeft, clusterTop, null);
-      } else if (showArrow && !isNaN(rate)) {
-         drawarrow(canvas, glucosePaint, usedensity, rate, clusterCenterX, clusterTop + arrowHeight / 2f);
+         canvas.drawBitmap(arrowBitmap, null,
+               new android.graphics.RectF(arrowLeft, clusterTop, arrowLeft + arrowWidth, clusterTop + arrowHeight), null);
       }
 
       if (showTime) {
@@ -403,11 +425,19 @@ class RemoteGlucose {
       applyWidgetTypeface(glucosePaint, false);
       glucosePaint.setTextAlign(Paint.Align.CENTER);
       glucosePaint.setAlpha(200);
-      float timeBaseline = clusterTop + arrowHeight + clusterGap + reducedTimeSize * 0.65f;
-      Paint.FontMetrics timeMetrics = glucosePaint.getFontMetrics();
-      timeBaseline = Math.max(-timeMetrics.top, Math.min(timeBaseline,
-            canvasHeight - usedensity * 2f - timeMetrics.bottom));
+      float timeBaseline = clusterTop + arrowHeight + clusterGap +
+            (deltaLabel.isEmpty() ? reducedTimeSize * 0.65f : -timeMetrics.ascent);
+      if (deltaLabel.isEmpty()) {
+         timeBaseline = Math.max(-timeMetrics.top, Math.min(timeBaseline,
+               canvasHeight - usedensity * 2f - timeMetrics.bottom));
+      }
       canvas.drawText(timestr, clusterCenterX, timeBaseline, glucosePaint);
+      if (!deltaLabel.isEmpty()) {
+         glucosePaint.setTextSize(deltaTextSize);
+         final Paint.FontMetrics deltaMetrics = glucosePaint.getFontMetrics();
+         canvas.drawText(deltaLabel, clusterCenterX,
+               timeBaseline + timeMetrics.descent + deltaGap - deltaMetrics.ascent, glucosePaint);
+      }
       glucosePaint.setAlpha(255);
       glucosePaint.setTextAlign(Paint.Align.LEFT);
       }

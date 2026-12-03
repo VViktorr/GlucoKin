@@ -9,7 +9,6 @@ import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import tk.glucodata.FontCatalog
 import tk.glucodata.widget.ExpressiveWidgetReceiver
 
 /** Refresh bitmap clock text even when no new sensor reading arrives. */
@@ -18,16 +17,12 @@ object WidgetClockRefresh {
     private val mutableRevision = MutableStateFlow(0L)
     val revision = mutableRevision.asStateFlow()
 
-    // Every header uses bitmap text, including the system-font selection.
-    fun usesBitmapClock(context: Context): Boolean = true
-
     @Synchronized
     fun install(context: Context) {
         if (installed) return
         val app = context.applicationContext
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                if (!usesBitmapClock(app)) return
                 mutableRevision.value += 1L
                 val manager = AppWidgetManager.getInstance(app)
                 if (manager.getAppWidgetIds(ComponentName(app, ClockWeatherWidget::class.java)).isNotEmpty()) {

@@ -11,7 +11,7 @@ public final class LogPrivacy {
     private static int nextSensor;
     private static final java.util.Set<String> nativeRegistered = new java.util.HashSet<>();
     private static final Pattern SECRET = Pattern.compile(
-            "(?i)passcode|password|authenticationdata|sensdorident|sensorident|unlockpayload|unlockkey|"
+            "(?i)passcode|password|\\buser[_ -]?token\\b|authenticationdata|sensdorident|sensorident|unlockpayload|unlockkey|"
             + "(?:access|refresh|auth)[_ -]?token|\\btoken\\b|\\buid\\b|\\bdataptr\\b|"
             + "\\b(?:key|auth|credentials?|authorization)\\b|(?:session|shared)[_ -]?key|(?:challenge|response|payload|secret)\\s*[:=]\\s*(?!omitted)");
     private static final Pattern MAC = Pattern.compile("(?i)(?<![0-9a-f])(?:[0-9a-f]{2}:){5}[0-9a-f]{2}(?![0-9a-f])");
@@ -50,6 +50,13 @@ public final class LogPrivacy {
         }
     }
     private static native void registerNative(String identity, String alias);
+
+    /** Older builds wrote full HTTP responses after these markers. */
+    public static String sanitizeExportLine(String message) {
+        if ((message.contains("readJSONObject len=") || message.contains("token exchange code="))
+                && !message.endsWith("body=****")) return "[sensitive HTTP response omitted]";
+        return sanitize(message);
+    }
 
     public static synchronized String sanitize(String message) {
         if (message == null) return null;

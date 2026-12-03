@@ -1034,5 +1034,3 @@ internal object LibreViewStyleReport {
         }
     }
 }
-
-

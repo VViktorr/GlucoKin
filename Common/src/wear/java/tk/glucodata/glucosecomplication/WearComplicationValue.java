@@ -321,8 +321,6 @@ Bitmap previewbitmap() {
 
 
 static public void updateall() {
-    // Refresh the ongoing icon on BLE, mirrored data, display settings and expiry updates.
-    // This must not depend on opening the activity or posting an alarm notification.
     tk.glucodata.WearOngoingActivity.requestRefresh();
 	ArrowValueDataSourceService.Companion.update();
 	NumberDataSourceService.Companion.update();
@@ -330,7 +328,6 @@ static public void updateall() {
     IconValueDataSourceService.Companion.update();
     IconArrowDataSourceService.Companion.update();
     ShortArrowValueDataSourceService.Companion.update();
-    ArrowAboveValueDataSourceService.Companion.update();
     ChartDataSourceService.update();
     MultiSensorDataSourceService.update();
     tk.glucodata.tile.GlucoseTileService.Companion.update();

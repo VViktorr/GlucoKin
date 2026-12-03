@@ -9,7 +9,7 @@ import org.junit.Test
 /** Executes production Air methods; does not substitute for vendor/device verification. */
 class AirDriverRegressionTests {
     private fun regression(mode: String) {
-        val root = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+        val root = generateSequence(File(checkNotNull(System.getProperty("user.dir")))) { it.parentFile }
             .first { File(it, "tools/test-air-driver.py").isFile }
         val output = File.createTempFile("air-regression-", ".log")
         try {

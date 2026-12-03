@@ -76,16 +76,16 @@ class AlertSoundPreviewUsageTests {
         assertEquals(.385f, AlertSoundVolume.gain(custom.volumePercent, custom.intensityProfile), .000001f)
     }
 
-    @Test fun legacyNotificationOnlyKindsKeepTheirConfiguredUsage() {
+    @Test fun onlyTheHiddenAmountAlertKeepsNotificationAudioWhenOverridingDnd() {
         configureUsage(AudioAttributes.USAGE_MEDIA)
-        for (type in listOf(AlertType.AVAILABLE, AlertType.AMOUNT)) {
-            assertEquals(AudioAttributes.USAGE_MEDIA,
-                AlertConfig(type, overrideDND = true).soundPickerRequest {}.audioUsage)
-        }
+        assertEquals(AudioAttributes.USAGE_MEDIA,
+            AlertConfig(AlertType.AMOUNT, overrideDND = true).soundPickerRequest {}.audioUsage)
+        assertEquals(AudioAttributes.USAGE_ALARM,
+            AlertConfig(AlertType.AVAILABLE, overrideDND = true).soundPickerRequest {}.audioUsage)
     }
 }
 
-@Implements(value = Natives::class, callThroughByDefault = false)
+@Implements(Natives::class)
 class PreviewSoundNativeInputs {
     companion object {
         var configuredUsage = AudioAttributes.USAGE_NOTIFICATION

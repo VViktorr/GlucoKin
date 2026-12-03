@@ -55,24 +55,26 @@ class HealthConnectNullSensorptrTests {
 
     @Test
     fun exportChecksSensorptrBeforeClaimingHealthConnect() {
+        val export = flattened("Common/src/main/java/tk/glucodata/HealthConnectExport.kt")
         val callback = flattened("Common/src/main/java/tk/glucodata/SuperGattCallback.java")
+        val nativeReading = flattened("Common/src/main/java/tk/glucodata/NativeGlucoseReading.kt")
+        assertTrue(callback.contains("HealthConnectExport.write(this);"))
+        assertTrue(nativeReading.contains("HealthConnectExport.write(callback)"))
         assertEquals(
-            "every export in SuperGattCallback goes through exportToHealthConnect()",
+            "both live paths share a single Health Connect write",
             1,
-            Regex("[.]writeAll[(]").findAll(callback).count(),
+            Regex("[.]writeAll[(]").findAll(export + callback + nativeReading).count(),
         )
-        val export = callback.substring(callback.indexOf("private void exportToHealthConnect()"))
-            .substringBefore("protected void handleGlucoseResult(")
-        val check = export.indexOf("sensorptr == 0L")
-        val claim = export.indexOf("dohealth(this)")
-        assertTrue("exportToHealthConnect must check sensorptr and call dohealth", check >= 0 && claim >= 0)
+        val check = export.indexOf("sensorPtr == 0L")
+        val claim = export.indexOf("claimExport(callback)")
+        assertTrue("Health Connect export must check the pointer and claim the export", check >= 0 && claim >= 0)
         assertTrue(
-            "dohealth() sets stopHealth on every other callback, so a sensor with nothing to export must not reach it",
+            "claimExport sets stopHealth on every other callback, so a sensor with nothing to export must not reach it",
             check < claim,
         )
         // The export goes through the HealthConnect registry now; the pointer this
         // method guards is still what the payload is built from.
-        assertTrue(export.contains("health.writeAll(sensorptr, SerialNumber)"))
+        assertTrue(export.contains("HealthConnectAccess.get()?.writeAll(sensorPtr, callback.SerialNumber)"))
     }
 
     @Test

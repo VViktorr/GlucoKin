@@ -230,6 +230,11 @@ object SettingsRegistry {
         effectiveString = { tk.glucodata.SensorDisplayName.effectiveWireValue() },
     )
 
+    val DELTA_INTERVAL_MINUTES = SettingDefinition(
+        tk.glucodata.DisplayDeltaSource.INTERVAL, SettingType.INT, tk.glucodata.GlucoseDelta.DEFAULT_INTERVAL_MINUTES,
+        SettingScope.MIRRORED, SettingBackup.INCLUDED, minValue = 1f, maxValue = 5f,
+    )
+
     val WATCH_ICON = SettingDefinition(
         "watch_notification_icon_mode", SettingType.INT, -1, SettingScope.MIRRORED,
     )
@@ -244,6 +249,7 @@ object SettingsRegistry {
     val definitions: List<SettingDefinition> = listOf(
         APP_FONT,
         LEGACY_APP_FONT,
+        DELTA_INTERVAL_MINUTES,
         SMOOTHING_MINUTES,
         SMOOTHING_GRAPH_ONLY,
         SMOOTHING_COLLAPSE_CHUNKS,
@@ -260,8 +266,8 @@ object SettingsRegistry {
         PREDICTION_ADAPTIVE,
         SENSOR_SELECTION,
         SENSOR_COLORS,
-        WATCH_ICON,
         SENSOR_DISPLAY_NAMES,
+        WATCH_ICON,
     )
 
     /**

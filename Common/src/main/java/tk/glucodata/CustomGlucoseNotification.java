@@ -16,13 +16,8 @@ import android.widget.RemoteViews;
 final class CustomGlucoseNotification {
     private CustomGlucoseNotification() { }
 
-    /** A full-width, wrapping status in both collapsed and expanded phone views. */
-    static void applyStatus(android.app.Notification.Builder builder, Context context, CharSequence status) {
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.notification_phone_status);
-        views.setTextViewText(R.id.notification_status, status);
-        builder.setStyle(new android.app.Notification.DecoratedCustomViewStyle())
-                .setCustomContentView(views).setCustomBigContentView(views);
-    }
+    /** Same length as " · ", so offsets found in the plain text still hold. */
+    private static final String SEPARATOR = "\u2004\u2022\u2004";
 
     static RemoteViews values(Context context, boolean expanded, CharSequence primary,
             int primaryColor, int secondaryColor, int tertiaryColor,
@@ -47,10 +42,10 @@ final class CustomGlucoseNotification {
         bindValue(context, views, R.id.notification_glucose, R.id.notification_glucose_image,
                 styledValue(primary, secondaryColor, tertiaryColor), primaryColor, textSize, textUnit,
                 textPixels, weight, systemFont);
-        // Preserve the old strip's optical spacing: 2.5 units beside arrows,
-        // 8 between sensors, relative to its 22-unit primary text. Fixed dp
-        // margins otherwise dominate the compact/small-font readout.
-        int arrowGap = Math.max(1, Math.round(textPixels * 2.5f / 22f));
+        // Spacing relative to a 22-unit primary text: 5 units beside arrows (2.5
+        // left the arrow closer than the separator dot's gaps), 8 between sensors.
+        // Fixed dp margins otherwise dominate the compact/small-font readout.
+        int arrowGap = Math.max(1, Math.round(textPixels * 5f / 22f));
         int sensorGap = Math.max(1, Math.round(textPixels * 8f / 22f));
         bindArrow(context, views, R.id.notification_arrow, rate, arrowColor,
                 textPixels * 0.8f * safeArrowScale, arrowGap, showArrow, largeArrow);
@@ -146,6 +141,12 @@ final class CustomGlucoseNotification {
         if (second < 0) return text;
         int third = plain.indexOf(" · ", second + 3);
         int secondEnd = third < 0 ? text.length() : third;
+        // The separator shrinks with the value it introduces; at that size "·" is
+        // a speck above the digits' centre and plain spaces crowd it. "•" sits on
+        // the centre; three-per-em spaces give ink gaps of about half an em, the
+        // hero's, in Plex and system fonts alike (en spaces measured 0.6+).
+        text.replace(second, second + 3, SEPARATOR);
+        if (third >= 0) text.replace(third, third + 3, SEPARATOR);
         text.setSpan(new RelativeSizeSpan(0.7f), second, secondEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         text.setSpan(new ForegroundColorSpan(secondary), second, secondEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         if (third >= 0) {
@@ -161,11 +162,13 @@ final class CustomGlucoseNotification {
         views.setViewVisibility(id, visible ? View.VISIBLE : View.GONE);
         if (!visible) return;
         boolean doubled = Math.abs(rate) > 2f;
+        int drawable = large ? (doubled ? R.drawable.notification_trend_long_double : R.drawable.notification_trend_long_single)
+                : (doubled ? R.drawable.notification_trend_double : R.drawable.notification_trend_single);
+        views.setImageViewResource(id, drawable);
         float angle = TrendArrowAngle.rotationDegrees(rate);
-        // Bake the direction into the pixels, as alert notifications do. The host can
-        // reapply this view without inheriting a RotateDrawable/ImageView level.
-        views.setImageViewBitmap(id, NotificationChartDrawer.drawArrow(
-                context, rate, false, color, 64f / 20f, false, large));
+        // Level controls rotation; select head-count resources independently of that level.
+        views.setInt(id, "setImageLevel", Math.round((angle + 90f) * 10000f / 180f));
+        views.setInt(id, "setColorFilter", color);
         int size = Math.max(1, Math.round(pixels));
         startPadding(context, views, id, gap);
         // Max width includes the gap so padding does not shrink the vector itself.

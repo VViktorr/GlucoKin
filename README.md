@@ -1,40 +1,69 @@
-![Logo-icon](Common/src/main/res/mipmap-xxhdpi/ic_launcher_round.webp)
+<img src="Common/src/main/ic_launcher-playstore.png" alt="GlucoKin app icon" width="144" height="144" align="left">
 
-# JugglucoNG — personal fork
+### GlucoKin
 
-This is an independent personal fork of [JugglucoNG](https://github.com/ctqvva/JugglucoNG), an experimental continuous glucose monitoring app for Android.
+GlucoKin is an independent fork of [JugglucoNG](https://github.com), an experimental continuous glucose monitoring app for Android. JugglucoNG began as a fork of [Juggluco](https://github.com) by Jaap Korthals Altes.
 
-The `main5` branch builds on upstream **1.2.8-Alpha** and focuses on Libre 2 connectivity, phone and Wear OS customization, and reporting.
+<br clear="left"/>
 
-See the [integration audit](docs/integration-main5.md) for the original port and the [fork releases](https://github.com/VViktorr/JugglucoNG-personal/releases) for APK downloads.
 
-Originally forked from [Juggluco](https://github.com/j-kaltes/Juggluco) by Jaap Korthals Altes, it continues to evolve with a modern Compose UI using Material 3, a sensor-independent data layer, support for multiple CGM systems, a treatment journal with IOB/eIOB/COB tracking, predictive simulation, a redesigned alarm engine, and bidirectional Nightscout integration.
+The `main` branch combines the newer upstream codebase with personal changes from [`main5`](https://github.com/VViktorr/JugglucoNG-personal/tree/main5). It includes a Material 3 Expressive interface on Android and Wear OS, a sensor-independent data layer, and a treatment journal with IOB/eIOB/COB tracking.
 
-![Screenshot](docs/assets/juggluco_screenshot.png)
-
-<sub>English · Беларуская · 中文 · Deutsch · Français · Italiano · Nederlands · Polski · Português · Русский · Svenska · Soomaali · Türkçe · Українська · Монгол</sub>
+<sub>English · Беларуская · 中文 · Deutsch · Español · Français · Italiano · Nederlands · Polski · Português · Русский · Svenska · Soomaali · Türkçe · Українська · Монгол</sub>
 
 > [!WARNING]
 > **Experimental software — not a medical device.**
 >
-> JugglucoNG may contain bugs and may display incorrect, delayed, or missing data. Do not rely on it as the sole basis for treatment, insulin dosing, diagnosis, or other medical decisions. Always verify clinically significant readings using the manufacturer's official system or another appropriate method.
+> GlucoKin may contain bugs and may display incorrect, delayed, or missing data. Do not rely on it as the sole basis for treatment, insulin dosing, diagnosis, or other medical decisions. Always verify clinically significant readings using the manufacturer's official system or another appropriate method.
+
+## Screenshots — Libre 2 Gen1 Kotlin
+
+### Android phone
+
+| Dashboard – side by side | Dashboard – stacked | Statistics |
+| :---: | :---: | :---: |
+| <a href="docs/assets/kotlin/phone-dashboard-side-by-side.webp"><img src="docs/assets/kotlin/phone-dashboard-side-by-side.webp" width="240" alt="Dashboard – side by side"></a> | <a href="docs/assets/kotlin/phone-dashboard-stacked.webp"><img src="docs/assets/kotlin/phone-dashboard-stacked.webp" width="240" alt="Dashboard – stacked"></a> | <a href="docs/assets/kotlin/phone-statistics.webp"><img src="docs/assets/kotlin/phone-statistics.webp" width="240" alt="Statistics"></a> |
+
+| Settings | Card proportions | Chart settings |
+| :---: | :---: | :---: |
+| <a href="docs/assets/kotlin/phone-settings.webp"><img src="docs/assets/kotlin/phone-settings.webp" width="240" alt="Settings"></a> | <a href="docs/assets/kotlin/phone-card-proportions.webp"><img src="docs/assets/kotlin/phone-card-proportions.webp" width="240" alt="Card proportions"></a> | <a href="docs/assets/kotlin/phone-chart-settings.webp"><img src="docs/assets/kotlin/phone-chart-settings.webp" width="240" alt="Chart settings"></a> |
+
+### Wear OS
+
+| Wear OS dashboard | Watch face complication | Notification icon settings |
+| :---: | :---: | :---: |
+| <a href="docs/assets/kotlin/wear-dashboard.webp"><img src="docs/assets/kotlin/wear-dashboard.webp" width="200" alt="Wear OS dashboard"></a> | <a href="docs/assets/kotlin/wear-watchface.webp"><img src="docs/assets/kotlin/wear-watchface.webp" width="200" alt="Watch face complication"></a> | <a href="docs/assets/kotlin/wear-notification-settings.webp"><img src="docs/assets/kotlin/wear-notification-settings.webp" width="200" alt="Notification icon settings"></a> |
+
+Click any screenshot to view it at full size.
 
 ## Changes in this fork
 
-- **Libre 2 and Libre 2 Plus BLE:** a 150-second stream watchdog, bounded GATT recovery escalation on the phone, protection against stale loss alarms and duplicate Android connection callbacks, and improved reconnection when the phone or watch takes over the sensor. The sensor screen reports local GATT connection state.
-- **Libre 2 NFC and diagnostics:** raw one-minute NFC trend samples are stored separately for supported Libre 2 sensors, so an NFC scan cannot advance the live BLE duplicate cursor on that path. Diagnostic traces cover the BLE connection lifecycle, first readings and the official and calendar expiry times.
-- **LibreView:** Libre 2 region and unit selection, reauthentication, registration retry and timeout handling.
-- **Home-screen widgets:** configurable classic, chart, range and clock/weather layouts, resizing, font and background options, and charts that can span sensor handovers. Refresh handling clears stale values.
-- **Dashboard and charts:** stacked information bars, adjustable bar proportions, sensor end time and clearer stale-reading status. Chart changes include custom scale limits, more readable axis and target labels, and consistent range controls.
-- **Appearance and settings:** organized settings categories, localized search, and a phone-wide choice of IBM Plex Sans or system typography for themed screens. Widgets retain their own font selection.
-- **Phone notifications and overlays:** configurable glucose presentation through Live Update and MetricStyle where supported, plus refinements to the floating glucose and always-on display.
-- **Wear OS:** choose a standard icon, glucose value, trend arrow, or value and arrow together. The choice can be synced from **Sensors and devices → Watch → Wear OS → Configuration → Actions**. Fresh installs default to the glucose value. The watch requests notification permission when its window is ready and prioritizes refreshing the notification panel.
-- **Reports and journal:** expanded clinical PDF reports with AGP percentiles, calendar ranges, meal profiles and injection annotations, plus Health Connect activity import for the journal.
-- **APK distribution:** numbered `1.4.0.N` releases bundle separate phone and Wear OS APKs. Each APK includes both ARM32 and ARM64.
+- **Dashboard and chart.** Reorder glucose and information panels, adjust their widths and proportions, and set the chart’s vertical limits or drag the Y axis to rescale. The active insulin summary sits on the right of the dashboard chart. The floating glucose display has a drag handle after a position reset.
+- **Appearance and settings.** Choose the app and widget fonts independently. App typography can sync to Wear OS, and widgets preview and apply font changes separately. Settings search links directly to options such as the chart scale limits and the Wear OS notification icon.
+- **Home-screen widgets.** Classic, chart, range, and clock/weather layouts with adjustable sizes, colors, visibility, and font weights. Transfer shared settings to the other widget types in one action. The chart can span sensor handovers.
+- **Phone and watch notifications.** Configure the glucose content shown by Android Live Updates where supported. On Wear OS, choose a standard icon, glucose value, trend arrow, or value and arrow together.
+- **Reports and journal.** Create [LibreView-style PDF reports](docs/libreview-report-layout.md) with AGP percentiles, calendar summaries, meal profiles, and configurable fonts. The journal refreshes Health Connect activity when opened.
+- **Libre 2 and LibreView.** This branch uses the managed Kotlin driver for Libre 2 Gen1 and the upstream Kotlin connection for supported Gen2 sensors. LibreView supports region and unit selection, reauthentication, and registration retries.
 
-## Builds
+## Libre 2 Gen1 Kotlin migration
 
-Download both APKs from [Releases](https://github.com/VViktorr/JugglucoNG-personal/releases), or select `main5` in the [manual build workflow](https://github.com/VViktorr/JugglucoNG-personal/actions/workflows/personal-apk.yml).
+On `libre2-gen1-kotlin`, Kotlin handles Gen1 NFC activation and FRAM reads, BLE communication and frame decoding, and glucose, trend, and history processing. JNI still connects the driver to shared native storage and synchronization. Libre 1 and Gen2 continue to use the open native numeric backend. The old Libre 1/2 vendor libraries have been removed. The shared store retains defensive checks and read-only compatibility fallbacks.
+
+- **Sensor warm-up.** The home-screen sensor bar for a locally connected Libre 2 Gen1 shows a red fill that shrinks from right to left over the first 60 minutes from the recorded sensor start. The reading-age counter is replaced by the minutes until the sensor is ready. An early reading does not end the countdown.
+- **BLE reconnect diagnostics.** With diagnostic logging enabled, `LIBRE2_DIAG` lines correlate GATT sessions and record service-discovery callbacks, whether they were accepted, the handshake phase and timings, connection parameters, and app-requested disconnects. The added fields contain no sensor payload or Bluetooth address.
+
+See the [managed driver guide](docs/libre2-managed-driver.md) for the driver split, recovery behavior, and device checks.
+
+## Download and updates
+
+Use [Releases](https://github.com/VViktorr/JugglucoNG-personal/releases) for APKs from this fork. The [numbered build workflow](https://github.com/VViktorr/JugglucoNG-personal/actions/workflows/personal-apk.yml) publishes `main` builds with tags in the form `main-v<version>`.
+
+| APK filename suffix | Device |
+| --- | --- |
+| `-phone.apk` | Android phone |
+| `-wear.apk` | Wear OS watch |
+
+Both APKs are built for ARM64 and ARM32. Release assets include `SHA256SUMS.txt` and build metadata. Back up your settings and data before switching from `main5` or an upstream build. Android requires the app ID and signing key to match for an in-place update.
 
 ## Sensor and data-source support
 
@@ -42,7 +71,6 @@ Download both APKs from [Releases](https://github.com/VViktorr/JugglucoNG-person
 - Dexcom G7 / ONE+
 - CareSens Air
 - Accu-Chek SmartGuide
-
 - Sibionics GS1 (EU, Chinese, and Hematonix), Sibionics 2
 - AiDex X / LinX
 - iCan i3 / i6 (Sinocare)
@@ -74,22 +102,88 @@ Support for individual sensors is community-developed and may change or stop wor
 
 ## Building
 
-Requirements: JDK 21, Android SDK with NDK and CMake, and the libjuice submodule:
+Use JDK 21, Android SDK Platform 37.2, Build-Tools 37.0.0, NDK r30 (`30.0.16248370`), and CMake 4.1.2. The repository includes the Gradle 9.9.2 wrapper.
+
+| SDK setting | Phone | Wear OS |
+| --- | --- | --- |
+| Compile SDK | 37.2 | 37.2 |
+| Target SDK | 36 | 35 |
+| Minimum OS | Android 14 (API 34) | Wear OS 5 (API 34) |
+
+Initialize the libjuice submodule from the repository root before building.
 
 ```sh
-git submodule update --init
-
-./gradlew :Common:assembleMobileDebug --no-daemon
---
-./gradlew :Common:assembleMobileRelease --no-daemon
+git submodule update --init --recursive
 ```
 
-The app is localized into 15 languages; new user-facing strings go into `Common/src/main/res/values/strings.xml` and every `values-*` locale.
+### Windows (PowerShell)
 
-Build helpers live in [scripts/](scripts/README.md), developer tools in `tools/`, and documentation images in `docs/assets/`. Historical root files are preserved in [tools/archive/root-cleanup/](tools/archive/root-cleanup/README.md).
+In Android Studio, open **Tools → SDK Manager** to find the **Android SDK Location**. Under **SDK Tools**, install **Android SDK Command-line Tools (latest)**. Set `ANDROID_HOME` to that SDK location. The example uses the default Windows path and [Android CLI](https://developer.android.com/tools/agents/android-cli/commands/sdk_install).
+
+```powershell
+$env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
+$androidCli = Join-Path $env:ANDROID_HOME 'cmdline-tools\latest\bin\android.exe'
+if (-not (Test-Path -LiteralPath $androidCli -PathType Leaf)) {
+    throw "Check ANDROID_HOME and install Android SDK Command-line Tools (latest)."
+}
+
+& $androidCli "--sdk=$env:ANDROID_HOME" sdk install 'platforms/android-37.2' 'platforms/android-36' 'build-tools/37.0.0' 'ndk/30.0.16248370' 'cmake/4.1.2'
+if ($LASTEXITCODE -ne 0) { throw "SDK package installation failed." }
+
+.\gradlew.bat :Common:assembleMobileDebug :Common:assembleWearDebug
+```
+
+The Android Studio SDK Manager can also install the packages. Under **SDK Platforms**, select Android SDK Platform 37.2 and 36. Under **SDK Tools**, enable **Show Package Details** and select Build-Tools 37.0.0, NDK (Side by side) 30.0.16248370, and CMake 4.1.2.
+
+For a local phone and Wear OS build with a timestamped APK archive, run [`BUILD.ps1`](BUILD.ps1) from the repository root. It requires Python 3.9 or newer to verify the JNI libraries and restore missing files from the baseline pinned in `scripts/dist/build-inputs.json`.
+
+```powershell
+.\BUILD.ps1                          # Release APKs
+.\BUILD.ps1 -Configuration Debug     # Debug APKs
+.\BUILD.ps1 -Clean                   # Clean first, then build Release
+```
+
+Archives are stored in `Builds/Build-<timestamp>/` with `SHA256.txt` and `BUILD-INFO.txt`. Release signing follows your Gradle configuration.
+
+Run these commands in the same PowerShell session. To persist the SDK location for this checkout, set `sdk.dir` in the root `local.properties` file, for example `sdk.dir=C:/Users/YourName/AppData/Local/Android/Sdk`. If the file already has an SDK path, make sure it points to the same installation.
+
+### Linux and macOS (Bash)
+
+Set `ANDROID_HOME` to your SDK directory and install Android SDK Command-line Tools (latest).
+
+```sh
+bash scripts/dist/install-sdk.sh
+./gradlew :Common:assembleMobileDebug :Common:assembleWearDebug
+```
+
+See [build scripts](scripts/README.md) and the [numbered build workflow](.github/workflows/personal-apk.yml) for build and release tooling.
+
+### Verify Libre 2 Gen1 changes
+
+Run the host Kotlin tests on JDK 21 with the pinned JARs listed in the [Gen1 debug workflow](.github/workflows/libre2-gen1-debug.yml). The native fixture command additionally requires Python 3 and a C++ compiler.
+
+```sh
+bash tools/test-libre2-gen1-host.sh /path/to/test-jars
+python3 tools/test-libre2-processing.py
+```
+
+The same workflow builds and verifies the ARM64 phone debug APK. Device checks still cover NFC scanning, BLE streaming, and continuity across a restart.
 
 ## License and credits
 
-GPL-3.0 (see [LICENSE.txt](LICENSE.txt)). Forked from [Juggluco](https://github.com/j-kaltes/Juggluco) by Jaap Korthals Altes. Developed by [ctqvva](https://github.com/ctqvva) with contributions from the community.
+The app source is licensed under GPL-3.0. See [LICENSE.txt](LICENSE.txt). Thanks to Jaap Korthals Altes, [ctqvva](https://github.com/ctqvva), and the Juggluco and JugglucoNG contributors.
 
-**Disclaimer:** This software is provided **"as is"**, without warranty of any kind, to the fullest extent permitted by applicable law. JugglucoNG is experimental software and is **not a medical device**. The authors and contributors make no guarantees regarding its accuracy, reliability, availability, or fitness for any particular purpose. Always verify clinically significant readings using the manufacturer's official system or another appropriate method before making treatment decisions.
+### Bundled font licenses
+
+| Fonts | License and notices |
+| --- | --- |
+| IBM Plex Sans, Comfortaa, DM Sans, Inter, Noto Sans, Oswald, Plus Jakarta Sans, Poppins, Roboto Condensed, Roboto Flex, Rubik | SIL Open Font License 1.1. [Individual licenses and copyright notices](Common/src/main/assets/font_licenses/) |
+| Ubuntu | [Ubuntu Font Licence 1.0](Common/src/main/assets/font_licenses/ubuntu.txt) |
+| HarmonyOS Sans | [Huawei HarmonyOS Sans Fonts License Agreement](Common/src/main/assets/font_licenses/harmonyos.txt) and [copyright notice](Common/src/main/assets/font_licenses/NOTICE.txt) |
+| PDF report fonts | SIL Open Font License 1.1. [Inter](Common/src/mobile/assets/report_fonts/Inter-OFL.txt) and [Liberation Sans](Common/src/mobile/assets/report_fonts/Liberation-OFL.txt) |
+| Open Sans used in mobile resources | [SIL Open Font License 1.1](Common/src/mobile/assets/font_licenses/opensans.txt) |
+| Carlito subset in the native renderer | [SIL Open Font License 1.1](Common/src/main/assets/font_licenses/carlito.txt) |
+
+The selectable fonts’ licenses are available under **About → Font licences** on the phone and in the watch settings. For font sources and checksums, see the [font catalog documentation](docs/fonts/README.md).
+
+**Disclaimer:** This software is provided **"as is"**, without warranty of any kind, to the fullest extent permitted by applicable law. GlucoKin is experimental software and is **not a medical device**. The authors and contributors make no guarantees regarding its accuracy, reliability, availability, or fitness for any particular purpose. Always verify clinically significant readings using the manufacturer's official system or another appropriate method before making treatment decisions.

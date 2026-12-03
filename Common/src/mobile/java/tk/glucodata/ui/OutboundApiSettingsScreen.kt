@@ -1,11 +1,9 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package tk.glucodata.ui
+import tk.glucodata.ui.components.rememberExpandedModalSheetState
 
-import tk.glucodata.ui.util.appIconButtonShapes
-
-import tk.glucodata.ui.util.appButtonShapes
-
+import tk.glucodata.ui.components.ExpandableEditorCard
 import tk.glucodata.ui.components.AdaptiveTrailingRow
 import tk.glucodata.ui.components.IconButtonTooltip
 import androidx.compose.material3.IconButtonDefaults
@@ -32,20 +30,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.Sms
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -61,7 +45,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -111,6 +94,7 @@ import tk.glucodata.ui.components.SettingsItem
 import tk.glucodata.ui.components.StableModalBottomSheet
 import tk.glucodata.ui.components.StyledSwitch
 import tk.glucodata.ui.components.cardShape
+import tk.glucodata.ui.symbols.Symbols
 
 @Composable
 fun OutboundApiSettingsScreen(navController: NavController) {
@@ -192,7 +176,7 @@ fun OutboundApiSettingsScreen(navController: NavController) {
     pendingDelete?.let { destination ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            icon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Symbols.DeleteFilled, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringResource(R.string.deletequestion)) },
             text = {
                 Text(
@@ -203,12 +187,12 @@ fun OutboundApiSettingsScreen(navController: NavController) {
                 )
             },
             confirmButton = {
-                TextButton(onClick = { deleteDestination(destination) }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { deleteDestination(destination) }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.delete))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { pendingDelete = null }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -266,9 +250,9 @@ fun OutboundApiSettingsScreen(navController: NavController) {
                         onClick = { showAddSheet = true },
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                        shapes = appButtonShapes()
+                        shapes = ButtonDefaults.shapes()
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Icon(Symbols.AddFilled, contentDescription = null)
                         Text(
                             text = stringResource(R.string.outbound_api_add_destination),
                             modifier = Modifier.padding(start = 12.dp)
@@ -282,7 +266,7 @@ fun OutboundApiSettingsScreen(navController: NavController) {
                 SettingsItem(
                     title = stringResource(R.string.api_source_settings_title),
                     subtitle = stringResource(R.string.api_source_desc),
-                    icon = Icons.Filled.CloudDownload,
+                    icon = Symbols.CloudDownloadFilled,
                     iconTint = MaterialTheme.colorScheme.tertiary,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/api-source") }
@@ -327,131 +311,76 @@ private fun DestinationCard(
     } else {
         MaterialTheme.colorScheme.surfaceContainer
     }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = cardShape(CardPosition.SINGLE),
-        color = container
+    ExpandableEditorCard(
+        title = destination.resolvedName(), subtitle = stringResource(presetTitle(destination.normalizedPreset())),
+        expanded = expanded, onToggleExpanded = onToggleExpanded, onDelete = onDelete,
+        leadingContent = { DestinationIcon(destination.normalizedPreset(), destination.enabled) },
+        containerColor = container, expandedAlpha = if (destination.enabled) 1f else 0.68f,
+        headerControls = { StyledSwitch(checked = destination.enabled, onCheckedChange = onEnabledChange) },
     ) {
-        Column {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onToggleExpanded)
-                    .heightIn(min = 76.dp)
-                    .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                DestinationIcon(destination.normalizedPreset(), destination.enabled)
-                Column(modifier = Modifier.weight(1f)) {
+        DestinationEditor(
+            destination = destination,
+            showSecret = showSecret,
+            onShowSecretChange = onShowSecretChange,
+            onChange = onChange,
+            onChangePreset = onChangePreset
+        )
+        DestinationStatus(destination = destination)
+        var confirmTestSms by remember(destination.id) { mutableStateOf(false) }
+        if (confirmTestSms) {
+            val recipientCount = destination.smsPolicy.numbers().size
+            AlertDialog(
+                onDismissRequest = { confirmTestSms = false },
+                icon = { Icon(Symbols.SmsFilled, contentDescription = null) },
+                title = { Text(stringResource(R.string.sms_test_confirm_title)) },
+                text = {
                     Text(
-                        text = destination.resolvedName(),
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        stringResource(
+                            R.string.sms_test_confirm_message,
+                            recipientCount
+                        )
                     )
-                    Text(
-                        text = stringResource(presetTitle(destination.normalizedPreset())),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                StyledSwitch(
-                    checked = destination.enabled,
-                    onCheckedChange = onEnabledChange
-                )
-                IconButtonTooltip(stringResource(R.string.delete)) {
-                    IconButton(onClick = onDelete, shapes = appIconButtonShapes()) {
-                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete))
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmTestSms = false
+                        onSendTest()
+                    },
+            shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                        Text(stringResource(R.string.sms_send_test))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmTestSms = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                        Text(stringResource(R.string.cancel))
                     }
                 }
-                IconButtonTooltip(if (expanded) stringResource(R.string.show_less) else stringResource(R.string.show_more)) {
-                    IconButton(onClick = onToggleExpanded, shapes = appIconButtonShapes()) {
-                        Icon(
-                            if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                            contentDescription = if (expanded) stringResource(R.string.show_less) else stringResource(R.string.show_more)
-                        )
+            )
+        }
+        Button(
+            // A test SMS is charged and lands on somebody else's phone, so it
+            // always goes through a confirmation step.
+            onClick = { if (destination.isSms()) confirmTestSms = true else onSendTest() },
+            enabled = destination.isReady(),
+            modifier = Modifier.fillMaxWidth(),
+            shapes = ButtonDefaults.shapes(),
+            contentPadding = ButtonDefaults.ContentPadding
+        ) {
+            Icon(
+                if (destination.isSms()) Symbols.SmsFilled else Symbols.SendFilled,
+                contentDescription = null
+            )
+            Text(
+                text = stringResource(
+                    if (destination.isSms()) {
+                        R.string.sms_send_test
+                    } else {
+                        R.string.outbound_api_send_test
                     }
-                }
-            }
-
-            AnimatedVisibility(visible = expanded) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-                        .alpha(if (destination.enabled) 1f else 0.68f),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
-                    DestinationEditor(
-                        destination = destination,
-                        showSecret = showSecret,
-                        onShowSecretChange = onShowSecretChange,
-                        onChange = onChange,
-                        onChangePreset = onChangePreset
-                    )
-                    DestinationStatus(destination = destination)
-                    var confirmTestSms by remember(destination.id) { mutableStateOf(false) }
-                    if (confirmTestSms) {
-                        val recipientCount = destination.smsPolicy.numbers().size
-                        AlertDialog(
-                            onDismissRequest = { confirmTestSms = false },
-                            icon = { Icon(Icons.Filled.Sms, contentDescription = null) },
-                            title = { Text(stringResource(R.string.sms_test_confirm_title)) },
-                            text = {
-                                Text(
-                                    stringResource(
-                                        R.string.sms_test_confirm_message,
-                                        recipientCount
-                                    )
-                                )
-                            },
-                            confirmButton = {
-                                TextButton(onClick = {
-                                    confirmTestSms = false
-                                    onSendTest()
-                                },
-                        shapes = appButtonShapes(),
-                                contentPadding = ButtonDefaults.TextButtonContentPadding) {
-                                    Text(stringResource(R.string.sms_send_test))
-                                }
-                            },
-                            dismissButton = {
-                                TextButton(onClick = { confirmTestSms = false }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
-                                    Text(stringResource(R.string.cancel))
-                                }
-                            }
-                        )
-                    }
-                    Button(
-                        // A test SMS is charged and lands on somebody else's phone, so it
-                        // always goes through a confirmation step.
-                        onClick = { if (destination.isSms()) confirmTestSms = true else onSendTest() },
-                        enabled = destination.isReady(),
-                        modifier = Modifier.fillMaxWidth(),
-                        shapes = appButtonShapes(),
-                        contentPadding = ButtonDefaults.ContentPadding
-                    ) {
-                        Icon(
-                            if (destination.isSms()) Icons.Filled.Sms else Icons.Filled.Send,
-                            contentDescription = null
-                        )
-                        Text(
-                            text = stringResource(
-                                if (destination.isSms()) {
-                                    R.string.sms_send_test
-                                } else {
-                                    R.string.outbound_api_send_test
-                                }
-                            ),
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
-                    }
-                }
-            }
+                ),
+                modifier = Modifier.padding(start = 8.dp)
+            )
         }
     }
 }
@@ -469,9 +398,9 @@ private fun DestinationIcon(preset: String, enabled: Boolean) {
                 imageVector = when (preset) {
                     OutboundApiSettings.PRESET_TELEGRAM_BOT,
                     OutboundApiSettings.PRESET_GLUCO_WATCH_VK,
-                    OutboundApiSettings.PRESET_VK_MESSAGES -> Icons.Filled.Send
-                    OutboundApiSettings.PRESET_SMS -> Icons.Filled.Sms
-                    else -> Icons.Filled.CloudUpload
+                    OutboundApiSettings.PRESET_VK_MESSAGES -> Symbols.SendFilled
+                    OutboundApiSettings.PRESET_SMS -> Symbols.SmsFilled
+                    else -> Symbols.CloudUploadFilled
                 },
                 contentDescription = null,
                 tint = tint,
@@ -548,13 +477,13 @@ private fun DestinationEditor(
                     )
                 )
             },
-            leadingIcon = { Icon(Icons.Filled.Key, contentDescription = null) },
+            leadingIcon = { Icon(Symbols.KeyFilled, contentDescription = null) },
             visualTransformation = if (showSecret) VisualTransformation.None else PasswordVisualTransformation(),
             trailingIcon = {
                 IconButtonTooltip(if (showSecret) stringResource(R.string.hide_password) else stringResource(R.string.show_password)) {
-                    IconButton(onClick = { onShowSecretChange(!showSecret) }, shapes = appIconButtonShapes()) {
+                    IconButton(onClick = { onShowSecretChange(!showSecret) }, shapes = IconButtonDefaults.shapes()) {
                         Icon(
-                            if (showSecret) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                            if (showSecret) Symbols.VisibilityOffFilled else Symbols.VisibilityFilled,
                             contentDescription = if (showSecret) stringResource(R.string.hide_password) else stringResource(R.string.show_password)
                         )
                     }
@@ -600,7 +529,7 @@ private fun DestinationEditor(
                 Text(stringResource(R.string.outbound_api_url_template_help))
             }
         },
-        leadingIcon = { Icon(Icons.Filled.Link, contentDescription = null) },
+        leadingIcon = { Icon(Symbols.LinkFilled, contentDescription = null) },
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Uri,
             imeAction = ImeAction.Next
@@ -688,7 +617,7 @@ private fun PresetSummaryRow(
         AdaptiveTrailingRow(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             trailingContent = {
-                TextButton(onClick = onChangePreset, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = onChangePreset, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.outbound_api_change_preset))
                 }
             }
@@ -743,7 +672,7 @@ private fun TriggerPicker(
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
-        TextButton(onClick = { showSheet = true }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+        TextButton(onClick = { showSheet = true }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
             Text(stringResource(R.string.outbound_api_change_trigger))
         }
     }
@@ -755,7 +684,7 @@ private fun TriggerEditorSheet(
     onDismiss: () -> Unit,
     onChange: (OutboundApiSettings.Destination) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberExpandedModalSheetState()
     var lowText by rememberSaveable(destination.id) {
         mutableStateOf(formatThreshold(destination.triggerLowMgdl))
     }
@@ -1000,10 +929,10 @@ internal fun NumberStepper(
                             onClick = { onChange((value - 1).coerceAtLeast(range.first)) },
                             enabled = value > range.first,
                             modifier = Modifier.size(48.dp),
-                            shapes = appIconButtonShapes()
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
-                                Icons.Filled.Remove,
+                                Symbols.RemoveFilled,
                                 contentDescription = stringResource(R.string.outbound_api_decrease_value)
                             )
                         }
@@ -1020,10 +949,10 @@ internal fun NumberStepper(
                             onClick = { onChange((value + 1).coerceAtMost(range.last)) },
                             enabled = value < range.last,
                             modifier = Modifier.size(48.dp),
-                            shapes = appIconButtonShapes()
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
-                                Icons.Filled.Add,
+                                Symbols.AddFilled,
                                 contentDescription = stringResource(R.string.outbound_api_increase_value)
                             )
                         }
@@ -1236,7 +1165,7 @@ private fun PresetPickerSheet(
     onDismiss: () -> Unit,
     onPreset: (String) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberExpandedModalSheetState()
     StableModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -1305,7 +1234,7 @@ private fun PresetSheetRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Symbols.AddFilled, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -1323,31 +1252,31 @@ private fun destinationPresetSpecs(): List<PresetSpec> =
             id = OutboundApiSettings.PRESET_CUSTOM_JSON,
             titleRes = R.string.outbound_api_preset_custom_json,
             descriptionRes = R.string.outbound_api_preset_custom_json_desc,
-            icon = Icons.Filled.CloudUpload
+            icon = Symbols.CloudUploadFilled
         ),
         PresetSpec(
             id = OutboundApiSettings.PRESET_TELEGRAM_BOT,
             titleRes = R.string.outbound_api_preset_telegram,
             descriptionRes = R.string.outbound_api_preset_telegram_desc,
-            icon = Icons.Filled.Send
+            icon = Symbols.SendFilled
         ),
         PresetSpec(
             id = OutboundApiSettings.PRESET_GLUCO_WATCH_VK,
             titleRes = R.string.outbound_api_preset_gluco_watch_vk,
             descriptionRes = R.string.outbound_api_preset_gluco_watch_vk_desc,
-            icon = Icons.Filled.Send
+            icon = Symbols.SendFilled
         ),
         PresetSpec(
             id = OutboundApiSettings.PRESET_VK_MESSAGES,
             titleRes = R.string.outbound_api_preset_vk,
             descriptionRes = R.string.outbound_api_preset_vk_desc,
-            icon = Icons.Filled.Send
+            icon = Symbols.SendFilled
         ),
         PresetSpec(
             id = OutboundApiSettings.PRESET_SMS,
             titleRes = R.string.outbound_api_preset_sms,
             descriptionRes = R.string.outbound_api_preset_sms_desc,
-            icon = Icons.Filled.Sms
+            icon = Symbols.SmsFilled
         )
     )
 

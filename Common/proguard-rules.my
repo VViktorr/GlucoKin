@@ -110,3 +110,64 @@
 
 # Looked up by name from native code (g.cpp isManagedDirectStreamSensorId); R8 would otherwise rename it.
 -keep class tk.glucodata.SensorIdentity { public static boolean usesNativeDirectStreamShell(java.lang.String); }
+
+# Gen1 streaming record callbacks looked up by name from JNI.
+-keepclassmembers class tk.glucodata.drivers.libre2.Libre2Gen1Checkpoint {
+    public static boolean finishBluetoothRecord(long, long, boolean, java.lang.String, java.nio.ByteBuffer, java.nio.ByteBuffer);
+    public static boolean resetBluetoothRecord(java.nio.ByteBuffer);
+    public static int bluetoothRecordAction(boolean, boolean);
+    public static int bluetoothReservationHalfDays(byte[], byte[], java.lang.String, long, int);
+    public static boolean writeInfoRecord(byte[], byte[], int[]);
+    public static boolean writeBluetoothRoster(short[], java.nio.ByteBuffer);
+    public static boolean updateBluetoothRecord(byte[], java.nio.ByteBuffer, java.nio.ByteBuffer, long, byte[]);
+    public static boolean restoreBluetoothRecord(byte[], java.nio.ByteBuffer, java.nio.ByteBuffer, long);
+}
+
+-keepclassmembers class tk.glucodata.drivers.libre2.Libre2Gen1Login {
+    public static byte[] reserve(byte[], byte[], long, java.nio.ByteBuffer);
+}
+
+-keepclassmembers class tk.glucodata.drivers.libre2.Libre2Gen1Samples$Processor {
+    public boolean writeRecord(short[], java.nio.ByteBuffer);
+    public long writeHistoryResolved(short[], java.nio.ByteBuffer);
+}
+
+# Gen1 history calibration is called by JNI using a class literal and method name.
+-keepclassmembers class tk.glucodata.drivers.libre2.Libre2Gen1ReadingResult {
+    public static long[] calibrateHistoryBatch(long[], long, double, double);
+    public static long[] exportHistory(long[], long, long, double, double, boolean, boolean);
+}
+
+# Gen1 calibration worker resolves this class on JNI_OnLoad.
+-keep class tk.glucodata.drivers.libre2.Libre2Gen1UserCalibration {
+    public static int referenceEligibility(double[], long, int, int);
+    public static double calibrateAt(double[], long, double, boolean);
+    public static int[] calibrateExportBatch(double[], long[], boolean);
+    public static int replaceRecords(java.nio.ByteBuffer, int, int, long, long, float, double, double);
+    public static double[] planGraph(double[], double[], boolean, boolean);
+    public static int cloneCursorAt(long[], long);
+    public static int cloneSendStart(int, long);
+    public static double[] fitReadings(double[], double[], long, int, int, boolean);
+    public static int mutateRecords(java.nio.ByteBuffer, int, int, int, long, float, double, double);
+}
+
+# Gen1 LibreView history planner is resolved from JNI_OnLoad.
+-keep class tk.glucodata.drivers.libre2.Libre2Gen1HistoryExport {
+    public static int[] planLibreViewHistory(long[], int, long, long);
+    public static int[] planStoredLibreViewBuckets(long[], int, long, long, byte[]);
+    public static int[] planLibreViewResetRows(long[], long[], long[], long, int);
+    public static int[] planLibreViewScans(long[], int, int, boolean, long, long, long);
+    public static int[] planLibreViewCurrents(long[], int, long, int[], long, long);
+    public static long[] aggregateLibreViewPollBuckets(long[], int[]);
+    public static long planLibreViewAcknowledgement(int[], java.nio.ByteBuffer, int, int, int, int);
+    public static int planLibreViewMode(int[], int[], int, int, boolean);
+}
+
+# Public Gen1 wrappers are ordinary Java/Kotlin calls; non-Gen1 JNI names
+# remain stable when R8 optimizes the legacy dispatch methods.
+-keepclassmembers class tk.glucodata.Natives {
+    private static native byte activationcommandLegacy(byte[]);
+    private static native byte[] activationpayloadLegacy(byte[], byte[], byte);
+    private static native java.lang.String getserialLegacy(byte[], byte[]);
+    private static native boolean hasBluetoothLegacy(byte[], byte[]);
+}

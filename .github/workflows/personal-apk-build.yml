@@ -1,4 +1,4 @@
-name: Build and publish personal APKs
+name: Build and publish GlucoKin Gen1 APKs
 
 on:
   workflow_call:
@@ -6,12 +6,16 @@ on:
       version:
         required: true
         type: string
+      stable_gen1:
+        type: boolean
+        default: false
     secrets:
       APK_RELEASE_TOKEN:
         required: false
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: personal-apk-${{ github.ref }}
@@ -19,6 +23,7 @@ concurrency:
 
 jobs:
   version:
+    if: inputs.stable_gen1 && github.event_name == 'workflow_dispatch' && github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/libre2-gen1-kotlin'
     runs-on: ubuntu-24.04
     outputs:
       name: ${{ steps.validate.outputs.name }}
@@ -49,18 +54,18 @@ jobs:
       APK_VERSION: ${{ needs.version.outputs.name }}
       APK_VERSION_CODE: ${{ needs.version.outputs.code }}
     name: Phone release APK (ARM32 + ARM64)
-    if: github.repository == 'VViktorr/JugglucoNG-personal'
+    if: inputs.stable_gen1 && github.event_name == 'workflow_dispatch' && github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/libre2-gen1-kotlin'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: recursive
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
         with:
           distribution: temurin
-          java-version: '27'
+          java-version: '21'
       - name: Install Android toolchain
         run: scripts/dist/install-sdk.sh
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
@@ -83,21 +88,22 @@ jobs:
           from pathlib import Path
           import shutil
           import subprocess
-          import sys
           import zipfile
-
-          sys.path.insert(0, "scripts/dist")
-          from dist import sdk_tool
 
           apks = list(Path('Common/build/outputs/apk/mobile/release').glob('*.apk'))
           if len(apks) != 1:
               raise SystemExit(f'Expected one phone release APK, got {len(apks)}')
           apk = apks[0]
-          subprocess.run([sdk_tool('apksigner'), 'verify', '--verbose', '--print-certs', str(apk)], check=True)
+          signer = Path(os.environ['ANDROID_HOME']) / 'build-tools/37.0.0/apksigner'
+          subprocess.run([str(signer), 'verify', '--verbose', '--print-certs', str(apk)], check=True)
           inventory = json.loads(Path('scripts/dist/build-inputs.json').read_text())
           with zipfile.ZipFile(apk) as archive:
               for abi in ('arm64-v8a', 'armeabi-v7a'):
                   archive.getinfo(f'lib/{abi}/libg.so')
+              for path in inventory.get('removedFiles', []):
+                  relative = path.split('/jniLibs/')[1]
+                  if 'lib/' + relative in archive.namelist():
+                      raise SystemExit(f'Removed sensor library packaged: {relative}')
               for spec in inventory['files']:
                   relative = spec['path'].split('/jniLibs/')[1]
                   if relative.split('/')[0] in {'arm64-v8a', 'armeabi-v7a'}:
@@ -154,9 +160,9 @@ jobs:
               }],
           }
           (assets / 'update-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: JugglucoNG-main5-phone-arm-${{ github.sha }}
+          name: GlucoKin-gen1-stable-phone-arm-${{ github.sha }}
           path: build/personal-apk/
           if-no-files-found: error
           retention-days: 14
@@ -169,18 +175,18 @@ jobs:
       APK_VERSION: ${{ needs.version.outputs.name }}
       APK_VERSION_CODE: ${{ needs.version.outputs.code }}
     name: Wear OS release APK (ARM32 + ARM64)
-    if: github.repository == 'VViktorr/JugglucoNG-personal'
+    if: inputs.stable_gen1 && github.event_name == 'workflow_dispatch' && github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/libre2-gen1-kotlin'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: recursive
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
         with:
           distribution: temurin
-          java-version: '27'
+          java-version: '21'
       - name: Install Android toolchain
         run: scripts/dist/install-sdk.sh
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
@@ -203,21 +209,22 @@ jobs:
           from pathlib import Path
           import shutil
           import subprocess
-          import sys
           import zipfile
-
-          sys.path.insert(0, "scripts/dist")
-          from dist import sdk_tool
 
           apks = list(Path('Common/build/outputs/apk/wear/release').glob('*.apk'))
           if len(apks) != 1:
               raise SystemExit(f'Expected one Wear OS release APK, got {len(apks)}')
           apk = apks[0]
-          subprocess.run([sdk_tool('apksigner'), 'verify', '--verbose', '--print-certs', str(apk)], check=True)
+          signer = Path(os.environ['ANDROID_HOME']) / 'build-tools/37.0.0/apksigner'
+          subprocess.run([str(signer), 'verify', '--verbose', '--print-certs', str(apk)], check=True)
           inventory = json.loads(Path('scripts/dist/build-inputs.json').read_text())
           with zipfile.ZipFile(apk) as archive:
               for abi in ('arm64-v8a', 'armeabi-v7a'):
                   archive.getinfo(f'lib/{abi}/libg.so')
+              for path in inventory.get('removedFiles', []):
+                  relative = path.split('/jniLibs/')[1]
+                  if 'lib/' + relative in archive.namelist():
+                      raise SystemExit(f'Removed sensor library packaged: {relative}')
               for spec in inventory['files']:
                   relative = spec['path'].split('/jniLibs/')[1]
                   if relative.split('/')[0] in {'arm64-v8a', 'armeabi-v7a'}:
@@ -229,15 +236,27 @@ jobs:
           staged = out / f'JugglucoNG-{os.environ["APK_VERSION"]}-wear.apk'
           shutil.copy2(apk, staged)
           digest = hashlib.sha256(staged.read_bytes()).hexdigest()
+          apkanalyzer = Path(os.environ['ANDROID_HOME']) / 'cmdline-tools/latest/bin/apkanalyzer'
+          summary = subprocess.check_output([str(apkanalyzer), 'apk', 'summary', str(staged)], text=True).split()
+          expected = ['tk.glucodata.ng', str(1000000 + int(os.environ['APK_VERSION_CODE'])), os.environ['APK_VERSION']]
+          if summary != expected:
+              raise SystemExit(f'Expected Wear OS APK metadata {expected!r}, got {summary!r}')
+          min_sdk = int(subprocess.check_output(
+              [str(apkanalyzer), 'manifest', 'min-sdk', str(staged)], text=True,
+          ).strip())
+          (out / 'wear-update-artifact.json').write_text(json.dumps({
+              'applicationId': summary[0], 'device': 'wear', 'versionCode': int(summary[1]),
+              'minSdk': min_sdk, 'file': staged.name, 'size': staged.stat().st_size, 'sha256': digest
+          }, indent=2) + '\n')
           (out / 'SHA256SUMS.txt').write_text(f'{digest}  {staged.name}\n')
           (out / 'build-info.json').write_text(json.dumps({
               'version': os.environ['APK_VERSION'], 'sha': os.environ['GITHUB_SHA'], 'branch': os.environ['GITHUB_REF_NAME'],
               'abis': ['arm64-v8a', 'armeabi-v7a'], 'variant': 'wearRelease',
               'signing': 'repository fallback key', 'sha256': digest
           }, indent=2) + '\n')
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: JugglucoNG-main5-wear-arm-${{ github.sha }}
+          name: GlucoKin-gen1-stable-wear-arm-${{ github.sha }}
           path: build/personal-wear-apk/
           if-no-files-found: error
           retention-days: 14
@@ -247,50 +266,50 @@ jobs:
     needs: [version, phone, wear]
     env:
       APK_VERSION: ${{ needs.version.outputs.name }}
-    if: github.repository == 'VViktorr/JugglucoNG-personal' && github.ref == 'refs/heads/main5'
+    if: inputs.stable_gen1 && github.event_name == 'workflow_dispatch' && github.repository == 'VViktorr/JugglucoNG-personal' && github.actor == github.repository_owner && github.ref == 'refs/heads/libre2-gen1-kotlin'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
       - name: Download phone APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download "${{ github.run_id }}" --name "JugglucoNG-main5-phone-arm-${{ github.sha }}" --dir build/release/phone
+        run: gh run download "${{ github.run_id }}" --name "GlucoKin-gen1-stable-phone-arm-${{ github.sha }}" --dir build/release/phone
       - name: Download Wear OS APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download "${{ github.run_id }}" --name "JugglucoNG-main5-wear-arm-${{ github.sha }}" --dir build/release/wear
+        run: gh run download "${{ github.run_id }}" --name "GlucoKin-gen1-stable-wear-arm-${{ github.sha }}" --dir build/release/wear
       - name: Prepare release files and changelog
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p build/release/assets
           cp build/release/phone/*.apk build/release/wear/*.apk build/release/assets/
-          cp build/release/phone/update-manifest.json build/release/assets/
+          python3 - <<'PY_MANIFEST'
+          import json
+          from pathlib import Path
+
+          release = Path('build/release')
+          manifest = json.loads((release / 'phone/update-manifest.json').read_text())
+          # Older phone updaters keep the last artifact for a shared application ID.
+          # Keep the phone entry last so those versions can still install their update.
+          manifest['artifacts'].insert(0, json.loads((release / 'wear/wear-update-artifact.json').read_text()))
+          (release / 'assets/update-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+          PY_MANIFEST
           cp build/release/phone/build-info.json build/release/assets/phone-build-info.json
           cp build/release/wear/build-info.json build/release/assets/wear-build-info.json
           cat build/release/phone/SHA256SUMS.txt build/release/wear/SHA256SUMS.txt > build/release/assets/SHA256SUMS.txt
           (cd build/release/assets && sha256sum --check SHA256SUMS.txt)
-          previous=$(git describe --tags --match 'main5-build-*' --match 'main5-v*' --abbrev=0 HEAD^ 2>/dev/null || true)
-          if [ -z "$previous" ]; then
-            previous=3ceeab9d09a66552b9e691a6c0f70d552e732a3e
-          fi
           {
-            echo '## JugglucoNG personal — main5'
+            echo '## GlucoKin Gen1'
             echo
-            echo '- Phone: release APK for ARM32 and ARM64.'
-            echo '- Wear OS: release APK for ARM32 and ARM64.'
-            echo '- Both APKs compiled from the same commit; bundled sensor libraries and APK signatures verified.'
-            echo '- Build success does not confirm operation on a physical device.'
-            echo
-            awk '/^## Changes in this fork$/{show=1; print; next} show && /^## /{exit} show{print}' README.md
-            echo '## Commits in this release'
-            echo
-            git log --no-merges --format='- %s (%h)' "$previous..HEAD"
+            echo '- Phone and Wear OS APKs for ARM32 and ARM64.'
+            echo '- Both APKs were built from the same commit and verified before publication.'
             echo
             echo "Source commit: ${GITHUB_SHA}"
             echo "Build: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
@@ -301,7 +320,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="main5-v${APK_VERSION}"
+          tag="gen1-stable-v${APK_VERSION}"
           # Create the tag separately so a permission failure identifies the blocked operation.
           if ! git ls-remote --exit-code --refs origin "refs/tags/$tag" >/dev/null; then
             gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" \
@@ -321,6 +340,7 @@ jobs:
           else
             gh release create "$tag" build/release/assets/* \
               --verify-tag \
-              --title "JugglucoNG personal main5 — ${APK_VERSION}" \
+              --latest=false \
+              --title "GlucoKin Gen1 — ${APK_VERSION}" \
               --notes-file build/release/notes.md
           fi

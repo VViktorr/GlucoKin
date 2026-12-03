@@ -654,7 +654,7 @@ object OutboundApi {
     internal fun formatTemperatureC(value: Float?): String =
         if (value != null && value.isFinite()) formatNumber(value, 1) else ""
 
-    /** Prefer sensor battery percent, otherwise report its voltage. */
+    /** Prefer reported percentage, otherwise show sensor voltage with its unit. */
     internal fun formatSensorBattery(percent: Int, millivolts: Int): String = when {
         percent in 0..100 -> "$percent%"
         millivolts > 0 -> "${formatNumber(millivolts / 1000f, 3)} V"

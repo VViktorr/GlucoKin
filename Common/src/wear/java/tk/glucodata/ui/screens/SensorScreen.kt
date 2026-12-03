@@ -17,15 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +47,7 @@ import tk.glucodata.SensorBluetooth
 import tk.glucodata.UiRefreshBus
 import tk.glucodata.ui.WearNavigationRow
 import tk.glucodata.ui.WearSectionTitle
+import tk.glucodata.ui.symbols.Symbols
 
 private const val SENSOR_TICK_MS = 60_000L
 
@@ -97,7 +92,9 @@ private fun loadSensors(): List<SensorRow> = runCatching {
     val ordered = managed + connected + active + selected.filter {
         tk.glucodata.WearSensorSelectionSync.hasLocalRecord(it)
     }
-    val kept = tk.glucodata.SensorIdentity.distinctLogicalSensorIds(ordered)
+    val kept = tk.glucodata.SensorIdentity.distinctLogicalSensorIds(
+        ordered.filterNot(tk.glucodata.WearSync2::isForgottenLocally),
+    )
     fun selectionIndex(id: String): Int =
         selected.indexOfFirst { tk.glucodata.SensorIdentity.matches(id, it) }
             .takeIf { it >= 0 } ?: Int.MAX_VALUE
@@ -125,7 +122,7 @@ fun SensorScreen(onCalibrate: () -> Unit, onOpenSettings: (() -> Unit)? = null) 
     var forgetTarget by androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf<String?>(null)
     }
-    val storeSnapshot by tk.glucodata.ui.WearGlucoseStore.snapshot.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
+    val storeSnapshot by tk.glucodata.ui.WearGlucoseStore.snapshot.collectAsState()
     val displayedSensor = storeSnapshot.sensorId
     var revision by remember { mutableLongStateOf(0L) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -145,15 +142,10 @@ fun SensorScreen(onCalibrate: () -> Unit, onOpenSettings: (() -> Unit)? = null) 
         tk.glucodata.CurrentDisplaySource.resolveViewModeForSensor(currentSensor)
     }
 
-    val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(lifecycleOwner) {
-        tk.glucodata.ui.WearGlucoseStore.start()
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            now = System.currentTimeMillis()
-            launch { UiRefreshBus.revision.collect { revision = it; now = System.currentTimeMillis() } }
-            launch { tk.glucodata.WearSensorClaim.revision.collect { revision += 1L } }
-            while (true) { delay(SENSOR_TICK_MS); now = System.currentTimeMillis() }
-        }
+    LaunchedEffect(Unit) {
+        launch { UiRefreshBus.revision.collect { revision = it; now = System.currentTimeMillis() } }
+        launch { tk.glucodata.WearSensorClaim.revision.collect { revision += 1L } }
+        while (true) { delay(SENSOR_TICK_MS); now = System.currentTimeMillis() }
     }
 
     ScreenScaffold(timeText = { TimeText() }) {
@@ -219,9 +211,9 @@ fun SensorScreen(onCalibrate: () -> Unit, onOpenSettings: (() -> Unit)? = null) 
                         if (selectable) {
                             androidx.wear.compose.material3.Icon(
                                 imageVector = if (row.isShown) {
-                                    Icons.Rounded.CheckCircle
+                                    Symbols.CheckCircleFilled
                                 } else {
-                                    Icons.Rounded.RadioButtonUnchecked
+                                    Symbols.RadioButtonUncheckedFilled
                                 },
                                 contentDescription = stringResource(
                                     if (row.isShown) R.string.sensor_display_selected

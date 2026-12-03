@@ -1,7 +1,5 @@
 package tk.glucodata.accessibility
 
-import java.util.Locale
-
 import android.accessibilityservice.AccessibilityService
 import android.app.WallpaperManager
 import android.app.WallpaperColors
@@ -44,12 +42,17 @@ import tk.glucodata.R
 import tk.glucodata.SensorBluetooth
 import tk.glucodata.SuperGattCallback
 import tk.glucodata.UiRefreshBus
+import java.util.Locale
 
 class AODOverlayService : AccessibilityService(), SensorEventListener {
     companion object {
         private const val PERIODIC_REFRESH_MS = 60_000L
-        private const val BROADCAST_FOLLOW_UP_MS = 750L
+        /**
+         * One reading announces itself several times: the broadcast, the refresh bus, then the
+         * bus again once Room holds it. The first is drawn at once, the rest together after this.
+         */
         private const val EVENT_MIN_INTERVAL_MS = 400L
+        /** Unchanged readings are drawn again only once the chart's time axis has moved. */
         private const val UNCHANGED_REDRAW_MS = 60_000L
         /** Two periodic drivers feed one refresh; anything sooner than this is the other one. */
         private const val PERIODIC_MIN_INTERVAL_MS = 30_000L
@@ -92,35 +95,24 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
     private var currentChartAnchorFraction = 0.5f
 
     private val eventGate = AodRefreshGate(EVENT_MIN_INTERVAL_MS)
-    private var lastDrawInputs = 0L
-    private var lastDrawElapsed = 0L
+    private var drawnInputs = 0L
+    private var drawnAtElapsed = 0L
+    /** [isScreenOn] the overlay was last shown for; ambient and lock screen differ in palette. */
+    private var shownInteractive = false
+
     private val eventRefreshRunnable = Runnable {
         eventGate.onRefresh(SystemClock.uptimeMillis())
         if (overlayView?.visibility == View.VISIBLE) {
             BatteryTrace.bump("aod.overlay.refresh.event", logEvery = 20L)
-            updateOverlayContent(force = false)
+            updateOverlayContent()
         }
     }
 
+    /** Something readings depend on changed; draws soon, and only if it shows. */
     private fun requestEventRefresh() {
         if (overlayView?.visibility != View.VISIBLE) return
         val delay = eventGate.delayForRequest(SystemClock.uptimeMillis()) ?: return
         handler.postDelayed(eventRefreshRunnable, delay)
-    }
-
-    private val broadcastFollowUpRunnable = Runnable {
-        if (overlayView?.visibility == View.VISIBLE) {
-            BatteryTrace.bump("aod.overlay.refresh.followup", logEvery = 20L)
-            requestEventRefresh()
-        }
-    }
-
-    private fun shouldScheduleBroadcastFollowUp(): Boolean {
-        val current = tk.glucodata.CurrentGlucoseSource.getFresh(
-            tk.glucodata.Notify.glucosetimeout,
-            tk.glucodata.SensorIdentity.resolveMainSensor()
-        ) ?: return true
-        return current.source != "callback"
     }
 
     private val screenStateReceiver = object : BroadcastReceiver() {
@@ -129,21 +121,10 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
                 ACTION_IMMEDIATE_REFRESH -> {
                     if (overlayView?.visibility == View.VISIBLE) {
                         BatteryTrace.bump("aod.overlay.refresh.immediate", logEvery = 20L)
-                        updateOverlayContent()
+                        updateOverlayContent(force = true)
                     }
                 }
-                "tk.glucodata.action.GLUCOSE_UPDATE" -> {
-                    if (overlayView?.visibility == View.VISIBLE) {
-                        BatteryTrace.bump("aod.overlay.refresh.broadcast", logEvery = 20L)
-                        requestEventRefresh()
-                        if (shouldScheduleBroadcastFollowUp()) {
-                            handler.removeCallbacks(broadcastFollowUpRunnable)
-                            handler.postDelayed(broadcastFollowUpRunnable, BROADCAST_FOLLOW_UP_MS)
-                        } else {
-                            handler.removeCallbacks(broadcastFollowUpRunnable)
-                        }
-                    }
-                }
+                "tk.glucodata.action.GLUCOSE_UPDATE" -> requestEventRefresh()
                 Intent.ACTION_TIME_TICK -> refreshPeriodic("aod.overlay.refresh.tick")
                 Intent.ACTION_SCREEN_OFF -> {
                     isScreenOn = false
@@ -220,7 +201,7 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
             lastPeriodicRefreshElapsed = now
             BatteryTrace.bump(trace, logEvery = 20L)
             advanceBurnInOffset()
-            updateOverlayContent()
+            updateOverlayContent(force = true)
         }
         handler.removeCallbacks(updateRunnable)
         handler.postDelayed(updateRunnable, PERIODIC_REFRESH_MS)
@@ -343,7 +324,14 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
     
     @Suppress("DEPRECATION")
     private fun showOverlay() {
-        if (overlayView == null) {
+        val created = overlayView == null
+        if (!created && shownInteractive == isScreenOn) {
+            // Asked again by the lock-state rechecks after screen-on (ten a second) and by
+            // every System UI window event: already showing, and readings bring their own events.
+            return
+        }
+        shownInteractive = isScreenOn
+        if (created) {
             val inflater = LayoutInflater.from(this)
             overlayView = inflater.inflate(R.layout.aod_overlay, null)
             overlayView?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
@@ -374,7 +362,7 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
         }
         val prefs = getSharedPreferences("tk.glucodata_preferences", Context.MODE_PRIVATE)
         cachedBaseOpacity = prefs.getFloat("aod_opacity", 1.0f)
-        updateOverlayContent()
+        updateOverlayContent(force = created)
         applyBurnInProtection(force = true)
         lastPeriodicRefreshElapsed = SystemClock.elapsedRealtime()
         handler.removeCallbacks(updateRunnable)
@@ -395,9 +383,9 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
         // Unregister light sensor
         sensorManager?.unregisterListener(this)
         handler.removeCallbacks(updateRunnable)
-        handler.removeCallbacks(broadcastFollowUpRunnable)
         handler.removeCallbacks(eventRefreshRunnable)
         eventGate.cancel()
+        drawnInputs = 0L
         lastPeriodicRefreshElapsed = 0L
 
         // Remove the view entirely - instant disappearance like xDrip
@@ -521,7 +509,8 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
         } catch (e: Exception) {}
     }
 
-    private fun updateOverlayContent(force: Boolean = true) {
+    /** [force] draws even when the readings on screen would not change. */
+    private fun updateOverlayContent(force: Boolean = false) {
         val view = overlayView ?: return
         val usesLightPalette = resolveUsesLightPalette()
         NotificationChartDrawer.setAodUsesLightPalette(usesLightPalette)
@@ -544,10 +533,12 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
 
         // ViewMode & Status
         var viewMode = 0
+        var statusText = ""
 
         if (activeSensorSerial != null && SensorBluetooth.blueone != null) {
             for (cb in SensorBluetooth.mygatts()) {
                 if (cb.SerialNumber != null && cb.SerialNumber == activeSensorSerial) {
+                    statusText = cb.constatstatusstr
                     viewMode = tk.glucodata.CurrentDisplaySource.resolveViewModeForSensor(activeSensorSerial)
                     break
                 }
@@ -559,28 +550,18 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
         // Current Value
         var glvalue = 0f
         var valStr = "---"
+        var time = 0L
 
-        val resolvedDisplay = tk.glucodata.WidgetDisplaySource.resolveDisplaySnapshot(
-            current = tk.glucodata.CurrentDisplaySource.resolveCurrent(
-                maxAgeMillis = tk.glucodata.Notify.glucosetimeout,
-                preferredSensorId = activeSensorSerial,
-                historyWindowMs = DisplayTrendSource.TREND_WINDOW_MS
-            ),
-            // AOD's number comes only from the current source. Old chart points
-            // remain available below for the chart and the last-reading message.
-            historyPoints = emptyList(),
-            sensorSerial = activeSensorSerial
+        val resolvedDisplay = tk.glucodata.CurrentDisplaySource.resolveCurrent(
+            maxAgeMillis = tk.glucodata.Notify.glucosetimeout,
+            preferredSensorId = activeSensorSerial,
+            historyWindowMs = DisplayTrendSource.TREND_WINDOW_MS
         )
         if (viewMode == 0 && resolvedDisplay != null) {
             viewMode = resolvedDisplay.viewMode
         }
         val overlayChartPoints = DisplayTrendSource.augmentHistory(chartPoints, resolvedDisplay, activeSensorSerial, startT)
         currentChartAnchorFraction = estimateChartAnchorFraction(overlayChartPoints, startT, endT)
-        // The chart can retain hours of history after the current value expires.
-        // Keep that history on the chart without promoting its tail to a live number.
-        val staleReadingMillis = if (resolvedDisplay == null && overlayChartPoints.isNotEmpty()) {
-            overlayChartPoints.maxOf { it.timestamp }
-        } else 0L
         val hasCalibration = tk.glucodata.NightscoutCalibration.hasCalibrationForViewMode(activeSensorSerial, viewMode)
         // Same freshness rule as the dashboard hero and the ongoing notification: past
         // glucosetimeout the number and arrow give way to "No new value since …", while
@@ -600,6 +581,7 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
         }
 
         if (dataState.isFresh && resolvedDisplay != null) {
+            time = resolvedDisplay.timeMillis
             glvalue = resolvedDisplay.primaryValue
             valStr = if (showSecondary) resolvedDisplay.fullFormatted else resolvedDisplay.primaryStr
         } else if (dataState.isFresh && overlayChartPoints.isNotEmpty()) {
@@ -609,10 +591,12 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
             else String.format(Locale.getDefault(), "%.0f", glvalue)
         }
 
-        // The chart keeps every reading; the arrow ends at the one shown.
-        val displayRate = DisplayTrendSource.resolveArrowRate(
-            DisplayTrendSource.endingAtShown(overlayChartPoints, resolvedDisplay), resolvedDisplay, viewMode, isMmol
-        )
+        // Use the trend resolved with the displayed reading, as the dashboard does.
+        val displayRate = resolvedDisplay?.rate?.takeIf { it.isFinite() }
+            ?: DisplayTrendSource.resolveArrowRate(
+                DisplayTrendSource.endingAtShown(overlayChartPoints, resolvedDisplay),
+                resolvedDisplay, viewMode, isMmol
+            )
 
         val glucoseColor = NotificationChartDrawer.getGlucoseColor(this, glvalue, isMmol)
         val peerCurrents = NotificationMultiSensorSource.peerCurrents(
@@ -645,12 +629,21 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
         // arrow view would visually attach to the last peer value otherwise.
         val inlineMultiArrows = showArrow && peerValueItems.isNotEmpty()
 
+        val deltaText = tk.glucodata.DisplayDeltaSource.format(
+            prefs.getBoolean(tk.glucodata.DisplayDeltaSource.AOD_ENABLED, false),
+            chartPoints, activeSensorSerial, resolvedDisplay?.timeMillis ?: 0L, viewMode, isMmol,
+            prefs.getInt(tk.glucodata.DisplayDeltaSource.INTERVAL, tk.glucodata.GlucoseDelta.DEFAULT_INTERVAL_MINUTES),
+            endT, Notify.glucosetimeout
+        )
         val showChart = prefs.getBoolean("aod_show_chart", true)
         val peerChartSeries = if (showChart) {
             NotificationMultiSensorSource.peerSeries(peerCurrents, startT, isMmol)
         } else {
             emptyList()
         }
+        // The same resolved model as the notification and the dashboard —
+        // values, ownership, lanes decided once — so the always-on display
+        // cannot disagree with them about a minute already shown.
         val chartModel = if (showChart) {
             tk.glucodata.NotificationChartModelSource.build(
                 this, overlayChartPoints, activeSensorSerial, viewMode, hasCalibration, peerChartSeries, startT
@@ -658,13 +651,14 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
         } else {
             null
         }
+
+        // Everything below is drawing: text bitmaps, a chart larger than the screen, its
+        // upload and a window relayout. Settings are not compared; they redraw by force.
         val inputs = tk.glucodata.NotificationFingerprint()
             .add(valStr).add(primaryDisplayColor.toLong()).add(glucoseColor.toLong())
             .add(displayRate).add(usesLightPalette).add(isMmol).add(viewMode.toLong())
-            .add(hasCalibration).add(dataState.isFresh).add(staleStatus).add(activeSensorSerial)
-            .add(showArrow).add(arrowScale).add(textScale).add(chartScale)
-            .add(fontSource).add(fontWeight.toLong()).add(showChart)
-            .add(tk.glucodata.JournalSnapshotAccess.revision)
+            .add(hasCalibration).add(dataState.isFresh).add(staleStatus).add(deltaText)
+            .add(activeSensorSerial).add(tk.glucodata.JournalSnapshotAccess.revision)
             .add(tk.glucodata.JournalSnapshotAccess.forecastJournalReady.value)
             .also { hash ->
                 peerValueItems.forEach { hash.add(it.text).add(it.color.toLong()).add(it.rate) }
@@ -673,8 +667,11 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
                     peerChartSeries.forEach { hash.add(it.sensorId).addPoints(it.points, isMmol) }
                 }
             }.value()
-        val nowElapsed = SystemClock.elapsedRealtime()
-        if (!force && inputs == lastDrawInputs && nowElapsed - lastDrawElapsed < UNCHANGED_REDRAW_MS) return
+        val drawNow = SystemClock.elapsedRealtime()
+        if (!force && inputs == drawnInputs && drawNow - drawnAtElapsed < UNCHANGED_REDRAW_MS) return
+        drawnInputs = inputs
+        drawnAtElapsed = drawNow
+        BatteryTrace.bump("aod.overlay.draw", logEvery = 20L)
 
         // Use textScale here for high-res bitmap generation
         val textBitmap = NotificationChartDrawer.drawMultiGlucoseText(
@@ -693,6 +690,14 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
         textImg?.setImageBitmap(textBitmap)
         textImg?.visibility = if (staleStatus == null) View.VISIBLE else View.GONE
 
+        val deltaImg = view.findViewById<ImageView>(R.id.aod_delta)
+        deltaImg?.visibility = if (deltaText.isNotEmpty()) View.VISIBLE else View.GONE
+        if (deltaText.isNotEmpty()) {
+            deltaImg?.setImageBitmap(NotificationChartDrawer.drawGlucoseText(
+                this, "Δ $deltaText", primaryDisplayColor, textScale * 0.5f, fontWeight, useSystemFont
+            ))
+        }
+
         // Pass combined scale to arrow
         val arrowImg = view.findViewById<ImageView>(R.id.notification_arrow)
         if (showArrow && !inlineMultiArrows && dataState.isFresh) {
@@ -704,6 +709,15 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
                 textScale * arrowScale
             )
             arrowImg?.setImageBitmap(arrowBitmap)
+            // Space before the arrow follows the value's size (a fixed 8dp shrank to a
+            // sliver at large AOD text): the same em as inline arrows.
+            (arrowImg?.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
+                val gap = Math.round(textBitmap.height * 22f / 28f * NotificationChartDrawer.ARROW_GAP_EM)
+                if (lp.marginStart != gap) {
+                    lp.marginStart = gap
+                    arrowImg.layoutParams = lp
+                }
+            }
             arrowImg?.visibility = View.VISIBLE
         } else {
             arrowImg?.visibility = View.GONE
@@ -755,12 +769,10 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
                 statusView.visibility = View.VISIBLE
             } else {
                 statusView.visibility = View.GONE
-                statusView.text = ""
+                statusView.text = statusText
             }
         }
         applyBurnInProtection()
-        lastDrawInputs = inputs
-        lastDrawElapsed = nowElapsed
     }
 
     private fun estimateChartAnchorFraction(points: List<GlucosePoint>, startT: Long, endT: Long): Float {
@@ -797,7 +809,6 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
             sensorManager?.unregisterListener(this)
         } catch (e: Exception) {}
         handler.removeCallbacks(updateRunnable)
-        handler.removeCallbacks(broadcastFollowUpRunnable)
         handler.removeCallbacks(eventRefreshRunnable)
         eventGate.cancel()
     }

@@ -2,24 +2,6 @@
 
 package tk.glucodata.ui.stats
 
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.DateRangePickerState
-import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDateRangePickerState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.AnnotatedString
-import java.time.ZoneOffset
-import tk.glucodata.ui.theme.labelLargeExpressive
-
 import tk.glucodata.ui.util.appButtonShapes
 import tk.glucodata.ui.util.appIconButtonShapes
 
@@ -57,6 +39,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -68,12 +51,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -88,40 +73,35 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.ArrowDropUp
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.DateRangePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -135,6 +115,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -145,13 +126,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import tk.glucodata.ui.components.AdaptiveTrailingRow
 import tk.glucodata.ui.components.TabScreenDefaults
 import tk.glucodata.ui.components.TabScreenHeader
 import tk.glucodata.R
@@ -162,6 +146,7 @@ import tk.glucodata.ui.util.GlucoseFormatter
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
@@ -169,6 +154,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import tk.glucodata.ui.theme.labelLargeExpressive
+import tk.glucodata.ui.symbols.Symbols
 
 // Band colours live in StatsVisualizations.kt so every stats surface reads the same
 // palette from one place.
@@ -527,6 +514,9 @@ fun StatsScreen(
                             )
                         },
                         itemHeight = 36.dp,
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        unselectedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
@@ -857,7 +847,7 @@ private fun ArrangeSheet(
                 Spacer(modifier = Modifier.width(12.dp))
                 Button(onClick = onDismiss, shapes = appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = Symbols.CheckFilled,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -988,7 +978,7 @@ private fun MetricsSection(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Icon(
-                    imageVector = if (showAll) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    imageVector = if (showAll) Symbols.ExpandLessFilled else Symbols.ExpandMoreFilled,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)
@@ -1016,7 +1006,7 @@ private fun ReportExportConfirmation(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Icon(
-                imageVector = Icons.Filled.CheckCircle,
+                imageVector = Symbols.CheckCircleFilled,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.inversePrimary,
                 modifier = Modifier.size(24.dp)
@@ -1058,7 +1048,7 @@ private fun ReportExportConfirmation(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Share,
+                            imageVector = Symbols.ShareFilled,
                             contentDescription = stringResource(R.string.share),
                             modifier = Modifier.size(20.dp)
                         )
@@ -1213,7 +1203,7 @@ private fun HeaderBlock(
         IconButtonTooltip(stringResource(R.string.export)) {
             IconButton(onClick = onShareClick, shapes = appIconButtonShapes()) {
                 Icon(
-                    imageVector = Icons.Filled.Share,
+                    imageVector = Symbols.ShareFilled,
                     contentDescription = stringResource(R.string.export),
                     tint = MaterialTheme.colorScheme.primary
                 )
@@ -1244,7 +1234,7 @@ private fun LoadingCard() {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.Analytics,
+                imageVector = Symbols.AnalyticsFilled,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary.copy(alpha = animatedAlpha),
                 modifier = Modifier.size(28.dp)
@@ -1276,7 +1266,7 @@ private fun RangeLoadingCard() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Default.DateRange,
+                    imageVector = Symbols.DateRangeFilled,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)
@@ -1311,7 +1301,7 @@ private fun EmptyStateCard(title: String, subtitle: String) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
-                imageVector = Icons.Default.Info,
+                imageVector = Symbols.InfoFilled,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp)
@@ -1326,6 +1316,52 @@ private fun EmptyStateCard(title: String, subtitle: String) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+internal fun PatternsHeader(subtitle: String, primary: String, secondary: String) {
+    AdaptiveTrailingRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp),
+        trailingContent = {
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = primary,
+                    style = MaterialTheme.typography.titleMediumEmphasized.copy(
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.End,
+                    maxLines = 2
+                )
+                Text(
+                    text = secondary,
+                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    textAlign = TextAlign.End,
+                    maxLines = 2
+                )
+            }
+        }
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.stats_patterns),
+                style = MaterialTheme.typography.headlineSmallEmphasized
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f)
             )
         }
     }
@@ -1458,60 +1494,16 @@ private fun PatternsCard(
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                val subtitle = when (selectedTab) {
+            PatternsHeader(
+                subtitle = when (selectedTab) {
                     PatternTab.AGP -> stringResource(R.string.hourly_patterns)
                     PatternTab.DAILY -> stringResource(R.string.daily_trends)
                     PatternTab.TIME_OF_DAY -> stringResource(R.string.stats_time_of_day_subtitle)
                     PatternTab.WEEKDAY -> stringResource(R.string.stats_weekday_subtitle)
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.stats_patterns),
-                        style = MaterialTheme.typography.headlineSmallEmphasized
-                    )
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f)
-                    )
-                }
-                Column(
-                    modifier = Modifier
-                        .padding(start = 12.dp, top = 2.dp)
-                        .width(190.dp),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = headerPrimary,
-                        style = MaterialTheme.typography.titleMediumEmphasized.copy(
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.End,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = headerSecondary,
-                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                        textAlign = TextAlign.End,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
+                },
+                primary = headerPrimary,
+                secondary = headerSecondary
+            )
 
             if (availableTabs.size > 1) {
                 val tabLabels = mapOf(
@@ -1534,6 +1526,9 @@ private fun PatternsCard(
                         )
                     },
                     itemHeight = 38.dp,
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    unselectedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
@@ -2532,9 +2527,9 @@ private fun InsightsCard(insights: List<StatsInsight>) {
 @Composable
 private fun InsightRow(insight: StatsInsight) {
     val (contentColor, icon) = when (insight.severity) {
-        InsightSeverity.POSITIVE -> TirInRangeColor to Icons.Default.Shield
-        InsightSeverity.ATTENTION -> TirHighColor to Icons.Default.WarningAmber
-        InsightSeverity.CAUTION -> TirVeryHighColor to Icons.Default.ErrorOutline
+        InsightSeverity.POSITIVE -> TirInRangeColor to Symbols.ShieldFilled
+        InsightSeverity.ATTENTION -> TirHighColor to Symbols.WarningAmberFilled
+        InsightSeverity.CAUTION -> TirVeryHighColor to Symbols.Error
     }
     val bgColor = contentColor.copy(alpha = 0.16f)
 

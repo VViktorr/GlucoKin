@@ -34,6 +34,8 @@ class CalibrationArchiveTest {
     fun setUp() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         Applic.app = context as Applic
+        context.getSharedPreferences("calibration_prefs", android.content.Context.MODE_PRIVATE)
+            .edit().putBoolean("calibration_enabled_by_default", true).commit()
         CalibrationManager.init(context)
         CalibrationManager.clearAll()
         CalibrationManager.resetLoadedStateForTests(keepBoundaries = false)
@@ -119,7 +121,7 @@ class CalibrationArchiveTestApplication : Applic() {
     override fun onCreate() {}
 }
 
-@Implements(value = Natives::class, callThroughByDefault = false)
+@Implements(Natives::class)
 class CalibrationArchiveNatives {
     companion object {
         @JvmStatic @Implementation

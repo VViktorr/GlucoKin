@@ -2,11 +2,9 @@
 
 package tk.glucodata.ui
 
-import tk.glucodata.ui.util.appButtonShapes
-import tk.glucodata.ui.util.appIconButtonShapes
-
 import androidx.compose.material3.LinearWavyProgressIndicator
 import tk.glucodata.ui.components.IconButtonTooltip
+import androidx.compose.material3.IconButtonDefaults
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -37,13 +35,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -60,7 +51,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -77,6 +67,8 @@ import tk.glucodata.update.AppUpdateUiState
 import tk.glucodata.update.UpdateEligibility
 import tk.glucodata.update.UpdateError
 import tk.glucodata.update.UpdateStage
+import tk.glucodata.ui.symbols.Symbols
+import tk.glucodata.ui.util.rememberAdaptiveWindowMetrics
 
 /**
  * True when [DashboardAppUpdateBanner] would draw something.
@@ -121,7 +113,7 @@ fun DashboardAppUpdateBanner(
             accent = MaterialTheme.colorScheme.primary,
             title = stringResource(R.string.app_updates_intro_title),
             body = stringResource(R.string.app_updates_intro_body),
-            icon = Icons.Filled.Update,
+            icon = Symbols.UpdateFilled,
             // The X means the same thing as "Not now": answered, don't ask again. Leaving it
             // unanswered would just bring the card back on the next launch.
             onDismiss = { AppUpdateController.answerIntro(context, false) }
@@ -185,7 +177,7 @@ fun AppUpdatesSettingsItem(
     SettingsItem(
         title = stringResource(R.string.app_updates_title),
         subtitle = subtitle,
-        icon = Icons.Filled.SystemUpdate,
+        icon = Symbols.SystemUpdateFilled,
         iconTint = iconTint,
         position = position,
         onClick = onOpen
@@ -236,7 +228,7 @@ internal fun AppUpdateStatusCard(
             accent = MaterialTheme.colorScheme.error,
             title = stringResource(R.string.app_updates_permission_title),
             body = stringResource(R.string.app_updates_permission_body),
-            icon = Icons.Filled.Security,
+            icon = Symbols.SecurityFilled,
             elevated = true
         ) {
             AppUpdateFilledAction(
@@ -258,7 +250,7 @@ internal fun AppUpdateStatusCard(
                 Formatter.formatShortFileSize(context, state.downloadedBytes),
                 Formatter.formatShortFileSize(context, state.totalBytes)
             ),
-            icon = Icons.Filled.Download,
+            icon = Symbols.DownloadFilled,
             content = {
                 LinearWavyProgressIndicator(
                     progress = { state.downloadFraction },
@@ -278,7 +270,7 @@ internal fun AppUpdateStatusCard(
             accent = MaterialTheme.colorScheme.primary,
             title = stringResource(R.string.app_updates_verifying_title),
             body = stringResource(R.string.app_updates_verifying_body),
-            icon = Icons.Filled.Security,
+            icon = Symbols.SecurityFilled,
             content = { LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth()) }
         )
 
@@ -290,7 +282,7 @@ internal fun AppUpdateStatusCard(
             title = stringResource(R.string.app_updates_ready_title, update?.versionName.orEmpty()),
             body = state.error?.let { updateErrorText(it) }
                 ?: stringResource(R.string.app_updates_ready_body),
-            icon = Icons.Filled.SystemUpdate,
+            icon = Symbols.SystemUpdateFilled,
             elevated = true
         ) {
             AppUpdateTextAction(
@@ -316,7 +308,7 @@ internal fun AppUpdateStatusCard(
                 accent = MaterialTheme.colorScheme.error,
                 title = stringResource(R.string.app_updates_error_title),
                 body = updateErrorText(state.error),
-                icon = Icons.Filled.ErrorOutline,
+                icon = Symbols.Error,
                 onDismiss = onDismiss,
                 elevated = true
             )
@@ -340,7 +332,7 @@ internal fun AppUpdateStatusCard(
                             Formatter.formatShortFileSize(context, update.artifact.sizeBytes)
                         )
                     },
-                    icon = Icons.Filled.Download,
+                    icon = Symbols.DownloadFilled,
                     onDismiss = onDismiss,
                     elevated = true
                 ) {
@@ -377,9 +369,9 @@ internal fun AppUpdateStatusCard(
  */
 @Composable
 private fun downloadActionLabel(): String {
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val widthDp = rememberAdaptiveWindowMetrics().widthDp
     val fontScale = LocalDensity.current.fontScale
-    val roomy = screenWidthDp >= 380 && fontScale <= 1.15f
+    val roomy = widthDp >= 380 && fontScale <= 1.15f
     return stringResource(
         if (roomy) R.string.app_updates_action_download_install
         else R.string.app_updates_action_download
@@ -473,9 +465,9 @@ internal fun AppUpdateCard(
                     )
                     if (onDismiss != null) {
                         IconButtonTooltip(stringResource(R.string.cgm_readiness_dismiss_action)) {
-                            IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp), shapes = appIconButtonShapes()) {
+                            IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp), shapes = IconButtonDefaults.shapes()) {
                                 Icon(
-                                    Icons.Filled.Close,
+                                    Symbols.CloseFilled,
                                     contentDescription = stringResource(R.string.cgm_readiness_dismiss_action),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
@@ -526,7 +518,7 @@ internal fun AppUpdateFilledAction(label: String, accent: Color, onClick: () -> 
     Button(
         onClick = onClick,
         colors = ButtonDefaults.buttonColors(containerColor = accent),
-        shapes = appButtonShapes(),
+        shapes = ButtonDefaults.shapes(),
         contentPadding = ButtonDefaults.ContentPadding
     ) {
         Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -535,7 +527,7 @@ internal fun AppUpdateFilledAction(label: String, accent: Color, onClick: () -> 
 
 @Composable
 internal fun AppUpdateTextAction(label: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+    TextButton(onClick = onClick, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
         Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -543,18 +535,5 @@ internal fun AppUpdateTextAction(label: String, onClick: () -> Unit) {
 /** User-facing text for a failure. Never derived from exception messages: proguard strips those. */
 @Composable
 internal fun updateErrorText(error: UpdateError): String = stringResource(
-    when (error) {
-        UpdateError.NETWORK -> R.string.app_updates_error_network
-        UpdateError.RATE_LIMITED -> R.string.app_updates_error_rate_limited
-        UpdateError.PARSE -> R.string.app_updates_error_parse
-        UpdateError.NO_ARTIFACT -> R.string.app_updates_error_no_artifact
-        UpdateError.CHECKSUM -> R.string.app_updates_error_checksum
-        UpdateError.SIGNATURE -> R.string.app_updates_error_signature
-        UpdateError.PACKAGE_MISMATCH -> R.string.app_updates_error_package
-        UpdateError.DOWNGRADE -> R.string.app_updates_error_downgrade
-        UpdateError.STORAGE -> R.string.app_updates_error_storage
-        UpdateError.INSTALL_PERMISSION -> R.string.app_updates_error_install_permission
-        UpdateError.INSTALL_FAILED -> R.string.app_updates_error_install_failed
-        UpdateError.CANCELLED -> R.string.app_updates_error_cancelled
-    }
+    tk.glucodata.update.updateErrorResource(error)
 )

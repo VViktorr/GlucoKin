@@ -2,11 +2,9 @@
 
 package tk.glucodata.ui
 
-import tk.glucodata.ui.util.appButtonShapes
-import tk.glucodata.ui.util.appIconButtonShapes
-
 import androidx.compose.material3.TimePickerDefaults
 import tk.glucodata.ui.components.IconButtonTooltip
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
@@ -21,10 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -59,6 +53,7 @@ import tk.glucodata.ui.components.AppTopBar
 import tk.glucodata.ui.components.scrollsUnderTopBar
 import tk.glucodata.ui.util.GlucoseFormatter
 import tk.glucodata.ui.viewmodel.DashboardViewModel
+import tk.glucodata.ui.symbols.Symbols
 
 private data class ProfileTimePickerRequest(
     val existingStartMinute: Int?,
@@ -168,10 +163,10 @@ fun PredictionModelProfileScreen(
                             )
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = appButtonShapes(),
+                        shapes = ButtonDefaults.shapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
-                        Icon(imageVector = Icons.Default.Add, contentDescription = null)
+                        Icon(imageVector = Symbols.AddFilled, contentDescription = null)
                         Text(
                             text = stringResource(R.string.predictive_add_time_period),
                             modifier = Modifier.padding(start = 8.dp)
@@ -209,14 +204,14 @@ fun PredictionModelProfileScreen(
                         viewModel.removePredictionModelBlock(startMinute)
                         pendingDeleteStart = null
                     },
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding
                 ) {
                     Text(stringResource(R.string.delete))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDeleteStart = null }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { pendingDeleteStart = null }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -317,9 +312,9 @@ private fun PredictionModelBlockCard(
                 )
                 if (canEditStart) {
                     IconButtonTooltip(stringResource(R.string.predictive_edit_period_start)) {
-                        IconButton(onClick = onEditStart, shapes = appIconButtonShapes()) {
+                        IconButton(onClick = onEditStart, shapes = IconButtonDefaults.shapes()) {
                             Icon(
-                                imageVector = Icons.Default.Edit,
+                                imageVector = Symbols.EditFilled,
                                 contentDescription = stringResource(R.string.predictive_edit_period_start)
                             )
                         }
@@ -327,9 +322,9 @@ private fun PredictionModelBlockCard(
                 }
                 if (canDelete) {
                     IconButtonTooltip(stringResource(R.string.delete)) {
-                        IconButton(onClick = onDelete, shapes = appIconButtonShapes()) {
+                        IconButton(onClick = onDelete, shapes = IconButtonDefaults.shapes()) {
                             Icon(
-                                imageVector = Icons.Default.Delete,
+                                imageVector = Symbols.DeleteFilled,
                                 contentDescription = stringResource(R.string.delete),
                                 tint = MaterialTheme.colorScheme.error
                             )
@@ -416,14 +411,14 @@ private fun ProfileTimePickerDialog(
             TextButton(
                 enabled = selectionAvailable,
                 onClick = { onConfirm(selectedMinute) },
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding
             ) {
                 Text(stringResource(R.string.ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                 Text(stringResource(R.string.cancel))
             }
         }

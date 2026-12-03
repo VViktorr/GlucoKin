@@ -2,10 +2,10 @@
 
 package tk.glucodata.ui
 
-import tk.glucodata.ui.util.appButtonShapes
-import tk.glucodata.ui.util.appIconButtonShapes
+import tk.glucodata.ui.components.rememberAdaptiveModalSheetState
 
 import tk.glucodata.ui.components.IconButtonTooltip
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -26,16 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Bloodtype
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.DirectionsRun
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Label
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.ShowChart
-import androidx.compose.material.icons.filled.Vaccines
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,7 +38,6 @@ import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -103,6 +92,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import tk.glucodata.ui.symbols.Symbols
 
 /** The viewport a freshly chosen range is loaded for before its chart can say where it is looking: TimeRange.H24, the screen's default. */
 private const val HISTORY_RANGE_FIRST_VIEWPORT_MS = 24L * 60L * 60L * 1000L
@@ -421,16 +411,16 @@ private fun buildTimelineRows(
 }
 
 private fun JournalEntryType.historyFilterIcon(): ImageVector = when (this) {
-    JournalEntryType.INSULIN -> Icons.Default.Vaccines
-    JournalEntryType.CARBS -> Icons.Default.Restaurant
-    JournalEntryType.FINGERSTICK -> Icons.Default.Bloodtype
-    JournalEntryType.ACTIVITY -> Icons.Default.DirectionsRun
-    JournalEntryType.NOTE -> Icons.Default.Label
-    JournalEntryType.TEMP_BASAL -> Icons.Default.Vaccines
+    JournalEntryType.INSULIN -> Symbols.VaccinesFilled
+    JournalEntryType.CARBS -> Symbols.RestaurantFilled
+    JournalEntryType.FINGERSTICK -> Symbols.BloodtypeFilled
+    JournalEntryType.ACTIVITY -> Symbols.DirectionsRunFilled
+    JournalEntryType.NOTE -> Symbols.LabelFilled
+    JournalEntryType.TEMP_BASAL -> Symbols.VaccinesFilled
 }
 
 private fun HistoryFilterOption.historyFilterIcon(): ImageVector = when (this) {
-    HistoryFilterOption.Readings -> Icons.Default.ShowChart
+    HistoryFilterOption.Readings -> Symbols.ShowChartFilled
     is HistoryFilterOption.Journal -> type.historyFilterIcon()
 }
 
@@ -677,27 +667,27 @@ fun HistoryBrowseScreen(
                                                 ?.takeIf { !quickAddAlwaysNow }
                                         )
                                     },
-                                    shapes = appIconButtonShapes()
+                                    shapes = IconButtonDefaults.shapes()
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Filled.Add,
+                                        imageVector = Symbols.AddFilled,
                                         contentDescription = stringResource(R.string.additem)
                                     )
                                 }
                             }
                         }
                         IconButtonTooltip(stringResource(R.string.export_data)) {
-                            IconButton(onClick = { showExportSheet = true }, shapes = appIconButtonShapes()) {
+                            IconButton(onClick = { showExportSheet = true }, shapes = IconButtonDefaults.shapes()) {
                                 Icon(
-                                    imageVector = Icons.Filled.CloudUpload,
+                                    imageVector = Symbols.CloudUploadFilled,
                                     contentDescription = stringResource(R.string.export_data)
                                 )
                             }
                         }
                         IconButtonTooltip(stringResource(R.string.import_data)) {
-                            IconButton(onClick = { importLauncher.launch(arrayOf("text/csv", "text/tab-separated-values", "text/plain", "*/*")) }, shapes = appIconButtonShapes()) {
+                            IconButton(onClick = { importLauncher.launch(arrayOf("text/csv", "text/tab-separated-values", "text/plain", "*/*")) }, shapes = IconButtonDefaults.shapes()) {
                                 Icon(
-                                    imageVector = Icons.Filled.FolderOpen,
+                                    imageVector = Symbols.FolderOpenFilled,
                                     contentDescription = stringResource(R.string.import_data)
                                 )
                             }
@@ -864,8 +854,8 @@ fun HistoryBrowseScreen(
                             .fillMaxWidth(),
                         itemHeight = 44.dp,
                         spacing = 3.dp,
-                        unselectedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
-                        unselectedContentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+                        unselectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -1020,14 +1010,14 @@ fun HistoryBrowseScreen(
                         showDateRangePicker = false
                     },
                     enabled = canSaveRange,
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding
                 ) {
                     Text(text = stringResource(R.string.save))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDateRangePicker = false }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { showDateRangePicker = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(text = stringResource(R.string.cancel))
                 }
             }
@@ -1047,7 +1037,7 @@ fun HistoryBrowseScreen(
     if (showExportSheet && showTransferActions) {
         HistoryExportSheet(
             onDismiss = { showExportSheet = false },
-            sheetState = rememberModalBottomSheetState()
+            sheetState = rememberAdaptiveModalSheetState()
         )
     }
 }

@@ -46,9 +46,10 @@ class SettingsRegistryTests {
     }
 
     @Test
-    fun thePilotMirrorIsExactlyThePredictionAndSmoothingSettings() {
+    fun theMirrorContainsTheSharedDisplaySettings() {
         assertEquals(
             setOf(
+                tk.glucodata.DisplayDeltaSource.INTERVAL,
                 KEY_SMOOTHING_MINUTES,
                 KEY_SMOOTHING_GRAPH_ONLY,
                 KEY_SMOOTHING_COLLAPSE_CHUNKS,
@@ -64,6 +65,9 @@ class SettingsRegistryTests {
                 KEY_SENSOR_SELECTION,
                 KEY_SENSOR_COLORS,
                 KEY_SENSOR_DISPLAY_NAMES,
+                "app_font_family",
+                "app_use_system_font",
+                "watch_notification_icon_mode",
             ),
             SettingsRegistry.mirrored.map { it.key }.toSet(),
         )

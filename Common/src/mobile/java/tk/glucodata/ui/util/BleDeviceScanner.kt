@@ -110,6 +110,8 @@ class BleDeviceScanner(context: Context) {
             }
         }
 
+        scanCallback = callback
+
         val settings = ScanSettings.Builder()
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
             .build()
@@ -119,7 +121,6 @@ class BleDeviceScanner(context: Context) {
                 .build()
         }
 
-        scanCallback = callback
         try {
             scanner.startScan(filters.ifEmpty { null }, settings, callback)
         } catch (e: SecurityException) {

@@ -48,6 +48,30 @@ class SensorRemovalRedrawTests {
     }
 
     @Test
+    fun deliveredGlucoseBroadcastCannotLeaveClassicWidgetOnPreviousTrend() {
+        val throttle = WidgetUpdateThrottle(1_500L)
+        // Direct BLE/exchange update may have rendered the preceding sample.
+        assertTrue(throttle.tryAcquire(10_000L, force = false))
+        // The shared broadcast already passed its own throttle. Its frame
+        // must be rendered even within the classic widget's local interval.
+        val app: Application = ApplicationProvider.getApplicationContext()
+        // A distinct elapsed time from the ordinary-send test avoids
+        // sharing the same static throttle timestamp between test sandboxes.
+        ShadowSystemClock.advanceBy(Duration.ofHours(2))
+        GlucoseUpdateBroadcaster.send(app)
+        val delivered = shadowOf(app).broadcastIntents.last {
+            it.action == GlucoseUpdateBroadcaster.ACTION_GLUCOSE_UPDATE
+        }
+        assertTrue(delivered.getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_TICK_DELIVERED, false))
+        assertTrue(throttle.tryAcquire(10_001L,
+            force = delivered.getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_TICK_DELIVERED, false) ||
+                delivered.getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_REDRAW_NOW, false)))
+        val provider = source("Common/src/main/java/tk/glucodata/GlucoseWidget.java")
+        assertTrue(provider.contains("update(intent.getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_TICK_DELIVERED, false)"))
+        assertTrue(provider.contains("|| intent.getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_REDRAW_NOW, false)"))
+    }
+
+    @Test
     fun firstUpdateIsNeverThrottledRightAfterBoot() {
         // elapsedRealtime starts near zero, so a zero "last update" would read as recent.
         assertTrue(WidgetUpdateThrottle(1_500L).tryAcquire(100L, force = false))
@@ -66,7 +90,7 @@ class SensorRemovalRedrawTests {
     }
 
     @Test
-    fun ordinarySendLeavesWidgetsThrottled() {
+    fun ordinarySendCarriesDeliveredTickWithoutForcedRedraw() {
         val app: Application = ApplicationProvider.getApplicationContext()
         // The broadcast throttle is static: step past any send from an earlier test.
         ShadowSystemClock.advanceBy(Duration.ofHours(1))
@@ -76,17 +100,21 @@ class SensorRemovalRedrawTests {
             .filter { it.action == GlucoseUpdateBroadcaster.ACTION_GLUCOSE_UPDATE }
         assertEquals(1, sent.size)
         assertFalse(sent.single().getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_REDRAW_NOW, true))
+        assertTrue(sent.single().getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_TICK_DELIVERED, false))
     }
 
     /** removeDevice needs real JNI and live callbacks, so its order is checked in the source. */
     @Test
     fun removeDeviceRedrawsOnlyAfterTheCallbackLeftTheRoster() {
-        val source = source("Common/src/main/java/tk/glucodata/SensorBluetooth.java")
-        val body = source.substring(source.indexOf("private synchronized void removeDevice("))
+        val facade = source("Common/src/main/java/tk/glucodata/SensorBluetooth.java")
+        assertTrue(facade.contains("SensorGattCallbacks.remove(this, serial)"))
+        val source = source("Common/src/main/java/tk/glucodata/SensorGattCallbacks.kt")
+        val body = source.substringAfter("fun remove(bluetooth: SensorBluetooth, serial: String?)")
+            .substringBefore("private fun removePersistedSensor(")
             .lineSequence()
             .filterNot { it.trimStart().startsWith("//") }
             .joinToString("\n")
-        val removed = body.indexOf("gattcallbacks.remove(i)")
+        val removed = body.indexOf("callbacks.removeAt(index)")
         val redraw = body.indexOf("GlucoseUpdateBroadcaster.sendNow()")
         assertTrue(removed >= 0)
         assertTrue("the redraw must follow the roster change", redraw > removed)

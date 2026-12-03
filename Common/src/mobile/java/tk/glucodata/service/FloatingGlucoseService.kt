@@ -8,6 +8,8 @@ import android.graphics.PixelFormat
 import android.graphics.Point
 import android.graphics.Rect
 import android.os.IBinder
+import android.view.Display
+import android.view.DisplayCutout
 import android.view.MotionEvent
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -15,8 +17,6 @@ import android.graphics.Color
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
-import android.view.Display
-import android.view.DisplayCutout
 import android.view.Gravity
 import android.view.Surface
 import android.view.View
@@ -132,31 +132,26 @@ class FloatingGlucoseService : Service(), LifecycleOwner, ViewModelStoreOwner, S
     
     private fun createForegroundNotification(): android.app.Notification {
         val channelId = "glucoseNotification"
-        val channelName = "JugglucoNG Service"
+        val appName = getString(tk.glucodata.R.string.app_display_name)
+        val channelName = "$appName Service"
         
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            val chan = android.app.NotificationChannel(channelId, channelName, android.app.NotificationManager.IMPORTANCE_HIGH)
-            chan.lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
-            chan.setShowBadge(true) // Standard behavior
-            chan.description = "Glucose Levels"
-            
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-            manager.createNotificationChannel(chan)
-        }
-        
-        val builder = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            android.app.Notification.Builder(this, channelId)
-        } else {
-            android.app.Notification.Builder(this)
-        }
-        
+        val chan = android.app.NotificationChannel(channelId, channelName, android.app.NotificationManager.IMPORTANCE_HIGH)
+        chan.lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
+        chan.setShowBadge(true) // Standard behavior
+        chan.description = "Glucose Levels"
+
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        manager.createNotificationChannel(chan)
+
+        val builder = android.app.Notification.Builder(this, channelId)
+
         val prefs = getSharedPreferences("tk.glucodata_preferences", Context.MODE_PRIVATE)
         val hideIcon = prefs.getBoolean("notification_hide_status_icon", false)
         val icon = if (hideIcon) tk.glucodata.R.drawable.transparent_icon else tk.glucodata.R.drawable.novalue
         
         return builder.setOngoing(true)
             .setSmallIcon(icon)
-            .setContentTitle("JugglucoNG Overlay")
+            .setContentTitle("$appName Overlay")
             .setContentText("Service is running")
             .setCategory(android.app.Notification.CATEGORY_SERVICE)
             .build()
@@ -177,6 +172,8 @@ class FloatingGlucoseService : Service(), LifecycleOwner, ViewModelStoreOwner, S
         val edge: CutoutEdge,
         /** Distance from the docked edge to the middle of the cutout, 0 when not known. */
         val centre: androidx.compose.ui.unit.Dp = 0.dp,
+        /** The status bar's height, 0 when unknown: how tall the island can grow at the top. */
+        val barHeight: androidx.compose.ui.unit.Dp = 0.dp,
         val anchor: FloatingIsland.CutoutAnchor? = null,
     )
     private val cutoutData = kotlinx.coroutines.flow.MutableStateFlow(CutoutData(0.dp, CutoutEdge.NONE))
@@ -231,6 +228,9 @@ class FloatingGlucoseService : Service(), LifecycleOwner, ViewModelStoreOwner, S
         if (dynamicIslandEnabled || overlayRoot?.isAttachedToWindow != true) return
         val density = resources.displayMetrics.density
         val label = getString(tk.glucodata.R.string.floating_drag_handle)
+        val labelSizePx = android.util.TypedValue.applyDimension(
+            android.util.TypedValue.COMPLEX_UNIT_SP, 13f, resources.displayMetrics,
+        )
         val handle = object : View(this) {
             private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
             override fun onDraw(canvas: Canvas) {
@@ -243,13 +243,13 @@ class FloatingGlucoseService : Service(), LifecycleOwner, ViewModelStoreOwner, S
                 canvas.drawRoundRect(width / 2f - 18f * density, 9f * density,
                     width / 2f + 18f * density, 13f * density, 2f * density, 2f * density, paint)
                 paint.textAlign = Paint.Align.CENTER
-                paint.textSize = 13f * resources.displayMetrics.scaledDensity
+                paint.textSize = labelSizePx
                 canvas.drawText(label, width / 2f, cy + 12f * density, paint)
             }
         }
         handle.contentDescription = label
         val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 13f * resources.displayMetrics.scaledDensity
+            textSize = labelSizePx
         }
         val params = WindowManager.LayoutParams(
             maxOf((180f * density).roundToInt(), (labelPaint.measureText(label) + 32f * density).roundToInt()), (48f * density).roundToInt(),
@@ -319,7 +319,7 @@ class FloatingGlucoseService : Service(), LifecycleOwner, ViewModelStoreOwner, S
 
         val root = CutoutAwareContainer(this) { v, insets ->
             cutoutData.value = if (android.os.Build.VERSION.SDK_INT >= 28) {
-                resolveCutoutData(v, insets.displayCutout)
+                resolveCutoutData(v, insets.displayCutout, statusBarTop(insets))
             } else {
                 CutoutData(0.dp, resolveIslandEdge(v))
             }
@@ -490,10 +490,20 @@ class FloatingGlucoseService : Service(), LifecycleOwner, ViewModelStoreOwner, S
         }
     }
 
+    /** The status bar's height in px, whether or not it is showing right now. */
+    @Suppress("DEPRECATION")
+    private fun statusBarTop(insets: WindowInsets): Int =
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            insets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top
+        } else {
+            insets.stableInsetTop
+        }
+
     @Suppress("DEPRECATION")
     private fun resolveCutoutData(
         anchorView: View?,
         windowCutout: DisplayCutout?,
+        statusBarPx: Int,
     ): CutoutData {
         val density = resources.displayMetrics.density
         val display = anchorView?.display ?: windowManager?.defaultDisplay
@@ -536,6 +546,7 @@ class FloatingGlucoseService : Service(), LifecycleOwner, ViewModelStoreOwner, S
             size = if (gapPx > 0) (gapPx / density).dp else 0.dp,
             edge = edge,
             centre = (centrePx / density).dp,
+            barHeight = (statusBarPx.coerceAtLeast(0) / density).dp,
             anchor = anchor,
         )
     }

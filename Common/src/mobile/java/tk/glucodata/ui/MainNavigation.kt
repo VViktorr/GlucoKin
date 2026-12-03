@@ -20,18 +20,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LegendToggle
-import androidx.compose.material.icons.filled.Sensors
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.LegendToggle
-import androidx.compose.material.icons.outlined.Sensors
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.ShortNavigationBar
@@ -59,11 +47,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tk.glucodata.ui.util.LargestFittingSize
+import tk.glucodata.ui.util.labelSizes
+import tk.glucodata.ui.util.rememberAdaptiveWindowMetrics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -77,7 +71,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.animation.AnimatedContentScope
-import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -106,6 +99,7 @@ import tk.glucodata.ui.journal.JournalEntryTypesSettingsScreen
 import tk.glucodata.ui.journal.JournalScreen
 import tk.glucodata.ui.journal.JournalSettingsScreen
 import tk.glucodata.ui.viewmodel.DashboardViewModel
+import tk.glucodata.ui.symbols.Symbols
 
 sealed class CalibrationSheetState {
     object Hidden : CalibrationSheetState()
@@ -363,9 +357,7 @@ private fun JournalRoute(
     val timelineExtents by dashboardViewModel.timelineExtents.collectAsStateWithLifecycle()
     // The ledger's readings come from bounded reads around the entries, not from
     // the loaded list; nothing else needs them, so they start with this screen.
-    LaunchedEffect(dashboardViewModel) {
-        tk.glucodata.HealthConnectAccess.get()?.importActivity()
-    }
+    LaunchedEffect(dashboardViewModel) { dashboardViewModel.importHealthConnectActivity() }
     LaunchedEffect(dashboardViewModel) { dashboardViewModel.ensureJournalGlucoseAnchorsObserved() }
     val journalGlucoseAnchors by dashboardViewModel.journalGlucoseAnchors.collectAsStateWithLifecycle()
     val unit by dashboardViewModel.unit.collectAsStateWithLifecycle()
@@ -723,24 +715,67 @@ private fun CalibrationSheetHost(
 /** How far each side of its moment the calibration sheet reads the timeline. */
 private const val CALIBRATION_SHEET_WINDOW_HALF_MS = 6L * 60L * 60L * 1000L
 
+/**
+ * The size the tab labels share when the system's text is enlarged: the largest that shows every
+ * one of them whole, so one long label does not stand out smaller than its neighbours. Never
+ * smaller than they are at the default text size; past that, a label too long shrinks alone.
+ */
 @Composable
-private fun AdaptiveNavigationLabel(text: String) {
-    val regularStyle = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp)
+internal fun rememberNavigationLabelSize(labels: List<String>): TextUnit {
+    val style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp)
+    val density = LocalDensity.current.withFontScaleAtMost(DENSE_FONT_SCALE_CAP)
+    val slotWidth = rememberAdaptiveWindowMetrics().widthDp.dp / labels.size.coerceAtLeast(1) -
+        NavigationLabelGutter * 2
+    val textMeasurer = rememberTextMeasurer()
+    return remember(labels, style, density, slotWidth) {
+        if (density.fontScale <= 1f) return@remember style.fontSize
+        val slotPx = with(density) { slotWidth.toPx() }
+        val sizes = labelSizes(
+            largest = style.fontSize,
+            default = style.fontSize,
+            smallest = style.fontSize,
+            density = density
+        )
+        sizes.firstOrNull { size ->
+            labels.all { label ->
+                textMeasurer.measure(
+                    text = label,
+                    style = style.copy(fontSize = size),
+                    softWrap = false,
+                    maxLines = 1,
+                    density = density
+                ).size.width <= slotPx
+            }
+        } ?: sizes.last()
+    }
+}
+
+/** ShortNavigationBar's top-icon items only pad vertically; this keeps labels off each other. */
+private val NavigationLabelGutter = 8.dp
+
+@Composable
+internal fun AdaptiveNavigationLabel(text: String, fontSize: TextUnit) {
+    val regularStyle = MaterialTheme.typography.labelMedium.copy(fontSize = fontSize, letterSpacing = 0.sp)
+    val defaultFontSize = MaterialTheme.typography.labelMedium.fontSize
     val compactFontSize = MaterialTheme.typography.labelSmall.fontSize
-    val autoSize = remember(compactFontSize, regularStyle.fontSize) {
-        TextAutoSize.StepBased(
-            minFontSize = compactFontSize,
-            maxFontSize = regularStyle.fontSize,
-            stepSize = 1.sp
+    val density = LocalDensity.current
+    val autoSize = remember(compactFontSize, defaultFontSize, fontSize, density) {
+        LargestFittingSize(
+            labelSizes(
+                largest = fontSize,
+                default = defaultFontSize,
+                smallest = compactFontSize,
+                density = density
+            )
         )
     }
 
     // ShortNavigationBar queries intrinsic sizes; a BoxWithConstraints label cannot provide them.
-    // Its top-icon items only add vertical padding. Reserve a horizontal label gutter
-    // before auto-sizing without shrinking the item's full-width touch target.
+    // Reserve the label gutter before auto-sizing, without shrinking the item's full-width
+    // touch target.
     Text(
         text = text,
-        modifier = Modifier.padding(horizontal = 8.dp),
+        modifier = Modifier.padding(horizontal = NavigationLabelGutter),
         style = regularStyle,
         autoSize = autoSize,
         maxLines = 1,
@@ -965,13 +1000,13 @@ fun MainApp(themeMode: ThemeMode, onThemeChanged: (ThemeMode) -> Unit) {
         val glyph: TabGlyph
     )
     val navItems = buildList {
-        add(NavItem("stats", stringResource(R.string.statistics_title), Icons.Filled.BarChart, Icons.Outlined.BarChart, TabGlyph.STATISTICS))
+        add(NavItem("stats", stringResource(R.string.statistics_title), Symbols.BarChartFilled, Symbols.BarChart, TabGlyph.STATISTICS))
         if (showJournalNav) {
-            add(NavItem("journal", stringResource(R.string.journal_title), Icons.Filled.EditNote, Icons.Outlined.EditNote, TabGlyph.JOURNAL))
+            add(NavItem("journal", stringResource(R.string.journal_title), Symbols.EditNoteFilled, Symbols.EditNote, TabGlyph.JOURNAL))
         }
-        add(NavItem("dashboard", stringResource(R.string.dashboard), Icons.Filled.LegendToggle, Icons.Outlined.LegendToggle, TabGlyph.DASHBOARD))
-        add(NavItem("sensors", stringResource(R.string.sensor), Icons.Filled.Sensors, Icons.Outlined.Sensors, TabGlyph.SENSORS))
-        add(NavItem("settings", stringResource(R.string.settings), Icons.Filled.Settings, Icons.Outlined.Settings, TabGlyph.SETTINGS))
+        add(NavItem("dashboard", stringResource(R.string.dashboard), Symbols.LegendToggleFilled, Symbols.LegendToggle, TabGlyph.DASHBOARD))
+        add(NavItem("sensors", stringResource(R.string.sensor), Symbols.SensorsFilled, Symbols.Sensors, TabGlyph.SENSORS))
+        add(NavItem("settings", stringResource(R.string.settings), Symbols.SettingsFilled, Symbols.Settings, TabGlyph.SETTINGS))
     }
     val selectedNavRoute = navItems.firstOrNull {
         it.route == currentRoute || it.route == getParentRoute(currentRoute)
@@ -1015,6 +1050,7 @@ fun MainApp(themeMode: ThemeMode, onThemeChanged: (ThemeMode) -> Unit) {
         },
         bottomBar = {
             if (!isLandscape) {
+                val navLabelSize = rememberNavigationLabelSize(navItems.map { it.label })
                 Box {
                     ShortNavigationBar(arrangement = ShortNavigationBarArrangement.EqualWeight) {
                         navItems.forEach { item ->
@@ -1038,7 +1074,7 @@ fun MainApp(themeMode: ThemeMode, onThemeChanged: (ThemeMode) -> Unit) {
                                         }
                                     },
                                     label = {
-                                        FontScaleCap { AdaptiveNavigationLabel(item.label) }
+                                        FontScaleCap { AdaptiveNavigationLabel(item.label, navLabelSize) }
                                     },
                                     selected = isSelected,
                                     onClick = { onNavItemClick(item.route) },
@@ -1102,10 +1138,10 @@ fun MainApp(themeMode: ThemeMode, onThemeChanged: (ThemeMode) -> Unit) {
                         .consumeWindowInsets(innerPadding),
                     // A short fade between destinations. NavHost's own default is a 700ms
                     // crossfade; landscape used to have none at all and portrait this one.
-                    enterTransition = { fadeIn(animationSpec = tween(200)) },
-                    exitTransition = { fadeOut(animationSpec = tween(200)) },
-                    popEnterTransition = { fadeIn(animationSpec = tween(200)) },
-                    popExitTransition = { fadeOut(animationSpec = tween(200)) }
+                    enterTransition = { fadeIn(animationSpec = tween(150)) },
+                    exitTransition = { fadeOut(animationSpec = tween(150)) },
+                    popEnterTransition = { fadeIn(animationSpec = tween(150)) },
+                    popExitTransition = { fadeOut(animationSpec = tween(150)) }
                 ) {
                     appDestinations(
                         navController = navController,
@@ -1147,7 +1183,7 @@ private fun LockableTabIcon(locked: Boolean, icon: @Composable () -> Unit) {
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 ) {
                     Icon(
-                        Icons.Filled.OpenInFull,
+                        Symbols.OpenInFullFilled,
                         contentDescription = stringResource(R.string.restricted_unlock_title),
                         modifier = Modifier.size(12.dp),
                     )
@@ -1237,6 +1273,7 @@ private fun NavGraphBuilder.appDestinations(
     gatedComposable("settings/watch/wearos-config") { WearOsConfigScreen(navController) }
     gatedComposable("settings/watch/garmin-status") { GarminStatusScreen(navController) }
     gatedComposable("settings/webserver") { WebServerSettingsScreen(navController) }
+    gatedComposable("settings/live-update") { LiveUpdateSettingsScreen(navController) }
     gatedComposable("settings/notification-display") {
         NotificationSettingsScreen(navController, dashboardViewModel)
     }
@@ -1258,7 +1295,6 @@ private fun NavGraphBuilder.appDestinations(
     gatedComposable("settings/predictive-simulation/analysis/forecasts") {
         PredictionInspectorScreen(navController, dashboardViewModel)
     }
-    gatedComposable("settings/live-update") { LiveUpdateSettingsScreen(navController) }
     gatedComposable("settings/floating-display") {
         FloatingGlucoseSettingsScreen(navController, dashboardViewModel)
     }
@@ -1267,13 +1303,6 @@ private fun NavGraphBuilder.appDestinations(
     gatedComposable("settings/turnserver") { tk.glucodata.ui.TurnServerSettingsScreen(navController) }
     gatedComposable("settings/debug") { DebugSettingsScreen(navController) }
     gatedComposable("settings/cgm-readiness") { CgmReadinessScreen(navController) }
-    gatedComposable("settings/category/{category}") { entry ->
-        ExpressiveSettingsScreen(
-            navController, themeMode, onThemeChanged, dashboardViewModel,
-            category = entry.arguments?.getString("category")
-        )
-    }
-    gatedComposable("settings/widgets") { tk.glucodata.widgets.WidgetSettingsScreen(navController) }
     gatedComposable("settings/app-updates") { AppUpdatesScreen(navController) }
     gatedComposable("settings/alerts") { tk.glucodata.ui.alerts.AlertSettingsScreen(navController) }
     gatedComposable("settings/alerts/talker") { tk.glucodata.ui.alerts.TalkerSettingsScreen(navController) }
@@ -1287,6 +1316,13 @@ private fun NavGraphBuilder.appDestinations(
             onTriggerCalibration = onTriggerCalibration
         )
     }
+    gatedComposable("settings/category/{category}") { entry ->
+        ExpressiveSettingsScreen(
+            navController, themeMode, onThemeChanged, dashboardViewModel,
+            category = entry.arguments?.getString("category")
+        )
+    }
+    gatedComposable("settings/widgets") { tk.glucodata.widgets.WidgetSettingsScreen(navController) }
     gatedComposable("settings/journal/foods") { JournalFoodLibraryScreen(navController, dashboardViewModel) }
     gatedComposable("settings/journal/insulin") { JournalInsulinLibraryScreen(navController, dashboardViewModel) }
     gatedComposable("settings/calibrations") {

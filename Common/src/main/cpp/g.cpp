@@ -33,6 +33,7 @@
 #include <jni.h>
 #include <map>
 #include <signal.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string>
@@ -56,6 +57,7 @@ sighandler_t bsd_signal(int signum, sighandler_t handler);
 #include "inout.hpp"
 #include "libre2.hpp"
 #include "libre2_imp/backend.hpp"
+#include "libre2_imp/processing/patch_profile.hpp"
 #include "logs.hpp"
 #include "serial.hpp"
 #include "streamdata.hpp"
@@ -220,10 +222,117 @@ extern void wakeaftermin(const int waitmin);
 // Added to a status without glucose (warm-up, reading error): the scan saved a rebuilt state,
 // and no BLE stream exists for the sensor yet, so restart Bluetooth. ScanNfcV strips it.
 constexpr const int restartBleFlag = 0x40 << 16;
+enum class NfcStatusKind : std::int16_t { initialized, warmup, noValue, live };
+
+static jint nfcStatus(NfcStatusKind kind,int age,int glucose,bool enable,bool rebuilt,bool finished) {
+  switch(kind) {
+    case NfcStatusKind::initialized:
+      return (age<60 ? (5<<16 | (60-age)<<24) : 7<<16) | (enable ? 0x80<<16 : 0);
+    case NfcStatusKind::warmup:
+      return (5<<16 | (60-age)<<24) | (enable ? 0x80<<16 : rebuilt ? restartBleFlag : 0);
+    case NfcStatusKind::noValue:
+      return (6<<16) | (rebuilt ? restartBleFlag : 0);
+    case NfcStatusKind::live:
+      return glucose | ((enable || finished) ? 8<<16 : rebuilt ? 9<<16 : 0);
+  }
+  return 2<<16;
+}
+extern void initializeLibre2StreamHistory(SensorGlucoseData &,
+    const libre2_imp::BleWindowMerger *,bool);
+static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merger);
+bool writeGen1File(JNIEnv *env, jobject checkpoint, std::string_view path,
+                                const void *state, std::size_t size);
+static NfcRawHistory::Result writeGen1RawHistory(JNIEnv *env, jobject writer, const std::string &path,
+                                               const std::vector<NfcRawSample> &rows) {
+  const auto type = env->GetObjectClass(writer);
+  const auto apply = type ? env->GetMethodID(type, "apply", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;") : nullptr;
+  if (type) env->DeleteLocalRef(type);
+  const auto copy = [env](const void *data, std::size_t size) -> jbyteArray {
+    if (env->ExceptionCheck()) return nullptr;
+    const auto bytes = env->NewByteArray(static_cast<jsize>(size));
+    if (bytes && size) env->SetByteArrayRegion(bytes, 0, static_cast<jsize>(size), static_cast<const jbyte *>(data));
+    return bytes;
+  };
+  jbyteArray filename = apply ? copy(path.data(), path.size()) : nullptr;
+  jbyteArray samples = filename ? copy(rows.data(), rows.size() * sizeof(NfcRawSample)) : nullptr;
+  auto result = samples && !env->ExceptionCheck() ?
+      static_cast<jintArray>(env->CallObjectMethod(writer, apply, filename, samples)) : nullptr;
+  jint counts[3]{};
+  if (result && !env->ExceptionCheck() && env->GetArrayLength(result)==3) env->GetIntArrayRegion(result,0,3,counts);
+  if (result) env->DeleteLocalRef(result);
+  if (samples) env->DeleteLocalRef(samples);
+  if (filename) env->DeleteLocalRef(filename);
+  if (env->ExceptionCheck()) {
+    env->ExceptionClear();
+    return {};
+  }
+  return {static_cast<std::size_t>(std::max(0,counts[0])),static_cast<std::size_t>(std::max(0,counts[1])),counts[2]==1};
+}
+
+bool writeGen1Info(JNIEnv *env,jclass codec,std::string_view path,const void *record,
+        std::size_t size,std::span<const std::int32_t> fields) {
+  const auto write=env->GetStaticMethodID(codec,"writeInfoRecord","([B[B[I)Z");
+  if (!write) {
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    return false;
+  }
+  const auto name=env->NewByteArray(path.size());
+  const auto bytes=env->ExceptionCheck() ? nullptr : env->NewByteArray(size);
+  const auto metadata=env->ExceptionCheck() ? nullptr : env->NewIntArray(fields.size());
+  const destruct locals([&] {
+    env->DeleteLocalRef(name);
+    env->DeleteLocalRef(bytes);
+    env->DeleteLocalRef(metadata);
+  });
+  if (name && bytes && metadata && !env->ExceptionCheck()) {
+    env->SetByteArrayRegion(name,0,path.size(),reinterpret_cast<const jbyte *>(path.data()));
+    if (!env->ExceptionCheck()) env->SetByteArrayRegion(bytes,0,size,static_cast<const jbyte *>(record));
+    if (!env->ExceptionCheck() && !fields.empty()) env->SetIntArrayRegion(metadata,0,fields.size(),fields.data());
+    if (!env->ExceptionCheck()) {
+      const bool saved=env->CallStaticBooleanMethod(codec,write,name,bytes,metadata);
+      if (!env->ExceptionCheck()) return saved;
+    }
+  }
+  if (env->ExceptionCheck()) env->ExceptionClear();
+  return false;
+}
+
+static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
+                           jbyteArray data, jbyteArray decodedFram, jshortArray records,
+                           jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jclass infoWriter,bool managedGen1);
+
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
                                                     jbyteArray uid,
                                                     jbyteArray info,
                                                     jbyteArray data) {
+  return processNfcData(env, uid, info, data, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,nullptr,false);
+}
+
+extern "C" JNIEXPORT jint JNICALL fromjava(nfcdataGen1)(
+    JNIEnv *env, jclass, jbyteArray uid, jbyteArray info, jbyteArray rawFram,
+    jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jclass infoWriter) {
+  return processNfcData(env, uid, info, rawFram, decodedFram, records, divisors, processor, checkpoint, rawHistoryWriter,infoWriter,true);
+}
+
+static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
+                           jbyteArray data, jbyteArray decodedFram, jshortArray records, jfloatArray divisors, jobject processor, jobject checkpoint, jobject rawHistoryWriter,jclass infoWriter,bool managedGen1) {
+  // Reject a mismatched Gen1 dispatch before opening or modifying its directory.
+  if (info && env->GetArrayLength(info)==6) {
+    jbyte type=0;
+    env->GetByteArrayRegion(info,2,1,&type);
+    if (env->ExceptionCheck()) return 2 << 16;
+    if ((libre2_processing::libre_security_generation(std::uint8_t(type))==1)!=managedGen1)
+      return 2 << 16;
+  }
+  const auto callback = makeBleWindowMerger(env, processor);
+  if (managedGen1 && (!callback || !callback.writeRecord || !callback.writeHistoryResolved || !checkpoint ||
+          !rawHistoryWriter || !infoWriter || !uid || env->GetArrayLength(uid)!=8 ||
+          !info || env->GetArrayLength(info)!=6 || !data || env->GetArrayLength(data)!=344 ||
+          (decodedFram && env->GetArrayLength(decodedFram)!=344) ||
+          (records && env->GetArrayLength(records)!=258) ||
+          (divisors && (env->GetArrayLength(divisors)<=0 || env->GetArrayLength(divisors)>1501)))) {
+    return 2 << 16;
+  }
   nfcdatatid = syscall(SYS_gettid);
   LOGGER("nfcdata %d\n", nfcdatatid);
   setthreadname("NFC");
@@ -246,7 +355,68 @@ extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
   time_t tim = time(nullptr);
   std::unique_ptr<scandata> unidatptr(new scandata(env, info, data, tim));
   scandata *datptr = unidatptr.get();
-  Abbott ab(env, sensorbasedir, uid, datptr->info);
+  const data_t *plain = decodedFram ? fromjbyteArray(env, decodedFram) : nullptr;
+  destruct freePlain([plain] { if (plain) data_t::deleteex(plain); });
+  datptr->decodedFram = plain;
+  jshort decodedRecords[258];
+  if (plain && records && env->GetArrayLength(records) == 258) {
+    env->GetShortArrayRegion(records, 0, 258, decodedRecords);
+    if (env->ExceptionCheck()) return 2 << 16;
+    datptr->gen1NfcRecords = decodedRecords;
+  }
+  std::array<jfloat, 1501> decodedDivisors;
+  if (datptr->gen1NfcRecords && divisors) {
+    const auto count = env->GetArrayLength(divisors);
+    if (count > 0 && count <= static_cast<jsize>(decodedDivisors.size())) {
+      env->GetFloatArrayRegion(divisors, 0, count, decodedDivisors.data());
+      if (env->ExceptionCheck()) return 2 << 16;
+      datptr->gen1NfcDivisors = {decodedDivisors.data(), static_cast<std::size_t>(count)};
+    }
+  }
+  libre2_imp::BleWindowMerger numericProcessor;
+  if (managedGen1) {
+    numericProcessor = [&callback](std::span<std::int16_t> words) {
+      sigset_t blocked, previous;
+      sigemptyset(&blocked);
+      sigaddset(&blocked, usesig);
+      // The NFC timeout uses longjmp. Defer its signal until the Java call has returned.
+      if (pthread_sigmask(SIG_BLOCK, &blocked, &previous)) return false;
+      const bool succeeded = callback(words);
+      pthread_sigmask(SIG_SETMASK, &previous, nullptr);
+      return succeeded;
+    };
+    if (callback.writeRecord) {
+      numericProcessor.writeRecord = [&callback](std::span<const std::int16_t> words,std::span<std::uint8_t> destination) {
+        sigset_t blocked, previous;
+        sigemptyset(&blocked);
+        sigaddset(&blocked,usesig);
+        if (pthread_sigmask(SIG_BLOCK,&blocked,&previous)) return false;
+        const bool saved=callback.writeRecord(words,destination);
+        pthread_sigmask(SIG_SETMASK,&previous,nullptr);
+        return saved;
+      };
+    }
+    numericProcessor.writeHistoryResolved = [&callback](std::span<const std::int16_t> words,
+        std::span<std::uint8_t> destination) -> std::int64_t {
+      sigset_t blocked, previous;
+      sigemptyset(&blocked);
+      sigaddset(&blocked,usesig);
+      if (pthread_sigmask(SIG_BLOCK,&blocked,&previous)) return -1;
+      const auto written=callback.writeHistoryResolved(words,destination);
+      pthread_sigmask(SIG_SETMASK,&previous,nullptr);
+      return written;
+    };
+    datptr->gen1NfcProcessor = &numericProcessor;
+  }
+  sigset_t stateBlocked, statePrevious;
+  sigemptyset(&stateBlocked);
+  sigaddset(&stateBlocked, usesig);
+  // The checkpoint reader holds the sensor mutex. Defer longjmp until that lock is released.
+  const bool blockedStateLoad=datptr->gen1NfcProcessor &&
+      pthread_sigmask(SIG_BLOCK, &stateBlocked, &statePrevious)==0;
+  if (managedGen1 && !blockedStateLoad) return 2 << 16;
+  Abbott ab(env, sensorbasedir, uid, datptr->info,datptr->gen1NfcProcessor);
+  if (blockedStateLoad) pthread_sigmask(SIG_SETMASK, &statePrevious, nullptr);
   LOGSTRING("Na Abbott:Abbott\n");
   if (ab.error()) {
     LOGSTRING("Error in Abbott::Abbott\n");
@@ -265,6 +435,54 @@ extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
     logs.firstdata(ab.getsensordir(), datptr);
   }
 #endif
+  std::function<bool(std::string_view, std::span<const unsigned char>, SensorGlucoseData &)> publishCheckpoint;
+  if (managedGen1) {
+    publishCheckpoint = [env, checkpoint](std::string_view filename, std::span<const unsigned char> state,
+                                              SensorGlucoseData &history) {
+      sigset_t blocked, previous;
+      sigemptyset(&blocked);
+      sigaddset(&blocked, usesig);
+      if (pthread_sigmask(SIG_BLOCK, &blocked, &previous)) return false;
+      bool saved;
+      {
+        std::lock_guard<std::mutex> lock(history.mutex);
+        // Kotlin publishes the link and retires the previous Gen1 checkpoint.
+        saved = writeGen1File(env, checkpoint, filename, state.data(), state.size());
+      }
+      pthread_sigmask(SIG_SETMASK, &previous, nullptr);
+      return saved;
+    };
+    datptr->gen1NfcCheckpoint = &publishCheckpoint;
+  }
+  NfcRawHistoryPersist persistRawHistory;
+  if (managedGen1) {
+    persistRawHistory = [env, rawHistoryWriter](SensorGlucoseData &history, const std::vector<NfcRawSample> &rows) {
+      sigset_t blocked, previous;
+      sigemptyset(&blocked);
+      sigaddset(&blocked, usesig);
+      if (pthread_sigmask(SIG_BLOCK, &blocked, &previous)) return NfcRawHistory::Result{};
+      const NfcRawHistory::Writer writer = [env, rawHistoryWriter](const auto &path, const auto &samples) {
+        return writeGen1RawHistory(env,rawHistoryWriter,path,samples);
+      };
+      const auto result=history.saveNfcRawHistory(rows,&writer);
+      pthread_sigmask(SIG_SETMASK, &previous, nullptr);
+      return result;
+    };
+    datptr->gen1RawHistoryWriter = &persistRawHistory;
+  }
+  SensorGlucoseData::InfoFileWriter writeInfo;
+  if (managedGen1) {
+    writeInfo=[env,infoWriter](std::string_view path,const void *record,std::size_t size,std::span<const std::int32_t> fields) {
+      sigset_t blocked, previous;
+      sigemptyset(&blocked);
+      sigaddset(&blocked,usesig);
+      if (pthread_sigmask(SIG_BLOCK,&blocked,&previous)) return false;
+      const bool saved=writeGen1Info(env,infoWriter,path,record,size,fields);
+      pthread_sigmask(SIG_SETMASK,&previous,nullptr);
+      return saved;
+    };
+    datptr->gen1InfoWriter=&writeInfo;
+  }
   auto [alg, scanda] = ab.ProcessOne(datptr);
   // Abbott::scanresult_t
   //     const AlgorithmResults *alg; const ScanData *scanda;
@@ -274,18 +492,77 @@ extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
   }
   LOGSTRING("after lastdata()\n");
   destruct _back([]() { backup->wakebackup(Backup::wakeall); });
+  if (datptr->gen1NfcProcessor) {
+    // Keep the shared database and publisher in C++. Kotlin decides which effects to apply.
+    const bool initialized = alg == Initialized;
+    const bool hasAlgorithm = alg && !initialized;
+    const int age = initialized || (hasAlgorithm && scanda) ? datptr->getSensorAgeInMinutes() : 0;
+    const int glucose = hasAlgorithm && scanda ? alg->currentglucose().getValue() : 0;
+    sensor *entry = initialized || (hasAlgorithm && scanda) ? sensors->getsensor(ab.sensorindex) : nullptr;
+    const bool removed = hasAlgorithm && scanda && alg->removed;
+    if (age >= 0 && age <= UINT16_MAX && glucose >= 0 && glucose <= UINT16_MAX) {
+      constexpr std::size_t statusWords = 30;
+      constexpr std::size_t framBytes = 344;
+      std::array<std::int16_t,statusWords + framBytes/2> words{
+        initialized, hasAlgorithm, scanda != nullptr, std::int16_t(age), std::int16_t(glucose),
+        setbluetoothon, ab.hist && !ab.hist->streamingIsEnabled(), ab.missingStateRebuilt,
+        entry && entry->finished, removed, removed && alg->getlsaDetected(),
+      };
+      std::size_t wordCount = statusWords;
+      if (!alg && datptr->data && datptr->data->size()==framBytes) {
+        // scan() may have replaced the ciphertext with validated FRAM.
+        // Use the same buffer as the native fallback.
+        const auto *fram = reinterpret_cast<const std::uint8_t *>(datptr->data->data());
+        for (std::size_t i = 0; i < framBytes/2; ++i)
+          words[statusWords+i] = std::int16_t(fram[2*i] | (unsigned(fram[2*i+1]) << 8));
+        wordCount = words.size();
+      }
+      if ((*datptr->gen1NfcProcessor)(std::span(words).first(wordCount)) && words[15]==1) {
+        enum Effect { markInitialized=1, publishScan=2, reactivate=4,
+                      clearFinishedAndEnable=8, removeState=16, markFinished=32 };
+        const auto effects = std::uint16_t(words[14]);
+        std::unique_ptr<const AlgorithmResults> owned(hasAlgorithm ? alg : nullptr);
+        if ((effects & ~std::uint16_t(63)) ||
+            ((effects & publishScan) && (!hasAlgorithm || !scanda)) ||
+            ((effects & (markInitialized | reactivate | clearFinishedAndEnable | markFinished)) && !entry) ||
+            ((effects & (reactivate | markFinished)) && !ab.hist)) {
+          LOGSTRING("NFC_DIAG Gen1 completion rejected: invalid effects\n");
+          return 2 << 16;
+        }
+        if (hasAlgorithm && scanda) logscanresult(alg);
+        if (effects & publishScan) {
+          scantoshow = {ab.sensorindex, scanda, static_cast<uint32_t>(tim)};
+          wakeaftermin(0);
+        }
+        if (effects & removeState) ab.removestate(datptr->gen1NfcProcessor);
+        if (effects & clearFinishedAndEnable) {
+          setbluetoothon = true;
+          entry->finished = 0;
+          backup->resensordata(ab.sensorindex);
+        }
+        if (effects & markInitialized) entry->initialized = true;
+        if (effects & (reactivate | markFinished)) {
+          if (effects & markFinished) entry->finished = 1;
+          setstreaming(ab.hist);
+          setusedsensors();
+          if (effects & reactivate) entry->finished = 0;
+          backup->resensordata(ab.sensorindex);
+        }
+        const auto bits = std::uint32_t(std::uint16_t(words[12])) |
+            (std::uint32_t(std::uint16_t(words[13])) << 16);
+        return std::bit_cast<jint>(bits);
+      }
+    }
+    if (hasAlgorithm) delete alg;
+    return 2 << 16;
+  }
   int ret = 2 << 16;
   if (alg == Initialized) {
     LOGSTRING("Initialized\n");
     const int min = datptr->getSensorAgeInMinutes();
     const bool enablestreaming =
         setbluetoothon || (ab.hist && !ab.hist->streamingIsEnabled());
-    if (min < 60)
-      ret = 5 << 16 | (60 - min) << 24;
-    else
-      ret = 7 << 16;
-    if (enablestreaming)
-      ret |= (0x80 << 16);
+    ret = nfcStatus(NfcStatusKind::initialized,min,0,enablestreaming,false,false);
 
     sensor *senso = sensors->getsensor(ab.sensorindex);
     senso->initialized = true;
@@ -303,7 +580,7 @@ extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
           scantoshow = {ab.sensorindex, scanda, static_cast<uint32_t>(tim)};
           wakeaftermin(0);
           if (setbluetoothon || !ab.hist->streamingIsEnabled()) {
-            return 8 << 16 | gluval;
+            return nfcStatus(NfcStatusKind::live,0,gluval,true,false,false);
             /*
         if(!waitstreaming()|| ((tim-ab.hist->beginscans()->gettime())>120)) {
             return 8<<16|gluval;
@@ -322,15 +599,14 @@ extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
             setusedsensors();      // NEEDED
             senso->finished = 0;
             backup->resensordata(ab.sensorindex);
-            return 8 << 16 | gluval;
+            return nfcStatus(NfcStatusKind::live,0,gluval,false,false,true);
           }
           if (ab.missingStateRebuilt) {
             // Without a usable state no BLE stream was created for this sensor; restart it
             // with the saved provisioning now that the scan rebuilt the state.
             LOGAR("state rebuilt, reset BLE");
-            return 9 << 16 | gluval;
           }
-          return gluval;
+          return nfcStatus(NfcStatusKind::live,0,gluval,false,ab.missingStateRebuilt,false);
         }
         const int min = datptr->getSensorAgeInMinutes();
         if (min < 60) {
@@ -344,12 +620,8 @@ extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
           senso->initialized = true;
           const bool enablestreaming =
               setbluetoothon || (ab.hist && !ab.hist->streamingIsEnabled());
-          ret = 5 << 16 | (60 - min) << 24;
-          if (enablestreaming)
-            ret |= (0x80 << 16);
-          else if (ab.missingStateRebuilt)
-            ret |= restartBleFlag;
-          return ret;
+          return nfcStatus(NfcStatusKind::warmup,min,0,enablestreaming,
+                           ab.missingStateRebuilt,false);
         } else {
           sensor *senso = sensors->getsensor(ab.sensorindex);
           jlong ret;
@@ -370,9 +642,7 @@ extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
             }
 
           } else {
-            ret = 6 << 16;
-            if (ab.missingStateRebuilt)
-              ret |= restartBleFlag;
+            ret = nfcStatus(NfcStatusKind::noValue,0,0,false,ab.missingStateRebuilt,false);
           }
           if (senso->finished) {
             LOGSTRING("was finished\n");
@@ -402,9 +672,6 @@ extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz,
 extern Sensoren *sensors;
 
 // #define fromjava(x) Java_tk_glucodata_Natives_ ##x
-// extern data_t * unlockKeySensor(const SensorGlucoseData *usedhist) ;
-extern data_t *unlockKeySensor(SensorGlucoseData *usedhist,
-                               scanstate *stateptr);
 // public static native long getdataptr(String sensorname);
 // int  nusensornr=0,maxsens=4;; SensorGlucoseData ** nusensors=new
 // SensorGlucoseData *[maxsens];
@@ -471,9 +738,7 @@ static SensorGlucoseData *findSensorByName(JNIEnv *env, jstring jsensor) {
   if (!sens) {
     sens = sensors->gethistshort(sensorChars);
   }
-  if (sens) {
-    sens->sensorerror = false;
-  } else {
+  if (!sens) {
     LOGGER("ERROR: %s unknown sensor\n", sensorChars);
   }
   env->ReleaseStringUTFChars(jsensor, sensorChars);
@@ -559,6 +824,21 @@ fromjava(getSensorStartmsecFromSensorptr)(JNIEnv *env, jclass cl,
   if (!sens)
     return 0LL;
   return sens->getstarttime() * 1000LL;
+}
+extern "C" JNIEXPORT jint JNICALL
+fromjava(getSensorWarmupMinutesByName)(JNIEnv *env, jclass cl,
+                                       jstring jsensor) {
+  if (!sensors || !jsensor)
+    return 0;
+  const char *name = env->GetStringUTFChars(jsensor, nullptr);
+  if (!name)
+    return 0;
+  const int index = sensors->sensorindexshort(name);
+  env->ReleaseStringUTFChars(jsensor, name);
+  if (index < 0)
+    return 0;
+  const SensorGlucoseData *sens = sensors->getSensorData(index);
+  return sens ? sens->getWarmupMIN() : 0;
 }
 extern "C" JNIEXPORT void JNICALL fromjava(updateUsedSensors)(JNIEnv *env,
                                                               jclass cl) {
@@ -690,29 +970,39 @@ fromjava(unfinishSensorById)(JNIEnv *env, jclass cl, jstring jsensor) {
   return JNI_TRUE;
 }
 
-// Brings a managed driver's native mirror shell back by its full id, for a
-// driver that has no dataptr to pass to unfinishSensor (Medtrum). Data written
-// to a slot revives it only when it was finished, not when it was removed by
-// the user; a driver that is streaming again under the same id has to say so.
+static int sensorIndexFromFullName(JNIEnv *env, jstring jsensor) {
+  if (!sensors || !jsensor)
+    return -1;
+  const char *name = env->GetStringUTFChars(jsensor, nullptr);
+  if (!name)
+    return -1;
+  const int index = sensors->sensorindex(name);
+  env->ReleaseStringUTFChars(jsensor, name);
+  return index;
+}
+
 extern "C" JNIEXPORT jboolean JNICALL
-fromjava(unfinishSensorById)(JNIEnv *env, jclass cl, jstring jsensor) {
-  const auto sensorindices = sensorIndicesFromId(env, jsensor);
-  if (sensorindices.empty()) {
-    LOGAR("unfinishSensorById unknown sensor");
-    return JNI_FALSE;
-  }
-  for (const int sensorindex : sensorindices) {
-    LOGGER("unfinishSensorById %s index=%d of %zu\n",
-           sensors->getsensor(sensorindex)->showsensorname(), sensorindex,
-           sensorindices.size());
-    sensors->unfinishsensor(sensorindex);
-    if (SensorGlucoseData *sensorptr = sensors->getSensorData(sensorindex))
-      setstreaming(sensorptr);
-  }
+fromjava(sensorRemovedByFullName)(JNIEnv *env, jclass cl, jstring jsensor) {
+  const int index = sensorIndexFromFullName(env, jsensor);
+  return index >= 0 && sensors->getsensor(index)->wasRemovedByUser() ? JNI_TRUE
+                                                                  : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+fromjava(setSensorRemovedByFullName)(JNIEnv *env, jclass cl, jstring jsensor,
+                                    jboolean removed) {
+  const int index = sensorIndexFromFullName(env, jsensor);
+  if (index < 0 || sensors->getsensor(index)->wasRemovedByUser() == removed)
+    return;
+  if (removed)
+    sensors->removesensor(index);
+  else
+    sensors->unfinishsensor(index);
+  if (SensorGlucoseData *sensorptr = sensors->getSensorData(index))
+    setstreaming(sensorptr);
   setusedsensors();
   if (backup)
     backup->wakebackup(Backup::wakeall);
-  return JNI_TRUE;
 }
 
 static void unfinishsensor(SensorGlucoseData *sensorptr, int sensorindex) {
@@ -755,7 +1045,7 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(str2sensorptr)(JNIEnv *env,
     return 0LL;
   }
   SensorGlucoseData *sens = sensors->getSensorData(sensorindex);
-  sens->sensorerror = false;
+  sens->clearSensorError();
   env->ReleaseStringUTFChars(jsensor, sensorChars);
   return reinterpret_cast<jlong>(sens);
 }
@@ -803,8 +1093,8 @@ static void seedDirectStreamStateIfMissing(SensorGlucoseData *hist,
                                            time_t timestamp);
 static void syncListStarttime(SensorGlucoseData *hist, uint32_t start);
 static bool isManagedDirectStreamSensorId(JNIEnv *env, const char *sensorId);
-extern "C" JNIEXPORT jlong JNICALL fromjava(getdataptr)(JNIEnv *env, jclass cl,
-                                                        jstring jsensor) {
+extern "C" JNIEXPORT jlong JNICALL fromjava(getDataPtrWithLibre2StateReader)(JNIEnv *env, jclass cl,
+                                                        jstring jsensor,jobject stateReader) {
   if (!jsensor) {
     LOGAR("ERROR: getdataptr jsensor==null");
     return 0LL;
@@ -857,7 +1147,7 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(getdataptr)(JNIEnv *env, jclass cl,
     env->ReleaseStringUTFChars(jsensor, sensor_chars);
     return 0LL;
   }
-  sens->sensorerror = false;
+  sens->clearSensorError();
   auto makeStreamData = [&]() -> streamdata * {
     streamdata *candidate = nullptr;
 #ifdef SIBIONICS
@@ -900,12 +1190,11 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(getdataptr)(JNIEnv *env, jclass cl,
           } else {
             LOGGER("getdataptr(%.*s) Libre2\n", (int)sensor.length(),
                    sensor.data());
-            candidate = new libre2stream(sensorindex, sens);
-            if (streamHistory()) {
-              if (!sens->getinfo()->startedwithStreamhistory) {
-                sens->getinfo()->startedwithStreamhistory =
-                    std::max(sens->getinfo()->endhistory, 1);
-              }
+            const auto reader = sens->getsensorgen()==1 ? makeBleWindowMerger(env,stateReader) :
+                libre2_imp::BleWindowMerger{};
+            candidate = new libre2stream(sensorindex,sens,reader ? &reader : nullptr);
+            if (streamHistory() && !sens->getinfo()->startedwithStreamhistory) {
+              initializeLibre2StreamHistory(*sens,reader ? &reader : nullptr,false);
             }
           }
         }
@@ -1198,6 +1487,15 @@ extern "C" JNIEXPORT jstring JNICALL fromjava(getsensortext)(JNIEnv *envin,
   return envin->NewStringUTF(getsensortext(usedhist).data());
 }
 
+extern "C" JNIEXPORT jint JNICALL fromjava(getSensorErrorCode)(JNIEnv *envin,
+                                                              jclass cl,
+                                                              jlong dataptr) {
+  if (!dataptr) return 0;
+  const streamdata *str = reinterpret_cast<const streamdata *>(dataptr);
+  const SensorGlucoseData *usedhist = str->hist;
+  return usedhist ? static_cast<jint>(usedhist->sensorErrorCode) : 0;
+}
+
 extern "C" JNIEXPORT void JNICALL fromjava(resetbluetooth)(JNIEnv *envin,
                                                            jclass cl,
                                                            jlong dataptr) {
@@ -1216,29 +1514,62 @@ extern "C" JNIEXPORT void JNICALL fromjava(resetbluetooth)(JNIEnv *envin,
   backup->wakebackup(Backup::wakestream);
 }
 
-extern "C" JNIEXPORT jbyteArray JNICALL
-fromjava(sensorUnlockKey)(JNIEnv *envin, jclass cl, jlong dataptr) {
-  streamdata *const streamptr = reinterpret_cast<streamdata *>(dataptr);
-  LOGGER("sensorUnlockKey %p\n", streamptr);
-  setthreadname("sensorUnlockKey");
-  if (!dataptr) {
-    return nullptr;
+extern std::mutex libre2StreamingRecordMutex;
+
+extern "C" JNIEXPORT jboolean JNICALL fromjava(resetGen1BluetoothRecord)(
+        JNIEnv *env,jclass,jlong dataptr,jclass codec) {
+  if (!dataptr || !codec) return false;
+  auto *history=reinterpret_cast<streamdata *>(dataptr)->hist;
+  if (!history || history->getsensorgen()!=1 || !history->getinfo()) return false;
+  const auto method=env->GetStaticMethodID(codec,"resetBluetoothRecord","(Ljava/nio/ByteBuffer;)Z");
+  if (!method) return false;
+  {
+    std::lock_guard lock(libre2StreamingRecordMutex);
+    auto *info=history->getinfo();
+    const auto status=env->NewDirectByteBuffer(&info->streamingIsEnabled,sizeof(info->streamingIsEnabled));
+    if (!status) return false;
+    const bool saved=env->CallStaticBooleanMethod(codec,method,status);
+    env->DeleteLocalRef(status);
+    if (!saved || env->ExceptionCheck()) return false;
   }
-  if (streamptr->libreversion != 2) {
-    LOGGER("libreversion=%d\n", streamptr->libreversion);
-    return nullptr;
+  // The shared backup transport remains native; the Gen1 record transition is Kotlin.
+  if (backup) {
+    history->sendbluetoothOn(backup->getupdatedata()->sendnr);
+    backup->wakebackup(Backup::wakestream);
   }
-  scanstate state;
-  if (data_t *key = unlockKeySensor(streamptr->hist, &state)) {
-    const int uitlen = key->size();
-    jbyteArray uit = envin->NewByteArray(uitlen);
-    envin->SetByteArrayRegion(uit, 0, uitlen, key->data());
-    //        data_t::deleteex(key); //IN map don't delete
-    return uit;
-  }
-  LOGAR("unlockKeySensor==null");
-  return nullptr;
+  return true;
 }
+
+extern "C" JNIEXPORT jbyteArray JNICALL fromjava(reserveLibre2Gen1Unlock)(
+    JNIEnv *env,jclass,jlong dataptr,jbyteArray uidOut,jclass policy) {
+  if (!policy || !uidOut || env->GetArrayLength(uidOut)!=8) return nullptr;
+  const auto reserve=env->GetStaticMethodID(policy,"reserve","([B[BJLjava/nio/ByteBuffer;)[B");
+  if (!reserve) return nullptr;
+  std::lock_guard lock(libre2StreamingRecordMutex);
+  const auto *stream=reinterpret_cast<streamdata *>(dataptr);
+  if (!stream || stream->libreversion!=2 || !stream->hist ||
+      stream->hist->getsensorgen()!=1) return nullptr;
+  auto *history=stream->hist;
+  const auto [enabledAt,patch]=history->getbluedata();
+  const auto *uid=history->getsensorident();
+  if (!uid || uid->size()!=8 || !patch || patch->size()!=6) return nullptr;
+
+  const auto patchBytes=env->NewByteArray(6);
+  if (!patchBytes) return nullptr;
+  auto &stored=history->getinfo()->lockcount;
+  const auto counter=env->NewDirectByteBuffer(&stored,sizeof(stored));
+  const destruct release([&] {
+    env->DeleteLocalRef(patchBytes);
+    env->DeleteLocalRef(counter);
+  });
+  if (!counter || env->ExceptionCheck()) return nullptr;
+  env->SetByteArrayRegion(uidOut,0,8,uid->data());
+  if (!env->ExceptionCheck()) env->SetByteArrayRegion(patchBytes,0,6,patch->data());
+  if (env->ExceptionCheck()) return nullptr;
+  return static_cast<jbyteArray>(
+      env->CallStaticObjectMethod(policy,reserve,uidOut,patchBytes,jlong(enabledAt),counter));
+}
+
 extern "C" JNIEXPORT jbyteArray JNICALL
 fromjava(getsensorident)(JNIEnv *envin, jclass cl, jlong dataptr) {
   streamdata *streamptr = reinterpret_cast<streamdata *>(dataptr);
@@ -1310,53 +1641,87 @@ constexpr const jlong isPreLow = 19LL << 48;
 #include "gluconfig.hpp"
 extern void setbuffer(char *);
 
-static void savestate(libre2stream *sdata) {
-  if (sdata->state->map.size() < 4 * 4096)
-    return;
-  string_view sensordir = sdata->hist->getsensordir();
-  const auto *lastpo = sdata->hist->lastpoll();
-  auto name = scanstate::makefilename(sensordir, lastpo->gettime());
-  auto *state = sdata->state->map.data();
-  writeall(name.data(), state, sdata->state->map.size() * sizeof(state[0]));
-
-  const char *old;
-  {
-    std::lock_guard<std::mutex> lock(sdata->hist->mutex);
-
-    old = getpreviousstate(sensordir).data();
-    scanstate::makelink(name);
+bool writeGen1File(JNIEnv *env,jobject checkpoint,std::string_view path,
+        const void *state,std::size_t size) {
+  if (!checkpoint || path.empty() || path.size()>4096 || !state || !size ||
+      size>4u*4096u || env->ExceptionCheck()) return false;
+  const auto type = env->GetObjectClass(checkpoint);
+  if (!type) {
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    return false;
   }
-  delete[] name.data();
-  unlink(old);
-  delete[] old;
+  const auto test = env->GetMethodID(type, "test", "(Ljava/lang/Object;Ljava/lang/Object;)Z");
+  env->DeleteLocalRef(type);
+  if (!test) {
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    return false;
+  }
+  const auto copy = [env](const void *data, std::size_t length) -> jbyteArray {
+    const auto count = static_cast<jsize>(length);
+    auto bytes = env->NewByteArray(count);
+    if (bytes && count) env->SetByteArrayRegion(bytes, 0, count, static_cast<const jbyte *>(data));
+    return bytes;
+  };
+  const auto pathBytes = copy(path.data(), path.size());
+  const auto stateBytes = env->ExceptionCheck() ? nullptr : copy(state, size);
+  const bool saved = pathBytes && stateBytes && !env->ExceptionCheck() &&
+      env->CallBooleanMethod(checkpoint, test, pathBytes, stateBytes);
+  if (stateBytes) env->DeleteLocalRef(stateBytes);
+  if (pathBytes) env->DeleteLocalRef(pathBytes);
+  if (env->ExceptionCheck()) {
+    env->ExceptionClear();
+    return false;
+  }
+  return saved;
 }
 
-static jlong getalarmonly(const uint32_t mgL, float drate,
-                          const SensorGlucoseData *hist) {
-  auto res =
-      mgL < glucoselowestmgL
-          ? isLowest
-          : (mgL > (hist->getmaxmgdL() * 10)
-                 ? isHighest
-                 : (settings->veryhighAlarm(mgL)
-                        ? isVeryHigh
-                        : (settings->highAlarm(mgL)
-                               ? isHigh
-                               : (settings->verylowAlarm(mgL)
-                                      ? isVeryLow
-                                      : (settings->lowAlarm(mgL)
-                                             ? isLow
-                                             : (settings->prelowAlarm(mgL,
-                                                                      drate)
-                                                    ? isPreLow
-                                                    : (settings->prehighAlarm(
-                                                           mgL, drate)
-                                                           ? isPreHigh
-                                                           : (settings->availableAlarm() &&
-                                                                      hist->waiting
-                                                                  ? isAgain
-                                                                  : 0))))))));
-  return res;
+static bool savestate(libre2stream *sdata, JNIEnv *env, jobject checkpoint) {
+  if (sdata->state->map.size() < 4 * 4096)
+    return false;
+  const string_view sensordir = sdata->hist->getsensordir();
+  const auto *lastpo = sdata->hist->lastpoll();
+  if (!lastpo) return false;
+  const auto name = scanstate::makefilename(sensordir, lastpo->gettime());
+  const std::unique_ptr<const char[]> filename(name.data());
+  const auto *state = sdata->state->map.data();
+  const auto size = sdata->state->map.size() * sizeof(state[0]);
+
+  std::lock_guard<std::mutex> lock(sdata->hist->mutex);
+  if (checkpoint) return writeGen1File(env, checkpoint, name, state, size);
+  const auto old = getpreviousstate(sensordir);
+  const std::unique_ptr<const char[]> oldFilename(old.data());
+  const bool saved = writeall(name.data(), state, size) && scanstate::makelink(name);
+  if (saved && old.data() && old != name) unlink(old.data());
+  return saved;
+}
+
+// Keep alarm predicates in priority order for the native and Gen1 publishers.
+static constexpr std::array<jlong,9> alarmPriority{
+    isLowest,isHighest,isVeryHigh,isHigh,isVeryLow,isLow,isPreLow,isPreHigh,isAgain,
+};
+static auto alarmConditions(uint32_t mgL,float rate,const SensorGlucoseData *hist) {
+  return std::array{
+      mgL<glucoselowestmgL,mgL>hist->getmaxmgdL()*10,
+      settings->veryhighAlarm(mgL),settings->highAlarm(mgL),
+      settings->verylowAlarm(mgL),settings->lowAlarm(mgL),
+      settings->prelowAlarm(mgL,rate),settings->prehighAlarm(mgL,rate),
+      settings->availableAlarm() && hist->waiting,
+  };
+}
+static jlong firstAlarm(unsigned mask) {
+  for (unsigned i=0;i<alarmPriority.size();++i)
+    if (mask & (1u<<i)) return alarmPriority[i];
+  return 0;
+}
+static unsigned alarmMask(uint32_t mgL,float rate,const SensorGlucoseData *hist) {
+  const auto active=alarmConditions(mgL,rate,hist);
+  unsigned mask=0;
+  for (unsigned i=0;i<active.size();++i)
+    if (active[i]) mask|=1u<<i;
+  return mask;
+}
+static jlong getalarmonly(uint32_t mgL,float rate,const SensorGlucoseData *hist) {
+  return firstAlarm(alarmMask(mgL,rate,hist));
 }
 int getalarmcode(const uint32_t mgL, float drate, SensorGlucoseData *hist) {
   int res = getalarmonly(mgL, drate, hist) >> 48;
@@ -1372,44 +1737,108 @@ extern "C" JNIEXPORT jfloat JNICALL fromjava(thresholdchange)(JNIEnv *envin,
 
 extern double calibrateNow(const SensorGlucoseData *sens, const uint32_t time,
                            const double value);
+static std::uint32_t calibratedMgL(uint32_t nu,uint32_t glval,const SensorGlucoseData *hist) {
+  const double calibrated=calibrateNow(hist,nu,glval);
+  return std::isnan(calibrated) ? glval*10 : std::uint32_t(round(calibrated*10.0));
+}
+static jlong packGlucoseResult(uint32_t mgL,float drate,jlong alarmcode) {
+  // Rate x1000 in 16 bits; 0x8000 means no rate.
+  const jlong rate=std::isnan(drate) ? jlong{0x8000} :
+      std::clamp<jlong>(roundl(static_cast<long double>(drate)*1000),-0x7fff,0x7fff);
+  return (rate & 0xffff)<<32 | alarmcode | mgL;
+}
 static jlong glucoselong(uint32_t nu, uint32_t glval, float drate,
                          const SensorGlucoseData *hist) {
-  if (!glval)
-    return 0LL;
-  // Rate x1000 in 16 bits; 0x8000 means no rate, which
-  // SuperGattCallback.packedRate reads back as NaN. Converting a NaN rate
-  // directly is undefined, so it never reaches roundl.
-  const jlong rate =
-      std::isnan(drate)
-          ? jlong{0x8000}
-          : std::clamp<jlong>(roundl(((long double)drate) * 1000LL), -0x7FFF,
-                              0x7FFF);
-
-  const double cali = calibrateNow(hist, nu, glval);
-  uint32_t mgL;
-  if (!isnan(cali)) {
-    mgL = (uint32_t)round(cali * 10.0);
-  } else
-    mgL = glval * 10;
-
-  const jlong alarmcode = getalarmonly(mgL, drate, hist);
-  const jlong res = (rate & 0xFFFF) << 32 | alarmcode | mgL;
+  if (!glval) return 0;
+  const auto mgL=calibratedMgL(nu,glval,hist);
+  const auto res=packGlucoseResult(mgL,drate,getalarmonly(mgL,drate,hist));
   LOGGER("glucoselong=%" PRId64 "\n", res);
   return res;
 }
+struct Gen1PublicationPlan {
+  bool managed{};
+  bool clearError{};
+  bool reactivate{};
+  bool notify{};
+  bool clearWaiting{};
+  bool markBluetoothOn{};
+};
+
+static jlong gen1GlucoseResult(uint32_t now,uint32_t glucose,float rate,const SensorGlucoseData *history,
+        const libre2_imp::BleWindowMerger &pack,const sensor *entry,Gen1PublicationPlan *plan,bool resolved=false) {
+  const auto *config=settings->data();
+  const bool enabled[]{config->hasveryhighalarm(),config->hashighalarm(),config->hasverylowalarm(),
+      config->haslowalarm(),config->hasprelowalarm(),config->hasprehighalarm(),
+      config->hasavailablealarm()};
+  unsigned flags=0;
+  for(unsigned i=0;i<std::size(enabled);++i) if(enabled[i]) flags|=1u<<i;
+  const auto rateBits=std::bit_cast<std::uint32_t>(rate);
+  std::array<std::int16_t,52> words{
+      std::int16_t(glucose),std::int16_t(glucose>>16),std::int16_t(rateBits),std::int16_t(rateBits>>16),
+      std::int16_t(flags),
+  };
+  const std::uint32_t thresholds[]{std::uint32_t(glucoselowestmgL),std::uint32_t(history->getmaxmgdL()*10),
+      config->averyhighget(),config->ahighget(),config->averylowget(),config->alowget(),
+      config->aprelowget(),config->aprehighget()};
+  for(unsigned i=0;i<std::size(thresholds);++i) {
+    words[5+2*i]=std::int16_t(thresholds[i]);
+    words[6+2*i]=std::int16_t(thresholds[i]>>16);
+  }
+  const auto store=[&](unsigned slot,std::uint64_t value,unsigned count) {
+    for(unsigned i=0;i<count;++i) words[slot+i]=std::int16_t(value>>(16*i));
+  };
+  store(25,now,2);
+  const auto *info=history->getinfo();
+  const auto calibrationCount=info->caliNr;
+  const bool validCalibrationCount=calibrationCount<=std::size(info->caliPara);
+  if (validCalibrationCount && calibrationCount) {
+    const auto calibration=info->caliPara[calibrationCount-1];
+    store(28,calibration.time,2);
+    store(30,std::bit_cast<std::uint64_t>(calibration.a),4);
+    store(34,std::bit_cast<std::uint64_t>(calibration.b),4);
+  }
+  words[44]=validCalibrationCount ? std::int16_t(calibrationCount) : 0;
+  words[45]=config->DoCalibrate;
+  words[46]=1;
+  words[47]=history->waiting;
+  words[48]=plan!=nullptr;
+  words[51]=resolved;
+  words[38]=entry && entry->finished!=0;
+  words[39]=entry && entry->wasRemovedByUser();
+  if (!pack(words) || words[43]!=1) {
+    LOGSTRING("LIBRE2_DIAG stage=publication result=gen1-bridge-unavailable\n");
+    return 0;
+  }
+  for (const unsigned flag:{40u,41u,42u,49u,50u})
+    if (words[flag]!=0 && words[flag]!=1) return 0;
+  std::uint64_t bits=0;
+  for (unsigned i=0;i<4;++i) bits|=std::uint64_t(std::uint16_t(words[21+i]))<<(16*i);
+  const auto alarm=bits>>48;
+  if ((glucose && !std::uint32_t(bits)) ||
+      (alarm!=0 && alarm!=3 && alarm!=4 && alarm!=5 && alarm!=6 && alarm!=7 &&
+       alarm!=16 && alarm!=17 && alarm!=18 && alarm!=19)) return 0;
+  if (plan) *plan={true,words[40]!=0,words[41]!=0,words[42]!=0,words[49]!=0,words[50]!=0};
+  return std::bit_cast<jlong>(bits);
+}
+
 // extern const SensorGlucoseData * getlaststream(const uint32_t);
 extern std::pair<const SensorGlucoseData *, int>
 getlaststream(const uint32_t nu);
-extern "C" JNIEXPORT jlongArray JNICALL fromjava(getlastGlucose)(JNIEnv *env,
-                                                                 jclass cl) {
+extern "C" JNIEXPORT jlongArray JNICALL fromjava(getLastGlucoseWithGen1Publication)(JNIEnv *env, jclass, jobject processor) {
   auto nu = time(nullptr);
   if (const auto [hist, _] = getlaststream(nu); hist) {
     const ScanData *poll = hist->lastValidStream();
     if (poll) {
       jlong uit[2];
       uit[0] = poll->gettime();
-      uit[1] = glucoselong(poll->gettime(), poll->getmgdL(), poll->getchange(),
-                           hist);
+      if (hist->isLibre2() && hist->getsensorgen()==1) {
+        const auto pack=makeBleWindowMerger(env,processor);
+        if (!pack) return nullptr;
+        uit[1]=gen1GlucoseResult(poll->gettime(),poll->getmgdL(),poll->getchange(),hist,pack,nullptr,nullptr,poll->hasResolvedGlucose());
+        if (!uit[1]) return nullptr;
+      } else {
+        uit[1]=glucoselong(poll->gettime(),poll->getmgdL(),poll->getchange(),hist);
+      }
       jlongArray juit = env->NewLongArray(2);
       env->SetLongArrayRegion(juit, 0, 2, uit);
       return juit;
@@ -1933,7 +2362,7 @@ static jlong ensureSensorShellInternal(const char *str, jlong startTimeSec,
   }
   seedDirectStreamStateIfMissing(hist, static_cast<time_t>(startTimeSec));
 
-  hist->sensorerror = false;
+  hist->clearSensorError();
   const int ind = hist->sensorIndex;
   // A Dexcom's slots are counted from the start the sensor reported; the
   // guess WearSync2 passes (first mirrored reading minus an hour) must not
@@ -2001,23 +2430,7 @@ extern "C" JNIEXPORT void JNICALL fromjava(setSensorWearDays)(
   const char *str = env->GetStringUTFChars(sensorId, NULL);
   if (!str)
     return;
-  if (SensorGlucoseData *hist = ensureDirectStreamShellForId(str, 0)) {
-    if (!hist->error()) {
-      if (auto *info = hist->getinfo()) {
-        info->wearduration2 = static_cast<uint16_t>(days * 24 * 60);
-        // Deliberately NOT raising info->days here. It is the shell's storage
-        // geometry, and data.dat/polls.dat/current.dat are all sized from it in
-        // the SensorGlucoseData constructor's initializer list, while maxpos()
-        // and maxstreampos() recompute from it on every call. Raising it
-        // mid-session would leave those bounds describing twice the region that
-        // is actually mapped. getmaxtime() consults wearduration2 instead, so
-        // the lifetime the sensor negotiated is honoured without touching the
-        // geometry of files that are already open.
-        LOGGER("setSensorWearDays: %s days=%d wear=%u\n", str, days,
-               info->wearduration2);
-      }
-    }
-  }
+  sensors->setWearDays(str, days);
   env->ReleaseStringUTFChars(sensorId, str);
 }
 
@@ -2195,6 +2608,62 @@ using HistorySamples = std::map<jlong, std::pair<jlong, jlong>>;
 static bool hasLibreHistoryLane(const SensorGlucoseData *hist) {
   // Managed drivers' shells keep their own raw lane in rawpolls.
   return hist->isLibre2() && !hist->isAiDex() && hist->hasLibrePatchInfo();
+}
+
+// Gen1 exports a snapshot of the shared store. All calibration, source
+// precedence, clock-minute matching and coverage decisions are made in Kotlin.
+static bool usesGen1HistoryExport(const SensorGlucoseData *hist) {
+  return hasLibreHistoryLane(hist) && hist->getsensorgen()==1;
+}
+
+static jlongArray exportGen1History(JNIEnv *env,jclass codec,const SensorGlucoseData *hist,
+        jlong starttime,bool laneOnly) {
+  if (!codec) return nullptr;
+  const auto method=env->GetStaticMethodID(codec,"exportHistory","([JJJDDZZ)[J");
+  if (!method) return nullptr;
+  // Four words per row: timestamp, sensor minute, glucose in tenths,
+  // resolved flag. Header counts delimit stored history, scans and polls.
+  std::vector<jlong> input(3);
+  const auto append=[&](jlong time,jlong id,jlong glucose,bool resolved) {
+    input.push_back(time);
+    input.push_back(id);
+    input.push_back(glucose);
+    input.push_back(resolved);
+  };
+  const int first=std::max(0,hist->getstarthistory());
+  const int end=std::min(hist->getAllendhistory(),hist->maxpos());
+  for (int pos=first;pos<end;++pos) {
+    const auto *item=hist->getglucose(pos);
+    if (!item->valid() || (laneOnly && item->gettime()<=starttime)) continue;
+    append(item->gettime(),item->getid(),item->getsputnik(),false);
+    ++input[0];
+  }
+  if (!laneOnly) {
+    const auto collect=[&](auto readings,unsigned countSlot,bool includeOld) {
+      for (const auto &item:readings) {
+        if (!item.valid(0) || (!includeOld && item.t<=starttime)) continue;
+        append(item.t,item.id,jlong(item.getmgdL())*10,item.hasResolvedGlucose());
+        ++input[countSlot];
+      }
+    };
+    collect(hist->getScandata(),1,false);
+    // Older stream points still define the matching and coverage boundaries.
+    collect(hist->getPolldata(),2,true);
+  }
+  const auto *info=hist->getinfo();
+  const auto count=info->caliNr;
+  const bool enabled=settings->data()->DoCalibrate && count>0 && count<=std::size(info->caliPara);
+  const auto calibration=enabled?info->caliPara[count-1]:CaliPara{};
+  if (input.size()>std::size_t(INT32_MAX)) return nullptr;
+  const auto array=env->NewLongArray(jsize(input.size()));
+  if (!array) return nullptr;
+  env->SetLongArrayRegion(array,0,jsize(input.size()),input.data());
+  if (env->ExceptionCheck()) { env->DeleteLocalRef(array); return nullptr; }
+  const auto result=static_cast<jlongArray>(env->CallStaticObjectMethod(codec,method,array,
+      starttime,jlong(calibration.time),jdouble(calibration.a),jdouble(calibration.b),
+      jboolean(enabled),jboolean(laneOnly)));
+  env->DeleteLocalRef(array);
+  return env->ExceptionCheck()?nullptr:result;
 }
 
 // A history point with a stream reading this close on *both* sides is
@@ -2431,7 +2900,7 @@ static jlongArray historySamplesToJava(JNIEnv *env,
 }
 
 extern "C" JNIEXPORT jlongArray JNICALL
-fromjava(getGlucoseHistory)(JNIEnv *env, jclass cl, jlong starttime) {
+fromjava(getGlucoseHistoryManaged)(JNIEnv *env, jclass cl, jlong starttime,jclass codec) {
   // Use the user-selected main sensor instead of getlaststream() which picks
   // whichever sensor updated most recently — causing cross-sensor
   // contamination.
@@ -2441,6 +2910,8 @@ fromjava(getGlucoseHistory)(JNIEnv *env, jclass cl, jlong starttime) {
 
   if (!hist)
     return nullptr;
+
+  if (usesGen1HistoryExport(hist)) return exportGen1History(env,codec,hist,starttime,false);
 
   HistorySamples samples;
   appendStoredHistory(hist, starttime, samples);
@@ -2457,8 +2928,8 @@ fromjava(getGlucoseHistory)(JNIEnv *env, jclass cl, jlong starttime) {
  * Returns the same format: [time_sec, auto_mgdl*10, raw_mgdl*10, ...]
  * Returns null if sensor not found or has no data.
  */
-extern "C" JNIEXPORT jlongArray JNICALL fromjava(getGlucoseHistoryForSensor)(
-    JNIEnv *env, jclass cl, jstring sensorName, jlong starttime) {
+extern "C" JNIEXPORT jlongArray JNICALL fromjava(getGlucoseHistoryForSensorManaged)(
+    JNIEnv *env, jclass cl, jstring sensorName, jlong starttime,jclass codec) {
   if (!sensorName)
     return nullptr;
 
@@ -2476,6 +2947,8 @@ extern "C" JNIEXPORT jlongArray JNICALL fromjava(getGlucoseHistoryForSensor)(
   if (!hist)
     return nullptr;
 
+  if (usesGen1HistoryExport(hist)) return exportGen1History(env,codec,hist,starttime,false);
+
   HistorySamples samples;
   appendStoredHistory(hist, starttime, samples);
   appendScanHistory(hist, starttime, samples);
@@ -2488,8 +2961,8 @@ extern "C" JNIEXPORT jlongArray JNICALL fromjava(getGlucoseHistoryForSensor)(
  * every stored point after [starttime], whether or not the stream covers it.
  * Null for anything but a Libre 1/2 with history.
  */
-extern "C" JNIEXPORT jlongArray JNICALL fromjava(getSensorHistoryLane)(
-    JNIEnv *env, jclass cl, jstring sensorName, jlong starttime) {
+extern "C" JNIEXPORT jlongArray JNICALL fromjava(getSensorHistoryLaneManaged)(
+    JNIEnv *env, jclass cl, jstring sensorName, jlong starttime,jclass codec) {
   if (!sensors || !sensorName)
     return nullptr;
 
@@ -2505,6 +2978,7 @@ extern "C" JNIEXPORT jlongArray JNICALL fromjava(getSensorHistoryLane)(
 
   if (!hist || hist->error() || !hasLibreHistoryLane(hist))
     return nullptr;
+  if (usesGen1HistoryExport(hist)) return exportGen1History(env,codec,hist,starttime,true);
 
   std::vector<jlong> result;
   const int start = std::max(0, hist->getstarthistory());
@@ -2548,6 +3022,14 @@ jlong glucoseback(uint32_t nu, uint32_t glval, float drate,
   return res;
 }
 
+static jlong gen1GlucoseBack(uint32_t now,uint32_t glucose,float rate,SensorGlucoseData *history,
+        const libre2_imp::BleWindowMerger &pack,const sensor &entry,Gen1PublicationPlan &plan) {
+  const auto result=gen1GlucoseResult(now,glucose,rate,history,pack,&entry,&plan);
+  if (plan.markBluetoothOn) history->setbluetoothOn(1);
+  if (plan.clearWaiting) history->waiting=false;
+  return result;
+}
+
 extern void wakeuploader();
 
 extern void wakestreamuploader();
@@ -2563,16 +3045,114 @@ void wakewithcurrent() {
   }
 #endif
 }
+static libre2_imp::BleWindowMerger makeBleWindowMerger(JNIEnv *env, jobject merger) {
+  if (!merger) return {};
+  const auto type = env->GetObjectClass(merger);
+  if (!type) {
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    return {};
+  }
+  const auto accept = env->GetMethodID(type, "accept", "(Ljava/lang/Object;)V");
+  const auto write = accept ? env->GetMethodID(type,"writeRecord","([SLjava/nio/ByteBuffer;)Z") : nullptr;
+  if (!write && env->ExceptionCheck() && accept) env->ExceptionClear();
+  const auto resolve = accept ? env->GetMethodID(type,"writeHistoryResolved","([SLjava/nio/ByteBuffer;)J") : nullptr;
+  if (!resolve && env->ExceptionCheck() && accept) env->ExceptionClear();
+  env->DeleteLocalRef(type);
+  if (!accept) {
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    return {};
+  }
+  libre2_imp::BleWindowMerger processor = [env, merger, accept](std::span<std::int16_t> words) {
+    if (words.empty() || words.size()>16384 || env->ExceptionCheck()) return false;
+    const auto size = static_cast<jsize>(words.size());
+    const auto input = env->NewShortArray(size);
+    if (!input) {
+      if (env->ExceptionCheck()) env->ExceptionClear();
+      return false;
+    }
+    env->SetShortArrayRegion(input, 0, size, words.data());
+    if (!env->ExceptionCheck()) env->CallVoidMethod(merger, accept, input);
+    if (!env->ExceptionCheck()) env->GetShortArrayRegion(input, 0, size, words.data());
+    env->DeleteLocalRef(input);
+    if (!env->ExceptionCheck()) return true;
+    env->ExceptionClear();
+    LOGSTRING("Gen1 Kotlin processing callback failed\n");
+    return false;
+  };
+  if (write) {
+    processor.writeRecord = [env,merger,write](std::span<const std::int16_t> words,std::span<std::uint8_t> destination) {
+      if (words.empty() || words.size()>16384 || destination.empty() ||
+          destination.size()>32u*65535u || env->ExceptionCheck()) return false;
+      const auto input=env->NewShortArray(jsize(words.size()));
+      const auto view=env->ExceptionCheck() ? nullptr : env->NewDirectByteBuffer(destination.data(),destination.size());
+      if (input && view) env->SetShortArrayRegion(input,0,words.size(),words.data());
+      const bool saved=input && view && !env->ExceptionCheck() &&
+          env->CallBooleanMethod(merger,write,input,view);
+      env->DeleteLocalRef(input);
+      env->DeleteLocalRef(view);
+      if (!env->ExceptionCheck()) return saved;
+      env->ExceptionClear();
+      return false;
+    };
+  }
+  if (resolve) {
+    processor.writeHistoryResolved=[env,merger,resolve](std::span<const std::int16_t> words,
+        std::span<std::uint8_t> destination)->std::int64_t {
+      if (env->ExceptionCheck() || words.size()!=228 || destination.empty()) return -1;
+      const auto input=env->NewShortArray(jsize(words.size()));
+      const auto view=env->ExceptionCheck()?nullptr:env->NewDirectByteBuffer(destination.data(),destination.size());
+      if (input && view && !env->ExceptionCheck()) env->SetShortArrayRegion(input,0,jsize(words.size()),words.data());
+      const jlong result=input && view && !env->ExceptionCheck() ?
+          env->CallLongMethod(merger,resolve,input,view) : -1;
+      env->DeleteLocalRef(input);
+      env->DeleteLocalRef(view);
+      if (!env->ExceptionCheck()) return result;
+      env->ExceptionClear();
+      return -1;
+    };
+  }
+  return processor;
+}
 extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
-    JNIEnv *envin, jclass cl, jlong dataptr, jbyteArray bluetoothdata) {
+    JNIEnv *envin, jclass cl, jlong dataptr, jbyteArray bluetoothdata, jbyteArray decodedFrame, jlongArray frameStats, jintArray gen1Samples, jobject gen1WindowMerger, jobject gen1Checkpoint) {
   //    setbuffer(mystatus);
   setthreadname("processTooth");
   LOGGER("processTooth %ld\n", syscall(SYS_gettid));
   libre2stream *sdata = reinterpret_cast<libre2stream *>(dataptr);
+  const bool managed = decodedFrame || gen1Samples || gen1WindowMerger || gen1Checkpoint;
+  if (!sdata || !sdata->hist || !bluetoothdata) return 0LL;
+  // Never reuse diagnostics from an earlier managed frame, including JNI failures.
+  if (managed && frameStats && envin->GetArrayLength(frameStats) >= 2) {
+    const jlong stats[]{0, 0};
+    envin->SetLongArrayRegion(frameStats, 0, 2, stats);
+    if (envin->ExceptionCheck()) return 0LL;
+  }
+  jint decodedSamples[45];
+  const bool hasSamples = decodedFrame && gen1Samples &&
+      envin->GetArrayLength(decodedFrame) == 46 &&
+      envin->GetArrayLength(gen1Samples) == std::size(decodedSamples);
+  const auto merger = hasSamples ? makeBleWindowMerger(envin, gen1WindowMerger) : libre2_imp::BleWindowMerger{};
+  if (managed && (envin->GetArrayLength(bluetoothdata) != 46 || !hasSamples || !merger ||
+          !merger.writeRecord || !merger.writeHistoryResolved)) {
+    LOGSTRING("LIBRE2_DIAG stage=native-frame result=refused reason=invalid Gen1 bridge\n");
+    return 0LL;
+  }
+  // A real Gen1 sensor must not silently enter the legacy numeric driver.
+  // The checkpoint callback remains optional because Kotlin schedules its writes.
+  if (sdata->hist->isLibre2() && !sdata->hist->isAiDex() &&
+      sdata->hist->hasLibrePatchInfo() && sdata->hist->getsensorgen()==1 && !managed) {
+    LOGSTRING("LIBRE2_DIAG stage=native-frame result=refused reason=missing Gen1 input\n");
+    return 0LL;
+  }
+  if (hasSamples) {
+    envin->GetIntArrayRegion(gen1Samples, 0, std::size(decodedSamples), decodedSamples);
+    if (envin->ExceptionCheck()) return 0LL;
+  }
 
   //    jint index=sdata->index;
   data_t *bluedata = fromjbyteArray(envin, bluetoothdata);
   uint32_t nu = time(NULL);
+  sdata->hist->lastPacketTime = nu;
 #ifndef NORAWSTREAM
   const struct iovec iov[2]{
       {reinterpret_cast<void *>(&nu), sizeof(nu)},
@@ -2583,50 +3163,105 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(processTooth)(
 #endif
   //    scanstate *newstate=new scanstate(sdata->hist->getsensordir(),nu);
   scanstate *newstate = new scanstate(defaultscanstate);
-  const AlgorithmResults *algres = sdata->processTooth(bluedata, newstate, nu);
+  const auto *previousPoll = frameStats ? sdata->hist->lastpoll() : nullptr;
+  const jlong previousPollTime = previousPoll ? previousPoll->t : 0;
+  bool historySaved = false;
+  // Keep the on-air bytes in the existing raw capture. Kotlin provides a
+  // separate frame with the decrypted payload and the original two-byte prefix.
+  data_t *decoded = decodedFrame ? fromjbyteArray(envin, decodedFrame) : nullptr;
+  const AlgorithmResults *algres = sdata->processTooth(
+      decoded ? decoded : bluedata, newstate, nu, historySaved, decoded != nullptr,
+      hasSamples ? decodedSamples : nullptr, merger ? &merger : nullptr);
+  if (decoded) data_t::deleteex(decoded);
+  if (frameStats && envin->GetArrayLength(frameStats) >= 2) {
+    const jlong stats[] = {previousPollTime, historySaved ? 1 : 0};
+    envin->SetLongArrayRegion(frameStats, 0, 2, stats);
+  }
 
   data_t::deleteex(bluedata);
-  //    delete newstate;
-  if (algres == ALGDUP_VALUE) {
-    delete newstate;
-    return 1LL;
+  // The database supplies the frame outcome; Kotlin selects completion for managed BLE.
+  enum class FrameOutcome : std::int16_t { refused, duplicate, historyOnly, current };
+  enum FrameEffect { retainState=1, wakeBackup=2, checkpoint=4, publish=8 };
+  const auto outcome = !algres ? FrameOutcome::refused : algres == ALGDUP_VALUE ? FrameOutcome::duplicate :
+      algres == ALGNO_VALUE ? FrameOutcome::historyOnly : FrameOutcome::current;
+  const std::unique_ptr<const AlgorithmResults> ownedReading(outcome==FrameOutcome::current ? algres : nullptr);
+  auto effects = outcome == FrameOutcome::current ? (retainState | publish) :
+      outcome == FrameOutcome::historyOnly ? (retainState | wakeBackup) : 0;
+  if (outcome == FrameOutcome::current && hasSamples && gen1Checkpoint) effects |= checkpoint;
+  bool duplicate = outcome == FrameOutcome::duplicate;
+  if (merger) {
+    std::array<std::int16_t,19> words{static_cast<std::int16_t>(outcome), gen1Checkpoint != nullptr};
+    const auto validCompletion=[&] {
+      const auto requested=std::uint16_t(words[2]);
+      if (words[4]!=1 || (words[3]!=0 && words[3]!=1) ||
+          bool(words[3])!=(outcome==FrameOutcome::duplicate) || (requested & ~15u)) return false;
+      switch (outcome) {
+        case FrameOutcome::refused:
+        case FrameOutcome::duplicate: return requested==0;
+        case FrameOutcome::historyOnly: return requested==(retainState | wakeBackup);
+        case FrameOutcome::current:
+          return (requested & (retainState | publish))==(retainState | publish) &&
+              (!(requested & checkpoint) || gen1Checkpoint);
+      }
+      return false;
+    };
+    if (merger(words) && validCompletion()) {
+      effects=words[2];
+      duplicate=words[3]!=0;
+    } else {
+      // An accepted row already owns its matching state. Keep both available
+      // for synchronization, while publication still requires a Kotlin plan.
+      if (outcome==FrameOutcome::current) effects=retainState | wakeBackup;
+      LOGSTRING("LIBRE2_DIAG stage=frame-completion result=gen1-bridge-fallback\n");
+    }
   }
-  if (algres == ALGNO_VALUE) {
-    // Accepted frame without a current value: processTooth saved its history and the error.
-    sdata->setstate(newstate);
-    backup->wakebackup(Backup::wakestream);
-    return 0LL;
-  }
-  if (algres) {
-    destruct _algdes([algres] { delete algres; });
-    constexpr unsigned waittime = 60 * 60;
-    static time_t savetime = nu + waittime;
-    sdata->setstate(newstate);
-    if (nu > savetime) {
-      savestate(sdata);
-      savetime = nu + waittime;
+  if (effects & retainState) sdata->setstate(newstate);
+  else delete newstate;
+  if (effects & wakeBackup) backup->wakebackup(Backup::wakestream);
+  if (!(effects & publish)) return duplicate ? 1LL : 0LL;
+
+  {
+    if ((effects & checkpoint) && !savestate(sdata, envin, gen1Checkpoint)) {
+      LOGSTRING("LIBRE2_DIAG stage=checkpoint result=gen1-write-unavailable\n");
+    }
+    if (!hasSamples) {
+      constexpr unsigned waittime = 60 * 60;
+      static time_t savetime = nu + waittime;
+      if (nu > savetime) {
+        savestate(sdata, envin, nullptr);
+        savetime = nu + waittime;
+      }
     }
     decltype(auto) gluc = algres->currentglucose();
     const uint32_t glval = gluc.getValue();
     const float drate = gluc.rate();
-    if (jlong res = glucoseback(nu, glval, drate, sdata->hist)) {
-      sensor *senso = sensors->getsensor(sdata->sensorindex);
-      sdata->hist->sensorerror = false;
-      if (senso->finished) {
+    Gen1PublicationPlan plan{};
+    sensor *senso = merger ? sensors->getsensor(sdata->sensorindex) : nullptr;
+    if (merger && !senso) {
+      // The row is committed; leave it available to the shared store.
+      backup->wakebackup(Backup::wakestream);
+      return 0LL;
+    }
+    if (jlong res = merger ? gen1GlucoseBack(nu,glval,drate,sdata->hist,merger,*senso,plan) :
+        glucoseback(nu, glval, drate, sdata->hist)) {
+      if (!senso) senso = sensors->getsensor(sdata->sensorindex);
+      if (!plan.managed || plan.clearError) sdata->hist->clearSensorError();
+      if ((!plan.managed || plan.reactivate) && senso->finished) {
         LOGGER("processTooth finished=%d\n", senso->finished);
+        // Keep the shared native guard against an intervening explicit removal.
         if (senso->reactivateFromData())
           backup->resensordata(sdata->sensorindex);
       }
 
-      backup->wakebackup(Backup::wakestream);
-      wakewithcurrent();
+      if (!plan.managed || plan.notify) {
+        backup->wakebackup(Backup::wakestream);
+        wakewithcurrent();
+      }
 
       return res;
     }
-  } else
-    delete newstate;
-  // A refused frame (no usable state, checksum or time check) says nothing about the sensor.
-  // processTooth counts the sensor's own errors, after the warm-up, and the end of its wear.
+    if (merger) backup->wakebackup(Backup::wakestream);
+  }
   return 0LL;
 }
 
@@ -2957,30 +3592,6 @@ extern "C" JNIEXPORT jstring JNICALL fromjava(getxDripTrendName)(JNIEnv *envin,
                                                                  jfloat rate) {
   return envin->NewStringUTF(getdeltaname(rate).data());
 }
-extern "C" JNIEXPORT jint JNICALL fromjava(getinfogen)(JNIEnv *env, jclass _cl,
-                                                       jbyteArray jinfo) {
-  jsize lens = env->GetArrayLength(jinfo);
-  char info[lens];
-  env->GetByteArrayRegion(jinfo, 0, lens, reinterpret_cast<jbyte *>(info));
-  int gen = SensorGlucoseData::getgeneration(info);
-
-#ifndef NOLOG
-  const char label[] = "getinfogen ";
-  auto labellen = sizeof(label) - 1;
-  int totlen = labellen + lens * 3 + 4;
-  char mess[totlen];
-  memcpy(mess, label, labellen);
-  int pos = labellen;
-  for (int i = 0; i < lens; i++) {
-    pos += sprintf(mess + pos, "%02X ", info[i]);
-  }
-  pos += sprintf(mess + pos, "=%d", gen);
-  LOGGERN(mess, pos);
-#endif
-
-  return gen;
-}
-
 extern "C" JNIEXPORT jboolean JNICALL fromjava(hasData)(JNIEnv *env,
                                                         jclass _cl) {
   return sensors->last() >= 0 || settings->getlabelcount() > 0;

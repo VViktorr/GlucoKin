@@ -113,8 +113,8 @@ object WearPrefsSync {
         var written = 0
         var sensorSelectionChanged = false
         var sensorColorsChanged = false
-        var watchIconMode: Int? = null
         var sensorDisplayNamesChanged = false
+        var watchIconMode: Int? = null
         lines.forEach { line ->
             val typeSplit = line.indexOf(':')
             val valueSplit = line.indexOf('=')

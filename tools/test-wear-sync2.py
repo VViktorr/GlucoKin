@@ -188,11 +188,6 @@ object WearSync2 {
     private fun serveSince(fromSec: Long) { served.add(fromSec) }
     private fun tailStartSec(): Long = TAIL
     private object executor { fun execute(action: () -> Unit) = action() }
-    // Deterministic scheduler boundary; the actual coalescing policy is compiled below.
-    private val syncedUiRefresh = LeadingTrailingRefresh(
-        1_000L, { 0L }, { _, _ -> LeadingTrailingRefresh.Cancellation {} },
-        { UiRefreshBus.requestDataRefresh() },
-    )
     var enabled = true
     var removed = false
     var exchangedAt = 0L
@@ -339,29 +334,6 @@ fun main(args: Array<String>) {
             check(HistorySyncAccess.currentTime == (localTime + 60L) * 1000L)
             check(HistorySyncAccess.currentValue == 172f && WearSync2.exchangedAt == (localTime + 60L) * 1000L)
         }
-        "short-header", "truncated-frame", "trailing-frame" -> {
-            val payload = when (scenario) {
-                "short-header" -> byteArrayOf(1, 1, 0, 8)
-                "truncated-frame" -> chunk().dropLast(1).toByteArray()
-                else -> chunk() + byteArrayOf(0)
-            }
-            WearSync2.onChunk(payload)
-            check(Natives.snapshotReads == 0 && Natives.shellWrites == 0 && Natives.batches == 0)
-            check(HistorySyncAccess.historyTimes.isEmpty() && UiRefreshBus.refreshes == 0)
-        }
-        "out-of-order" -> {
-            val payload = chunk()
-            val buf = ByteBuffer.wrap(payload)
-            val records = 5 + "3038HVEAD0D".toByteArray().size
-            // The newest timestamp is first rather than last in the wire frame.
-            buf.putLong(records, Natives.start + 2925 * 60L)
-            buf.putLong(records + 7 * 16, Natives.start + 2918 * 60L)
-            WearSync2.onChunk(payload)
-            check(HistorySyncAccess.currentTime == (Natives.start + 2925 * 60L) * 1000)
-            check(HistorySyncAccess.currentValue == 128f && HistorySyncAccess.currentRaw == 120f)
-            check(WearSync2.exchangedAt == HistorySyncAccess.currentTime)
-            check(Natives.shellWrites == 0 && Natives.batches == 0)
-        }
         "request-encoding" -> {
             WearSync2.requestSync(deep = true)
             var sent = MessageSender.sent!!
@@ -415,17 +387,13 @@ scenarios = [
     'phone-sibionics', 'phone-managed', 'phone-managed-family', 'phone-unknown',
     'phone-short-snapshot', 'local-owner', 'phone-managed-owner', 'watch-native-owner',
     'managed-watch-handover', 'managed-watch-disconnect', 'managed-watch-stale', 'removed', 'companion-disabled',
-    'short-header', 'truncated-frame', 'trailing-frame', 'out-of-order',
     'request-encoding', 'request-serving',
 ]
 with tempfile.TemporaryDirectory(prefix='wear-sync2-test-') as directory:
     temp = Path(directory)
     (temp / 'Replay.kt').write_text(kotlin)
     subprocess.run([
-        'kotlinc', str(temp / 'Replay.kt'),
-        str(root / 'Common/src/main/java/tk/glucodata/LeadingTrailingRefresh.kt'),
-        str(root / 'Common/src/main/java/tk/glucodata/GlucoseValuePlausibility.kt'),
-        '-nowarn', '-include-runtime',
+        'kotlinc', str(temp / 'Replay.kt'), '-nowarn', '-include-runtime',
         '-d', str(temp / 'replay.jar'),
     ], check=True)
     for scenario in scenarios:

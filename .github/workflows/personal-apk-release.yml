@@ -4,17 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version, e.g. 1.4.1'
+        description: 'GlucoKin Gen1 version, e.g. 1.6.0'
         required: true
-        default: '1.4.1'
         type: string
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   publish:
     uses: ./.github/workflows/personal-apk-build.yml
     with:
       version: ${{ inputs.version }}
+      stable_gen1: true
     secrets: inherit

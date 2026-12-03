@@ -1,7 +1,6 @@
 package tk.glucodata.ui
 
-import tk.glucodata.ui.util.appIconButtonShapes
-
+import android.content.ClipData
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -17,10 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
@@ -48,10 +44,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -70,6 +66,7 @@ import tk.glucodata.R
 import tk.glucodata.SensorIdentity
 import tk.glucodata.SensorVendor
 import tk.glucodata.ui.viewmodel.SensorInfo
+import tk.glucodata.ui.symbols.Symbols
 
 private const val TRACE_TAIL_BYTES = 256L * 1024L
 private const val TRACE_LINE_LIMIT = 200
@@ -226,7 +223,7 @@ internal fun sensorTraceExportName(serial: String, at: Date = Date()): String {
 @Composable
 internal fun SensorTraceLog(sensor: SensorInfo) {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val identifiers = remember(sensor.serial, sensor.deviceAddress) {
         buildSet {
             add(sensor.serial)
@@ -234,7 +231,10 @@ internal fun SensorTraceLog(sensor: SensorInfo) {
             sensor.deviceAddress.takeUnless { it.equals("Unknown", ignoreCase = true) }?.let(::add)
             runCatching { SensorIdentity.resolveNativeHistorySensorNames(sensor.serial) }
                 .getOrDefault(emptyList())
-                .forEach(::add)
+                .forEach { name ->
+                    add(name)
+                    add(tk.glucodata.LogPrivacy.sanitize(name))
+                }
         }
     }
     val driverTags = remember(sensor.vendor) { sensorTraceDriverTags(sensor.vendor) }
@@ -259,12 +259,15 @@ internal fun SensorTraceLog(sensor: SensorInfo) {
     val timeFormat = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
     val rendered = remember(lines) {
         lines.joinToString("\n") { line ->
-            tk.glucodata.LogPrivacy.sanitize(formatSensorTraceLine(line) { millis -> timeFormat.format(Date(millis)) })
+            tk.glucodata.LogPrivacy.sanitizeExportLine(
+                formatSensorTraceLine(line) { millis -> timeFormat.format(Date(millis)) },
+            )
         }
     }
 
     val scope = rememberCoroutineScope()
     val savingError = stringResource(R.string.error_saving_file)
+    val logLabel = stringResource(R.string.sensor_connection_log)
     val saveLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain")
     ) { uri ->
@@ -370,7 +373,7 @@ internal fun SensorTraceLog(sensor: SensorInfo) {
         // button is a 40dp circle inside a 48dp target, so the row is nudged by that 4dp
         // overhang and the last button's rim lands on the padding, not past it.
         TraceLogActions(
-            onCopy = { clipboard.setText(AnnotatedString(rendered)) },
+            onCopy = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(logLabel, rendered))) } },
             onShare = {
                 val share = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
@@ -400,9 +403,9 @@ private fun TraceLogActions(onCopy: () -> Unit, onShare: () -> Unit, onSave: () 
         modifier = Modifier.fillMaxWidth().offset(x = 4.dp),
         horizontalArrangement = Arrangement.End,
     ) {
-        TraceLogAction(Icons.Default.ContentCopy, R.string.copy, onCopy)
-        TraceLogAction(Icons.Default.Share, R.string.share, onShare)
-        TraceLogAction(Icons.Default.Save, R.string.save, onSave)
+        TraceLogAction(Symbols.ContentCopyFilled, R.string.copy, onCopy)
+        TraceLogAction(Symbols.ShareFilled, R.string.share, onShare)
+        TraceLogAction(Symbols.SaveFilled, R.string.save, onSave)
     }
 }
 
@@ -411,7 +414,7 @@ private fun TraceLogActions(onCopy: () -> Unit, onShare: () -> Unit, onSave: () 
 private fun TraceLogAction(icon: ImageVector, label: Int, onClick: () -> Unit) {
     val text = stringResource(label)
     TooltipBox(
-        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = { PlainTooltip { Text(text) } },
         state = rememberTooltipState(),
     ) {
@@ -420,7 +423,7 @@ private fun TraceLogAction(icon: ImageVector, label: Int, onClick: () -> Unit) {
             colors = IconButtonDefaults.iconButtonColors(
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
-            shapes = appIconButtonShapes(),
+            shapes = IconButtonDefaults.shapes(),
         ) {
             Icon(icon, contentDescription = text)
         }

@@ -113,8 +113,16 @@ public class Floating extends View {
         Floating.showtime = Natives.getfloattime();
     }
 
+    private final AsyncDisplayDelta deltaLoader = new AsyncDisplayDelta();
+
     public Floating(Context context) {
         super(context);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        deltaLoader.clear();
+        super.onDetachedFromWindow();
     }
 
     public static void setTouchable(boolean isChecked) {
@@ -279,8 +287,7 @@ public class Floating extends View {
 
         final int floatingheight = (int) (density * nrdens), floatingwidth = floatingheight * 2;
         floatPaint.setTextSize(floatingheight);
-        final var type = (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) ? WindowManager.LayoutParams.TYPE_SYSTEM_ALERT
-                : WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+        final var type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
         final var flags = FLAG_NOT_FOCUSABLE;
         var params = new WindowManager.LayoutParams(floatingwidth, (int) (floatingheight), (int) floatingx,
                 (int) floatingy, type, flags, PixelFormat.TRANSLUCENT);
@@ -293,8 +300,7 @@ public class Floating extends View {
         if (asking)
             return;
         asking = true;
-        final var type = (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) ? WindowManager.LayoutParams.TYPE_SYSTEM_ALERT
-                : WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+        final var type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
         final var flags = FLAG_NOT_FOCUSABLE;
         final int x = isWearable ? 0 : (int) floatingx;
         final int y = isWearable ? 0 : (int) floatingy;
@@ -398,8 +404,7 @@ public class Floating extends View {
         }
         ;
 
-        var type = (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) ? WindowManager.LayoutParams.TYPE_SYSTEM_ALERT
-                : WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+        var type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
         var flags = FLAG_NOT_FOCUSABLE
                 | (Natives.getfloatingTouchable() ? 0 : WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
         return new WindowManager.LayoutParams(floatingwidth, (int) (floatingheight), (int) xpos, (int) ypos, type,
@@ -421,6 +426,7 @@ public class Floating extends View {
     static int floatingheight;
     private static int timesize;
     private static int timeHeight;
+    private static int deltaHeight;
     public static boolean showtime = true;
     private static float density;
     public static int floatfontsize;
@@ -477,6 +483,10 @@ public class Floating extends View {
                     timeHeight = timesize = 0;
                 }
 
+                final var deltaPrefs = Applic.app.getSharedPreferences("tk.glucodata_preferences", Context.MODE_PRIVATE);
+                deltaHeight = deltaPrefs.getBoolean(DisplayDeltaSource.FLOATING_ENABLED, false)
+                        ? (int) (floatfontsize * 0.4f) : 0;
+                notheight += deltaHeight;
                 floatPaint.setTextSize(floatfontsize);
                 /*
                  * if(colorAge) {
@@ -577,7 +587,7 @@ public class Floating extends View {
                 }
                 floatCanvas.drawColor(floatingbackground);
                 floatPaint.setColor(floatingforeground);
-                var gety = (floatCanvas.getHeight() - timeHeight) * 0.98f;
+                var gety = (floatCanvas.getHeight() - timeHeight - deltaHeight) * 0.98f;
                 var xpos = floatglucosex;
                 var rate = current.getRate();
                 if (!isNaN(rate)) {
@@ -606,6 +616,23 @@ public class Floating extends View {
                         ;
                     }
                     ;
+                }
+                if (deltaHeight > 0) {
+                    final var prefs = getContext().getSharedPreferences("tk.glucodata_preferences", Context.MODE_PRIVATE);
+                    final String deltaText = deltaLoader.get(
+                            prefs.getBoolean(DisplayDeltaSource.FLOATING_ENABLED, false), current,
+                            prefs.getInt(DisplayDeltaSource.INTERVAL, GlucoseDelta.DEFAULT_INTERVAL_MINUTES),
+                            UiRefreshBus.INSTANCE.getRevision().getValue(), this::postInvalidate);
+                    if (!deltaText.isEmpty()) {
+                        floatPaint.setTextSize(floatfontsize * 0.35f);
+                        final String label = deltaText;
+                        final float available = floatCanvas.getWidth() - density * 2f;
+                        final float width = floatPaint.measureText(label);
+                        if (width > available && available > 0f)
+                            floatPaint.setTextSize(floatPaint.getTextSize() * available / width);
+                        floatCanvas.drawText(label, density, gety + timeHeight + deltaHeight, floatPaint);
+                        floatPaint.setTextSize(floatfontsize);
+                    }
                 }
                 return;
             } else {

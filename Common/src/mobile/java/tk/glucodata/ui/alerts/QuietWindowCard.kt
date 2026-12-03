@@ -1,7 +1,5 @@
 package tk.glucodata.ui.alerts
 
-import tk.glucodata.ui.util.appButtonShapes
-
 import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.ButtonDefaults
 import android.app.StatusBarManager
@@ -31,10 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircleOutline
-import androidx.compose.material.icons.filled.DoNotDisturbOn
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -71,6 +65,7 @@ import tk.glucodata.ui.components.CardPosition
 import tk.glucodata.ui.components.cardShape
 import tk.glucodata.ui.components.settingsSearchAnchor
 import tk.glucodata.ui.util.ConnectedButtonGroup
+import tk.glucodata.ui.symbols.Symbols
 
 /**
  * The start presets, in minutes: a film or a lecture (30 min to 3 h), a night
@@ -124,7 +119,7 @@ fun QuietWindowCard(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconTile(icon = Icons.Default.DoNotDisturbOn, tint = accent)
+                IconTile(icon = Symbols.DoNotDisturbOnFilled, tint = accent)
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -143,7 +138,7 @@ fun QuietWindowCard(
                     )
                 }
                 Icon(
-                    Icons.Default.ExpandMore,
+                    Symbols.ExpandMoreFilled,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.rotate(chevron)
@@ -165,7 +160,7 @@ fun QuietWindowCard(
                         Button(
                             onClick = { QuietWindow.end(context) },
                             modifier = inset.fillMaxWidth().heightIn(min = 56.dp),
-                            shapes = appButtonShapes(),
+                            shapes = ButtonDefaults.shapes(),
                             contentPadding = ButtonDefaults.ContentPadding
                         ) {
                             Text(stringResource(R.string.quiet_window_end_now))
@@ -191,7 +186,7 @@ fun QuietWindowCard(
                                     FilledTonalButton(
                                         onClick = start,
                                         modifier = Modifier.weight(1f),
-                                        shapes = appButtonShapes(),
+                                        shapes = ButtonDefaults.shapes(),
                                         contentPadding = ButtonDefaults.ContentPadding
                                     ) {
                                         Text(label)
@@ -254,13 +249,13 @@ fun QuietWindowCard(
                     )
                     showTimePicker = false
                 },
-                                        shapes = appButtonShapes(),
+                                        shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.ok))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showTimePicker = false }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { showTimePicker = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -359,10 +354,10 @@ private fun QuietWindowAdvanced() {
                     OutlinedButton(
                         onClick = { requestAddQuietWindowTile(context) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                        shapes = appButtonShapes(),
+                        shapes = ButtonDefaults.shapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
-                        Icon(Icons.Default.AddCircleOutline, contentDescription = null)
+                        Icon(Symbols.AddCircle, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.quiet_window_add_tile))
                     }

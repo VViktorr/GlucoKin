@@ -2,8 +2,6 @@
 
 package tk.glucodata.ui
 
-import tk.glucodata.ui.util.appButtonShapes
-
 import androidx.compose.material3.ButtonDefaults
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.clickable
@@ -23,10 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -70,6 +64,7 @@ import tk.glucodata.data.journal.JournalFood
 import tk.glucodata.data.journal.JournalInsulinPreset
 import tk.glucodata.ui.journal.JournalInlineChip
 import tk.glucodata.ui.viewmodel.SensorColors
+import tk.glucodata.ui.symbols.Symbols
 
 @Composable
 fun ReadingRow(
@@ -296,7 +291,7 @@ fun ReadingRow(
                     } else if (isNightscoutSource) {
                         Spacer(modifier = Modifier.width(4.dp))
                         Icon(
-                            imageVector = Icons.Default.CloudDownload,
+                            imageVector = Symbols.CloudDownloadFilled,
                             contentDescription = stringResource(R.string.journal_source_nightscout),
                             tint = timeColor,
                             modifier = Modifier.size(14.dp),
@@ -324,7 +319,7 @@ fun ReadingRow(
 
                     if (tk.glucodata.data.calibration.CalibrationManager.hasCalibrationAt(point.timestamp, isRawModeRR)) {
                         Icon(
-                            imageVector = Icons.Filled.WaterDrop,
+                            imageVector = Symbols.WaterDropFilled,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.primary
@@ -485,7 +480,7 @@ fun ReadingRow(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Default.Add,
+                                imageVector = Symbols.AddFilled,
                                 contentDescription = null,
                                 modifier = Modifier.size(14.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(
@@ -568,7 +563,7 @@ fun ReadingRow(
                                 insulinPreset = entry.insulinPresetId?.let(journalPresetsById::get),
                                 food = entry.foodId?.let(journalFoodsById::get),
                                 expanded = journalChipExpanded,
-                                onClick = { onJournalEntryClick?.invoke(entry) }
+                                onClick = { onJournalEntryClick.invoke(entry) }
                             )
                         }
                     },
@@ -609,14 +604,14 @@ fun ReadingRow(
                         onDeleteReading(point)
                         showDeleteDialog = false
                     },
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding
                 ) {
                     Text(text = stringResource(R.string.delete))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { showDeleteDialog = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(text = stringResource(R.string.cancel))
                 }
             }

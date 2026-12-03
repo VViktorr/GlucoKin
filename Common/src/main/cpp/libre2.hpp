@@ -27,8 +27,11 @@
 #include <stdio.h>
 #include <jni.h>
 #include <filesystem>
+#include <functional>
+#include <span>
 #include <vector>
 #include "logs.hpp"
+#include "libre2_imp/ble_window_merger.hpp"
 #include "inout.hpp"
 #include "serial.hpp"
 #include "nfcdata.hpp"
@@ -56,6 +59,14 @@ struct scandata: public nfcdata {
 		settime(tim);
 		setdata(data->data());
 		}
+  // Optional Kotlin-decoded NFC bytes, valid for this scan only.
+  const data_t *decodedFram = nullptr;
+  const int16_t *gen1NfcRecords = nullptr;
+  std::span<const float> gen1NfcDivisors;
+  const libre2_imp::BleWindowMerger *gen1NfcProcessor = nullptr;
+  const std::function<bool(std::string_view, std::span<const unsigned char>, SensorGlucoseData &)> *gen1NfcCheckpoint = nullptr;
+  const SensorGlucoseData::InfoFileWriter *gen1InfoWriter = nullptr;
+  const NfcRawHistoryPersist *gen1RawHistoryWriter = nullptr;
   scandata( JNIEnv *env,jbyteArray info,jbyteArray dat,time_t tim=time(nullptr));
   ~scandata(); 
 	};
@@ -72,6 +83,11 @@ B * locknew(M &mu,Ts && ... args) {
 
 
 void removestatelnk(string_view sbasedir );
+inline scanstate *loadLibre2State(SensorGlucoseData &history,string_view directory,
+        const libre2_imp::BleWindowMerger *reader) {
+    std::lock_guard lock(history.mutex);
+    return scanstate::reload(directory,reader);
+}
 class Abbott {
 public:
 struct scanresult_t {
@@ -83,7 +99,7 @@ string serial;
 // for it. A state that loads but does not fit has a running stream, which loads the rebuilt state on
 // its next frame (libre2stream::processTooth), so its link is left alone.
 bool missingStateRebuilt=false;
-int sensorindex=sensors->sensorindex(serial.data());
+int sensorindex=serial.empty() ? -1 : sensors->sensorindex(serial.data());
 SensorGlucoseData *hist=sensorindex<0?nullptr:sensors->getSensorData(sensorindex);
 
 private:
@@ -92,15 +108,20 @@ data_t *uid;
 scanstate *state;
 int errorcode=0;
 int warmup,wearduration;
-Abbott(string_view basedir,string &&sensor,data_t *uidin): serial(std::move(sensor)),sensordir(basedir,serial),uid(uidin),state(hist?locknew<scanstate>(hist->mutex,sensordir):nullptr) {
+Abbott(string_view basedir,string &&sensor,data_t *uidin,const libre2_imp::BleWindowMerger *reader=nullptr): serial(std::move(sensor)),sensordir(basedir,serial),uid(uidin),state(hist?loadLibre2State(*hist,sensordir,reader):nullptr) {
 	LOGSTRING("Abbott(string_view basedir,string &&sensor,data_t *uidin)\n");
+	if (serial.empty()) {
+		errorcode=1;
+		return;
+	}
 	std::filesystem::path dir( sensordir.cbegin(),sensordir.cend());
 	 if(!((is_directory(dir)||std::filesystem::create_directories(dir) )&&!access(sensordir.data(), W_OK|R_OK|X_OK))) {
 		lerror(sensordir.data());
 		errorcode=1;
 	 	}
 	}
-Abbott(string_view basedir,data_t *uidin,int fam): Abbott(basedir,getserial(fam,reinterpret_cast<unsigned char *>(uidin->data())), uidin) {
+Abbott(string_view basedir,data_t *uidin,const data_t *info,const libre2_imp::BleWindowMerger *reader);
+Abbott(string_view basedir,data_t *uidin,int fam,const libre2_imp::BleWindowMerger *reader=nullptr): Abbott(basedir,getserial(fam,reinterpret_cast<unsigned char *>(uidin->data())), uidin,reader) {
 	}
 Abbott(string_view basedir,string_view  sensor): Abbott(basedir,string(sensor), data_t::newex(unserial(sensor.data()))) {
 	}
@@ -111,7 +132,7 @@ const data_t * getsensorid() const {return uid;};
 
 //Abbott(JNIEnv *env,string_view basedir,jbyteArray juid, jbyteArray info);
 
-Abbott(JNIEnv *env,string_view basedir,jbyteArray juid, const data_t *info);
+Abbott(JNIEnv *env,string_view basedir,jbyteArray juid, const data_t *info,const libre2_imp::BleWindowMerger *reader=nullptr);
 ~Abbott() {
  	data_t::deleteex(uid);
 	delete state;
@@ -122,12 +143,7 @@ AlgorithmResults *callAbbottAlg(int startsincebase,scanstate *state,scandata *da
 //AlgorithmResults *callAbbottAlg(scanstate *state,scandata *data,scanstate *newstate) ;
 scanresult_t callAbbottAlg(scandata *data) ;
 scanstate *initnewsensor( scandata *data) ;
-void removestate() {
-	if(hist)
-		removestatelnk(hist->getsensordir());
-	if(state)
-		state->removefile();
-	}
+void removestate(const libre2_imp::BleWindowMerger *processor=nullptr);
 };
 //AlgorithmResults *callAbbottAlg(ByteArray *uid,scanstate *state,scandata *data,scanstate *newstate);
 //extern "C" JNIEXPORT jint JNICALL Java_tk_glucodata_Glucose_init(JNIEnv *env, jclass thiz,jstring dir) ;
@@ -154,7 +170,7 @@ struct libre2stream:streamdata {
 	int blueuit;
 	#endif
 public:
-	libre2stream(int sensindex,SensorGlucoseData *sens):streamdata(2, sensindex,sens),startsincebase(hist->getstarttime()-basesecs),state(locknew<scanstate>(hist->mutex,hist->getsensordir())) {
+	libre2stream(int sensindex,SensorGlucoseData *sens,const libre2_imp::BleWindowMerger *reader=nullptr):streamdata(2, sensindex,sens),startsincebase(hist->getstarttime()-basesecs),state(loadLibre2State(*hist,hist->getsensordir(),reader)) {
 #ifndef NORAWSTREAM
 		pathconcat uit(hist->getsensordir(),rawstream);
 		blueuit=open(uit.data(),O_APPEND|O_CREAT|O_WRONLY, S_IRUSR |S_IWUSR);
@@ -189,7 +205,7 @@ void renewstate() {
 	delete tmpstate;
 	}
 
-const AlgorithmResults *  processTooth(data_t * bluedata, scanstate *newstate,uint32_t nutime) ;
+const AlgorithmResults *  processTooth(data_t * bluedata, scanstate *newstate,uint32_t nutime, bool &historySaved, bool plaintext, const int *gen1Samples, const libre2_imp::BleWindowMerger *gen1Merger) ;
 };
 extern pathconcat sensorbasedir;
 inline  static  const AlgorithmResults  __attribute__((unused)) *Initialized=reinterpret_cast<const AlgorithmResults *>(1ul);
@@ -200,3 +216,4 @@ inline  static  const AlgorithmResults  __attribute__((unused)) *ALGNO_VALUE=rei
 
 
 data_t *fromjbyteArray(JNIEnv *env,jbyteArray jar,jint len=-1);
+

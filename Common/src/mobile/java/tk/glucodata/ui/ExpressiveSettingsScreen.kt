@@ -2,25 +2,14 @@
 
 package tk.glucodata.ui
 
-import androidx.compose.material.icons.filled.Palette
+import tk.glucodata.ui.components.ControlledSlider
+import tk.glucodata.ui.components.rememberExpandedModalSheetState
 
-import androidx.compose.material.icons.filled.Devices
-
-import androidx.compose.material.icons.filled.Vaccines
-
-import androidx.compose.material.icons.filled.Backup
-
-import androidx.compose.material.icons.filled.Warning
-
-import androidx.compose.material.icons.filled.WaterDrop
-
-import androidx.compose.material.icons.filled.AddAlert
-
-import androidx.compose.material.icons.filled.Share
-
-import tk.glucodata.ui.components.AppSlider
 import tk.glucodata.ui.util.appButtonShapes
-
+import tk.glucodata.ui.components.settingsSearchAnchor
+import tk.glucodata.ui.components.ChoicePickerDialog
+import tk.glucodata.ui.components.RevealSettingsSearchAnchor
+import androidx.compose.foundation.lazy.rememberLazyListState
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -40,19 +29,10 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.automirrored.filled.ShowChart
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,11 +43,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.semantics
@@ -79,8 +61,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import tk.glucodata.ui.components.TabScreenDefaults
 import tk.glucodata.ui.components.TabScreenHeader
 import tk.glucodata.ui.components.AppTopBar
-import tk.glucodata.ui.components.scrollsUnderTopBar
-import tk.glucodata.ui.components.AppScaffold
 import tk.glucodata.ui.util.findActivity
 import tk.glucodata.ui.util.fullRestart
 import tk.glucodata.ui.util.hardRestart
@@ -106,6 +86,8 @@ import tk.glucodata.data.calibration.CalibrationManager
 import tk.glucodata.data.ScheduledBackupSettings
 import tk.glucodata.data.ScheduledBackupWorker
 import tk.glucodata.drivers.ManagedSensorRuntime
+import tk.glucodata.drivers.nightscout.NightscoutFollowerRegistry
+import tk.glucodata.drivers.nightscout.NightscoutModePreference
 import tk.glucodata.ui.components.StyledSwitch
 import tk.glucodata.ui.theme.labelLargeExpressive
 import tk.glucodata.ui.viewmodel.DashboardViewModel
@@ -114,15 +96,9 @@ import tk.glucodata.ui.viewmodel.PredictionAnalysisViewModel
 import tk.glucodata.ui.components.*
 import kotlin.math.roundToInt
 import java.util.Locale
+import tk.glucodata.ui.symbols.Symbols
 
-/**
- * The Settings tab. Each row belongs to one category and uses its own card,
- * matching the category layout from main. Search opens the existing detail screens.
- *
- * Each row answers its own question in its subtitle: the current value where there is
- * one, otherwise what the screen behind it holds. Rows with a switch don't repeat
- * "on"/"off" there; the switch already says it.
- */
+/** The settings index and category screens share search and setting actions. */
 @Composable
 fun ExpressiveSettingsScreen(
     navController: NavController,
@@ -132,6 +108,8 @@ fun ExpressiveSettingsScreen(
     category: String? = null
 ) {
     val context = LocalContext.current
+    val appFont = tk.glucodata.rememberAppFont()
+    var showFontDialog by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val sensorStatusRevision by tk.glucodata.UiRefreshBus.revision.collectAsStateWithLifecycle()
     val showMqAccount = remember(context, sensorStatusRevision) {
@@ -151,11 +129,8 @@ fun ExpressiveSettingsScreen(
             hasActiveDexcomSensor()
     }
     val isRussianLanguage = LocalConfiguration.current.locales[0]?.language == "ru"
-    val showLumiflex = remember(context, sensorStatusRevision, isRussianLanguage) {
-        isRussianLanguage ||
-        runCatching { LumiflexCloudSettings.isSetUp(context) }.getOrDefault(false) ||
-            hasActiveAiDexSensor()
-    }
+    // A cloud follower has no local AiDex sensor to make this entry visible.
+    val showLumiflex = isRussianLanguage
     val showOttaiSettings = remember {
         SensorBluetooth.mygatts().any { callback ->
             (callback as? tk.glucodata.drivers.ottai.OttaiDriver)?.isUiEnabled() == true
@@ -189,8 +164,8 @@ fun ExpressiveSettingsScreen(
     // Rows that carry a master switch read the same state their own screen reads. The
     // system-granted ones can change while this screen is in the background, so they are
     // re-read on resume rather than only at first composition.
-    val systemLiveEnabled by rememberSystemGlucoseEnabled(tk.glucodata.SystemGlucoseNotification.LIVE_UPDATE)
     val floatingOverlayEnabled by viewModel.floatingRepository.isEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val systemLiveEnabled by rememberSystemGlucoseEnabled(tk.glucodata.SystemGlucoseNotification.LIVE_UPDATE)
     var floatingOverlayAllowed by remember {
         mutableStateOf(android.provider.Settings.canDrawOverlays(context))
     }
@@ -222,11 +197,8 @@ fun ExpressiveSettingsScreen(
     // Dialog states
     var showUnitDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
-    var showFontDialog by remember { mutableStateOf(false) }
-    val appFont = LocalAppFontPreference.current
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
-    var showClearDataDialog by remember { mutableStateOf(false) }
     var showFactoryResetDialog by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
     var showScheduledBackupDialog by remember { mutableStateOf(false) }
@@ -250,9 +222,25 @@ fun ExpressiveSettingsScreen(
     val showAppTrend = PhoneAppsSettings.showsAppTrend(
         xdripEnabled, patchedLibreEnabled, glucodataBroadcastEnabled, broadcastComputedTrend, otherTrendConsumer
     )
+    // Read once per visit: the mode only changes on the Nightscout screen, and coming back
+    // from there composes this screen afresh.
+    val nightscoutUploadMode = remember(context) {
+        NightscoutModePreference.load(
+            context = context,
+            legacyUploaderActive = Natives.getuseuploader(),
+            legacyFollowerEnabled = NightscoutFollowerRegistry.loadConfig(context).enabled,
+        ) == NightscoutModePreference.Mode.UPLOAD
+    }
+    val journalQuickAddButton by viewModel.journalDashboardQuickAddButton.collectAsStateWithLifecycle()
+    // Like the Nightscout mode, these only change on their own screen: once per visit is enough.
+    val notificationChartEnabled by viewModel.notificationChartEnabled.collectAsStateWithLifecycle()
+    val notificationRows = remember(context) { SettingsSearchIndex.notificationRows(context) }
+    val hiddenRows = remember(context) { SettingsSearchIndex.hiddenRows(context) }
+    val doseHints by viewModel.stateDoseHintEnabled.collectAsStateWithLifecycle()
     val searchCandidates = remember(
         context, searchLocales, showLibreView, showDexcomShare, showMqAccount, showOttaiSettings,
-        showLibre2Identity, showAppTrend
+        showLibre2Identity, showAppTrend, nightscoutUploadMode, journalEnabled, journalQuickAddButton, showLumiflex,
+        notificationChartEnabled, doseHints
     ) {
         SettingsSearchIndex.resolve(context) { condition ->
             when (condition) {
@@ -263,11 +251,33 @@ fun ExpressiveSettingsScreen(
                 SettingsSearchCondition.HEALTH_CONNECT -> PhoneAppsSettings.healthConnectSupported
                 SettingsSearchCondition.LIBRE2_IDENTITY -> showLibre2Identity
                 SettingsSearchCondition.APP_TREND -> showAppTrend
+                SettingsSearchCondition.NIGHTSCOUT_UPLOAD -> nightscoutUploadMode
+                SettingsSearchCondition.NIGHTSCOUT_FOLLOW -> !nightscoutUploadMode
+                SettingsSearchCondition.JOURNAL -> journalEnabled
+                SettingsSearchCondition.NIGHTSCOUT_UPLOAD_JOURNAL -> journalEnabled && nightscoutUploadMode
+                SettingsSearchCondition.NIGHTSCOUT_LONG_INSULIN -> journalEnabled && if (nightscoutUploadMode) {
+                    hiddenRows.nightscoutUploadSendsTreatments
+                } else {
+                    hiddenRows.nightscoutFollowSendsTreatments
+                }
+                SettingsSearchCondition.JOURNAL_QUICK_ADD -> journalEnabled && journalQuickAddButton
+                SettingsSearchCondition.LUMIFLEX -> showLumiflex
+                SettingsSearchCondition.NOTIFICATION_CHART -> notificationChartEnabled || notificationRows.collapsedChart
+                SettingsSearchCondition.NOTIFICATION_IOB_COB -> notificationRows.iobOrCob
+                SettingsSearchCondition.NOTIFICATION_RISK -> notificationRows.iobOrCob && notificationRows.riskColored
+                SettingsSearchCondition.NOTIFICATION_FONT_WEIGHT -> android.os.Build.VERSION.SDK_INT >= 31
+                SettingsSearchCondition.RESTRICTED_BIOMETRICS -> hiddenRows.restrictedBiometrics
+                SettingsSearchCondition.DOSE_HINTS -> doseHints
+                SettingsSearchCondition.WATCH_FORWARDING_INTERVAL -> hiddenRows.watchForwardingInterval
+                SettingsSearchCondition.MIRROR_CONNECTIONS -> hiddenRows.mirrorConnections
+                SettingsSearchCondition.CLONE_CUSTOM_SERVER -> hiddenRows.customCloneServer
+                SettingsSearchCondition.CLONE_CUSTOM_RENDEZVOUS -> hiddenRows.customRendezvous
+                SettingsSearchCondition.APP_UPDATES_SUPPORTED -> hiddenRows.appUpdatesSupported
             }
         }
     }
     val searchResults = remember(searchQuery, searchCandidates) {
-        SettingsSearchMatcher.search(searchQuery, searchCandidates)
+        SettingsSearchMatcher.matches(searchQuery, searchCandidates)
     }
     BackHandler(enabled = searching) {
         searchQuery = ""
@@ -350,7 +360,6 @@ fun ExpressiveSettingsScreen(
         if (!restrictedState.locked) return@LaunchedEffect
         showUnitDialog = false
         showClearHistoryDialog = false
-        showClearDataDialog = false
         showFactoryResetDialog = false
         showExportDialog = false
         showScheduledBackupDialog = false
@@ -359,15 +368,16 @@ fun ExpressiveSettingsScreen(
         pendingExportPackageImportUri = null
     }
 
-    fun openSearchResult(entry: SettingsSearchEntry) {
+    fun openSearchResult(result: ResolvedSettingsSearchEntry) {
         focusManager.clearFocus()
-        when (val target = entry.target) {
+        when (val target = result.entry.target) {
             is SettingsSearchTarget.Route -> {
-                SettingsSearchReveal.request(entry.anchor)
+                SettingsSearchReveal.request(result.anchor)
                 navController.navigate(target.route)
             }
             is SettingsSearchTarget.Action -> when (target.action) {
                 SettingsSearchAction.THEME -> showThemeDialog = true
+                SettingsSearchAction.APP_FONT -> showFontDialog = true
                 SettingsSearchAction.LANGUAGE -> showLanguageDialog = true
                 SettingsSearchAction.UNIT -> showUnitDialog = true
                 SettingsSearchAction.KEEP_DISPLAYED_VALUES -> showSealGraceDialog = true
@@ -376,7 +386,6 @@ fun ExpressiveSettingsScreen(
                 SettingsSearchAction.IMPORT -> importLauncher.launch(importMimeTypes)
                 SettingsSearchAction.RESTART -> context.findActivity()?.fullRestart()
                 SettingsSearchAction.CLEAR_HISTORY -> showClearHistoryDialog = true
-                SettingsSearchAction.CLEAR_APP_DATA -> showClearDataDialog = true
                 SettingsSearchAction.FACTORY_RESET -> showFactoryResetDialog = true
             }
         }
@@ -405,15 +414,15 @@ fun ExpressiveSettingsScreen(
         "reset" to R.string.danger_zone,
     )
     val categoryIcons = mapOf(
-        "appearance" to Icons.Default.Palette,
-        "alarms" to Icons.Default.AddAlert,
-        "devices" to Icons.Default.Devices,
-        "processing" to Icons.Default.WaterDrop,
-        "journal" to Icons.Default.Vaccines,
-        "connections" to Icons.Default.Share,
-        "data" to Icons.Default.Backup,
-        "app" to Icons.Default.Info,
-        "reset" to Icons.Default.Warning,
+        "appearance" to Symbols.PaletteFilled,
+        "alarms" to Symbols.AddAlertFilled,
+        "devices" to Symbols.DevicesFilled,
+        "processing" to Symbols.WaterDropFilled,
+        "journal" to Symbols.VaccinesFilled,
+        "connections" to Symbols.ShareFilled,
+        "data" to Symbols.BackupFilled,
+        "app" to Symbols.InfoFilled,
+        "reset" to Symbols.WarningFilled,
     )
 
     val generalColor = MaterialTheme.colorScheme.primary
@@ -435,7 +444,7 @@ fun ExpressiveSettingsScreen(
             if (category == null) {
                 TabScreenHeader(title = stringResource(R.string.settings))
             } else {
-                tk.glucodata.ui.components.AppTopBar(
+                AppTopBar(
                     title = stringResource(categoryTitles[category] ?: R.string.settings),
                     onNavigateBack = { navController.popBackStack() }
                 )
@@ -452,7 +461,7 @@ fun ExpressiveSettingsScreen(
             item(key = "restricted_allowed_group") {
                 tk.glucodata.ui.restricted.RestrictedAllowedSettings(
                     config = restrictedState.config,
-                    themeIcon = if (themeMode == ThemeMode.LIGHT) Icons.Default.LightMode else Icons.Default.DarkMode,
+                    themeIcon = if (themeMode == ThemeMode.LIGHT) Symbols.LightModeFilled else Symbols.DarkModeFilled,
                     themeLabel = themeLabel,
                     languageLabel = currentLangName,
                     alertsEnabled = alertsMasterEnabled,
@@ -505,36 +514,32 @@ fun ExpressiveSettingsScreen(
             return@LazyColumn
         }
 
-        // Each setting belongs to one category, matching main. Keep the newer
-        // screen routes and search/reveal behavior from 1.2.8.
         if (category == "appearance") {
             item(key = "theme_title") {
                 SettingsItem(
                     title = stringResource(R.string.theme_title),
                     subtitle = themeLabel,
-                    icon = if(themeMode == ThemeMode.LIGHT) Icons.Default.LightMode else Icons.Default.DarkMode,
+                    icon = if(themeMode == ThemeMode.LIGHT) Symbols.LightModeFilled else Symbols.DarkModeFilled,
                     iconTint = generalColor,
                     position = CardPosition.SINGLE,
                     onClick = { showThemeDialog = true }
                 )
             }
-            if (appFont != null) {
-                item(key = "app_font") {
-                    SettingsItem(
-                        title = stringResource(R.string.app_font_title),
-                        subtitle = appFont.family.displayName(context),
-                        icon = Icons.Default.TextFields,
-                        iconTint = generalColor,
-                        position = CardPosition.SINGLE,
-                        onClick = { showFontDialog = true }
-                    )
-                }
+            item(key = "app_font_title") {
+                SettingsItem(
+                    title = stringResource(R.string.app_font_title),
+                    subtitle = appFont.displayName(context),
+                    icon = Symbols.SettingsAccessibilityFilled,
+                    iconTint = generalColor,
+                    position = CardPosition.SINGLE,
+                    onClick = { showFontDialog = true }
+                )
             }
             item(key = "languagename") {
                 SettingsItem(
                     title = stringResource(R.string.languagename),
                     subtitle = currentLangName,
-                    icon = Icons.Default.Language,
+                    icon = Symbols.LanguageFilled,
                     iconTint = generalColor,
                     position = CardPosition.SINGLE,
                     onClick = { showLanguageDialog = true }
@@ -544,7 +549,7 @@ fun ExpressiveSettingsScreen(
                 SettingsItem(
                     title = stringResource(R.string.settings_unit_title),
                     subtitle = unit,
-                    icon = Icons.Default.Straighten,
+                    icon = Symbols.StraightenFilled,
                     iconTint = generalColor,
                     position = CardPosition.SINGLE,
                     onClick = { showUnitDialog = true }
@@ -554,7 +559,7 @@ fun ExpressiveSettingsScreen(
                 SettingsItem(
                     title = stringResource(R.string.settings_dashboard_charts_title),
                     subtitle = stringResource(R.string.settings_dashboard_charts_desc),
-                    icon = Icons.Default.Palette,
+                    icon = Symbols.PaletteFilled,
                     iconTint = displayColor,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/display-colors") }
@@ -564,7 +569,7 @@ fun ExpressiveSettingsScreen(
                 SettingsItem(
                     title = stringResource(R.string.widget_settings_title),
                     subtitle = stringResource(R.string.widget_settings_subtitle),
-                    icon = Icons.Default.ClearAll,
+                    icon = Symbols.ClearAllFilled,
                     iconTint = displayColor,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/widgets") }
@@ -574,7 +579,7 @@ fun ExpressiveSettingsScreen(
                 SettingsItem(
                     title = stringResource(R.string.notification_settings_title),
                     subtitle = stringResource(R.string.notification_settings_subtitle),
-                    icon = Icons.Default.ClearAll,
+                    icon = Symbols.ClearAllFilled,
                     iconTint = displayColor,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/notification-display") }
@@ -592,7 +597,7 @@ fun ExpressiveSettingsScreen(
                         )
                     },
                     onClick = { navController.navigate("settings/live-update") },
-                    icon = Icons.Default.NotificationsActive,
+                    icon = Symbols.NotificationsActiveFilled,
                     iconTint = displayColor,
                     position = CardPosition.SINGLE
                 )
@@ -620,7 +625,7 @@ fun ExpressiveSettingsScreen(
                         }
                     },
                     onClick = { navController.navigate("settings/floating-display") },
-                    icon = Icons.Default.PictureInPicture,
+                    icon = Symbols.PictureInPictureFilled,
                     iconTint = displayColor,
                     position = CardPosition.SINGLE
                 )
@@ -642,7 +647,7 @@ fun ExpressiveSettingsScreen(
                         )
                     },
                     onClick = { navController.navigate("settings/aod-display") },
-                    icon = Icons.Default.ScreenLockPortrait,
+                    icon = Symbols.ScreenLockPortraitFilled,
                     iconTint = displayColor,
                     position = CardPosition.SINGLE
                 )
@@ -659,7 +664,7 @@ fun ExpressiveSettingsScreen(
                     checked = alertsMasterEnabled,
                     onCheckedChange = { viewModel.setAlertsMasterEnabled(it) },
                     onClick = { navController.navigate("settings/alerts") },
-                    icon = Icons.Default.AddAlert,
+                    icon = Symbols.AddAlertFilled,
                     iconTint = MaterialTheme.colorScheme.error,
                     position = CardPosition.SINGLE,
                 )
@@ -671,7 +676,7 @@ fun ExpressiveSettingsScreen(
                 SettingsItem(
                     title = stringResource(R.string.settings_sensor_connection_title),
                     subtitle = stringResource(R.string.settings_sensor_connection_desc),
-                    icon = Icons.Default.Bluetooth,
+                    icon = Symbols.BluetoothFilled,
                     iconTint = advancedColor,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/sensor-connection") }
@@ -681,7 +686,7 @@ fun ExpressiveSettingsScreen(
                 SettingsItem(
                     title = stringResource(R.string.meterlist),
                     subtitle = stringResource(R.string.glucose_meters_desc),
-                    icon = Icons.Default.Bloodtype,
+                    icon = Symbols.BloodtypeFilled,
                     iconTint = devicesColor,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/glucose-meters") }
@@ -694,7 +699,7 @@ fun ExpressiveSettingsScreen(
                     checked = insulinPensEnabled,
                     onCheckedChange = { tk.glucodata.InsulinPenManager.setEnabled(it) },
                     onClick = { navController.navigate("settings/insulin-pens") },
-                    icon = Icons.Default.Vaccines,
+                    icon = Symbols.VaccinesFilled,
                     iconTint = devicesColor,
                     position = CardPosition.SINGLE
                 )
@@ -703,7 +708,7 @@ fun ExpressiveSettingsScreen(
                 SettingsItem(
                     title = stringResource(R.string.watches),
                     subtitle = stringResource(R.string.settings_watch_desc),
-                    icon = Icons.Default.Watch,
+                    icon = Symbols.WatchFilled,
                     iconTint = devicesColor,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/watch") }
@@ -724,7 +729,7 @@ fun ExpressiveSettingsScreen(
                         CalibrationManager.setEnabledForMode(isRawCalibrationMode, it, sensorName)
                     },
                     onClick = { navController.navigate("settings/calibrations") },
-                    icon = Icons.Default.WaterDrop,
+                    icon = Symbols.WaterDropFilled,
                     iconTint = everydayColor,
                     position = CardPosition.SINGLE
                 )
@@ -736,7 +741,7 @@ fun ExpressiveSettingsScreen(
                     checked = chartSmoothingMinutes > 0,
                     onCheckedChange = { viewModel.setDataSmoothingEnabled(it) },
                     onClick = { navController.navigate("settings/data-smoothing") },
-                    icon = Icons.AutoMirrored.Filled.TrendingUp,
+                    icon = Symbols.TrendingUpFilled,
                     iconTint = displayColor,
                     position = CardPosition.SINGLE
                 )
@@ -748,7 +753,7 @@ fun ExpressiveSettingsScreen(
                     checked = predictiveSimulationEnabled,
                     onCheckedChange = { viewModel.setPredictiveSimulationEnabled(it) },
                     onClick = { navController.navigate("settings/predictive-simulation") },
-                    icon = Icons.AutoMirrored.Filled.ShowChart,
+                    icon = Symbols.ShowChartFilled,
                     iconTint = displayColor,
                     position = CardPosition.SINGLE
                 )
@@ -767,7 +772,7 @@ fun ExpressiveSettingsScreen(
                     checked = freezeDisplayedValues,
                     onCheckedChange = { CalibrationManager.setFreezeDisplayedValues(it) },
                     onClick = { showSealGraceDialog = true },
-                    icon = Icons.Default.Lock,
+                    icon = Symbols.LockFilled,
                     iconTint = advancedColor,
                     position = CardPosition.SINGLE
                 )
@@ -782,7 +787,7 @@ fun ExpressiveSettingsScreen(
                     checked = journalEnabled,
                     onCheckedChange = { viewModel.setJournalEnabled(it) },
                     onClick = { navController.navigate("settings/journal") },
-                    icon = Icons.Default.EditNote,
+                    icon = Symbols.EditNoteFilled,
                     iconTint = everydayColor,
                     position = CardPosition.SINGLE
                 )
@@ -794,7 +799,7 @@ fun ExpressiveSettingsScreen(
                 SettingsItem(
                     title = stringResource(R.string.settings_phone_apps_title),
                     subtitle = phoneAppsLabel,
-                    icon = Icons.Default.PhoneAndroid,
+                    icon = Symbols.PhoneAndroidFilled,
                     iconTint = sharingColor,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/phone-apps") }
@@ -810,65 +815,65 @@ fun ExpressiveSettingsScreen(
                         nightscoutActive = it
                     },
                     onClick = { navController.navigate("settings/nightscout") },
-                    icon = Icons.Default.CloudUpload,
+                    icon = Symbols.CloudUploadFilled,
                     iconTint = sharingColor,
                     position = CardPosition.SINGLE
                 )
             }
-            if (showLibreView) {
-                item(key = "libreview_config") {
+            item(key = "libreview_config") {
+                if (showLibreView) {
                     SettingsItem(
                         title = stringResource(R.string.libreview_config),
                         subtitle = stringResource(R.string.libreview_desc),
-                        icon = Icons.Default.Cloud,
+                        icon = Symbols.CloudFilled,
                         iconTint = sharingColor,
                         position = CardPosition.SINGLE,
                         onClick = { navController.navigate("settings/libreview") }
                     )
                 }
             }
-            if (showDexcomShare) {
-                item(key = "dexcom_share_title") {
+            item(key = "dexcom_share_title") {
+                if (showDexcomShare) {
                     SettingsItem(
                         title = stringResource(R.string.dexcom_share_title),
                         subtitle = stringResource(R.string.dexcom_share_desc),
-                        icon = Icons.Default.CloudUpload,
+                        icon = Symbols.CloudUploadFilled,
                         iconTint = sharingColor,
                         position = CardPosition.SINGLE,
                         onClick = { navController.navigate("settings/dexcom-share") }
                     )
                 }
             }
-            if (showLumiflex) {
-                item(key = "lumiflex_cloud_title") {
+            item(key = "lumiflex_cloud_title") {
+                if (showLumiflex) {
                     SettingsItem(
                         title = stringResource(R.string.lumiflex_cloud_title),
                         subtitle = stringResource(R.string.lumiflex_cloud_subtitle),
-                        icon = Icons.Default.CloudUpload,
+                        icon = Symbols.CloudUploadFilled,
                         iconTint = sharingColor,
                         position = CardPosition.SINGLE,
                         onClick = { navController.navigate("settings/lumiflex") }
                     )
                 }
             }
-            if (showMqAccount) {
-                item(key = "mq_account_title") {
+            item(key = "mq_account_title") {
+                if (showMqAccount) {
                     SettingsItem(
                         title = stringResource(R.string.mq_account_title),
                         subtitle = stringResource(R.string.settings_mq_account_desc),
-                        icon = Icons.Default.AccountCircle,
+                        icon = Symbols.AccountCircleFilled,
                         iconTint = sharingColor,
                         position = CardPosition.SINGLE,
                         onClick = { navController.navigate("settings/mq-account") }
                     )
                 }
             }
-            if (showOttaiSettings) {
-                item(key = "ottai_setup_title") {
+            item(key = "ottai_setup_title") {
+                if (showOttaiSettings) {
                     SettingsItem(
                         title = stringResource(R.string.ottai_setup_title),
                         subtitle = stringResource(R.string.settings_ottai_desc),
-                        icon = Icons.Default.Sensors,
+                        icon = Symbols.SensorsFilled,
                         iconTint = sharingColor,
                         position = CardPosition.SINGLE,
                         onClick = { navController.navigate("settings/ottai") }
@@ -879,7 +884,7 @@ fun ExpressiveSettingsScreen(
                 SettingsItem(
                     title = stringResource(R.string.mirror),
                     subtitle = stringResource(R.string.settings_mirror_desc),
-                    icon = Icons.Default.Devices,
+                    icon = Symbols.DevicesFilled,
                     iconTint = sharingColor,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/mirror") }
@@ -895,7 +900,7 @@ fun ExpressiveSettingsScreen(
                         webServerActive = it
                     },
                     onClick = { navController.navigate("settings/webserver") },
-                    icon = Icons.Default.Dns,
+                    icon = Symbols.DnsFilled,
                     iconTint = sharingColor,
                     position = CardPosition.SINGLE
                 )
@@ -904,7 +909,7 @@ fun ExpressiveSettingsScreen(
                 SettingsItem(
                     title = stringResource(R.string.outbound_api_title),
                     subtitle = stringResource(R.string.outbound_api_desc),
-                    icon = Icons.Default.Webhook,
+                    icon = Symbols.WebhookFilled,
                     iconTint = sharingColor,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/outbound-api") }
@@ -917,7 +922,7 @@ fun ExpressiveSettingsScreen(
                 SettingsItem(
                     title = stringResource(R.string.scheduled_backup_title),
                     subtitle = scheduledBackupSummary(scheduledBackupConfig),
-                    icon = Icons.Default.Backup,
+                    icon = Symbols.BackupFilled,
                     iconTint = backupColor,
                     position = CardPosition.SINGLE,
                     onClick = { showScheduledBackupDialog = true }
@@ -927,7 +932,7 @@ fun ExpressiveSettingsScreen(
                 SettingsItem(
                     title = stringResource(R.string.settings_export_title),
                     subtitle = stringResource(R.string.export_data_settings_desc),
-                    icon = Icons.Default.Upload,
+                    icon = Symbols.UploadFilled,
                     iconTint = backupColor,
                     position = CardPosition.SINGLE,
                     onClick = { showExportDialog = true }
@@ -937,7 +942,7 @@ fun ExpressiveSettingsScreen(
                 SettingsItem(
                     title = stringResource(R.string.settings_import_title),
                     subtitle = stringResource(R.string.import_data_settings_desc),
-                    icon = Icons.Default.FolderOpen,
+                    icon = Symbols.FolderOpenFilled,
                     iconTint = backupColor,
                     position = CardPosition.SINGLE,
                     onClick = { importLauncher.launch(importMimeTypes) }
@@ -950,7 +955,7 @@ fun ExpressiveSettingsScreen(
                 SettingsItem(
                     title = stringResource(R.string.cgm_readiness_title),
                     subtitle = stringResource(R.string.cgm_readiness_settings_desc),
-                    icon = Icons.Default.Security,
+                    icon = Symbols.SecurityFilled,
                     iconTint = advancedColor,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/cgm-readiness") }
@@ -960,7 +965,7 @@ fun ExpressiveSettingsScreen(
                 SettingsItem(
                     title = stringResource(R.string.debug_logs),
                     subtitle = stringResource(R.string.debug_logs_desc),
-                    icon = Icons.Default.BugReport,
+                    icon = Symbols.BugReportFilled,
                     iconTint = advancedColor,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/debug") }
@@ -974,29 +979,51 @@ fun ExpressiveSettingsScreen(
                 )
             }
             item(key = "restricted_mode_title") {
-                val restrictedMode by tk.glucodata.RestrictedMode.state.collectAsStateWithLifecycle()
                 SettingsNavSwitchItem(
                     title = stringResource(R.string.restricted_mode_title),
                     subtitle = stringResource(R.string.restricted_mode_desc),
-                    checked = restrictedMode.config.enabled,
+                    checked = restrictedState.config.enabled,
                     onCheckedChange = { on ->
                         tk.glucodata.RestrictedMode.update(context) { it.copy(enabled = on) }
                     },
                     onClick = { navController.navigate("settings/restricted-mode") },
-                    icon = Icons.Default.ChildCare,
+                    icon = Symbols.ChildCareFilled,
                     iconTint = advancedColor,
-                    position = CardPosition.SINGLE
+                    position = CardPosition.SINGLE,
                 )
             }
             item(key = "restart_app") {
                 DangerItem(
                     title = stringResource(R.string.restart_app),
                     subtitle = stringResource(R.string.restart_app_desc),
-                    icon = Icons.Filled.Refresh,
+                    icon = Symbols.RefreshFilled,
                     position = CardPosition.SINGLE,
                     severity = DangerSeverity.LOW,
                     onClick = { context.findActivity()?.fullRestart() }
                 )
+            }
+            item(key = "about") {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(stringResource(R.string.app_display_name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.about_text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.font_notice), style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 16.dp))
+                    TextButton(shapes = appButtonShapes(), onClick = { tk.glucodata.FontLicenses.show(context) }) {
+                        Text(stringResource(R.string.font_licenses_title))
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    // ui-guardrails: allow text_literal - a version number, the same in every language
+                    Text(
+                        text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 
@@ -1004,66 +1031,24 @@ fun ExpressiveSettingsScreen(
             item(key = "clear_history") {
                 DangerItem(
                     title = stringResource(R.string.clear_history),
-                    subtitle = stringResource(R.string.clear_history_desc_short),
-                    icon = Icons.Filled.History,
-                    position = CardPosition.SINGLE,
-                    severity = DangerSeverity.LOW,
-                    onClick = { showClearHistoryDialog = true }
-                )
-            }
-            item(key = "clear_app_data") {
-                DangerItem(
-                    title = stringResource(R.string.clear_app_data),
-                    subtitle = stringResource(R.string.clear_app_data_desc),
-                    icon = Icons.Filled.Delete,
+                    subtitle = stringResource(R.string.clear_history_desc),
+                    icon = Symbols.HistoryFilled,
                     position = CardPosition.SINGLE,
                     severity = DangerSeverity.MEDIUM,
-                    onClick = { showClearDataDialog = true }
+                    onClick = { showClearHistoryDialog = true }
                 )
             }
             item(key = "factory_reset") {
                 DangerItem(
                     title = stringResource(R.string.factory_reset),
                     subtitle = stringResource(R.string.factory_reset_desc),
-                    icon = Icons.Filled.Warning,
+                    icon = Symbols.WarningFilled,
                     position = CardPosition.SINGLE,
                     severity = DangerSeverity.HIGH,
                     onClick = { showFactoryResetDialog = true }
                 )
             }
         }
-
-        if (category == "app") {
-        // === ABOUT ===
-        item(key = "about") {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(R.string.about_text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(R.string.font_notice), style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 16.dp))
-                androidx.compose.material3.TextButton(
-                    onClick = { tk.glucodata.FontLicenses.show(context) },
-                    shapes = appButtonShapes(),
-                    contentPadding = androidx.compose.material3.ButtonDefaults.TextButtonContentPadding,
-                ) {
-                    Text(stringResource(R.string.font_licenses_title))
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                // ui-guardrails: allow text_literal - a version number, the same in every language
-                Text(
-                    text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }        }
-
-
     }
 
     // Dialogs
@@ -1082,55 +1067,59 @@ fun ExpressiveSettingsScreen(
         showUnitDialog = false
         context.findActivity()?.hardRestart() 
     }, { showUnitDialog = false })
-    if (showFontDialog && appFont != null) {
+    if (showFontDialog) {
         FontPickerDialog(
-            current = appFont.family,
-            onSelect = { appFont.select(it); showFontDialog = false },
+            current = appFont,
+            onSelect = {
+                tk.glucodata.FontCatalog.select(context, it)
+                showFontDialog = false
+            },
             onDismiss = { showFontDialog = false }
         )
     }
     if (showThemeDialog) ThemePickerDialog(themeMode, { onThemeChanged(it); showThemeDialog = false }, { showThemeDialog = false })
     if (showLanguageDialog) LanguagePickerDialog { showLanguageDialog = false }
-    if (showClearHistoryDialog) ConfirmActionDialog(stringResource(R.string.clean_history_confirm), stringResource(R.string.clear_history_desc_long), Icons.Filled.History, { scope.launch { tk.glucodata.data.DataManagement.clearHistory() }; showClearHistoryDialog = false }, { showClearHistoryDialog = false })
-    if (showClearDataDialog) ConfirmActionDialog(
-        stringResource(R.string.clean_data_confirm), 
-        stringResource(R.string.clear_app_data_desc), 
-        Icons.Filled.Delete, 
-        { 
-            scope.launch { 
-                tk.glucodata.data.DataManagement.clearAppData()
-                // Full restart to kill process and clear native memory
-                context.findActivity()?.fullRestart()
+    if (showClearHistoryDialog) ClearHistoryDialog(
+        onConfirm = { clearScope ->
+            showClearHistoryDialog = false
+            scope.launch {
+                val cleared = tk.glucodata.data.DataManagement.clearHistory(clearScope)
+                Toast.makeText(
+                    context,
+                    if (cleared) R.string.clear_history_done else R.string.clear_history_failed,
+                    Toast.LENGTH_LONG
+                ).show()
             }
-            showClearDataDialog = false 
-        }, 
-        { showClearDataDialog = false }, 
-        isDestructive = true
+        },
+        onDismiss = { showClearHistoryDialog = false }
     )
     if (showFactoryResetDialog) ConfirmActionDialog(
-        stringResource(R.string.factory_reset_confirm), 
-        stringResource(R.string.factory_reset_alert), 
-        Icons.Filled.Warning, 
-        { 
-            scope.launch { 
-                tk.glucodata.data.DataManagement.factoryReset()
-                // Full restart to kill process and clear native memory
-                context.findActivity()?.fullRestart()
+        stringResource(R.string.factory_reset_confirm),
+        stringResource(R.string.factory_reset_message),
+        Symbols.WarningFilled,
+        {
+            showFactoryResetDialog = false
+            scope.launch {
+                // On success the system ends this process, so nothing below runs.
+                if (!tk.glucodata.data.DataManagement.factoryReset()) {
+                    Toast.makeText(context, R.string.factory_reset_failed, Toast.LENGTH_LONG).show()
+                }
             }
-        }, 
-        { showFactoryResetDialog = false }, 
-        isDestructive = true
+        },
+        { showFactoryResetDialog = false },
+        isDestructive = true,
+        confirmLabel = stringResource(R.string.factory_reset_action)
     )
     
     if (showExportDialog) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val sheetState = rememberExpandedModalSheetState()
         ExportDataSettingsSheet(
             onDismiss = { showExportDialog = false },
             sheetState = sheetState
         )
     }
     if (showScheduledBackupDialog) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val sheetState = rememberExpandedModalSheetState()
         ScheduledBackupSettingsSheet(
             onDismiss = { showScheduledBackupDialog = false },
             sheetState = sheetState,
@@ -1141,10 +1130,12 @@ fun ExpressiveSettingsScreen(
         ConfirmActionDialog(
             title = stringResource(R.string.settings_import_confirm_title),
             message = stringResource(R.string.settings_import_confirm_message),
-            icon = Icons.Default.Settings,
+            icon = Symbols.SettingsFilled,
             onConfirm = {
                 pendingSettingsImportUri = null
-                scope.launch {
+                // A confirmed restore can finish and restart after navigation leaves this screen.
+                val restoreScope = (context.findActivity() as? LifecycleOwner)?.lifecycleScope ?: scope
+                restoreScope.launch {
                     val result = tk.glucodata.data.SettingsExporter.importFromJson(context, uri)
                     withContext(Dispatchers.Main) {
                         if (result.isSuccess) {
@@ -1175,7 +1166,7 @@ fun ExpressiveSettingsScreen(
         ConfirmActionDialog(
             title = stringResource(R.string.import_data_settings),
             message = stringResource(R.string.settings_import_confirm_message),
-            icon = Icons.Default.FolderOpen,
+            icon = Symbols.FolderOpenFilled,
             onConfirm = {
                 pendingExportPackageImportUri = null
                 scope.launch {
@@ -1257,8 +1248,19 @@ fun PredictiveSimulationSettingsScreen(
             )
         }
     ) { padding ->
+        val listState = rememberLazyListState().scrollsUnderTopBar()
+        RevealSettingsSearchAnchor(
+            listState,
+            setOf(
+                SettingsSearchAnchors.PREDICTION_MOMENTUM,
+                SettingsSearchAnchors.PREDICTION_NOTIFICATION_CHART,
+                SettingsSearchAnchors.PREDICTION_HORIZON,
+                SettingsSearchAnchors.PREDICTION_RECORD,
+                SettingsSearchAnchors.PREDICTION_ADAPTIVE,
+            )
+        )
         LazyColumn(
-            state = rememberLazyListState().scrollsUnderTopBar(),
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -1271,7 +1273,7 @@ fun PredictiveSimulationSettingsScreen(
                     subtitle = stringResource(R.string.predictive_simulation_summary),
                     checked = predictiveSimulationEnabled,
                     onCheckedChange = { viewModel.setPredictiveSimulationEnabled(it) },
-                    icon = Icons.AutoMirrored.Filled.ShowChart,
+                    icon = Symbols.ShowChartFilled,
                     iconTint = MaterialTheme.colorScheme.primary
                 )
             }
@@ -1283,7 +1285,8 @@ fun PredictiveSimulationSettingsScreen(
                         checked = trendMomentumEnabled,
                         onCheckedChange = { viewModel.setPredictionTrendMomentumEnabled(it) },
                         position = CardPosition.TOP,
-                        enabled = predictiveSimulationEnabled
+                        enabled = predictiveSimulationEnabled,
+                        searchAnchor = SettingsSearchAnchors.PREDICTION_MOMENTUM
                     )
                     SettingsSwitchItem(
                         title = stringResource(R.string.predictive_notification_chart),
@@ -1291,13 +1294,17 @@ fun PredictiveSimulationSettingsScreen(
                         checked = notificationChartPredictionEnabled,
                         onCheckedChange = { viewModel.setPredictiveSimulationNotificationChartEnabled(it) },
                         position = CardPosition.BOTTOM,
-                        enabled = predictiveSimulationEnabled
+                        enabled = predictiveSimulationEnabled,
+                        searchAnchor = SettingsSearchAnchors.PREDICTION_NOTIFICATION_CHART
                     )
                 }
             }
 
             item(key = "horizon") {
-                PredictiveSimulationSettingsCard(enabled = predictiveSimulationEnabled) {
+                PredictiveSimulationSettingsCard(
+                    enabled = predictiveSimulationEnabled,
+                    searchAnchor = SettingsSearchAnchors.PREDICTION_HORIZON,
+                ) {
                     PredictiveSimulationParameterRow(
                         title = stringResource(R.string.predictive_forecast_horizon),
                         valueLabel = stringResource(R.string.predictive_horizon_value, horizonMinutes),
@@ -1324,7 +1331,7 @@ fun PredictiveSimulationSettingsScreen(
                         onClick = {
                             navController.navigate("settings/predictive-simulation/model-profile")
                         },
-                        icon = Icons.Default.Schedule,
+                        icon = Symbols.ScheduleFilled,
                         iconTint = MaterialTheme.colorScheme.secondary
                     )
                 }
@@ -1369,15 +1376,16 @@ internal fun PredictionAnalysisSettingsGroup(
                 subtitle = stringResource(R.string.prediction_analysis_record_summary),
                 checked = analysisEnabled,
                 onCheckedChange = onAnalysisEnabledChange,
-                icon = Icons.Default.History,
+                icon = Symbols.HistoryFilled,
                 iconTint = MaterialTheme.colorScheme.secondary,
                 position = CardPosition.TOP,
+                searchAnchor = SettingsSearchAnchors.PREDICTION_RECORD,
             )
             SettingsItem(
                 title = stringResource(R.string.prediction_analysis_accuracy),
                 subtitle = accuracySummary,
                 onClick = onOpenAccuracy,
-                icon = Icons.Default.Insights,
+                icon = Symbols.InsightsFilled,
                 iconTint = MaterialTheme.colorScheme.secondary,
                 position = CardPosition.MIDDLE,
             )
@@ -1396,10 +1404,11 @@ internal fun PredictionAnalysisSettingsGroup(
                 },
                 checked = adaptiveEnabled,
                 onCheckedChange = onAdaptiveEnabledChange,
-                icon = Icons.Default.AutoAwesome,
+                icon = Symbols.AutoAwesomeFilled,
                 iconTint = MaterialTheme.colorScheme.tertiary,
                 position = CardPosition.BOTTOM,
                 enabled = predictionEnabled,
+                searchAnchor = SettingsSearchAnchors.PREDICTION_ADAPTIVE,
             )
         }
         Text(
@@ -1432,11 +1441,13 @@ private fun predictionAccuracySummary(
 @Composable
 private fun PredictiveSimulationSettingsCard(
     enabled: Boolean,
+    searchAnchor: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .settingsSearchAnchor(searchAnchor, cardShape(CardPosition.SINGLE))
             .alpha(if (enabled) 1f else 0.66f),
         shape = cardShape(CardPosition.SINGLE),
         color = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -1460,25 +1471,11 @@ internal fun PredictiveSimulationParameterRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.5f)
-            .padding(vertical = 8.dp)
+            .padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(SliderHeaderGap)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = valueLabel,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        AppSlider(
+        SliderHeader(label = title, value = valueLabel, enabled = enabled)
+        ControlledSlider(
             value = value.coerceIn(valueRange.start, valueRange.endInclusive),
             onValueChange = onValueChange,
             valueRange = valueRange,
@@ -1536,7 +1533,7 @@ private fun SealGraceDialog(currentHours: Int, onSave: (Int) -> Unit, onDismiss:
                         )
                     }
                     Spacer(Modifier.height(8.dp))
-                    AppSlider(
+                    ControlledSlider(
                         value = index,
                         onValueChange = { index = it },
                         valueRange = 0f..choices.lastIndex.toFloat(),
@@ -1564,10 +1561,10 @@ private fun SealGraceDialog(currentHours: Int, onSave: (Int) -> Unit, onDismiss:
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                 ) {
-                    TextButton(onClick = onDismiss, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                         Text(stringResource(R.string.cancel))
                     }
-                    TextButton(onClick = { onSave(selectedHours) }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                    TextButton(onClick = { onSave(selectedHours) }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                         Text(stringResource(R.string.save))
                     }
                 }
@@ -1608,7 +1605,7 @@ private fun UnitPickerDialog(isMmol: Boolean, onSelect: (Int) -> Unit, onDismiss
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    TextButton(onClick = onDismiss, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
+                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
                 }
             }
         }
@@ -1617,62 +1614,20 @@ private fun UnitPickerDialog(isMmol: Boolean, onSelect: (Int) -> Unit, onDismiss
 
 @Composable
 private fun ThemePickerDialog(current: ThemeMode, onSelect: (ThemeMode) -> Unit, onDismiss: () -> Unit) {
-    AppearancePickerDialog(
+    val modes = ThemeMode.entries
+    ChoicePickerDialog(
         title = stringResource(R.string.choose_theme),
-        options = listOf(
-            ThemeMode.SYSTEM to R.string.theme_system,
-            ThemeMode.LIGHT to R.string.theme_light,
-            ThemeMode.DARK to R.string.theme_dark,
-        ),
-        current = current,
-        onSelect = onSelect,
+        options = modes.map { mode ->
+            stringResource(when (mode) {
+                ThemeMode.SYSTEM -> R.string.theme_system
+                ThemeMode.LIGHT -> R.string.theme_light
+                ThemeMode.DARK -> R.string.theme_dark
+            })
+        },
+        selectedIndex = modes.indexOf(current),
+        onSelect = { onSelect(modes[it]) },
         onDismiss = onDismiss,
     )
-}
-
-@Composable
-private fun <T> AppearancePickerDialog(
-    title: String,
-    options: List<Pair<T, Int>>,
-    current: T,
-    onSelect: (T) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    BasicAlertDialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            tonalElevation = 6.dp,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh
-        ) {
-            Column(modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
-                )
-                options.forEach { (mode, label) ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp)
-                            .clickable { onSelect(mode) }
-                            .padding(horizontal = 24.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(selected = current == mode, onClick = null)
-                        Spacer(Modifier.width(16.dp))
-                        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = onDismiss, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -1723,7 +1678,7 @@ internal fun SensorHandoverActionPickerDialog(
                         .padding(horizontal = 24.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    TextButton(onClick = onDismiss, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
+                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
                 }
             }
         }
@@ -1779,7 +1734,7 @@ internal fun PreviewWindowPickerDialog(
                         .padding(horizontal = 24.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    TextButton(onClick = onDismiss, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
+                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
                 }
             }
         }
@@ -1803,6 +1758,7 @@ private fun LanguagePickerDialog(onDismiss: () -> Unit) {
         "Russian" to "ru",
         "Swedish" to "sv",
         "Somali" to "so",
+        stringResource(R.string.spanish) to "es",
         "Turkish" to "tr",
         "Ukrainian" to "uk",
         "Mongolian" to "mn",
@@ -1840,7 +1796,7 @@ private fun LanguagePickerDialog(onDismiss: () -> Unit) {
                             Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                             if ((tag == null && AppCompatDelegate.getApplicationLocales().isEmpty) ||
                                 (tag != null && AppCompatDelegate.getApplicationLocales().toLanguageTags().contains(tag))) {
-                                Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.primary)
+                                Icon(Symbols.CheckFilled, null, tint = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
@@ -1849,7 +1805,7 @@ private fun LanguagePickerDialog(onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    TextButton(onClick = onDismiss, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
+                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
                 }
             }
         }
@@ -1863,7 +1819,8 @@ private fun ConfirmActionDialog(
     icon: ImageVector,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    isDestructive: Boolean = false
+    isDestructive: Boolean = false,
+    confirmLabel: String? = null
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1874,11 +1831,11 @@ private fun ConfirmActionDialog(
             TextButton(
                 onClick = onConfirm,
                 colors = if (isDestructive) ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error) else ButtonDefaults.textButtonColors(),
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding
-            ) { Text(if (isDestructive) stringResource(R.string.delete) else stringResource(R.string.ok)) }
+            ) { Text(confirmLabel ?: if (isDestructive) stringResource(R.string.delete) else stringResource(R.string.ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) } }
+        dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) } }
     )
 }
 

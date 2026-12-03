@@ -26,7 +26,7 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @ConscryptMode(ConscryptMode.Mode.OFF)
-@Config(sdk = [33], application = FoodPickerActionsTests.TestApplication::class,
+@Config(sdk = [34], application = FoodPickerActionsTests.TestApplication::class,
     qualifiers = "en-w411dp-h1000dp-night-xxhdpi")
 class FoodPickerActionsTests {
     class TestApplication : Applic() { override fun onCreate() {} }
@@ -51,8 +51,10 @@ class FoodPickerActionsTests {
     }
     private fun search() {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText(label(R.string.journal_food_search)))
-        compose.onNodeWithText(label(R.string.journal_food_search)).performScrollTo().performClick()
-        compose.onAllNodes(hasSetTextAction())[0].performTextInput("Meal")
+        // A selected meal adds quantity editors to the lazy list. Its semantics order
+        // can put one before search, so address the search field itself when typing.
+        compose.onNodeWithText(label(R.string.journal_food_search))
+            .performScrollTo().performClick().performTextInput("Meal")
         settle()
     }
     private fun plus(name: String) {

@@ -1,7 +1,5 @@
 package tk.glucodata.ui.setup
 
-import tk.glucodata.ui.util.appButtonShapes
-
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +27,7 @@ internal fun ScanFilterHeader(
         trailingContent = {
             TextButton(
                 onClick = onToggleFilter,
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) {
                 Text(

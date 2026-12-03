@@ -25,6 +25,7 @@
 #include <cmath>
 #include <cstring>
 #include <jni.h>
+#include <string>
 #include <string_view>
 #include <vector>
 extern jclass JNIString;

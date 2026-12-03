@@ -37,11 +37,11 @@ class MinuteTimeFormatTests {
     fun matchesSimpleDateFormatAcrossZonesAndLocales() {
         check("Europe/Amsterdam", Locale.GERMANY)
         check("America/New_York", Locale.US)
-        check("Asia/Kolkata", Locale("hi", "IN"))
-        check("Asia/Tashkent", Locale("ru", "RU"))
+        check("Asia/Kolkata", Locale.forLanguageTag("hi-IN"))
+        check("Asia/Tashkent", Locale.forLanguageTag("ru-RU"))
         check("Australia/Lord_Howe", Locale.UK)
-        check("Asia/Tehran", Locale("fa", "IR"))
-        check("Africa/Cairo", Locale("ar", "EG"))
+        check("Asia/Tehran", Locale.forLanguageTag("fa-IR"))
+        check("Africa/Cairo", Locale.forLanguageTag("ar-EG"))
     }
 
     @Test
@@ -52,7 +52,7 @@ class MinuteTimeFormatTests {
         assertEquals(reference(t), MinuteTimeFormat.format(t))
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"))
         assertEquals(reference(t), MinuteTimeFormat.format(t))
-        Locale.setDefault(Locale("ar", "EG"))
+        Locale.setDefault(Locale.forLanguageTag("ar-EG"))
         assertEquals(reference(t), MinuteTimeFormat.format(t))
     }
 }

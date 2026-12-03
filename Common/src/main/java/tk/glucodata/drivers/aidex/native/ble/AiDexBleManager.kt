@@ -13,7 +13,8 @@ package tk.glucodata.drivers.aidex.native.ble
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.annotation.SuppressLint
-import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothStatusCodes
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCharacteristic
@@ -2020,7 +2021,7 @@ class AiDexBleManager(
      *   - mBluetoothGatt != null: GATT handle exists
      */
     override fun connectDevice(delayMillis: Long): Boolean {
-        if (BluetoothAdapter.getDefaultAdapter()?.isEnabled != true) {
+        if (Applic.app?.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled != true) {
             Log.i(TAG, "connectDevice: skip — Bluetooth is disabled")
             connectAttemptInFlight = false
             setPhase(Phase.IDLE)
@@ -3384,9 +3385,9 @@ class AiDexBleManager(
             return
         }
 
-        f001.value = challenge
-        f001.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-        challengeWritten = gatt.writeCharacteristic(f001)
+        challengeWritten = gatt.writeCharacteristic(
+            f001, challenge, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT,
+        ) == BluetoothStatusCodes.SUCCESS
         if (!challengeWritten) {
             Log.e(TAG, "Fresh PAIR challenge was rejected by Android GATT")
             handleKeyExchangeFailure("f001-write-rejected")
@@ -5769,14 +5770,13 @@ class AiDexBleManager(
                     drainGattQueue()
                     return
                 }
-                characteristic.value = next.data
                 val writeType = if ((characteristic.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0) {
                     BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
                 } else {
                     BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
                 }
-                characteristic.writeType = writeType
-                val ok = gatt.writeCharacteristic(characteristic)
+                val ok = gatt.writeCharacteristic(characteristic, next.data, writeType) ==
+                    BluetoothStatusCodes.SUCCESS
                 Log.d(TAG, "GATT write [${next.charUuid}]: ok=$ok, queueRemaining=${gattQueue.size}")
                 if (
                     pendingResetReconnect &&
@@ -6928,52 +6928,50 @@ class AiDexBleManager(
         if (postUnpairBroadcastScanSuppressed) return
         if (broadcastScanActive && !recoverAlarmScanIfStale("start-$reason")) return
 
-        val adapter = BluetoothAdapter.getDefaultAdapter() ?: return
+        val adapter = Applic.app?.getSystemService(BluetoothManager::class.java)?.adapter ?: return
         if (!adapter.isEnabled) return
 
         val scanner = adapter.bluetoothLeScanner ?: return
         broadcastScanner = scanner
 
-        if (broadcastScanCallback == null) {
-            broadcastScanCallback = object : ScanCallback() {
-                override fun onScanResult(callbackType: Int, result: ScanResult) {
-                    val device = result.device ?: return
-                    val address = device.address
-                    val scanRecord = result.scanRecord?.bytes ?: return
-                    val targetAddress = mActiveDeviceAddress
-                    val addressMatches = targetAddress != null && address == targetAddress
-                    val advertisedName = device.name ?: aiDexExtractLocalName(scanRecord)
-                    val identityMatches = addressMatches ||
-                        (advertisedName?.let { aiDexDeviceNameMatchesSerial(it, SerialNumber) } == true)
+        val callback = broadcastScanCallback ?: object : ScanCallback() {
+            override fun onScanResult(callbackType: Int, result: ScanResult) {
+                val device = result.device ?: return
+                val address = device.address
+                val scanRecord = result.scanRecord?.bytes ?: return
+                val targetAddress = mActiveDeviceAddress
+                val addressMatches = targetAddress != null && address == targetAddress
+                val advertisedName = device.name ?: aiDexExtractLocalName(scanRecord)
+                val identityMatches = addressMatches ||
+                    (advertisedName?.let { aiDexDeviceNameMatchesSerial(it, SerialNumber) } == true)
 
-                    if (!identityMatches) return
-                    noteAdvertisedBrand(advertisedName)
+                if (!identityMatches) return
+                noteAdvertisedBrand(advertisedName)
 
-                    if (
-                        reconnect.isBroadcastOnlyMode &&
-                        targetAddress != null &&
-                        !addressMatches
-                    ) {
-                        Log.i(
-                            TAG,
-                            "Broadcast-only identity matched via name; rebinding address " +
-                                "$targetAddress -> $address (${advertisedName ?: "unknown-name"})"
-                        )
-                        setDevice(device)
-                    }
-                    parseScanRecord(scanRecord, result.rssi)
+                if (
+                    reconnect.isBroadcastOnlyMode &&
+                    targetAddress != null &&
+                    !addressMatches
+                ) {
+                    Log.i(
+                        TAG,
+                        "Broadcast-only identity matched via name; rebinding address " +
+                            "$targetAddress -> $address (${advertisedName ?: "unknown-name"})"
+                    )
+                    setDevice(device)
                 }
-
-                override fun onBatchScanResults(results: List<ScanResult>) {
-                    results.forEach { onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES, it) }
-                }
-
-                override fun onScanFailed(errorCode: Int) {
-                    Log.w(TAG, "Broadcast scan failed: $errorCode")
-                    stopBroadcastScan("scan-failed-$errorCode", found = false)
-                }
+                parseScanRecord(scanRecord, result.rssi)
             }
-        }
+
+            override fun onBatchScanResults(results: List<ScanResult>) {
+                results.forEach { onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES, it) }
+            }
+
+            override fun onScanFailed(errorCode: Int) {
+                Log.w(TAG, "Broadcast scan failed: $errorCode")
+                stopBroadcastScan("scan-failed-$errorCode", found = false)
+            }
+        }.also { broadcastScanCallback = it }
 
         // Always pin the scan to the AiDEX CGM service UUID (0x181F). An empty
         // filter list — which we used previously in broadcast-only mode — lets
@@ -7010,7 +7008,7 @@ class AiDexBleManager(
         try {
             cancelBroadcastScanAlarm()
             acquireBroadcastWakeLock(currentBroadcastScanWindowMs(continuous) + 2_000L)
-            scanner.startScan(filters, settings, broadcastScanCallback)
+            scanner.startScan(filters, settings, callback)
             broadcastScanActive = true
             broadcastScanContinuousMode = continuous
             broadcastScanStartedAtElapsed = SystemClock.elapsedRealtime()

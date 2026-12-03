@@ -31,12 +31,8 @@ def digest(data):
 
 def version():
     source = (ROOT / 'Common/build.gradle').read_text()
-    name_match = re.search(r"^\s*appVersionName\s*=\s*(?:providers\.gradleProperty\('personalVersion'\)\.orElse\()?\s*'([^']+)'", source, re.M)
-    code_match = re.search(r"^\s*appVersionCode\s*=\s*(?:providers\.gradleProperty\('personalVersionCode'\)[^\n]*\n\s*\.orElse\()?\s*(\d+)", source, re.M)
-    if not name_match or not code_match:
-        raise ValueError('Could not read the default app version from Common/build.gradle')
-    name = name_match[1]
-    code = int(code_match[1])
+    name = re.search(r"^\s*appVersionName\s*=\s*'([^']+)'", source, re.M)[1]
+    code = int(re.search(r'^\s*appVersionCode\s*=\s*(\d+)', source, re.M)[1])
     if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?', name):
         raise ValueError('Invalid appVersionName')
     return name, code
@@ -197,13 +193,19 @@ def verify_apk(apk, flavor, build_type, expected_certificate=None):
         actual_abis = {n.split('/')[1] for n in z.namelist() if n.startswith('lib/') and n.endswith('.so')}
         if actual_abis != set(abis()):
             raise ValueError(f'APK ABI mismatch: {apk.name}: {actual_abis}')
-        for spec in inventory()['files']:
+        data = inventory()
+        active_entries = {input_entry(spec['path']) for spec in data['files']}
+        for spec in data['files']:
             path = spec['path'].split('/jniLibs/')[1]
             if path.split('/')[0] in abis() and digest(z.read('lib/' + path)) != spec['sha256']:
                 raise ValueError(f'APK JNI checksum mismatch: {apk.name}: {path}')
-        for path in inventory().get('removedFiles', []):
-            if input_entry(path) in z.namelist():
-                raise ValueError(f'Removed vendor input still packaged: {apk.name}: {path}')
+        # A retired name may be explicitly re-approved for one ABI only. Its
+        # active entry is hash-checked above; other copies remain forbidden.
+        removed_names = {Path(path).name for path in data.get('removedFiles', [])}
+        for entry in z.namelist():
+            if (entry.startswith('lib/') and Path(entry).name in removed_names
+                    and entry not in active_entries):
+                raise ValueError(f'Removed vendor input still packaged: {apk.name}: {entry}')
     print(f'Verified production signature, version and JNI payload: {apk.name}', file=sys.stderr)
 
 
@@ -273,7 +275,9 @@ def manifest(directory):
         verify_apk(apk, flavor, build_type)
         artifacts.append({'applicationId': 'tk.glucodata.ng' + ('.dub' if build_type == 'releasedub' else ''),
                           'file': apk.name, 'size': apk.stat().st_size, 'sha256': digest(apk.read_bytes())})
-    return {'schema': 1, 'versionName': name, 'versionCode': code, 'minSdk': 26, 'artifacts': sorted(artifacts, key=lambda a: a['file'])}
+    source = (ROOT / 'Common/build.gradle').read_text()
+    min_sdk = int(re.search(r'^\s*minSdk\s*=\s*(\d+)', source, re.M)[1])
+    return {'schema': 1, 'versionName': name, 'versionCode': code, 'minSdk': min_sdk, 'artifacts': sorted(artifacts, key=lambda a: a['file'])}
 
 
 def main():

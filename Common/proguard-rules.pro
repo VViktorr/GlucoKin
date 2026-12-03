@@ -45,3 +45,20 @@
 -keep class ist.com.sdk.SDKVersion { *; }
 -keep class com.github.luben.zstd.** { *; }
 
+
+# Gen1 post-upload publication is called by the native LibreView bridge.
+-keep class tk.glucodata.drivers.libre2.Libre2Gen1HistoryExport {
+    public static long planLibreViewPublication(int, long[], long[], long[], int[]);
+    public static long[] planLibreViewResetPublication(long[], long[], long[], long, int, long);
+    public static long[] planLibreViewResetState(long[], long[], long[], long, int, long, boolean);
+    public static int planStoredLibreViewMode(int[], int[], int, int, boolean, int);
+    public static int selectLibreViewHistoryMode(int, int, long);
+    public static long planRealHistoryRange(long, long, int, int);
+    public static int[] planLibreViewHistory(long[], int, long, long, long);
+    public static int[] retainViewedAfterPublication(int[], long, long);
+}
+
+# Gen1 Clone acknowledgement is called from native code.
+-keep class tk.glucodata.drivers.libre2.Libre2Gen1UserCalibration {
+    public static int cloneAcknowledgedCursor(int, long, int, int, long, boolean);
+}

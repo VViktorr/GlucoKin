@@ -8,21 +8,6 @@
 
 package tk.glucodata.ui.setup
 
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.material.icons.filled.EventBusy
-import androidx.compose.material.icons.filled.HourglassTop
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
-
-import tk.glucodata.ui.util.appIconButtonShapes
-
-import tk.glucodata.ui.util.appButtonShapes
-
 import android.content.Intent
 import android.nfc.NfcAdapter
 import android.provider.Settings
@@ -39,6 +24,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.Canvas
@@ -64,16 +50,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.LinkOff
-import androidx.compose.material.icons.filled.Nfc
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -86,6 +62,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
@@ -99,8 +76,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -134,6 +114,8 @@ import tk.glucodata.ui.components.IconTileDefaults
 import tk.glucodata.ui.components.SectionLabel
 import tk.glucodata.ui.components.SettingsItem
 import tk.glucodata.ui.util.ConnectedButtonGroup
+import tk.glucodata.ui.symbols.Symbols
+import tk.glucodata.ui.components.scrollsUnderTopBar
 
 /** Status cards sit beside settings rows, so they take the 20dp radius the guide gives them. */
 private val OttaiCardShape = RoundedCornerShape(20.dp)
@@ -281,7 +263,7 @@ internal fun OttaiNfcHintRow(state: OttaiNfcWakeState, modifier: Modifier = Modi
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { nfcEnabled = adapter?.isEnabled == true }
     if (adapter == null) return
 
-    val icon = if (state == OttaiNfcWakeState.WOKE && nfcEnabled) Icons.Default.Check else Icons.Default.Nfc
+    val icon = if (state == OttaiNfcWakeState.WOKE && nfcEnabled) Symbols.CheckFilled else Symbols.NfcFilled
     val tint = when {
         !nfcEnabled -> StatusPalette.warning()
         state == OttaiNfcWakeState.WOKE -> StatusPalette.success()
@@ -318,7 +300,7 @@ internal fun OttaiNfcHintRow(state: OttaiNfcWakeState, modifier: Modifier = Modi
                         context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
                     }
                 },
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) { Text(stringResource(R.string.ottai_nfc_open_settings)) }
         }
@@ -346,8 +328,9 @@ internal fun OttaiSensorCard(
     onImport: () -> Unit,
     onSignIn: () -> Unit,
     onExport: (() -> Unit)? = null,
-    onFirmware: (() -> Unit)? = null,
     onSensorIdChange: ((String) -> Unit)? = null,
+    connecting: Boolean = false,
+    canEditSensor: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     // Keep only status text that explains what the user needs to do.
@@ -362,7 +345,7 @@ internal fun OttaiSensorCard(
     // A sensor not yet on the account is the normal case before Connect, and a failed account
     // check does not stop Connect, so neither earns a line here; Connect reports real failures.
     val bindingText = when (bindingState) {
-        OttaiCloudBindingUiState.CHECKING -> stringResource(R.string.ottai_cloud_binding_checking)
+        OttaiCloudBindingUiState.CHECKING -> if (connecting) null else stringResource(R.string.ottai_cloud_binding_checking)
         OttaiCloudBindingUiState.BOUND -> stringResource(R.string.ottai_cloud_binding_bound)
         else -> null
     }
@@ -383,7 +366,7 @@ internal fun OttaiSensorCard(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (onSensorIdChange != null) {
-                OttaiSensorIdEntry(value = sensorId, onValueChange = onSensorIdChange, enabled = !busy)
+                OttaiSensorIdEntry(value = sensorId, onValueChange = onSensorIdChange, enabled = !busy && canEditSensor)
             }
             if (meta.isNotEmpty()) {
                 Text(
@@ -416,7 +399,7 @@ internal fun OttaiSensorCard(
                     onClick = onSignIn,
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                 ) { Text(stringResource(R.string.ottai_login_button)) }
             } else if (!loading && canConnect) {
@@ -424,29 +407,16 @@ internal fun OttaiSensorCard(
                     onClick = onConnect,
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shapes = appButtonShapes(),
-                    contentPadding = ButtonDefaults.ContentPadding,
-                ) {
-                    if (busy) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    } else {
-                        Text(connectLabel)
-                    }
-                }
-            }
-            if (!loading && onFirmware != null) {
-                OutlinedButton(
-                    onClick = onFirmware,
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                 ) {
-                    Text(
-                        stringResource(R.string.ottai_ota_check),
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center,
-                    )
+                    if (connecting) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.connecting), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        Text(connectLabel)
+                    }
                 }
             }
             AdaptiveButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -454,27 +424,27 @@ internal fun OttaiSensorCard(
                     Button(
                         onClick = onExport,
                         enabled = !busy,
-                        shapes = appButtonShapes(),
+                        shapes = ButtonDefaults.shapes(),
                         contentPadding = ButtonDefaults.ContentPadding,
                     ) {
-                        Icon(Icons.Default.FileUpload, contentDescription = null)
+                        Icon(Symbols.FileUploadFilled, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.export))
                     }
                     OutlinedButton(
                         onClick = onImport,
-                        enabled = !busy,
-                        shapes = appButtonShapes(),
+                        enabled = !busy && canEditSensor,
+                        shapes = ButtonDefaults.shapes(),
                         contentPadding = ButtonDefaults.ContentPadding,
                     ) {
-                        Icon(Icons.Default.FileDownload, contentDescription = null)
+                        Icon(Symbols.FileDownloadFilled, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.ottai_credentials_replace))
                     }
                 } else {
                     OttaiImportButton(
                         onClick = onImport,
-                        enabled = !busy,
+                        enabled = !busy && canEditSensor,
                         label = stringResource(R.string.ottai_credentials_import),
                     )
                 }
@@ -504,7 +474,7 @@ internal fun OttaiUnusedBindingCard(
         modifier = modifier,
         title = stringResource(R.string.ottai_unused_binding_title),
         body = stringResource(R.string.ottai_unused_binding_desc, sensorId),
-        icon = Icons.Default.LinkOff,
+        icon = Symbols.LinkOffFilled,
         iconColor = MaterialTheme.colorScheme.error,
         actions = {
             OttaiCardActions { OttaiUnbindButton(enabled = enabled, onClick = onUnbind) }
@@ -518,10 +488,10 @@ private fun OttaiUnbindButton(enabled: Boolean, onClick: () -> Unit) {
         onClick = onClick,
         enabled = enabled,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        shapes = appButtonShapes(),
+        shapes = ButtonDefaults.shapes(),
         contentPadding = ButtonDefaults.ContentPadding,
     ) {
-        Icon(Icons.Default.LinkOff, contentDescription = null, modifier = Modifier.size(18.dp))
+        Icon(Symbols.LinkOffFilled, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(stringResource(R.string.unbind_sensor))
     }
@@ -573,6 +543,7 @@ internal fun OttaiAccountCard(
     // The wizard's scope, not this card's: leaving mid-request must not cancel the coroutine
     // after the cloud call has already stored a session, or onSignedIn never runs.
     scope: CoroutineScope,
+    signOutEnabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     if (signedIn) {
@@ -585,7 +556,8 @@ internal fun OttaiAccountCard(
                 trailingContent = {
                     OutlinedButton(
                         onClick = onSignOut,
-                        shapes = appButtonShapes(),
+                        enabled = signOutEnabled,
+                        shapes = ButtonDefaults.shapes(),
                         contentPadding = ButtonDefaults.ContentPadding,
                     ) { Text(stringResource(R.string.ottai_sign_out)) }
                 },
@@ -775,7 +747,7 @@ internal fun OttaiAccountCard(
                         },
                         enabled = !busy && smsPhone != null,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        shapes = appButtonShapes(),
+                        shapes = ButtonDefaults.shapes(),
                         contentPadding = ButtonDefaults.ContentPadding,
                     ) { Text(stringResource(R.string.ottai_send_code)) }
                     OutlinedTextField(
@@ -810,7 +782,7 @@ internal fun OttaiAccountCard(
                     form.phone.isNotBlank() && form.password.isNotBlank()
                 },
                 modifier = Modifier.fillMaxWidth(),
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.ContentPadding,
             ) {
                 if (busy) {
@@ -824,7 +796,7 @@ internal fun OttaiAccountCard(
                     onClick = onRegister,
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth(),
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) { Text(stringResource(R.string.ottai_register_cta)) }
             }
@@ -875,7 +847,7 @@ private fun OttaiSmsCountryDialog(
                 ) {
                     TextButton(
                         onClick = onDismiss,
-                        shapes = appButtonShapes(),
+                        shapes = ButtonDefaults.shapes(),
                         contentPadding = ButtonDefaults.TextButtonContentPadding,
                     ) { Text(stringResource(R.string.cancel)) }
                 }
@@ -915,7 +887,7 @@ internal fun OttaiRegisterStep(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState().scrollsUnderTopBar())
             .padding(horizontal = ui.horizontalPadding)
             .padding(top = 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -957,7 +929,7 @@ internal fun OttaiRegisterStep(
             },
             enabled = !busy && email.contains('@'),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            shapes = appButtonShapes(),
+            shapes = ButtonDefaults.shapes(),
             contentPadding = ButtonDefaults.ContentPadding,
         ) { Text(stringResource(R.string.ottai_send_code)) }
         OutlinedTextField(
@@ -1017,7 +989,7 @@ internal fun OttaiRegisterStep(
                 enabled = !busy && regRequestId.isNotBlank() && regCode.isNotBlank() &&
                     regPassword.isNotBlank() && profileName.isNotBlank(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.ContentPadding,
             ) {
                 if (busy) {
@@ -1045,7 +1017,7 @@ internal fun OttaiQrStep(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState().scrollsUnderTopBar())
             .padding(horizontal = ui.horizontalPadding)
             .padding(top = 8.dp, bottom = 32.dp),
     ) {
@@ -1091,7 +1063,7 @@ internal fun OttaiSearchList(
     devices: LazyListScope.() -> Unit,
     footer: @Composable () -> Unit,
 ) {
-    val listState = rememberLazyListState()
+    val listState = rememberLazyListState().scrollsUnderTopBar()
     LaunchedEffect(scrollRequest) {
         if (scrollRequest > 0) {
             listState.animateScrollToItem(
@@ -1121,10 +1093,10 @@ internal fun OttaiImportButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
-        shapes = appButtonShapes(),
+        shapes = ButtonDefaults.shapes(),
         contentPadding = ButtonDefaults.ContentPadding,
     ) {
-        Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(20.dp))
+        Icon(Symbols.FileDownloadFilled, contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text(label)
     }
@@ -1334,7 +1306,7 @@ internal fun OttaiSavedSensorsStep(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState().scrollsUnderTopBar())
             .padding(horizontal = ui.horizontalPadding)
             .padding(bottom = 32.dp),
     ) {
@@ -1367,16 +1339,16 @@ internal fun OttaiSavedSensorsStep(
                         FilledTonalButton(
                             onClick = { onSelectSaved(sensor) },
                             enabled = enabled,
-                            shapes = appButtonShapes(),
+                            shapes = ButtonDefaults.shapes(),
                             contentPadding = ButtonDefaults.ContentPadding,
                         ) { Text(stringResource(R.string.ottai_select)) }
                         OutlinedButton(
                             onClick = { onExport(sensor) },
                             enabled = enabled,
-                            shapes = appButtonShapes(),
+                            shapes = ButtonDefaults.shapes(),
                             contentPadding = ButtonDefaults.ContentPadding,
                         ) {
-                            Icon(Icons.Default.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Symbols.FileUploadFilled, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.ottai_export))
                         }
@@ -1391,10 +1363,10 @@ internal fun OttaiSavedSensorsStep(
                                 IconButton(
                                     onClick = { onDelete(sensor) },
                                     enabled = enabled,
-                                    shapes = appIconButtonShapes(),
+                                    shapes = IconButtonDefaults.shapes(),
                                 ) {
                                     Icon(
-                                        Icons.Default.Delete,
+                                        Symbols.DeleteFilled,
                                         contentDescription = deleteLabel,
                                         tint = if (enabled) MaterialTheme.colorScheme.error else LocalContentColor.current,
                                     )
@@ -1417,7 +1389,7 @@ internal fun OttaiSavedSensorsStep(
             SettingsItem(
                 title = stringResource(R.string.ottai_account_title),
                 subtitle = stringResource(R.string.ottai_saved_account_signed_out),
-                icon = Icons.Default.AccountCircle,
+                icon = Symbols.AccountCircleFilled,
                 iconTint = MaterialTheme.colorScheme.primary,
                 onClick = onSignIn,
             )
@@ -1473,7 +1445,7 @@ internal fun OttaiSavedSensorsStep(
                         FilledTonalButton(
                             onClick = { onSelectAccountDevice(device) },
                             enabled = enabled,
-                            shapes = appButtonShapes(),
+                            shapes = ButtonDefaults.shapes(),
                             contentPadding = ButtonDefaults.ContentPadding,
                         ) { Text(stringResource(R.string.ottai_select)) }
                         if (unbind != null) {
@@ -1487,10 +1459,10 @@ internal fun OttaiSavedSensorsStep(
             TextButton(
                 onClick = onRefreshAccount,
                 enabled = enabled && !accountLoading,
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) {
-                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Symbols.RefreshFilled, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.refresh))
             }

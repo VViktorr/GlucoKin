@@ -2,11 +2,6 @@
 
 package tk.glucodata.ui
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
-import tk.glucodata.ui.util.appButtonShapes
-
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,14 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
-import androidx.compose.material.icons.automirrored.filled.ShowChart
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -44,9 +31,11 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -81,6 +70,7 @@ import tk.glucodata.ui.components.SectionLabel
 import tk.glucodata.ui.components.SettingsItem
 import tk.glucodata.ui.components.StableModalBottomSheet
 import tk.glucodata.ui.util.ConnectedButtonGroup
+import tk.glucodata.ui.symbols.Symbols
 
 private const val RECOVERY_STATUS_POLL_MILLIS = 750L
 
@@ -181,7 +171,7 @@ internal fun CloneHistoryRecoverySheet(
     if (showFullHistoryConfirmation) {
         AlertDialog(
             onDismissRequest = { showFullHistoryConfirmation = false },
-            icon = { Icon(Icons.Filled.History, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Symbols.HistoryFilled, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringResource(if (selection.recoverFromReceiver) R.string.clone_history_pull_confirm_title else R.string.clone_history_full_confirm_title)) },
             text = { Text(stringResource(if (selection.recoverFromReceiver) R.string.clone_history_pull_confirm_message else R.string.clone_history_full_confirm_message)) },
             confirmButton = {
@@ -194,7 +184,7 @@ internal fun CloneHistoryRecoverySheet(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
                     ),
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Text(stringResource(
@@ -204,7 +194,7 @@ internal fun CloneHistoryRecoverySheet(
                 }
             },
             dismissButton = {
-                OutlinedButton(onClick = { showFullHistoryConfirmation = false }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
+                OutlinedButton(onClick = { showFullHistoryConfirmation = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -273,7 +263,7 @@ internal fun CloneHistoryRecoverySheet(
                         },
                         enabled = !actionRunning,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                        shapes = appButtonShapes(),
+                        shapes = ButtonDefaults.shapes(),
                         contentPadding = ButtonDefaults.ContentPadding,
                     ) {
                         if (actionRunning) {
@@ -283,7 +273,7 @@ internal fun CloneHistoryRecoverySheet(
                             )
                         } else {
                             Icon(
-                                imageVector = if (selection.recoverFromReceiver) Icons.Filled.Download else Icons.Filled.Upload,
+                                imageVector = if (selection.recoverFromReceiver) Symbols.DownloadFilled else Symbols.UploadFilled,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
                             )
@@ -367,6 +357,8 @@ private fun CloneHistoryRecoveryOptions(
             label = {},
             labelText = { pull -> if (pull) pullLabel else sendLabel },
             modifier = Modifier.fillMaxWidth(),
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         )
     }
     SectionLabel(
@@ -378,7 +370,7 @@ private fun CloneHistoryRecoveryOptions(
             selected = selection.mode == CloneRecoveryMode.ONLY_MISSING,
             title = stringResource(R.string.clone_history_only_missing),
             subtitle = stringResource(if (selection.recoverFromReceiver) R.string.clone_history_pull_missing_desc else R.string.clone_history_only_missing_desc),
-            icon = Icons.AutoMirrored.Filled.PlaylistAdd,
+            icon = Symbols.PlaylistAddFilled,
             position = CardPosition.TOP,
             enabled = enabled,
             onClick = { onSelectionChange(selection.copy(mode = CloneRecoveryMode.ONLY_MISSING)) },
@@ -387,7 +379,7 @@ private fun CloneHistoryRecoveryOptions(
             selected = selection.mode == CloneRecoveryMode.FULL_HISTORY,
             title = stringResource(R.string.clone_history_full),
             subtitle = stringResource(if (selection.recoverFromReceiver) R.string.clone_history_pull_full_desc else R.string.clone_history_full_desc),
-            icon = Icons.Filled.Restore,
+            icon = Symbols.RestoreFilled,
             position = CardPosition.BOTTOM,
             enabled = enabled,
             onClick = { onSelectionChange(selection.copy(mode = CloneRecoveryMode.FULL_HISTORY)) },
@@ -400,7 +392,7 @@ private fun CloneHistoryRecoveryOptions(
             enabled = false,
             title = stringResource(R.string.clone_history_glucose),
             subtitle = stringResource(R.string.clone_history_glucose_required),
-            icon = Icons.AutoMirrored.Filled.ShowChart,
+            icon = Symbols.ShowChartFilled,
             position = CardPosition.TOP,
             onCheckedChange = {},
         )
@@ -412,7 +404,7 @@ private fun CloneHistoryRecoveryOptions(
                 if (journalSupported) R.string.clone_history_journal_optional
                 else R.string.clone_history_journal_unsupported
             ),
-            icon = Icons.Filled.EditNote,
+            icon = Symbols.EditNoteFilled,
             position = CardPosition.BOTTOM,
             onCheckedChange = { include ->
                 onSelectionChange(selection.copy(includeJournal = include))
@@ -531,13 +523,13 @@ private fun CloneHistoryRecoveryProgress(
                 onClick = onStartAnother,
                 enabled = !actionRunning,
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.ContentPadding,
             ) { Text(stringResource(R.string.clone_history_start_another)) }
             Button(
                 onClick = onDone,
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.ContentPadding,
             ) { Text(stringResource(R.string.clone_history_done)) }
         }
@@ -546,7 +538,7 @@ private fun CloneHistoryRecoveryProgress(
             onClick = onStartAnother,
             enabled = !actionRunning,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            shapes = appButtonShapes(),
+            shapes = ButtonDefaults.shapes(),
             contentPadding = ButtonDefaults.ContentPadding,
         ) { Text(stringResource(R.string.clone_history_try_again)) }
         else -> {
@@ -564,7 +556,7 @@ private fun CloneHistoryRecoveryProgress(
                     onClick = onCancel,
                     enabled = !actionRunning,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                 ) { Text(stringResource(R.string.clone_history_cancel_transfer)) }
             }

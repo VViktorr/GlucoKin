@@ -29,4 +29,3 @@ internal object LibreViewReportLayout {
     )
     fun frame(name: String): RectF = RectF(checkNotNull(frames[name]) { name })
 }
-

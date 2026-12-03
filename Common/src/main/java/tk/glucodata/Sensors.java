@@ -14,7 +14,6 @@ import static tk.glucodata.util.getbutton;
 import static tk.glucodata.util.getcheckbox;
 
 import android.graphics.Color;
-import android.os.Build;
 import android.text.method.LinkMovementMethod;
 import android.view.View;
 import android.view.ViewGroup;
@@ -42,15 +41,10 @@ void setSensorptr(long sensorptr) {
     }
 void setSensorptrText(long sensorptr) {
    setSensorptr( sensorptr);
-    settext(Natives.sensortextfromSensorptr(sensorptr));
+    settext(SuperGattCallback.localizeSensorStatus(Natives.sensortextfromSensorptr(sensorptr)));
     }
 void settext(String text) {
-        if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            textview.setText(fromHtml(text,TO_HTML_PARAGRAPH_LINES_CONSECUTIVE));
-            }
-        else {
-            textview.setText(fromHtml(text));
-            }
+        textview.setText(fromHtml(text,TO_HTML_PARAGRAPH_LINES_CONSECUTIVE));
          }
 Sensors(MainActivity act) {
          textview=new TextView(act);
@@ -117,14 +111,7 @@ static    void show(MainActivity act,String text, long sensorptr) {
         scroll.setBackgroundColor(Applic.backgroundcolor);
         }
 
-    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-        sensors.viewgroup.setOnApplyWindowInsetsListener((v, insets) -> {
-             int top = insets.getSystemWindowInsetTop();
-             int bottom = insets.getSystemWindowInsetBottom();
-             v.setPadding(insets.getSystemWindowInsetLeft(), top, insets.getSystemWindowInsetRight(), bottom);
-             return insets.consumeSystemWindowInsets();
-        });
-    }
+    OverlayInsets.apply(sensors.viewgroup, 0);
 
     android.widget.FrameLayout.LayoutParams params = new android.widget.FrameLayout.LayoutParams(param, param);
     params.gravity = android.view.Gravity.CENTER;

@@ -12,21 +12,21 @@ class LegacySensorReceptionTests {
                     isPaused = false,
                     localGattConnected = false,
                     nativeStatus = status,
-                    streamingEnabled = { error("Libre 2 must use the local GATT state") },
+                    streamingEnabled = true,
                 )
             )
         }
     }
 
     @Test fun localGattCanConnectBeforeTheStreamingFlagChangesButPauseStillWins() {
-        assertTrue(isLegacySensorReceiving(false, true, "") { false })
-        assertFalse(isLegacySensorReceiving(true, true, "") { true })
+        assertTrue(isLegacySensorReceiving(false, true, "", false))
+        assertFalse(isLegacySensorReceiving(true, true, "", true))
     }
 
     @Test fun otherLegacyDriversKeepTheirExistingNativeStatusAndStreamingRules() {
-        assertTrue(isLegacySensorReceiving(false, null, "Receiving") { false })
-        assertTrue(isLegacySensorReceiving(false, null, "") { true })
-        assertFalse(isLegacySensorReceiving(false, null, "") { false })
-        assertFalse(isLegacySensorReceiving(true, null, "Receiving") { true })
+        assertTrue(isLegacySensorReceiving(false, null, "Receiving", false))
+        assertTrue(isLegacySensorReceiving(false, null, "", true))
+        assertFalse(isLegacySensorReceiving(false, null, "", false))
+        assertFalse(isLegacySensorReceiving(true, null, "Receiving", true))
     }
 }

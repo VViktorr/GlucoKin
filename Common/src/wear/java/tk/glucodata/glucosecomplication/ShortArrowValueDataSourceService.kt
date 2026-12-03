@@ -78,37 +78,48 @@ fun getview(type: ComplicationType):WearComplicationValue {
       return glview as WearComplicationValue;
       }
     override fun getPreviewData(type: ComplicationType): ComplicationData? =
-        build(type, GlucoseComplicationData.previewReading())
+        buildData(type, GlucoseComplicationData.previewReading())
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? =
-        build(request.complicationType, GlucoseComplicationData.currentReading())
+        buildData(request.complicationType, GlucoseComplicationData.currentReading())
 
-    private fun build(type: ComplicationType, reading: GlucoseComplicationData.Reading?): ComplicationData? {
-        val tap = GlucoseComplicationData.tapAction()
-        val image = reading?.let { Icon.createWithBitmap(arrowTimeBitmap(it.rate, it.timeMillis)) }
-        val textReading = GlucoseComplicationData.withTrend(reading)
+    private fun buildData(
+        type: ComplicationType,
+        reading: GlucoseComplicationData.Reading?,
+    ): ComplicationData? {
+        val label = getString(tk.glucodata.R.string.glucoseshortcomplicationlabel)
+        val arrow = reading?.let {
+            tk.glucodata.ExchangeTrend.fromDisplayRate(it.rate).arrow.takeIf { glyph -> glyph.isNotEmpty() }
+        }
+        val description = listOfNotNull(label, reading?.text, arrow).joinToString(", ")
+        val inline = if (reading != null && arrow != null) reading.copy(text = reading.text + arrow) else reading
         return when (type) {
-            SHORT_TEXT -> GlucoseComplicationData.shortValueData(textReading, "Glucose+trend", tap, image)
-            LONG_TEXT -> GlucoseComplicationData.longTextData(textReading, "Glucose+trend", tap, image)
-            RANGED_VALUE -> GlucoseComplicationData.rangedValueData(textReading, "Glucose+trend", tap, image)
+            SHORT_TEXT -> GlucoseComplicationData.shortValueData(inline, description)
+            LONG_TEXT -> GlucoseComplicationData.longTextData(reading, description, title = arrow)
+            RANGED_VALUE -> GlucoseComplicationData.rangedValueData(
+                inline, description,
+                icon = reading?.let { Icon.createWithBitmap(arrowTimeBitmap(it.rate, it.timeMillis)) },
+            )
             SMALL_IMAGE, MONOCHROMATIC_IMAGE -> {
+                val monochrome = type == MONOCHROMATIC_IMAGE
                 val bitmap = reading?.let {
                     ComplicationRenderer.valueWithArrowBitmap(
                         ICON_PX, it.text, it.value, it.rate, it.isMmol,
-                        if (type == MONOCHROMATIC_IMAGE) ComplicationRenderer.ICON_TINT
+                        if (monochrome) ComplicationRenderer.ICON_TINT
                         else ComplicationRenderer.valueColor(it.value, it.isMmol),
-                        icon = type == MONOCHROMATIC_IMAGE,
+                        icon = monochrome,
                     )
                 } ?: ComplicationRenderer.noValueBitmap(ICON_PX)
-                val icon = Icon.createWithBitmap(bitmap)
-                val description = PlainComplicationText.Builder("Glucose+trend").build()
-                if (type == MONOCHROMATIC_IMAGE) {
+                val image = Icon.createWithBitmap(bitmap)
+                val text = PlainComplicationText.Builder(description).build()
+                val tap = GlucoseComplicationData.tapAction()
+                if (monochrome) {
                     MonochromaticImageComplicationData.Builder(
-                        MonochromaticImage.Builder(icon).build(), description,
+                        MonochromaticImage.Builder(image).build(), text,
                     ).setTapAction(tap).build()
                 } else {
                     SmallImageComplicationData.Builder(
-                        SmallImage.Builder(icon, SmallImageType.PHOTO).build(), description,
+                        SmallImage.Builder(image, SmallImageType.PHOTO).build(), text,
                     ).setTapAction(tap).build()
                 }
             }

@@ -1,5 +1,6 @@
 package tk.glucodata.ui
 
+import tk.glucodata.ui.util.appButtonShapes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -29,10 +30,6 @@ internal fun FontPickerDialog(current: FontCatalog.Family, onSelect: (FontCatalo
                 }
             }
         },
-        confirmButton = { TextButton(
-            onClick = onDismiss,
-            shapes = tk.glucodata.ui.util.appButtonShapes(),
-            contentPadding = androidx.compose.material3.ButtonDefaults.TextButtonContentPadding,
-        ) { Text(stringResource(android.R.string.cancel)) } }
+        confirmButton = { TextButton(shapes = appButtonShapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } }
     )
 }

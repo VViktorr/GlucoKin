@@ -22,7 +22,10 @@
 
 #pragma once
 #include <jni.h>
+#include <cstdint>
+#include <span>
 #include "inout.hpp"
+#include "ble_window_merger.hpp"
 #include "scanstate.hpp"
 struct AlgorithmResults;
 struct outobj;
@@ -31,17 +34,18 @@ namespace libre2_imp {
 inline constexpr int open_backend_state=2;
 bool bluetooth_supported(const data_t *info);
 bool needs_activation(const data_t *fram);
-bool usable_state(scanstate *state,const data_t *info);
+bool usable_state(scanstate *state,const data_t *info,const BleWindowMerger *gen1_processor=nullptr);
 AlgorithmResults *scan(const data_t *uid,const data_t *info,data_t *data,
-    scanstate *previous,scanstate *next,unsigned now,outobj *start,outobj *end,int warmup,unsigned known_start=0);
+    scanstate *previous,scanstate *next,unsigned now,outobj *start,outobj *end,int warmup,unsigned known_start=0,
+    const data_t *decoded_fram=nullptr,const std::int16_t *gen1_records=nullptr, std::span<const float> gen1_divisors={},
+    const BleWindowMerger *gen1_processor=nullptr);
 AlgorithmResults *stream(const data_t *uid,const data_t *info,const data_t *packet,
     scanstate *previous,scanstate *next,unsigned now,unsigned known_start=0, bool plaintext=false,
-    const char **why=nullptr,bool *past_wear=nullptr);
+    const char **why=nullptr,bool *past_wear=nullptr,const int *gen1_samples=nullptr, const BleWindowMerger *gen1_merger=nullptr);
 jint family(JNIEnv *,jobject,jint,jbyteArray,jbyteArray);
 jboolean times(JNIEnv *,jobject,jint,jbyteArray,jobject,jobject,jbyteArray);
 jbyte activation_command(JNIEnv *,jobject,jint,jbyteArray,jbyteArray);
 jbyteArray activation_payload(JNIEnv *,jobject,jint,jbyteArray,jbyteArray,jbyte,jbyteArray);
 jbyteArray enable_payload(JNIEnv *,jobject,jint,jbyteArray,jbyteArray,jbyte,jint,jbyteArray);
-jbyteArray unlock_payload(JNIEnv *,jobject,jint,jbyteArray,jbyteArray,jbyte,jint,jint,jbyteArray);
-jbyteArray activate_state(JNIEnv *,jobject,jbyteArray,jint,jint,jbyteArray,jbyteArray);
+jbyteArray activate_state(JNIEnv *,jobject,jbyteArray,jint,jint,jbyteArray,jbyteArray,const BleWindowMerger *processor=nullptr);
 }

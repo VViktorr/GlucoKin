@@ -96,6 +96,10 @@ struct sensor {
       return maxSIhours * 60 * 60;
     return (halfdays ? halfdays : 29) * 12 * 60 * 60;
   }
+  // What the list alone knows, 14.5 days for anything that never stored its
+  // lifetime here: every managed driver's shell. halfdays also marks a
+  // Sibionics, so no other sensor's lifetime may be written to it. Ask
+  // Sensoren::maxtime(), which prefers the record.
   uint32_t maxtime() const { return starttime + wearduration(); }
   uint32_t officialendTime() const { return starttime + wearduration(); }
   uint32_t largemaxtime() const { return maxtime() + 60 * 60 * 24; }
@@ -355,6 +359,24 @@ private:
   }
 
 public:
+  // The end of this sensor's life. The record knows it (and its storage); the
+  // list's own value only stands in for a record that cannot be opened. Opens
+  // the record, so compare the list's value first where that is enough.
+  uint32_t maxtime(const int ind) {
+    const auto &entry = sensorlist()[ind];
+    const SensorGlucoseData *data = getSensorData(ind);
+    if (!data || data->error())
+      return entry.maxtime();
+    return std::max(entry.maxtime(), data->getmaxtime());
+  }
+  // Whether Clone's live stream still walks this sensor.
+  bool sendsLive(const int ind, const uint32_t now) {
+    if (sensorlist()[ind].finished)
+      return false;
+    SensorGlucoseData *data = getSensorData(ind);
+    return data && !data->error() &&
+           (maxtime(ind) >= now || data->hasData(now));
+  }
   // True when the slot is populated but its per-sensor directory is gone. A
   // mapping opened before the removal keeps hist[ind] looking healthy, so
   // getSensorData() never reaches its self-heal; callers that list active
@@ -385,10 +407,54 @@ public:
   int addsensor(const span<const char> name) {
     return addsensor(std::string_view(name.data(), name.size()));
   }
-  int addsensor(const string_view name, size_t minimumPollRecords = 0) {
+  int addsensor(const string_view name, size_t minimumPollRecords = 0,
+      const libre2_imp::BleWindowMerger *gen1Writer=nullptr,int gen1Halfdays=-1) {
     LOGGER("addsensor(%.16s)\n", name.data());
+    // Gen1 info.dat is already prepared by Kotlin. Stage the roster record
+    // before allocating a slot or updating shared list counters.
+    std::array<std::uint8_t,28> managedPrefix{};
+    if (gen1Writer) {
+      if (!gen1Writer->writeRecord || name.size()!=sensornamelen || gen1Halfdays<1 || gen1Halfdays>255) return -1;
+      pathconcat directory(inbasedir,name);
+      Readall<std::uint8_t> file(pathconcat(directory,"info.dat"));
+      if (!file.data() || file.size()<sizeof(SensorGlucoseData::Info)) return -1;
+      const auto *info=reinterpret_cast<const SensorGlucoseData::Info *>(file.data());
+      if (info->starttime<=1590000000 || !info->dupl || info->info.len!=6) return -1;
+      std::array<std::int16_t,18> words{};
+      words[0]=std::int16_t(info->starttime);
+      words[1]=std::int16_t(std::uint32_t(info->starttime)>>16);
+      for (unsigned i=0;i<name.size();++i) words[2+i]=static_cast<unsigned char>(name[i]);
+      if (!gen1Writer->writeRecord(words,std::span(managedPrefix).first<27>()) ||
+          !libre2_imp::writeManagedRecordIndex(*gen1Writer,managedPrefix[27],std::uint8_t(gen1Halfdays))) return -1;
+    }
+    const auto previousLast=last();
     removeunused();
-    int endindex = getendindex();
+    if (gen1Writer && last()<previousLast && previousLast<maxhist)
+      hist[previousLast]=nullptr;
+    if (gen1Writer && (last()>=LISTEND-1 || last()<-1 || last()>=capacity())) return -1;
+    int endindex=-1;
+    std::vector<sensor> stagedRoster;
+    if (gen1Writer) {
+      // Work on a private roster until Kotlin validates all existing links.
+      // Never enter the unbounded legacy link traversal on malformed records.
+      const auto count=last()+1;
+      stagedRoster.resize(std::size_t(count)+1);
+      if (count)
+        memcpy(stagedRoster.data(),sensorlist(),std::size_t(count)*sizeof(sensor));
+      static_assert(sizeof(sensor)==32 && offsetof(sensor,next)==28 && offsetof(sensor,prev)==30);
+      memcpy(&stagedRoster[count],managedPrefix.data(),managedPrefix.size());
+      // Gen1 Kotlin discovers the tail and validates the whole old chain on
+      // this staged view. Shared native allocation and publication stay here.
+      const std::array<std::int16_t,12> words{std::int16_t(count),std::int16_t(LISTEND),1};
+      if (!gen1Writer->writeRecord(words,{reinterpret_cast<std::uint8_t *>(stagedRoster.data()),
+          stagedRoster.size()*sizeof(sensor)})) return -1;
+    } else {
+      endindex=getendindex();
+    }
+    auto stagedCurrent=infoblockptr()->current;
+    const bool chooseMain=gen1Writer && stagedCurrent<0;
+    if (chooseMain && !libre2_imp::writeManagedRecordIndex(*gen1Writer,stagedCurrent,
+            std::int32_t(last()+1))) return -1;
     infoblockptr()->last++;
     sensorlistmap();
     if (last() >= getmaxhistory()) {
@@ -397,7 +463,7 @@ public:
     const int32_t lastpos = infoblockptr()->last;
     pathconcat sdir(inbasedir, name);
     mkdir(sdir.data(), 0700);
-    SensorGlucoseData::initInfoFile(pathconcat(sdir, "info.dat"), 14, 3);
+    if (!gen1Writer) SensorGlucoseData::initInfoFile(pathconcat(sdir, "info.dat"), 14, 3);
     SensorGlucoseData *histel =
         minimumPollRecords > 0
             ? new SensorGlucoseData(
@@ -414,30 +480,73 @@ public:
         }
       }
     }
+    if (gen1Writer && histel->error()) {
+      delete histel;
+      --infoblockptr()->last;
+      return -1;
+    }
     hist[lastpos] = histel;
     LOGGER("hist[%d]=%p\n", lastpos, histel);
-    sensorlist()[lastpos].starttime = histel->getstarttime();
-    auto &sensorname = sensorlist()[lastpos].name;
-    memset(sensorname, 0, sizeof(sensorname));
-    const size_t copylen = min(name.length(), static_cast<size_t>(sensornamelen));
-    memcpy(sensorname, name.data(), copylen);
-    sensorname[copylen] = '\0';
-    sensorlist()[lastpos].present = 1;
-    sensorlist()[lastpos].endtime = 0;
-    sensorlist()[lastpos].finished = 0;
-    sensorlist()[lastpos].initialized = false;
+    auto &entry=sensorlist()[lastpos];
+    static_assert(offsetof(sensor,starttime)==0 && offsetof(sensor,endtime)==4 &&
+                  offsetof(sensor,name)==8 && offsetof(sensor,present)==25 && offsetof(sensor,halfdays)==27);
+    if (gen1Writer) {
+      memcpy(&entry,managedPrefix.data(),managedPrefix.size());
+    } else {
+      entry.starttime=histel->getstarttime();
+      auto &sensorname=entry.name;
+      memset(sensorname,0,sizeof(sensorname));
+      const size_t copylen=min(name.length(),static_cast<size_t>(sensornamelen));
+      memcpy(sensorname,name.data(),copylen);
+      sensorname[copylen]='\0';
+      entry.present=1;
+      entry.endtime=0;
+      entry.finished=0;
+      entry.initialized=false;
+    }
       // Multi-sensor fix: Only auto-set the new sensor as main if there is no current
       // main sensor. This prevents silently overriding the user's selection when a
       // second sensor is added (e.g., adding Sibionics while AiDex is already main).
-      if (infoblockptr()->current < 0) {
-          infoblockptr()->current = lastpos;
+      if (gen1Writer) {
+          // Existing records may carry unrelated live metadata. Publish only
+          // their planned links; never copy their entire staged prefix back.
+          for (int i=0;i<=lastpos;++i) {
+              auto &slot=sensorlist()[i];
+              slot.next=stagedRoster[i].next;
+              slot.prev=stagedRoster[i].prev;
+          }
+          // Publish the prevalidated Gen1 main selection after linking.
+          if (chooseMain && infoblockptr()->current<0)
+              infoblockptr()->current=stagedCurrent;
+      } else {
+          // Keep the original shared ordering for non-Gen1 sensors.
+          if (infoblockptr()->current<0) infoblockptr()->current=lastpos;
+          makelinks(lastpos, endindex);
       }
-      makelinks(lastpos, endindex);
 #ifndef NOLOG
     time_t tim = sensorlist()[lastpos].starttime;
     LOGGER("add sensor %.16s starttime=%d %s", name.data(), tim, ctime(&tim));
 #endif
     return lastpos;
+  }
+  // The wear duration a direct-stream driver negotiated (setSensorWearDays).
+  // Deliberately not info->days: that is the shell's storage geometry, and
+  // data.dat/polls.dat/current.dat are all sized from it in the
+  // SensorGlucoseData constructor's initializer list, while maxpos() and
+  // maxstreampos() recompute from it on every call. Raising it mid-session
+  // would leave those bounds describing twice the region that is actually
+  // mapped. getmaxtime() consults wearduration2 instead, so the lifetime the
+  // sensor negotiated is honoured without touching files already open.
+  void setWearDays(const string_view name, const int days) {
+    SensorGlucoseData *data = ensureDirectStreamShell(name);
+    if (!data || data->error())
+      return;
+    auto *info = data->getinfo();
+    if (!info)
+      return;
+    info->wearduration2 = static_cast<uint16_t>(days * 24 * 60);
+    LOGGER("setSensorWearDays: %.*s days=%d wear=%u\n", (int)name.size(),
+           name.data(), days, info->wearduration2);
   }
   SensorGlucoseData *ensureDirectStreamShell(
       const string_view name, uint32_t starttime = 0,
@@ -1140,9 +1249,8 @@ public:
           continue;
         }
 
-        if (sensor.maxtime() <= oldsecs) {
-          LOGGER("sensorsInPeriod %s old %u\n", showsensorname(i),
-                 sensor.maxtime());
+        if (sensor.maxtime() <= oldsecs && maxtime(i) <= oldsecs) {
+          LOGGER("sensorsInPeriod %s old %u\n", showsensorname(i), maxtime(i));
           break;
         }
 
@@ -1184,7 +1292,7 @@ public:
     const uint32_t startsensor = sensor.starttime;
     if (startsensor >= endtime)
       return false;
-    if (sensor.maxtime() <= starttime)
+    if (sensor.maxtime() <= starttime && maxtime(i) <= starttime)
       return false;
     const auto oneend = sensor.endtime;
     if (sensor.finished && oneend && oneend < starttime) {
@@ -1304,8 +1412,6 @@ public:
       if (!error) {
         if (hist[ind]->isDexcom())
           sensorlist()[ind].halfdays = hist[ind]->getinfo()->days * 2;
-        else
-          coverLibre2Grace(sensorlist()[ind], *hist[ind]);
         if (hist[ind]->infowrong()) {
           LOGGER("hist[%d] %s: infoblock wrong", ind, name);
           goto INFOWRONGERROR;
@@ -1386,16 +1492,6 @@ public:
       sensorlist()[ind].reactivateExplicitly();
     }
   }
-  // The list entry's length stops live updates to other devices (update()). It was nominal + 12 h,
-  // or 14.5 days whatever the sensor; the readings go on for a day past the nominal wear.
-  // Values from stdMaxDaysSI * 2 mean Sibionics.
-  static void coverLibre2Grace(sensor &entry, const SensorGlucoseData &data) {
-    if (!data.isNfcLibre2())
-      return;
-    const int half = (data.getweardurationMIN() + 24 * 60 + 12 * 60 - 1) / (12 * 60);
-    if (half < stdMaxDaysSI * 2 && entry.halfdays < half)
-      entry.halfdays = half;
-  }
   template <typename F> bool checkinfo(const int ind, uint32_t nu, F dont) {
 
     const SensorGlucoseData *thishist = getSensorData(ind);
@@ -1415,9 +1511,6 @@ public:
         // if(((thishist->isAccuChek()&&thishist->pollcount()<4000)||(thishist->isDexcom()&&thishist->pollcount()<maxdexcount))&&(nu-sensorlist()[ind].endtime)<
         // youngsensorsecs)
         if (thishist->hasData(nu)) {
-          return true;
-        } else if (thishist->isNfcLibre2() && thishist->receivingPackets(nu)) {
-          // Still sending: it stays listed, with its readings or "Replace sensor?".
           return true;
         } else if (thishist->isSibionics() && thishist->hasSensorError(nu)) {
           LOGGER("%s expired with recent Sibionics sensor error; keeping active\n",
@@ -1700,8 +1793,8 @@ public:
         sensor *sens = getsensor(i);
         if (sens->next == 0 && sens->prev == 0)
           setindices();
-        if (sens->maxtime() < lasttime)
-          break;
+        // No early stop: the list is in start order, which says nothing about
+        // which sensor ended, or was read, last.
         if (const SensorGlucoseData *hist = getSensorData(i)) {
           if (const uint32_t tim = (hist->*proc)(); tim > lasttime) {
             lasttime = tim;
@@ -2044,20 +2137,15 @@ public:
     uint32_t now = time(NULL);
     int did = 2;
     for (int i = last(); i >= firstsensor; i--) {
-      auto &sensor = sensorlist()[i];
-      if (sensor.maxtime() < now)
-        break;
-      if (!sensor.finished) {
-        if (SensorGlucoseData *hist = getSensorData(i)) {
-          alignMirrorRemoteBase(hist, i);
-          if (hist->error())
-            continue;
-          int subdid = (hist->*proc)(pass, connect, ind, i, otheralso);
-          if (!subdid)
-            return 0;
-          did |= subdid;
-        }
-      }
+      // A shorter sensor that ended must not hide an older one still running.
+      if (!sendsLive(i, now))
+        continue;
+      SensorGlucoseData *hist = getSensorData(i);
+      alignMirrorRemoteBase(hist, i);
+      int subdid = (hist->*proc)(pass, connect, ind, i, otheralso);
+      if (!subdid)
+        return 0;
+      did |= subdid;
     }
     return did;
   }

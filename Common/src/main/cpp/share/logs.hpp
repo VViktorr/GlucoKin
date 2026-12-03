@@ -101,7 +101,7 @@ extern "C" {
 #endif
 // extern bool mute;
 typedef int (*opent)(const char *__path, int __flags, ...);
-#if !defined(NOLOG) && !defined(LOGCAT)
+#ifndef NOLOG
 __attribute__((__visibility__("default"))) extern int
 loggert(const char *format, ...) __attribute__((format(printf, 1, 2)));
 

@@ -1,7 +1,5 @@
 package tk.glucodata.ui
 
-import tk.glucodata.ui.util.appButtonShapes
-
 import tk.glucodata.ui.components.IconButtonTooltip
 import tk.glucodata.ui.util.toSharedGlucosePoint
 import androidx.compose.material3.ButtonDefaults
@@ -73,17 +71,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.FirstPage
-import androidx.compose.material.icons.automirrored.filled.LastPage
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.Bloodtype
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.DirectionsRun
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.Vaccines
-import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -94,13 +81,13 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
-import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Badge
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -120,13 +107,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -152,7 +138,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -204,6 +189,7 @@ import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.roundToInt
+import tk.glucodata.ui.symbols.Symbols
 
 private const val PREVIEW_WINDOW_MODE_EXPANDED_ONLY = 0
 private const val PREVIEW_WINDOW_MODE_ALWAYS = 1
@@ -947,31 +933,6 @@ fun DashboardChartSection(
     }
 }
 
-/**
- * How much of the backdrop bleed shows at [expandedProgress]. Squared so the grid outside
- * the card is all but gone by the time the card has visibly formed, instead of hanging off
- * its edges for the whole collapse.
- */
-internal fun chartBackdropProgress(expandedProgress: Float): Float {
-    val progress = expandedProgress.coerceIn(0f, 1f)
-    return progress * progress
-}
-
-/** The chart card's clip: its rounded bounds, stretched vertically by [bleedPx]. */
-private data class ChartBleedClipShape(
-    private val cornerRadiusPx: Float,
-    private val bleedPx: Float
-) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val bounds = Rect(0f, -bleedPx, size.width, size.height + bleedPx)
-        return if (cornerRadiusPx <= 0f) {
-            Outline.Rectangle(bounds)
-        } else {
-            Outline.Rounded(RoundRect(bounds, CornerRadius(cornerRadiusPx)))
-        }
-    }
-}
-
 /** Marks the chart's plot area, which is composed whether or not there are readings. */
 internal const val GLUCOSE_CHART_PLOT_TAG = "glucose_chart_plot"
 
@@ -1119,19 +1080,9 @@ fun InteractiveGlucoseChart(
     val context = LocalContext.current
     // 1. Get Vibrator & Check Capabilities ONCE (Performance)
     val hapticsConfig = remember(context) {
-        val vib = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            context.getSystemService(Vibrator::class.java)
-        } else {
-            context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-        }
-
-        // Check if the device has an advanced haptic engine (Linear Resonant Actuator)
-        // primitive_low_tick is the best proxy for "High Quality Motor"
-        val hasCrispHaptics = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val vib = context.getSystemService(Vibrator::class.java)
+        val hasCrispHaptics =
             vib?.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_LOW_TICK) == true
-        } else {
-            false
-        }
 
         Triple(vib, hasCrispHaptics, context)
     }
@@ -2083,10 +2034,13 @@ fun InteractiveGlucoseChart(
 
     // Where the gesture surface sits on screen, to hand the held finger to the journal menu.
     var gestureSurfaceOnScreen by remember { mutableStateOf(Offset.Zero) }
+    var insulinControlBounds by remember { mutableStateOf<Rect?>(null) }
     // How far the range picker reaches up into the plot when expanded, to sit close to the
     // axis labels. Laid out rather than offset: an offset only moved the picker's paint,
     // and left the space it was measured into as a hole underneath it.
-    // Close the unused drag-handle gap while the preview strip is visible.
+    // Above a shown preview strip it reaches 4 dp further: the drag handle's slot over the
+    // picker is empty until the chart is pulled taller, and with that slot counted the strip
+    // stood 16 dp off the picker while the picker stands 12 dp off the stats below it.
     val previewOverHiddenHandle = previewRevealProgress * (1f - chartBoostProgress.coerceIn(0f, 1f))
     val pickerLift = chartUnderlayBottomDp + (8.dp * safeExpandedProgress) +
         (4.dp * safeExpandedProgress * previewOverHiddenHandle)
@@ -2123,6 +2077,9 @@ fun InteractiveGlucoseChart(
                             // FIX: Use requireUnconsumed = true (default) to respect z-order.
                             // This prevents the chart from hijacking touches meant for the floating buttons.
                             val down = awaitFirstDown()
+                            if (insulinControlBounds?.contains(down.position + gestureSurfaceOnScreen) == true) {
+                                return@awaitEachGesture
+                            }
                             val startedOnJournalMarker = down.id in activeJournalMarkerPointers
                             if (!startedOnJournalMarker) expandedJournalChipId = null
                             val gestureStartTime = System.currentTimeMillis()
@@ -2322,7 +2279,7 @@ fun InteractiveGlucoseChart(
                                 onTimelineTap != null && !isDoubleTapStart && !startedOnJournalMarker
                             ) {
                                 coroutineScope.launch {
-                                    kotlinx.coroutines.delay(viewConfiguration.longPressTimeoutMillis.toLong())
+                                    kotlinx.coroutines.delay(viewConfiguration.longPressTimeoutMillis)
                                     if (!longPressTriggered && totalDragDistance < viewConfiguration.touchSlop) {
                                         buildTimelineTapSuggestion(latestTouchPosition, forceMenu = true)?.let { suggestion ->
                                             dismissJournalActionIfNeeded()
@@ -2796,12 +2753,18 @@ fun InteractiveGlucoseChart(
                 val searchStart = viewportStart - padding
                 val searchEnd = viewportEnd + padding
 
-                // Extrema use only on-screen readings. The larger search window above
-                // is retained for line continuity, never for min/max labels.
-                val startIdx = renderData.binarySearchBy(viewportStart) { it.timestamp }
-                    .let { if (it < 0) -it - 1 else it }
-                val endIdx = renderData.binarySearchBy(viewportEnd) { it.timestamp }
-                    .let { if (it < 0) -it - 1 else it + 1 }
+                // 3. BINARY SEARCH (Standard Library)
+                // binarySearchBy returns: index if found, or -(insertion point) - 1
+                // Calculate visible range indices with padding for connecting lines
+                // startIdx: Include point just BEFORE viewport start
+                val startIdx = renderData.binarySearchBy(searchStart) { it.timestamp }
+                    .let { if (it < 0) -it - 2 else it } // if not found, insertion point - 1
+                    .coerceIn(0, renderData.size)
+                
+                // endIdx: Include point just AFTER viewport end (for exclusive loop)
+                val endIdx = renderData.binarySearchBy(searchEnd) { it.timestamp }
+                    .let { if (it < 0) -it else it + 1 } // if not found, insertion point + 1
+                    .coerceIn(startIdx, renderData.size)
 
                 // 4. COORDINATE MAPPING (Inline for performance)
                 // Maps timestamp to X relative to CURRENT viewport
@@ -2838,7 +2801,6 @@ fun InteractiveGlucoseChart(
                     val bottom = yLow.coerceIn(0f, chartHeight)
                     drawRect(targetBandColor, topLeft = Offset(0f, top), size = Size(width, bottom - top))
                 }
-
 
                 // Min/max of the visible series, found before the axis is drawn: the min/max
                 // labels sit in the axis label column, and an axis label at nearly the same
@@ -4490,7 +4452,7 @@ fun InteractiveGlucoseChart(
                 val isPileFront = group != null && group[0] == index
                 val stackCount = when {
                     !isPileFront -> 0
-                    !inOpenGroup -> group!!.size
+                    !inOpenGroup -> group.size
                     openChipGroupStuck > 0 -> openChipGroupStuck + 1
                     else -> 0
                 }
@@ -4604,7 +4566,7 @@ fun InteractiveGlucoseChart(
                         ) {
                             // ui-guardrails: allow-end
                             Icon(
-                                imageVector = Icons.Default.AccessTime,
+                                imageVector = Symbols.AccessTimeFilled,
                                 contentDescription = null,
                                 modifier = Modifier.size(12.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -4638,8 +4600,20 @@ fun InteractiveGlucoseChart(
 
             val activeInsulinPillShown =
                 activeInsulinSummary != null || activeCarbsGrams != null || stateDoseHint != null
+            val activeInsulinEndInset = 2.dp
+            val headerItemGap = 8.dp
             var activeInsulinPillWidthPx by remember { mutableIntStateOf(0) }
+            val activeInsulinHeaderSpace = if (activeInsulinPillShown) {
+                with(LocalDensity.current) { activeInsulinPillWidthPx.toDp() } +
+                    activeInsulinEndInset + headerItemGap
+            } else {
+                0.dp
+            }
+            val dateEndInset = maxOf(headerDateEndInset, activeInsulinHeaderSpace)
             if (activeInsulinPillShown) {
+                DisposableEffect(Unit) {
+                    onDispose { insulinControlBounds = null }
+                }
                 val summary = activeInsulinSummary
                 val unitsLabel = { units: Float ->
                     if (units % 1f < 0.05f) {
@@ -4720,6 +4694,7 @@ fun InteractiveGlucoseChart(
                     label = "activeInsulinCorner"
                 )
                 val activeInsulinShape = RoundedCornerShape(activeInsulinCorner)
+                val detailColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
                 // Collapsed stays under half the chart so it never reaches the date chip;
                 // expanded is allowed a little more room but still stops short of it.
                 val activeInsulinMaxWidth = maxWidth * if (isActiveInsulinExpanded) {
@@ -4728,15 +4703,20 @@ fun InteractiveGlucoseChart(
                     ACTIVE_INSULIN_MAX_WIDTH_FRACTION
                 }
                 Surface(
+                    onClick = { isActiveInsulinExpanded = !isActiveInsulinExpanded },
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(end = 2.dp)
+                        .padding(end = activeInsulinEndInset)
                         .chartHeaderBaseline(dateTextBaselinePx.roundToInt())
                         .widthIn(max = activeInsulinMaxWidth)
                         .onSizeChanged { activeInsulinPillWidthPx = it.width }
                         .zIndex(1.6f)
-                        .clip(activeInsulinShape)
-                        .clickable(enabled = summary != null || activeCarbsGrams != null) { isActiveInsulinExpanded = !isActiveInsulinExpanded },
+                        .onGloballyPositioned { coordinates ->
+                            val origin = coordinates.positionOnScreen()
+                            insulinControlBounds = if (origin.isSpecified) {
+                                Rect(origin, Size(coordinates.size.width.toFloat(), coordinates.size.height.toFloat()))
+                            } else null
+                        },
                     shape = activeInsulinShape,
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -4761,7 +4741,7 @@ fun InteractiveGlucoseChart(
                                     Text(
                                         text = stringResource(R.string.dashboard_eiob_full, eiobValue),
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                                        color = detailColor
                                     )
                                 }
                             } else {
@@ -4778,7 +4758,7 @@ fun InteractiveGlucoseChart(
                                         Text(
                                             text = stringResource(R.string.dashboard_eiob_short, eiobValue),
                                             style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                                            color = detailColor,
                                             maxLines = 1
                                         )
                                     }
@@ -4804,22 +4784,22 @@ fun InteractiveGlucoseChart(
                             Text(
                                 text = doseHintLabel,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                                color = detailColor,
                                 maxLines = if (isActiveInsulinExpanded) 2 else 1
                             )
                         } else if (remainingLabel != null && !isActiveInsulinExpanded) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.AccessTime,
+                                    imageVector = Symbols.AccessTimeFilled,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                                    tint = detailColor,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = remainingLabel,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                                    color = detailColor,
                                     maxLines = 1
                                 )
                             }
@@ -4833,7 +4813,7 @@ fun InteractiveGlucoseChart(
                                     summary.weightedActivityPercent
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                                color = detailColor
                             )
                             summary.activeUntil?.let { activeUntil ->
                                 Text(
@@ -4843,14 +4823,14 @@ fun InteractiveGlucoseChart(
                                             .format(java.util.Date(activeUntil))
                                     ),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                                    color = detailColor
                                 )
                             }
                             if (activeInsulinFromRemote) {
                                 Text(
                                     text = stringResource(R.string.journal_iob_source_remote),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                                    color = detailColor
                                 )
                             }
                         }
@@ -4858,28 +4838,19 @@ fun InteractiveGlucoseChart(
                 }
             }
 
-            // Header-line control (voice readings): after the IOB pill, on the date chip's
-            // line and height, so it overlays the plot instead of pushing it down.
+            // Keep the voice control at the start of the line, clear of IOB and the date.
             headerAccessory?.let { accessory ->
-                val headerDensity = LocalDensity.current
-                val afterPill = if (activeInsulinPillShown && activeInsulinPillWidthPx > 0) {
-                    with(headerDensity) { activeInsulinPillWidthPx.toDp() } + 8.dp
+                val reservedEnd = if (showHeaderDate) {
+                    with(LocalDensity.current) { headerDateWidthPx.toDp() } + dateEndInset + headerItemGap
                 } else {
-                    0.dp
+                    activeInsulinHeaderSpace
                 }
-                val beforeDate = if (showHeaderDate) {
-                    with(headerDensity) { headerDateWidthPx.toDp() } + headerDateEndInset + 8.dp
-                } else {
-                    0.dp
-                }
-                // Sharing the line, it shrinks to its glyph; it steps aside only when even
-                // that would touch the date (a past day with an IOB pill on a narrow screen).
                 val compact = activeInsulinPillShown || showHeaderDate
-                if (maxWidth - 12.dp - afterPill - beforeDate >= 40.dp) Box(
+                if (maxWidth - 12.dp - reservedEnd >= 40.dp) Box(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(
-                            start = 12.dp + afterPill,
+                            start = 12.dp,
                             top = androidx.compose.ui.unit.lerp(16.dp, 0.dp, backdropAlpha)
                         )
                         .zIndex(1.6f)
@@ -5304,7 +5275,7 @@ fun InteractiveGlucoseChart(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.WaterDrop,
+                            imageVector = Symbols.WaterDropFilled,
                             contentDescription = null,
                             modifier = Modifier.size(12.dp),
                             tint = MaterialTheme.colorScheme.primary
@@ -5367,7 +5338,7 @@ fun InteractiveGlucoseChart(
                     .align(Alignment.TopEnd)
                     .padding(
                         top = androidx.compose.ui.unit.lerp(16.dp, 0.dp, backdropAlpha),
-                        end = headerDateEndInset
+                        end = dateEndInset
                     )
             ) {
                 Box(
@@ -5456,7 +5427,7 @@ fun InteractiveGlucoseChart(
                         shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.LastPage,
+                            imageVector = Symbols.LastPageFilled,
                             contentDescription = stringResource(R.string.chart_back_to_now)
                         )
                     }
@@ -5624,7 +5595,7 @@ fun InteractiveGlucoseChart(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = androidx.compose.material.icons.Icons.Filled.DateRange,
+                        imageVector = Symbols.DateRangeFilled,
                         contentDescription = stringResource(R.string.chart_jump_to_date),
                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.requiredSize(scaled(baseOuterIconSize))
@@ -5720,7 +5691,7 @@ fun InteractiveGlucoseChart(
                         ) {
                             if (isSel) {
                                 Icon(
-                                    imageVector = Icons.Default.AccessTime,
+                                    imageVector = Symbols.AccessTimeFilled,
                                     contentDescription = null,
                                     tint = contentColor,
                                     modifier = Modifier
@@ -5780,7 +5751,7 @@ fun InteractiveGlucoseChart(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = if (isScrolledRight) Icons.Filled.FirstPage else Icons.AutoMirrored.Filled.LastPage,
+                                imageVector = if (isScrolledRight) Symbols.FirstPageFilled else Symbols.LastPageFilled,
                                 contentDescription = stringResource(R.string.chart_back_to_now),
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.requiredSize(scaled(baseBackIconSize))
@@ -5821,14 +5792,14 @@ fun InteractiveGlucoseChart(
                         }
                         showDatePicker = false
                     },
-                    shapes = appButtonShapes(),
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding
                 ) {
                     Text(stringResource(R.string.go))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { showDatePicker = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -5935,12 +5906,12 @@ internal fun JournalMarkerChip(
             ) {
                 Icon(
                     imageVector = when (marker.type) {
-                        JournalEntryType.INSULIN -> Icons.Default.Vaccines
-                        JournalEntryType.CARBS -> Icons.Default.Restaurant
-                        JournalEntryType.FINGERSTICK -> Icons.Default.Bloodtype
-                        JournalEntryType.ACTIVITY -> Icons.Default.DirectionsRun
-                        JournalEntryType.NOTE -> Icons.AutoMirrored.Filled.Label
-                        JournalEntryType.TEMP_BASAL -> Icons.Default.Vaccines
+                        JournalEntryType.INSULIN -> Symbols.VaccinesFilled
+                        JournalEntryType.CARBS -> Symbols.RestaurantFilled
+                        JournalEntryType.FINGERSTICK -> Symbols.BloodtypeFilled
+                        JournalEntryType.ACTIVITY -> Symbols.DirectionsRunFilled
+                        JournalEntryType.NOTE -> Symbols.LabelFilled
+                        JournalEntryType.TEMP_BASAL -> Symbols.VaccinesFilled
                     },
                     contentDescription = null,
                     tint = tint,

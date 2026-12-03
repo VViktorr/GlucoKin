@@ -563,4 +563,3 @@ class WidgetRenderer(private val context: Context) {
         return if (isMmol) sign + String.format("%.1f", delta) else sign + delta.roundToInt()
     }
 }
-

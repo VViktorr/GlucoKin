@@ -128,7 +128,7 @@ public class Applic extends Application implements androidx.work.Configuration.P
     }
 
     static private Handler mHandler;
-    private static long uiThreadId;
+    private static Thread uiThread;
 
     public static Handler getHandler() {
         return mHandler;
@@ -170,7 +170,7 @@ public class Applic extends Application implements androidx.work.Configuration.P
     }
 
     static public void RunOnUiThread(Runnable action) {
-        if (Thread.currentThread().getId() != uiThreadId) {
+        if (Thread.currentThread() != uiThread) {
             mHandler.post(action);
         } else {
             action.run();
@@ -197,7 +197,7 @@ public class Applic extends Application implements androidx.work.Configuration.P
         mintimefilter = new IntentFilter();
         mintimefilter.addAction(Intent.ACTION_TIME_TICK);
         mHandler = new Handler(Looper.getMainLooper());
-        uiThreadId = Thread.currentThread().getId();
+        uiThread = Thread.currentThread();
     }
 
 
@@ -980,6 +980,9 @@ public class Applic extends Application implements androidx.work.Configuration.P
             // can repair polling without waiting for MainActivity to initialize Bluetooth.
             tk.glucodata.drivers.nightscout.NightscoutFollowerRegistry.INSTANCE
                     .restoreConfiguredFollower(this);
+            // Followers an earlier URL change left behind as the main sensor.
+            tk.glucodata.drivers.nightscout.NightscoutFollowerRegistry.INSTANCE
+                    .reconcileOrphanedFollowers(this);
             tk.glucodata.share.lumiflex.LumiflexFollowerRegistry.reconcile(this);
             initialize();
 

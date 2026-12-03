@@ -165,7 +165,7 @@ internal object ICanHealthCloudCode {
      *  to a manually pushed table file (see [tableFileName]). */
     @JvmStatic
     fun cachedCode(context: Context, sn: String): String? {
-        val normalized = (sn ?: "").trim()
+        val normalized = sn.trim()
         val prefs = runCatching {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         }.getOrNull() ?: return null

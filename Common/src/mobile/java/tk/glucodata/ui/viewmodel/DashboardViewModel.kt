@@ -6,6 +6,7 @@ import android.os.SystemClock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,12 +25,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import tk.glucodata.Natives
 import tk.glucodata.UiRefreshBus
+import tk.glucodata.drivers.libre2.Libre2WearDates
+import tk.glucodata.drivers.libre2.Libre2WearEstimates
 import tk.glucodata.Applic
 import tk.glucodata.BatteryTrace
 import tk.glucodata.CurrentDisplaySource
 import tk.glucodata.DataSmoothing
 import tk.glucodata.MultiSensorSelection
 import tk.glucodata.Notify
+import tk.glucodata.Libre2Gen1KotlinGattCallback
 import tk.glucodata.SensorBluetooth
 import tk.glucodata.SensorIdentity
 import tk.glucodata.data.GlucoseRepository
@@ -392,11 +396,12 @@ class DashboardViewModel(
     private val _viewMode = MutableStateFlow(0)
     val viewMode = _viewMode.asStateFlow()
 
-    private val _sensorEndTimeMs = MutableStateFlow(0L)
-    val sensorEndTimeMs = _sensorEndTimeMs.asStateFlow()
-
     private val _sensorHoursRemaining = MutableStateFlow(999L)
     val sensorHoursRemaining = _sensorHoursRemaining.asStateFlow()
+    private val _sensorEndTimeMs = MutableStateFlow(0L)
+    val sensorEndTimeMs = _sensorEndTimeMs.asStateFlow()
+    private val _sensorWarmupStartMs = MutableStateFlow(0L)
+    val sensorWarmupStartMs = _sensorWarmupStartMs.asStateFlow()
 
     private val _currentDay = MutableStateFlow(0)
     val currentDay = _currentDay.asStateFlow()
@@ -638,6 +643,9 @@ class DashboardViewModel(
     init {
         _journalEnabled.value = readJournalEnabledPreference()
         observeJournalState()
+        viewModelScope.launch {
+            Libre2WearEstimates.revision.drop(1).collect { refreshSensorSnapshot() }
+        }
         // Keep initial UI boot light. Room backfill/targeted sensor sync now cover cold start,
         // so do not force a full native history rebuild during app startup.
         refreshData()
@@ -1023,7 +1031,11 @@ class DashboardViewModel(
             } else {
                 null
             }
-            // Same post-extension timestamp used by the NFC calendar action in hybrid.
+            val isLocalGen1 = managedSnapshot == null && SensorBluetooth.mygatts()?.any {
+                it is Libre2Gen1KotlinGattCallback && it.SerialNumber == sName
+            } == true
+            _sensorWarmupStartMs.value = if (isLocalGen1) snapshot?.getOrNull(2) ?: 0L else 0L
+            // Use the same post-extension expiry as the NFC calendar action.
             val calendarEndMs = if (hasNativeBacking) runCatching {
                 val seconds = Natives.getSensorEndData(sName) and 0xFFFFFFFFL
                 (seconds * 1000L).takeIf { it > 946684800000L }
@@ -1046,12 +1058,20 @@ class DashboardViewModel(
 
                 _viewMode.value = managedSnapshot?.viewMode ?: vm
 
-                val lifecycleOfficialEndMs = managedSnapshot?.officialEndMs?.takeIf { it > 0L }
+                // Only Gen1 writes a confirmed start into this store. Use its short NFC serial.
+                val adjustedWear = if (sensorKind == 2 && managedSnapshot == null) {
+                    Libre2WearEstimates.adjustedDates(
+                        Applic.app, sName.takeLast(11), Libre2WearDates(startMsec, officialEnd, expectedEnd),
+                    )
+                } else null
+                val lifecycleOfficialEndMs = adjustedWear?.officialEndMs
+                    ?: managedSnapshot?.officialEndMs?.takeIf { it > 0L }
                     ?: if (managedSnapshot == null) officialEnd else 0L
-                val lifecycleExpectedEndMs = managedSnapshot?.expectedEndMs?.takeIf { it > 0L }
+                val lifecycleExpectedEndMs = adjustedWear?.expectedEndMs
+                    ?: managedSnapshot?.expectedEndMs?.takeIf { it > 0L }
                     ?: if (managedSnapshot == null) expectedEnd else 0L
                 val lifecycle = ManagedSensorStatusPolicy.resolveLifecycleSummary(
-                    startTimeMs = managedSnapshot?.startTimeMs?.takeIf { it > 0L } ?: startMsec,
+                    startTimeMs = adjustedWear?.startMs ?: managedSnapshot?.startTimeMs?.takeIf { it > 0L } ?: startMsec,
                     officialEndMs = lifecycleOfficialEndMs,
                     expectedEndMs = lifecycleExpectedEndMs,
                     sensorRemainingHours = managedSnapshot?.sensorRemainingHours ?: -1,
@@ -1062,7 +1082,9 @@ class DashboardViewModel(
                         !managedSnapshot.isSensorExpired,
                     nowMs = System.currentTimeMillis()
                 )
-                _sensorEndTimeMs.value = calendarEndMs
+                _sensorEndTimeMs.value = adjustedWear?.expectedEndMs?.takeIf { it > 0L }
+                    ?: adjustedWear?.officialEndMs?.takeIf { it > 0L }
+                    ?: calendarEndMs
                     ?: lifecycleOfficialEndMs.takeIf { it > 0L }
                     ?: lifecycleExpectedEndMs.takeIf { it > 0L }
                     ?: 0L
@@ -1099,9 +1121,10 @@ class DashboardViewModel(
             _sensorName.value = ""
             _sensorStatus.value = ""
             _viewMode.value = 0
-            _sensorEndTimeMs.value = 0L
             _sensorProgress.value = 0f
             _sensorHoursRemaining.value = 999L
+            _sensorEndTimeMs.value = 0L
+            _sensorWarmupStartMs.value = 0L
             _daysRemaining.value = ""
         }
     }
@@ -1989,9 +2012,8 @@ class DashboardViewModel(
      */
     fun setDeltaIntervalMinutes(minutes: Int) {
         val context = tk.glucodata.Applic.app
-        val prefs = context.getSharedPreferences("tk.glucodata_preferences", android.content.Context.MODE_PRIVATE)
         val sanitized = tk.glucodata.GlucoseDelta.sanitizeIntervalMinutes(minutes)
-        prefs.edit().putInt(DELTA_INTERVAL_KEY, sanitized).apply()
+        tk.glucodata.settings.DisplayDeltaSettings(context).setIntervalMinutes(sanitized)
         _deltaIntervalMinutes.value = sanitized
         refreshNotificationPredictionSurfaces(context)
     }

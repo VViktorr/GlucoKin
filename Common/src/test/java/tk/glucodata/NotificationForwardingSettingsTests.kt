@@ -336,21 +336,24 @@ class NotificationForwardingSettingsTests {
         val placeholders = Regex("%[0-9]+\\\$[ds]")
         val locales = resDir.listFiles { f -> f.isDirectory && f.name.startsWith("values-") }!!
             .map { File(it, "strings.xml") }.filter { it.isFile }
-        assertEquals(15, locales.size)
+        assertEquals(
+            setOf("be", "de", "es", "fr", "hu", "it", "mn", "nl", "pl", "pt", "ru", "so", "sv", "tr", "uk", "zh"),
+            locales.map { checkNotNull(it.parentFile).name.removePrefix("values-") }.toSet()
+        )
         for (file in locales) {
             for (key in keys) {
                 val translated = value(file, key)
-                assertNotNull("${file.parentFile.name}: missing $key", translated)
-                assertEquals("${file.parentFile.name}: $key placeholders",
+                assertNotNull("${checkNotNull(file.parentFile).name}: missing $key", translated)
+                assertEquals("${checkNotNull(file.parentFile).name}: $key placeholders",
                     placeholders.findAll(value(english, key)!!).map { it.value }.toList(),
                     placeholders.findAll(translated!!).map { it.value }.toList())
             }
-            assertTrue("${file.parentFile.name}: title still English",
+            assertTrue("${checkNotNull(file.parentFile).name}: title still English",
                 value(file, "watch_forwarding_title") != value(english, "watch_forwarding_title"))
             val plural = Regex("""<plurals name="watch_forwarding_minutes">(.*?)</plurals>""", RegexOption.DOT_MATCHES_ALL)
                 .find(file.readText())?.groupValues?.get(1)
-            assertNotNull("${file.parentFile.name}: missing watch_forwarding_minutes", plural)
-            assertTrue("${file.parentFile.name}: plural without other or count",
+            assertNotNull("${checkNotNull(file.parentFile).name}: missing watch_forwarding_minutes", plural)
+            assertTrue("${checkNotNull(file.parentFile).name}: plural without other or count",
                 Regex("""<item quantity="other">[^<]*%d""").containsMatchIn(plural!!))
         }
     }

@@ -6,8 +6,6 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,10 +46,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.rememberTextMeasurer
+import tk.glucodata.ui.symbols.Symbols
+import tk.glucodata.ui.withoutEnlargement
 
 /**
- * Checkable button group using the app's outlined pill style by default.
- * Callers can opt into [ButtonGroupDefaults] connected shapes with [pillShapeForAll].
+ * A group of Material 3 [ToggleButton]s with filled selected pills and outlined unselected pills.
  *
  * On top of the library pieces this adds what the app's groups need: colours that cross-fade
  * (ToggleButton swaps them instantly), per-option colours, and labels that step down from
@@ -87,14 +86,18 @@ fun <T> ConnectedButtonGroup(
     selectedContentColorFor: ((T) -> Color)? = null,
     iconTint: ((T, Boolean) -> Color)? = null,
     enabled: Boolean = true,
-    selectedBorder: BorderStroke? = null,
-    unselectedBorder: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    pillShapeForAll: Boolean = true,
 ) {
     // Each label's own height, measured unclipped. The buttons' intrinsic height can't tell this:
     // it never reports less than the 40dp minimum or the 48dp touch target, which hides a label
     // that outgrows a 36dp group while staying under 48dp.
     val labelHeights = remember(options.size) { mutableStateMapOf<Int, Int>() }
+    val shapes = ToggleButtonDefaults.shapesFor(itemHeight).copy(
+        shape = AppButtonShape,
+        pressedShape = AppButtonShape,
+        checkedShape = AppButtonShape,
+    )
+    val outline = MaterialTheme.colorScheme.outline
+    val unselectedBorder = BorderStroke(1.dp, if (enabled) outline else outline.copy(alpha = 0.12f))
     Row(
         modifier = modifier
             .selectableGroup()
@@ -138,17 +141,7 @@ fun <T> ConnectedButtonGroup(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
-                shapes = when {
-                    pillShapeForAll -> ToggleButtonDefaults.shapesFor(itemHeight).copy(
-                        shape = AppButtonShape,
-                        pressedShape = AppButtonShape,
-                        checkedShape = AppButtonShape
-                    )
-                    options.size == 1 -> ToggleButtonDefaults.shapesFor(itemHeight)
-                    index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    index == options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
+                shapes = shapes,
                 // The animated colour serves both states, so the swap cross-fades.
                 colors = ToggleButtonDefaults.colors(
                     containerColor = containerColor,
@@ -159,7 +152,7 @@ fun <T> ConnectedButtonGroup(
                     disabledContentColor = contentColor
                 ),
                 elevation = null,
-                border = if (isSelected) selectedBorder else unselectedBorder,
+                border = if (isSelected) null else unselectedBorder,
                 contentPadding = PaddingValues(0.dp)
             ) {
                 var availableWidthPx by remember(option) { mutableIntStateOf(0) }
@@ -172,11 +165,18 @@ fun <T> ConnectedButtonGroup(
                     val horizontalPadding = 4.dp
                     val iconAllowance = if (customIcon != null || showsCheck) 26.dp else 0.dp
                     val textWidthPx = with(density) { (availableWidth - horizontalPadding - iconAllowance).coerceAtLeast(24.dp).toPx() }
-                    listOf(
+                    val labelStyles = listOf(
                         MaterialTheme.typography.labelLarge,
                         MaterialTheme.typography.labelMedium,
                         MaterialTheme.typography.labelSmall
-                    ).firstOrNull { style ->
+                    )
+                    // Labels that enlarged text leaves no room for step down through the sizes
+                    // they have without it too: never smaller than they were, and no lost ends.
+                    val candidates = if (density.fontScale <= 1f) labelStyles else {
+                        (labelStyles + labelStyles.map { it.withoutEnlargement(density) })
+                            .sortedByDescending { with(density) { it.fontSize.toPx() } }
+                    }
+                    candidates.firstOrNull { style ->
                         options.maxOfOrNull { item ->
                             textMeasurer.measure(
                                 text = AnnotatedString(labelText(item)),
@@ -184,7 +184,7 @@ fun <T> ConnectedButtonGroup(
                                 maxLines = 1
                             ).size.width
                         }?.let { it <= textWidthPx } == true
-                    } ?: MaterialTheme.typography.labelSmall
+                    } ?: candidates.last()
                 } else {
                     when {
                         availableWidthPx == 0 -> MaterialTheme.typography.labelLarge
@@ -214,7 +214,7 @@ fun <T> ConnectedButtonGroup(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.Check,
+                                    imageVector = Symbols.CheckFilled,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                     tint = contentColor

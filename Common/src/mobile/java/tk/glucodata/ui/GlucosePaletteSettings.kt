@@ -1,26 +1,16 @@
 package tk.glucodata.ui
 
-import tk.glucodata.ui.util.appFilterChipColors
-import tk.glucodata.ui.util.appFilterChipShapes
-import androidx.compose.material3.FilterChip
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import tk.glucodata.ui.components.ControlledSlider
 
-import tk.glucodata.ui.util.SettingsChoiceChip
-
-import tk.glucodata.ui.components.AppSlider
-
-import tk.glucodata.ui.util.appButtonShapes
-
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.ButtonDefaults
 import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,8 +18,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,7 +40,10 @@ import tk.glucodata.GlucoseRangeColors
 import tk.glucodata.GlucoseRangeColors.Band
 import tk.glucodata.GlucoseRangeColors.Palette
 import tk.glucodata.R
+import tk.glucodata.ui.components.SliderHeader
+import tk.glucodata.ui.components.SliderHeaderGap
 import tk.glucodata.ui.components.ColorSwatchButton
+import tk.glucodata.ui.symbols.Symbols
 
 private val BASE_PRESETS =
     listOf(Palette.MUTED, Palette.VIBRANT, Palette.AURORA, Palette.GDH_LIKE)
@@ -89,7 +84,7 @@ fun GlucosePalettePresetSelector(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         BASE_PRESETS.forEach { preset ->
-            SettingsChoiceChip(
+            FilterChip(
                 selected = activePreset == preset && !hasOverrides,
                 onClick = {
                     GlucosePaletteState.setPalette(context, preset)
@@ -97,6 +92,8 @@ fun GlucosePalettePresetSelector(modifier: Modifier = Modifier) {
                 },
                 label = { Text(stringResource(presetLabelRes(preset))) },
                 modifier = Modifier.weight(1f),
+                shapes = FilterChipDefaults.shapes(),
+                colors = FilterChipDefaults.filterChipColors()
             )
         }
     }
@@ -116,7 +113,7 @@ fun GlucosePaletteResetAllButton(modifier: Modifier = Modifier) {
             TextButton(
                 onClick = { GlucosePaletteState.clearOverrides(context) },
                 modifier = Modifier.align(Alignment.End),
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding
             ) {
                 Text(stringResource(R.string.glucose_palette_reset_all))
@@ -261,12 +258,8 @@ fun ExpressiveColorPickerDialog(
                 )
                 if (showOpacity) {
                     LabeledColorSlider(
-                        label = stringResource(
-                            R.string.opacity_percent,
-                            (colorState.alpha * 100f).roundToInt()
-                        ),
+                        label = stringResource(R.string.opacity_label),
                         value = colorState.alpha,
-                        showTrailingValue = false,
                         onValueChange = { alpha ->
                             updateColorState(colorState.copy(alpha = alpha.coerceIn(0f, 1f)))
                         }
@@ -286,7 +279,7 @@ fun ExpressiveColorPickerDialog(
                     isError = parsedColor == null,
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Default.Palette,
+                            imageVector = Symbols.PaletteFilled,
                             contentDescription = null
                         )
                     },
@@ -308,7 +301,7 @@ fun ExpressiveColorPickerDialog(
         confirmButton = {
             TextButton(
                 onClick = { onConfirm(composedColor) },
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding
             ) {
                 Text(stringResource(R.string.save))
@@ -317,11 +310,11 @@ fun ExpressiveColorPickerDialog(
         dismissButton = {
             Row {
                 if (onReset != null) {
-                    TextButton(onClick = onReset, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                    TextButton(onClick = onReset, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                         Text(stringResource(R.string.glucose_palette_reset))
                     }
                 }
-                TextButton(onClick = onDismiss, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -333,25 +326,14 @@ fun ExpressiveColorPickerDialog(
 private fun LabeledColorSlider(
     label: String,
     value: Float,
-    showTrailingValue: Boolean = true,
     onValueChange: (Float) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f)
-            )
-            if (showTrailingValue) {
-                Text(
-                    text = "${(value * 100f).roundToInt()}%",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        AppSlider(
+    Column(verticalArrangement = Arrangement.spacedBy(SliderHeaderGap)) {
+        SliderHeader(
+            label = label,
+            value = stringResource(R.string.percentage_format, (value * 100f).roundToInt())
+        )
+        ControlledSlider(
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier.fillMaxWidth()

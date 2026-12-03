@@ -23,7 +23,6 @@ package tk.glucodata;
 import static android.app.Notification.FLAG_ONGOING_EVENT;
 import static android.app.Notification.VISIBILITY_PUBLIC;
 import static android.content.Context.NOTIFICATION_SERVICE;
-import static android.content.Context.VIBRATOR_SERVICE;
 import android.media.MediaPlayer;
 import static android.graphics.Color.BLACK;
 import static android.graphics.Color.WHITE;
@@ -66,7 +65,6 @@ import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
-import android.os.VibratorManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -75,7 +73,6 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.Process;
 import android.os.Vibrator;
-import android.os.VibratorManager;
 import android.util.DisplayMetrics;
 import android.widget.RemoteViews;
 
@@ -86,6 +83,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 import tk.glucodata.alerts.AlertDisplayText;
+import tk.glucodata.alerts.AlertTestSample;
 import tk.glucodata.alerts.AlertType;
 import tk.glucodata.alerts.SnoozeManager;
 import tk.glucodata.alerts.AlertConfig;
@@ -114,6 +112,14 @@ public class Notify {
 
     static final private String LOG_ID = "Notify";
     static Notify onenot = null;
+    /** True while a loss status owns the notification surface; reading refreshes must not replace it. */
+    private static volatile boolean signalLossActive = false;
+    /** Last reading timestamp shown in the active loss status, for re-posting. */
+    private static volatile long signalLossLastReadingMillis = 0L;
+    private static final Object signalLossLock = new Object();
+    private static long signalLossGeneration = 0L;
+    /** User disabled the glucose status notification. */
+    private static volatile boolean glucoseStatusDisabled = false;
 
     private static Handler makeGlucoseRefreshHandler() {
         HandlerThread thread = new HandlerThread("JugglucoNotifyRefresh", Process.THREAD_PRIORITY_BACKGROUND);
@@ -604,6 +610,7 @@ public class Notify {
 
     Notify(Context cont) {
         showalways = Natives.getshowalways();
+        glucoseStatusDisabled = !showalways;
         {
             if (doLog) {
                 Log.i(LOG_ID, "showalways=" + showalways);
@@ -876,6 +883,8 @@ public class Notify {
 
     static private final int glucosenotificationid = 81431;
     static private final int glucosealarmid = 81432;
+    /** Wear-only fallback slot when the ongoing activity cannot be recovered. */
+    static private final int signalLossNotificationId = 81433;
     static boolean alertwatch = false;
     static private boolean showalways = Natives.getshowalways();
 
@@ -885,6 +894,7 @@ public class Notify {
 
     static public void glucosestatus(boolean val) {
         showalways = val;
+        glucoseStatusDisabled = !val;
         Natives.setshowalways(val);
         if (!val) {
             if (onenot != null) {
@@ -913,6 +923,8 @@ public class Notify {
     private CurrentDisplaySource.Snapshot lastDisplayedGlucoseSnapshot;
     /** Coalesced visual render state, guarded by {@link #foregroundPublicationLock}. */
     private boolean visualRefreshPending = false;
+    /** Every request behind the pending render accepts what is shown if nothing changed. */
+    private boolean pendingVisualReusable = false;
     private long pendingVisualGeneration = 0L;
     private Service pendingVisualService;
     private long publicationRetryGeneration = 0L;
@@ -955,6 +967,14 @@ public class Notify {
     }
 
     public static void showoldglucose() {
+        synchronized (signalLossLock) {
+            if (signalLossActive) {
+                // Re-enabling the glucose status during an outage must restore the loss
+                // notice, not leave the surface empty until the next reading.
+                repostSignalLoss(signalLossLastReadingMillis, signalLossGeneration);
+                return;
+            }
+        }
         var noti = onenot;
         if (noti == null)
             return;
@@ -965,6 +985,9 @@ public class Notify {
         final CurrentDisplaySource.Snapshot current = resolveNotificationCurrentSnapshot();
         if (current == null || current.getPrimaryValue() < 2.0f)
             return;
+        // Keep a fallback loss notification until there is actually a reading to
+        // replace it with; a restart must not silently erase a still-active outage.
+        noti.notificationManager.cancel(signalLossNotificationId);
         noti.postForegroundGlucoseNotification(
                 FOREGROUND_GLUCOSE_NOTIFICATION_KIND,
                 current.getPrimaryValue(),
@@ -987,6 +1010,16 @@ public class Notify {
         ;
         if (waiting) {
             updateForegroundGlucoseNotification(FOREGROUND_GLUCOSE_NOTIFICATION_KIND, gl, strgl);
+            final AlertType type = AlertType.AVAILABLE;
+            if (AlertRepository.INSTANCE.loadConfig(type).getEnabled()) {
+                // The native code marks a new availability event. Rearm that episode
+                // and let the normal delivery gate apply snooze and active hours.
+                AlertStateTracker.INSTANCE.resetState(type);
+                cancelRetrySession(type.getId(), "value-available-new-episode");
+                final String label = Applic.app.getString(type.getNameResId());
+                arrowglucosealarm(type.getId(), gl, label + " " + message, strgl,
+                        alertChannelForKind(type.getId()), true);
+            }
         }
 
         else if (!isWearable) {
@@ -1013,6 +1046,9 @@ public class Notify {
                 }
             }
         } else {
+            final var ongoing = OngoingNotificationAccess.get();
+            if (ongoing != null) ongoing.updateStatus(Applic.app, glucosenotificationid);
+            notificationManager.cancel(signalLossNotificationId);
             notificationManager.cancel(glucosealarmid);
         }
     }
@@ -1151,6 +1187,81 @@ public class Notify {
             Log.stack(LOG_ID, "resolveNotificationCurrentSnapshot", th);
             return null;
         }
+    }
+
+    /**
+     * The main line of the last {@code spanMs}, for the alarm window's trace. Resolved by the
+     * same builder as the notification chart, from the same inputs (primary and selected
+     * peers), so the alarm cannot draw a curve the chart never showed. Only points the model
+     * draws as the main line are taken, from whichever series owned the minute: after a
+     * sensor switch the trace follows the former main sensor where the record says it was
+     * main, and never passes the current sensor's secondary history off as the main line.
+     * Empty when nothing is recorded.
+     */
+    public static List<tk.glucodata.chart.ChartPointModel> alarmTracePoints(long spanMs) {
+        try {
+            final long startT = System.currentTimeMillis() - spanMs;
+            final boolean isMmol = Applic.unit == 1;
+            final String serial = resolveNotificationSensorSerial();
+            if (serial == null || serial.isEmpty()) {
+                return java.util.Collections.emptyList();
+            }
+            final CurrentDisplaySource.Snapshot current = resolveNotificationCurrentSnapshot(serial);
+            List<GlucosePoint> points = NotificationHistorySource.getDisplayHistory(startT, isMmol, serial);
+            points = DisplayTrendSource.augmentHistory(points, current, serial, startT);
+            final int viewMode = current != null ? current.getViewMode() : resolveSensorViewMode(serial);
+            final java.util.List<NotificationChartDrawer.PeerSeries> peers = NotificationMultiSensorSource.peerSeries(
+                    NotificationMultiSensorSource.peerCurrents(glucosetimeout, serial), startT, isMmol);
+            final tk.glucodata.chart.HistoryChartModel model = NotificationChartModelSource.build(
+                    Applic.app, points, serial, viewMode,
+                    NightscoutCalibration.hasCalibrationForViewMode(serial, viewMode), peers, startT);
+            if (model == null) {
+                return java.util.Collections.emptyList();
+            }
+            // Primary first, so where two series both claim a minute the selected sensor wins;
+            // shared run-boundary points collapse onto one timestamp.
+            final java.util.TreeMap<Long, tk.glucodata.chart.ChartPointModel> main = new java.util.TreeMap<>();
+            final java.util.ArrayList<tk.glucodata.chart.ChartSeriesModel> series = new java.util.ArrayList<>();
+            if (model.getPrimary() != null) series.add(model.getPrimary());
+            series.addAll(model.getPeers());
+            for (tk.glucodata.chart.ChartSeriesModel s : series) {
+                for (tk.glucodata.chart.ChartRun run : s.getRuns()) {
+                    for (tk.glucodata.chart.ChartPointModel point : run.getPoints()) {
+                        if (point.getLook() != tk.glucodata.chart.ChartLook.MAIN) continue;
+                        if (point.getTimestamp() < startT) continue;
+                        if (!Float.isFinite(point.getValue()) || point.getValue() <= 0.1f) continue;
+                        main.putIfAbsent(point.getTimestamp(), point);
+                    }
+                }
+            }
+            return new java.util.ArrayList<>(main.values());
+        } catch (Throwable th) {
+            Log.stack(LOG_ID, "alarmTracePoints", th);
+            return java.util.Collections.emptyList();
+        }
+    }
+
+    /**
+     * The rate a test alarm carries: the one the current reading shows, so a test draws the
+     * arrow a real alarm would draw now. NaN when nothing is current; the window then reads
+     * the rate itself, as it does for a real alarm.
+     */
+    private static float currentAlarmRate() {
+        final CurrentDisplaySource.Snapshot current = resolveNotificationCurrentSnapshot();
+        if (current != null && Float.isFinite(current.getRate())) {
+            return current.getRate();
+        }
+        try {
+            final strGlucose latest = Natives.lastglucose();
+            if (latest != null && Float.isFinite(latest.rate)) {
+                return latest.rate;
+            }
+        } catch (Throwable th) {
+            if (doLog) {
+                Log.i(LOG_ID, "currentAlarmRate latest lookup failed: " + th);
+            }
+        }
+        return Float.NaN;
     }
 
     private static long latestNotificationTimestamp(List<GlucosePoint> historyPoints) {
@@ -1318,7 +1429,7 @@ public class Notify {
                 synchronized (foregroundPublicationLock) {
                     if (pendingDataRefreshAtUptimeMs == 0L) return;
                     pendingDataRefreshAtUptimeMs = 0L;
-                    scheduleVisualNotificationRefresh();
+                    scheduleVisualNotificationRefresh(true);
                 }
             } catch (Throwable th) {
                 Log.stack(LOG_ID, "dataChangedGlucoseRefreshRunnable", th);
@@ -1375,7 +1486,7 @@ public class Notify {
                 synchronized (foregroundPublicationLock) {
                     if (pendingStatusRefreshAtUptimeMs == 0L) return;
                     pendingStatusRefreshAtUptimeMs = 0L;
-                    scheduleVisualNotificationRefresh();
+                    scheduleVisualNotificationRefresh(true);
                 }
             } catch (Throwable th) {
                 Log.stack(LOG_ID, "statusChangedRefreshRunnable", th);
@@ -1414,14 +1525,16 @@ public class Notify {
         public void run() {
             final long generation;
             final Service capturedService;
+            final boolean reusable;
             synchronized (foregroundPublicationLock) {
                 if (!visualRefreshPending) return;
                 visualRefreshPending = false;
                 generation = pendingVisualGeneration;
                 capturedService = pendingVisualService;
+                reusable = pendingVisualReusable;
             }
             try {
-                reconcileOngoingPhoneNotification(generation, capturedService);
+                reconcileOngoingPhoneNotification(generation, capturedService, reusable);
             } catch (Throwable th) {
                 Log.stack(LOG_ID, "visualRefreshRunnable", th);
             }
@@ -1429,6 +1542,15 @@ public class Notify {
     };
 
     private void scheduleVisualNotificationRefresh() {
+        scheduleVisualNotificationRefresh(false);
+    }
+
+    /**
+     * @param reusable a data or status event asked, so what is shown may stay when nothing
+     *                 drawn changed. Everything else (settings, journal, freshness, screen on)
+     *                 always draws: not all of its inputs are part of the comparison.
+     */
+    private void scheduleVisualNotificationRefresh(boolean reusable) {
         if (!shouldKeepForegroundGlucoseNotification()) {
             cancelOngoingNotificationRefreshes();
             return;
@@ -1444,15 +1566,29 @@ public class Notify {
             pendingVisualGeneration = foregroundVisualGeneration;
             pendingVisualService = keeprunning.theservice;
             if (visualRefreshPending) {
+                pendingVisualReusable &= reusable;
                 return;
             }
             visualRefreshPending = true;
+            pendingVisualReusable = reusable;
             glucoseRefreshHandler.post(visualRefreshRunnable);
         }
     }
 
-    private void reconcileOngoingPhoneNotification(long generation, Service capturedService) {
-        if (isWearable || !shouldKeepForegroundGlucoseNotification()) {
+    private void reconcileOngoingPhoneNotification(long generation, Service capturedService, boolean reusable) {
+        if (isWearable) {
+            return;
+        }
+        if (glucoseStatusDisabled && signalLossActive) {
+            synchronized (foregroundPublicationLock) {
+                notificationManager.cancel(glucosenotificationid);
+                forgetPublishedContentLocked();
+            }
+        }
+        if (!shouldKeepForegroundGlucoseNotification()) {
+            return;
+        }
+        if (signalLossActive && !glucoseStatusDisabled) {
             return;
         }
         synchronized (foregroundPublicationLock) {
@@ -1494,13 +1630,13 @@ public class Notify {
                 content = renderGlucoseNotification(
                         FOREGROUND_GLUCOSE_NOTIFICATION_KIND, value,
                         format(usedlocale, glucoseformat, value), toLegacyGlucose(effective),
-                        GLUCOSENOTIFICATION, true, effective, true);
+                        GLUCOSENOTIFICATION, true, effective, true, reusable);
             } catch (Throwable th) {
                 Log.stack(LOG_ID, "reconcileRender", th);
                 return;
             }
             if (publishVisualNotification(generation, capturedService, content.notification, effective,
-                    content.fingerprint)) {
+                    content.fingerprint, content.inputsFingerprint)) {
                 PeriodicGlucoseUpdates.commitAnnouncement(content.announcedReadingMillis);
             } else {
                 // A newer render owns the surface, or the post failed and will be retried:
@@ -1521,7 +1657,7 @@ public class Notify {
             publishVisualNotification(generation, capturedService, staleNotification, null,
                     new NotificationFingerprint().add("stale").add(effective.getTimeMillis())
                             .add(staleMessage(effective.getTimeMillis())).add(staleReadingBody(effective))
-                            .value());
+                            .value(), 0L);
             return;
         }
         final String status = activeSensorSerial == null || activeSensorSerial.isEmpty()
@@ -1536,7 +1672,7 @@ public class Notify {
             return;
         }
         publishVisualNotification(generation, capturedService, statusNotification, null,
-                new NotificationFingerprint().add("status").add(status).value());
+                new NotificationFingerprint().add("status").add(status).value(), 0L);
     }
 
     /** Retained last real snapshot when the resolver transiently returns null. Returns
@@ -1582,10 +1718,14 @@ public class Notify {
      *                    not reposted: listener apps would see every repost as an update
      *                    (#645). Everything else about a successful publication still
      *                    happens, including the freshness deadline.
+     * @param notification null when the render stopped early because its inputs are the
+     *                     ones already shown
+     * @param inputsFingerprint hash of what {@code notification} is drawn from, 0 when unknown
      * @return whether {@code notification} is what the phone shows now
      */
     private boolean publishVisualNotification(long generation, Service capturedService,
-            Notification notification, CurrentDisplaySource.Snapshot freshSnapshot, long fingerprint) {
+            Notification notification, CurrentDisplaySource.Snapshot freshSnapshot, long fingerprint,
+            long inputsFingerprint) {
         synchronized (foregroundPublicationLock) {
             if (generation != foregroundVisualGeneration || !shouldKeepForegroundGlucoseNotification()) {
                 return false;
@@ -1594,8 +1734,16 @@ public class Notify {
                 // A newer service epoch owns the surface; never overwrite it.
                 return false;
             }
-            final boolean unchanged = NotificationRefreshPolicy.isUnchangedPublication(
-                    fingerprint, publishedContentFingerprint, capturedService, publishedContentOwner);
+            final boolean unchanged = notification == null
+                    ? NotificationRefreshPolicy.isUnchangedPublication(
+                            inputsFingerprint, publishedInputsFingerprint, capturedService, publishedContentOwner)
+                    : NotificationRefreshPolicy.isUnchangedPublication(
+                            fingerprint, publishedContentFingerprint, capturedService, publishedContentOwner);
+            if (notification == null && !unchanged) {
+                // What the render compared itself with was replaced meanwhile: draw for real.
+                scheduleVisualNotificationRefresh();
+                return false;
+            }
             try {
                 if (unchanged) {
                     if (doLog) {
@@ -1603,6 +1751,7 @@ public class Notify {
                     }
                 } else {
                     publishedContentFingerprint = 0L;
+                    publishedInputsFingerprint = 0L;
                     if (keeprunning.theservice != null) {
                         keeprunning.theservice.startForeground(glucosenotificationid, notification);
                     } else {
@@ -1610,6 +1759,7 @@ public class Notify {
                     }
                     publishedContentFingerprint = fingerprint;
                     publishedContentOwner = capturedService;
+                    recordPublishedInputsLocked(inputsFingerprint);
                 }
             } catch (Throwable th) {
                 // Publication failure marks nothing as rendered: the last displayed
@@ -1662,7 +1812,7 @@ public class Notify {
                     return;
                 }
             }
-            reconcileOngoingPhoneNotification(generation, service);
+            reconcileOngoingPhoneNotification(generation, service, false);
         }
     };
 
@@ -1677,9 +1827,6 @@ public class Notify {
                 freshnessDeadlineService = null;
                 scheduleVisualNotificationRefresh();
             }
-            // Expiration has no new glucose event. Restore the hybrid invalidation
-            // so the launcher replaces cached numbers with the stale-data status.
-            GlucoseUpdateBroadcaster.send(Applic.app);
         }
     };
 
@@ -1749,15 +1896,14 @@ public class Notify {
             return;
         }
         glucoseRefreshHandler.removeCallbacks(glucoseRefreshRunnable);
-        final CurrentDisplaySource.Snapshot pinned = resolveNotificationCurrentSnapshot(
-                resolveNotificationSensorSerial());
+        final CurrentDisplaySource.Snapshot pinned = resolveNotificationCurrentSnapshot();
         final GlucoseNotificationContent content = renderGlucoseNotification(
                 kind, glvalue, message, glucose, GLUCOSENOTIFICATION, once, pinned, true);
         final CurrentDisplaySource.Snapshot displayed = content.snapshot;
         final long displayedMillis = displayed != null ? displayed.getTimeMillis() : 0L;
         synchronized (foregroundPublicationLock) {
             try {
-                publishPhoneForegroundLocked(content.notification, content.fingerprint);
+                publishPhoneForegroundLocked(content.notification, content.fingerprint, content.inputsFingerprint);
             } catch (RuntimeException failure) {
                 PeriodicGlucoseUpdates.releaseAnnouncement(content.announcedReadingMillis);
                 scheduleFailedPublicationRetryLocked(foregroundVisualGeneration, keeprunning.theservice);
@@ -1794,24 +1940,13 @@ public class Notify {
         return TimeUnit.SECONDS.toMillis(sanitizedDurationSeconds);
     }
 
-    private static float resolveAlarmRate(float requestedRate, boolean isHigh, boolean isTest) {
+    private static float resolveAlarmRate(float requestedRate) {
         if (Float.isFinite(requestedRate)) {
             return requestedRate;
         }
-        try {
-            final strGlucose latest = Natives.lastglucose();
-            if (latest != null && Float.isFinite(latest.rate)) {
-                return latest.rate;
-            }
-        } catch (Throwable th) {
-            if (doLog) {
-                Log.i(LOG_ID, "resolveAlarmRate latest lookup failed: " + th);
-            }
-        }
-        if (isTest) {
-            return isHigh ? 1.2f : -1.2f;
-        }
-        return Float.NaN;
+        // A test used to invent ±1.2 here when nothing was current; it now shows what a real
+        // alarm would: the current rate, or no arrow at all.
+        return currentAlarmRate();
     }
 
     private static void cancelRetryScheduleLocked() {
@@ -2226,6 +2361,24 @@ public class Notify {
 
     public static final String EXTRA_CUSTOM_ALERT_ID = "custom_alert_id";
     public static final String EXTRA_ALERT_DELIVERY_MODE = "alert_delivery_mode";
+    /** Set on the alarm window's intent when a test opened it: the window draws the test's story, not the live hour. */
+    public static final String EXTRA_ALARM_TEST = "alarm_test";
+
+    /**
+     * True while a test builds its alarm window, on the thread doing it. Thread-local so a real
+     * alarm built at the same moment on the alert thread can never be marked as a test and
+     * shown a made-up hour.
+     */
+    private static final ThreadLocal<Boolean> buildingTestAlarm = ThreadLocal.withInitial(() -> false);
+
+    private static void asTestAlarm(Runnable body) {
+        buildingTestAlarm.set(true);
+        try {
+            body.run();
+        } finally {
+            buildingTestAlarm.set(false);
+        }
+    }
 
     public static void setAlarmUiVisible(boolean visible) {
         alarmUiVisible = visible;
@@ -2249,6 +2402,9 @@ public class Notify {
 
     private static void postAlarmNotificationUnlessWindowShows(Runnable postNotification) {
         final int generation = ++alarmWindowCheckGeneration;
+        // The fallback builds its full-screen intent later, after a test has left
+        // asTestAlarm; carry the mark over so it still opens as the test's window.
+        final boolean test = buildingTestAlarm.get();
         alarmWindowCheckHandler.postDelayed(() -> {
             if (generation != alarmWindowCheckGeneration || alarmUiVisible) {
                 return;
@@ -2257,7 +2413,11 @@ public class Notify {
                 Log.i(LOG_ID, "Alert Debug: alarm window not shown after " + ALARM_WINDOW_CONFIRM_MS
                         + "ms, posting alarm notification");
             }
-            postNotification.run();
+            if (test) {
+                asTestAlarm(postNotification);
+            } else {
+                postNotification.run();
+            }
         }, ALARM_WINDOW_CONFIRM_MS);
     }
 
@@ -2383,6 +2543,7 @@ public class Notify {
 
     Vibrator vibrator = null;
 
+    @SuppressWarnings("deprecation") // Android 26–32 use AudioAttributes for alarm vibration.
     private void vibrateWaveform(Vibrator vibrator, long[] timings, int[] amplitudes, int repeatIndex) {
         if (android.os.Build.VERSION.SDK_INT < 33) {
             vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, repeatIndex), ScanNfcV.audioattributes);
@@ -2402,11 +2563,7 @@ public class Notify {
 
     private void vibratealarm(int kind, String hapticProfileName, int durationSeconds, int soundDelayLeadInSeconds) {
         var context = Applic.app;
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            vibrator = ((VibratorManager) (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE)))
-                    .getDefaultVibrator();
-        } else
-            vibrator = (Vibrator) context.getSystemService(VIBRATOR_SERVICE);
+        vibrator = ScanNfcV.getvibrator(context);
 
         if (vibrator == null) {
             if (doLog) {
@@ -2452,31 +2609,25 @@ public class Notify {
         }
 
         // Apply Scaling or Ascending Logic
-        if (android.os.Build.VERSION.SDK_INT >= 26) {
-            for (int i = 0; i < amplitudes.length; i++) {
-                if (amplitudes[i] > 0) {
-                    if (ascending) {
-                        // Simple ramp: later pulses get stronger, start at 30%
-                        // Not implemented perfectly for looped, but fine for one-shot sequence
-                        float progress = (float) i / amplitudes.length;
-                        amplitudes[i] = (int) (amplitudes[i] * (0.3f + 0.7f * progress));
-                    } else {
-                        amplitudes[i] = (int) (amplitudes[i] * scale);
-                    }
-                    if (amplitudes[i] > 255)
-                        amplitudes[i] = 255;
-                    if (amplitudes[i] < 1)
-                        amplitudes[i] = 1; // Ensure non-zero if it was meant to be on
+        for (int i = 0; i < amplitudes.length; i++) {
+            if (amplitudes[i] > 0) {
+                if (ascending) {
+                    // Simple ramp: later pulses get stronger, start at 30%
+                    // Not implemented perfectly for looped, but fine for one-shot sequence
+                    float progress = (float) i / amplitudes.length;
+                    amplitudes[i] = (int) (amplitudes[i] * (0.3f + 0.7f * progress));
+                } else {
+                    amplitudes[i] = (int) (amplitudes[i] * scale);
                 }
+                if (amplitudes[i] > 255)
+                    amplitudes[i] = 255;
+                if (amplitudes[i] < 1)
+                    amplitudes[i] = 1; // Ensure non-zero if it was meant to be on
             }
-            final AlertVibrationPattern finitePattern = AlertVibrationPattern.buildFinite(timings, amplitudes,
-                    durationSeconds, soundDelayLeadInSeconds);
-            vibrateWaveform(vibrator, finitePattern.timings, finitePattern.amplitudes, -1);
-        } else {
-            final AlertVibrationPattern finitePattern = AlertVibrationPattern.buildFinite(timings, amplitudes,
-                    durationSeconds, soundDelayLeadInSeconds);
-            vibrator.vibrate(finitePattern.timings, -1);
         }
+        final AlertVibrationPattern finitePattern = AlertVibrationPattern.buildFinite(timings, amplitudes,
+                durationSeconds, soundDelayLeadInSeconds);
+        vibrateWaveform(vibrator, finitePattern.timings, finitePattern.amplitudes, -1);
 
         if (doLog) {
             Log.i(LOG_ID, "vibratealarm " + kind + " hapticProfile=" + hapticProfileName
@@ -3029,9 +3180,12 @@ public class Notify {
                     AlertStateTracker.INSTANCE.shouldTrigger(alertType, config);
                     onenot.lossofsignalalarm(kind, R.drawable.loss, message, typeStr, true, true);
                 } else {
-                    notGlucose dummyGlucose = new notGlucose(System.currentTimeMillis(), String.valueOf(dummyValue), 0f,
-                            0);
-                    onenot.arrowglucosealarm(kind, dummyValue, message, dummyGlucose, typeStr, true);
+                    // Falling into a low, rising into a high: the arrow a real alarm of this
+                    // kind arrives with. Alarms not about direction keep the current rate.
+                    final Float sampleRate = AlertTestSample.rate(alertType);
+                    notGlucose dummyGlucose = new notGlucose(System.currentTimeMillis(), String.valueOf(dummyValue),
+                            sampleRate != null ? sampleRate : currentAlarmRate(), 0);
+                    asTestAlarm(() -> onenot.arrowglucosealarm(kind, dummyValue, message, dummyGlucose, typeStr, true));
                 }
             }
         });
@@ -3076,6 +3230,21 @@ public class Notify {
         lastCustomTriggerTime = now;
 
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            final Runnable present = () -> presentCustomAlert(soundUri, sound, vibrate, flash, isHigh, glucoseValue,
+                    isTest, deliveryMode, hapticProfile, durationSeconds, overrideDnd, customAlertId,
+                    customAlertName, rate, soundVolumePercent);
+            if (isTest) {
+                asTestAlarm(present);
+            } else {
+                present.run();
+            }
+        });
+    }
+
+    private static void presentCustomAlert(String soundUri, boolean sound, boolean vibrate, boolean flash,
+            boolean isHigh, float glucoseValue, boolean isTest, String deliveryMode,
+            String hapticProfile, int durationSeconds, boolean overrideDnd, String customAlertId,
+            String customAlertName, float rate, int soundVolumePercent) {
             if (onenot != null) {
                 int kind = isHigh ? 1 : 0;
                 presentedStandardAlertKind = -1;
@@ -3090,7 +3259,7 @@ public class Notify {
                         : defaultName;
 
                 String typeStr = alertChannelForKind(kind);
-                final float resolvedRate = resolveAlarmRate(rate, isHigh, isTest);
+                final float resolvedRate = isTest ? AlertTestSample.customRate(isHigh) : resolveAlarmRate(rate);
                 notGlucose glucoseStr = new notGlucose(System.currentTimeMillis(), String.valueOf(glucoseValue),
                         resolvedRate, 0);
 
@@ -3167,7 +3336,6 @@ public class Notify {
                 // turning it into a second custom-alert card.
                 onenot.updateForegroundGlucoseNotification(kind, glucoseValue, glucoseStr);
             }
-        });
     }
 
     private static void setmessage(String message, Boolean cancel) {
@@ -3197,6 +3365,9 @@ public class Notify {
         alarmIntent.putExtra("EXTRA_ALERT_TYPE_ID", alertTypeId);
         alarmIntent.putExtra(WearAlertSync.EXTRA_PRESENTED_AT_MS, System.currentTimeMillis());
         alarmIntent.putExtra("EXTRA_RATE", rate);
+        if (buildingTestAlarm.get()) {
+            alarmIntent.putExtra(EXTRA_ALARM_TEST, true);
+        }
         if (deliveryMode != null && !deliveryMode.isEmpty()) {
             alarmIntent.putExtra(EXTRA_ALERT_DELIVERY_MODE, deliveryMode);
         }
@@ -3993,14 +4164,10 @@ public class Notify {
                         primaryActionBackground);
 
                 // Bind to Builder
-                if (Build.VERSION.SDK_INT >= 24) {
-                    GluNotBuilder.setStyle(new Notification.DecoratedCustomViewStyle());
-                    GluNotBuilder.setCustomContentView(remoteViews);
-                    GluNotBuilder.setCustomBigContentView(remoteViewsExpanded);
-                    GluNotBuilder.setCustomHeadsUpContentView(remoteViewsHeadsUp);
-                } else {
-                    GluNotBuilder.setContent(remoteViews);
-                }
+                GluNotBuilder.setStyle(new Notification.DecoratedCustomViewStyle());
+                GluNotBuilder.setCustomContentView(remoteViews);
+                GluNotBuilder.setCustomBigContentView(remoteViewsExpanded);
+                GluNotBuilder.setCustomHeadsUpContentView(remoteViewsHeadsUp);
                 // --- RICH UI END ---
 
                 Notification notif = GluNotBuilder.build();
@@ -4080,17 +4247,7 @@ public class Notify {
 
     private Notification.Builder mkbuilderintent(String type, PendingIntent notifyPendingIntent,
             boolean groupWithService) {
-        Notification.Builder GluNotBuilder;
-        if (true) {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                GluNotBuilder = new Notification.Builder(Applic.app, type);
-            } else {
-                GluNotBuilder = new Notification.Builder(Applic.app);
-            }
-        } else {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                GluNotBuilder.setChannelId(type);
-        }
+        Notification.Builder GluNotBuilder = new Notification.Builder(Applic.app, type);
         GluNotBuilder.setContentIntent(notifyPendingIntent).setOnlyAlertOnce(true);
         if (Build.VERSION.SDK_INT >= 20) {
             GluNotBuilder.setLocalOnly(false);
@@ -4188,15 +4345,25 @@ public class Notify {
     private static final int VOICE_READINGS_REQUEST = 8400;
 
     /**
-     * Adds "Turn off voice" / "Turn on voice" to the ongoing phone glucose notification when
-     * the user uses voice readings. Only spoken readings change; alarms are untouched.
-     * Returns 0 when no action was added, 1 for the off action, 2 for the on action.
+     * The voice action the ongoing phone glucose notification offers when the user uses voice
+     * readings: 0 none, 1 "Turn off voice", 2 "Turn on voice". Only spoken readings change;
+     * alarms are untouched.
      */
-    private static int addVoiceReadingsAction(Notification.Builder builder, String type) {
+    private static int voiceReadingsActionState(String type) {
         if (isWearable || !GLUCOSENOTIFICATION.equals(type)) return 0;
         try {
             if (!VoiceReadings.showInNotification(app) || !VoiceReadings.isInUse(app)) return 0;
-            final boolean on = VoiceReadings.isOn();
+            return VoiceReadings.isOn() ? 1 : 2;
+        } catch (Throwable th) {
+            Log.stack(LOG_ID, "voiceReadingsActionState", th);
+            return 0;
+        }
+    }
+
+    private static void addVoiceReadingsAction(Notification.Builder builder, int state) {
+        if (state == 0) return;
+        try {
+            final boolean on = state == 1;
             final Intent intent = new Intent(app, tk.glucodata.receivers.VoiceReadingsReceiver.class)
                     .setAction(tk.glucodata.receivers.VoiceReadingsReceiver.ACTION_SET_VOICE)
                     .putExtra(tk.glucodata.receivers.VoiceReadingsReceiver.EXTRA_ON, !on);
@@ -4207,18 +4374,31 @@ public class Notify {
                             on ? R.drawable.ic_voice_off : R.drawable.ic_voice_on),
                     app.getString(on ? R.string.voice_turn_off : R.string.voice_turn_on),
                     pending).build());
-            return on ? 1 : 2;
         } catch (Throwable th) {
             Log.stack(LOG_ID, "addVoiceReadingsAction", th);
-            return 0;
+        }
+    }
+
+    private boolean mayReusePublication(long inputsFingerprint) {
+        if (isScreenInteractive()) return false;
+        synchronized (foregroundPublicationLock) {
+            return NotificationRefreshPolicy.mayReusePublication(
+                    inputsFingerprint, publishedInputsFingerprint, keeprunning.theservice, publishedContentOwner,
+                    android.os.SystemClock.elapsedRealtime() - publishedInputsAtElapsed);
         }
     }
 
     private static final class GlucoseNotificationContent {
+        /** Null when a reusable render found its inputs already shown. */
         final Notification notification;
         final CurrentDisplaySource.Snapshot snapshot;
         /** {@link NotificationFingerprint} of the content; 0 when unknown. */
         final long fingerprint;
+        /**
+         * Hash of what the content is drawn from, without the chart's clock: equal means the
+         * same picture with the time axis moved on. 0 when unknown.
+         */
+        final long inputsFingerprint;
         /**
          * The reading this content announces as a periodic update, 0 for none. Whoever
          * posts it reports the outcome to {@link PeriodicGlucoseUpdates}.
@@ -4226,10 +4406,11 @@ public class Notify {
         final long announcedReadingMillis;
 
         GlucoseNotificationContent(Notification notification, CurrentDisplaySource.Snapshot snapshot,
-                long fingerprint, long announcedReadingMillis) {
+                long fingerprint, long inputsFingerprint, long announcedReadingMillis) {
             this.notification = notification;
             this.snapshot = snapshot;
             this.fingerprint = fingerprint;
+            this.inputsFingerprint = inputsFingerprint;
             this.announcedReadingMillis = announcedReadingMillis;
         }
     }
@@ -4237,11 +4418,20 @@ public class Notify {
     private GlucoseNotificationContent renderGlucoseNotification(int draw, float glvalue, String message, notGlucose glucose,
             String type, boolean once, CurrentDisplaySource.Snapshot startupSnapshot,
             boolean snapshotAlreadyResolved) {
+        return renderGlucoseNotification(draw, glvalue, message, glucose, type, once, startupSnapshot,
+                snapshotAlreadyResolved, false);
+    }
+
+    /**
+     * @param reusable stop before drawing, with a null notification, when the screen is off
+     *                 and everything this would draw is already shown
+     */
+    private GlucoseNotificationContent renderGlucoseNotification(int draw, float glvalue, String message, notGlucose glucose,
+            String type, boolean once, CurrentDisplaySource.Snapshot startupSnapshot,
+            boolean snapshotAlreadyResolved, boolean reusable) {
         final boolean customPhone = !isWearable && GLUCOSENOTIFICATION.equals(type);
         // 1. Determine Arrow
         float rate = glucose.rate;
-
-        // Delta (Current - Previous?) - omitted for now
 
         // 2. Build Chart
         long endT = System.currentTimeMillis();
@@ -4268,11 +4458,6 @@ public class Notify {
         java.util.List<GlucosePoint> nativePoints = DisplayTrendSource.resolveTrendPoints(
                 DisplayTrendSource.endingAtShown(chartPoints, resolvedDisplay), resolvedDisplay,
                 activeSensorSerial);
-
-        BatteryTrace.bump(
-                "notify.glucose.render",
-                20L,
-                "interactive=" + isScreenInteractive());
 
         // Status Logic & ViewMode extraction
         String statusText = "";
@@ -4314,7 +4499,6 @@ public class Notify {
 
         CharSequence valueText = buildFormattedGlucoseText(fallbackDisplay, glvalue);
         final float displayGlucoseValue = fallbackDisplay != null ? fallbackDisplay.getPrimaryValue() : glvalue;
-
         // One snapshot resolution per peer per update; reused for the value row
         // and (when enabled) the chart series below.
         final java.util.List<NotificationMultiSensorSource.PeerCurrent> peerCurrents =
@@ -4402,12 +4586,6 @@ public class Notify {
                 arrowColor = GlucoseRangeColors.valueBorderline(shadeNight);
         }
 
-        // Render Arrow (Color + Size from Preferences) - still bitmap for colored
-        // vector
-        Bitmap arrowBitmap = (showArrow && !inlineMultiArrows)
-                ? NotificationChartDrawer.drawArrow(Applic.app, rate, isMmol, arrowColor, arrowSize)
-                : null;
-
         String sensorStatusText = resolveNotificationStatusText(activeSensorSerial, statusText);
 
         // The status line carries the journal IOB/eIOB/COB (when enabled) and
@@ -4426,44 +4604,94 @@ public class Notify {
                         ? iobLine
                         : new android.text.SpannableStringBuilder(iobLine).append(" · ").append(sensorStatusText);
         }
-        // Signed change over the selected interval — a raw
-        // number to sanity-check the estimated arrow against. Leftmost, right
-        // next to the arrow. Walks back to the first point old enough for the
-        // window; the tail can hold near-duplicates (persisted vs live
-        // timestamp of the same reading), so never take blind indices.
-        if (showDelta && nativePoints.size() >= 2) {
-            final GlucosePoint newest = nativePoints.get(nativePoints.size() - 1);
-            final float newestValue = (isRawMode && newest.rawValue > 0f) ? newest.rawValue : newest.value;
-            GlucosePoint previous = null;
-            for (int i = nativePoints.size() - 2; i >= 0; i--) {
-                final GlucosePoint p = nativePoints.get(i);
-                final float value = (isRawMode && p.rawValue > 0f) ? p.rawValue : p.value;
-                if (value > 0.1f && newest.timestamp - p.timestamp >= GlucoseDelta.minGapMillis(deltaIntervalMinutes)) {
-                    previous = p;
-                    break;
-                }
-            }
-            final float previousValue = previous == null ? Float.NaN
-                    : (isRawMode && previous.rawValue > 0f) ? previous.rawValue : previous.value;
-            final String deltaText = previous == null ? "" : GlucoseDelta.format(
-                    GlucoseDelta.delta(newest.timestamp, newestValue, previous.timestamp, previousValue, deltaIntervalMinutes),
-                    isMmol);
-            if (doLog)
-                Log.i(LOG_ID, "notification delta=" + deltaText
-                        + " points=" + nativePoints.size()
-                        + " gap=" + (previous == null ? -1L : (newest.timestamp - previous.timestamp))
-                        + " mode=" + viewMode + " mmol=" + isMmol
-                        + " newest=" + newest.timestamp + ":" + newestValue
-                        + " previous=" + (previous == null ? -1L : previous.timestamp) + ":" + previousValue
-                        + " displayed=" + (fallbackDisplay == null ? -1L : fallbackDisplay.getTimeMillis())
-                        + ":" + displayGlucoseValue);
-            if (!deltaText.isEmpty()) {
-                newStatusText = (newStatusText == null || newStatusText.length() == 0)
-                        ? deltaText
-                        : new android.text.SpannableStringBuilder(deltaText)
-                                .append(" · ").append(newStatusText);
+        final String deltaText = DisplayDeltaSource.format(
+                showDelta, chartPoints, activeSensorSerial,
+                fallbackDisplay == null ? 0L : fallbackDisplay.getTimeMillis(), viewMode, isMmol,
+                deltaIntervalMinutes, endT, glucosetimeout);
+        if (!deltaText.isEmpty()) {
+            newStatusText = (newStatusText == null || newStatusText.length() == 0)
+                    ? deltaText
+                    : new android.text.SpannableStringBuilder(deltaText).append(" · ").append(newStatusText);
+        }
+
+        // Create Safe Context with System Density (Fix for Low DPI/Large Text modes
+        // where Applic.app is stale)
+        Context safeContext = Applic.app;
+        if (showChartCollapsed || showChart) {
+            try {
+                android.util.DisplayMetrics systemDm = android.content.res.Resources.getSystem().getDisplayMetrics();
+                android.content.res.Configuration config = new android.content.res.Configuration(
+                        Applic.app.getResources().getConfiguration());
+                config.densityDpi = (int) (systemDm.density * 160f);
+                safeContext = Applic.app.createConfigurationContext(config);
+            } catch (Throwable t) {
+                // fallback to app context if creation fails
             }
         }
+        final java.util.List<NotificationChartDrawer.PeerSeries> peerChartSeries =
+                (showChartCollapsed || showChart)
+                        ? NotificationMultiSensorSource.peerSeries(peerCurrents, startT, isMmol)
+                        : java.util.Collections.emptyList();
+        final NotificationPredictionBatch predictionBatch = (showChartCollapsed || showChart)
+                ? new NotificationPredictionBatch() : null;
+        final boolean hasCalibration = (showChartCollapsed || showChart)
+                && NightscoutCalibration.hasCalibrationForViewMode(activeSensorSerial, viewMode);
+        if (showChartCollapsed || showChart) {
+            chartPoints = DisplayTrendSource.augmentHistory(chartPoints, resolvedDisplay, activeSensorSerial, startT);
+        }
+        // The resolved chart: values and main/secondary look decided once, by
+        // the same builder the dashboard uses, from the same record. The
+        // painter paints what it is handed.
+        final tk.glucodata.chart.HistoryChartModel chartModel =
+                (showChartCollapsed || showChart)
+                        ? NotificationChartModelSource.build(safeContext, chartPoints, activeSensorSerial, viewMode,
+                                hasCalibration, peerChartSeries, startT)
+                        : null;
+
+        // Stop here when none of it changed. Only while nobody is looking: with the screen on
+        // the chart's time axis should keep up, and a setting may have changed that is not
+        // compared. A periodic announcement is decided per render, so it needs every one.
+        final int voiceAction = voiceReadingsActionState(type);
+        long inputsFingerprint = 0L;
+        if (customPhone) {
+            try {
+                final NotificationFingerprint inputs = new NotificationFingerprint()
+                        .add(type).add(once).add(valueText).add(primaryDisplayColor)
+                        .add(secondaryDisplayColor).add(tertiaryDisplayColor).add(rate).add(arrowColor)
+                        .add(isMmol).add(newStatusText).add(shadeNight).add(displayGlucoseValue)
+                        .add(glucose.sensorgen2).add((long) voiceAction)
+                        .add(fallbackDisplay != null ? fallbackDisplay.getTimeMillis() : 0L)
+                        .add((long) Applic.app.getResources().getConfiguration().hashCode())
+                        .addPresentationPrefs(prefs)
+                        .add(showChartCollapsed).add(showChart).add(hasCalibration).add((long) viewMode);
+                for (NotificationChartDrawer.ValueItem peer : peerValueItems) {
+                    inputs.add(peer.text).add(peer.color).add(peer.rate);
+                }
+                if (showChartCollapsed || showChart) {
+                    inputs.addPoints(chartPoints, isMmol).addModel(chartModel, isMmol);
+                    for (NotificationChartDrawer.PeerSeries peer : peerChartSeries) {
+                        inputs.add(peer.sensorId).addPoints(peer.points, isMmol);
+                    }
+                }
+                inputsFingerprint = inputs.value();
+            } catch (Throwable th) {
+                Log.stack(LOG_ID, "notificationInputs", th);
+            }
+            if (reusable && !NotificationForwardingSettings.isPeriodicEnabled(prefs)
+                    && mayReusePublication(inputsFingerprint)) {
+                return new GlucoseNotificationContent(null, fallbackDisplay, 0L, inputsFingerprint, 0L);
+            }
+        }
+        BatteryTrace.bump(
+                "notify.glucose.render",
+                20L,
+                "interactive=" + isScreenInteractive());
+
+        // Render Arrow (Color + Size from Preferences) - still bitmap for colored
+        // vector
+        Bitmap arrowBitmap = (showArrow && !inlineMultiArrows)
+                ? NotificationChartDrawer.drawArrow(Applic.app, rate, isMmol, arrowColor, arrowSize)
+                : null;
 
         RemoteViews remoteViews;
         RemoteViews remoteViewsExpanded;
@@ -4504,40 +4732,6 @@ public class Notify {
         // Set Chart
         Bitmap chartBitmapCollapsed = null;
         Bitmap chartBitmapExpanded = null;
-
-        // Create Safe Context with System Density (Fix for Low DPI/Large Text modes
-        // where Applic.app is stale)
-        Context safeContext = Applic.app;
-        if (showChartCollapsed || showChart) {
-            try {
-                android.util.DisplayMetrics systemDm = android.content.res.Resources.getSystem().getDisplayMetrics();
-                android.content.res.Configuration config = new android.content.res.Configuration(
-                        Applic.app.getResources().getConfiguration());
-                config.densityDpi = (int) (systemDm.density * 160f);
-                safeContext = Applic.app.createConfigurationContext(config);
-            } catch (Throwable t) {
-                // fallback to app context if creation fails
-            }
-        }
-        final java.util.List<NotificationChartDrawer.PeerSeries> peerChartSeries =
-                (showChartCollapsed || showChart)
-                        ? NotificationMultiSensorSource.peerSeries(peerCurrents, startT, isMmol)
-                        : java.util.Collections.emptyList();
-        final NotificationPredictionBatch predictionBatch = (showChartCollapsed || showChart)
-                ? new NotificationPredictionBatch() : null;
-        final boolean hasCalibration = (showChartCollapsed || showChart)
-                && NightscoutCalibration.hasCalibrationForViewMode(activeSensorSerial, viewMode);
-        if (showChartCollapsed || showChart) {
-            chartPoints = DisplayTrendSource.augmentHistory(chartPoints, resolvedDisplay, activeSensorSerial, startT);
-        }
-        // The resolved chart: values and main/secondary look decided once, by
-        // the same builder the dashboard uses, from the same record. The
-        // painter paints what it is handed.
-        final tk.glucodata.chart.HistoryChartModel chartModel =
-                (showChartCollapsed || showChart)
-                        ? NotificationChartModelSource.build(safeContext, chartPoints, activeSensorSerial, viewMode,
-                                hasCalibration, peerChartSeries, startT)
-                        : null;
 
         if (showChartCollapsed) {
             // Collapsed chart: Limit height to 48dp based on SYSTEM density
@@ -4632,9 +4826,8 @@ public class Notify {
         GluNotBuilder.setVisibility(VISIBILITY_PUBLIC);
 
         // Voice readings: one tap from the shade, for those who use them (#840).
-        // 0 = no action, 1 = "Turn off voice", 2 = "Turn on voice"; part of the fingerprint
-        // so a change made anywhere reposts the button.
-        final int voiceAction = addVoiceReadingsAction(GluNotBuilder, type);
+        // Part of the fingerprints, so a change made anywhere reposts the button.
+        addVoiceReadingsAction(GluNotBuilder, voiceAction);
 
         if (customPhone) {
             CustomGlucoseNotification.apply(GluNotBuilder, standardTitle, standardText,
@@ -4701,7 +4894,8 @@ public class Notify {
                 Log.stack(LOG_ID, "notificationFingerprint", th);
             }
         }
-        return new GlucoseNotificationContent(notif, fallbackDisplay, fingerprint, announcedReadingMillis);
+        return new GlucoseNotificationContent(notif, fallbackDisplay, fingerprint, inputsFingerprint,
+                announcedReadingMillis);
     }
 
     Notification getforgroundnotification() {
@@ -4843,7 +5037,7 @@ public class Notify {
         String family = "sans-serif";
         boolean isBold = false;
 
-        if (fontFamily == 0 || FontCatalog.hasSelection(Applic.app)) { // Render bundled app font as bitmap
+        if (fontFamily == 0) { // Render bundled app font as bitmap
             remoteViews.setViewVisibility(R.id.notification_glucose, View.GONE);
             remoteViews.setViewVisibility(R.id.notification_glucose_image, View.VISIBLE);
 
@@ -4870,12 +5064,10 @@ public class Notify {
                 if (width <= 0)
                     width = 100;
 
-                // Create StaticLayout
-                // Use deprecated constructor for broad compatibility (or logic check)
-                // For simplicity in this file, standard deprecated constructor works well on
-                // Android.
-                android.text.StaticLayout layout = new android.text.StaticLayout(startupValue, textPaint, width,
-                        android.text.Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
+                android.text.StaticLayout layout = android.text.StaticLayout.Builder
+                        .obtain(startupValue, 0, startupValue.length(), textPaint, width)
+                        .setIncludePad(false)
+                        .build();
 
                 int height = layout.getHeight() + 4;
                 if (height <= 0)
@@ -4988,13 +5180,9 @@ public class Notify {
         remoteViewsExpanded.setTextColor(R.id.notification_status, startupStatusColor);
 
         var GluNotBuilder = mkbuilder(GLUCOSENOTIFICATION);
-        if (Build.VERSION.SDK_INT >= 24) {
-            GluNotBuilder.setStyle(new Notification.DecoratedCustomViewStyle());
-            GluNotBuilder.setCustomContentView(remoteViews);
-            GluNotBuilder.setCustomBigContentView(remoteViewsExpanded);
-        } else {
-            GluNotBuilder.setContent(remoteViews);
-        }
+        GluNotBuilder.setStyle(new Notification.DecoratedCustomViewStyle());
+        GluNotBuilder.setCustomContentView(remoteViews);
+        GluNotBuilder.setCustomBigContentView(remoteViewsExpanded);
         GluNotBuilder.setSmallIcon(R.drawable.novalue).setOnlyAlertOnce(true).setContentTitle(message);
         // The header carries the actual reading shown, if any. With no data no
         // timestamp is fabricated and no empty chart is rendered as data.
@@ -5104,6 +5292,110 @@ public class Notify {
         placelargenotification(R.drawable.novalue, staleReadingStatus(time), GLUCOSENOTIFICATION, true);
     }
 
+    /**
+     * Status-only update for a link that stopped delivering packets, independent of the
+     * optional sound/vibration loss alarm. Same ongoing notification slot as
+     * {@link #oldnotification(long)}, so it replaces the reading in place and does not
+     * create a second channel or a second alert.
+     */
+    static void notifySignalLoss(long lastReadingMillis) {
+        synchronized (signalLossLock) {
+            signalLossLastReadingMillis = lastReadingMillis;
+            ++signalLossGeneration;
+            signalLossActive = true;
+            if (Applic.app == null) return;
+            init(Applic.app);
+            final Notify notify = onenot;
+            if (notify != null) notify.signalLoss(lastReadingMillis);
+        }
+    }
+
+    /**
+     * Re-post only the outage that was active when the caller observed it. A reading or
+     * sensor switch may have advanced the generation while the refresh was queued.
+     */
+    static void repostSignalLoss(long lastReadingMillis, long expectedGeneration) {
+        synchronized (signalLossLock) {
+            if (!signalLossActive || signalLossGeneration != expectedGeneration) return;
+            if (Applic.app == null) return;
+            init(Applic.app);
+            final Notify notify = onenot;
+            if (notify != null) notify.signalLoss(lastReadingMillis);
+        }
+    }
+
+    /** True while a loss status owns the notification surface. */
+    static boolean hasSignalLoss() {
+        return signalLossActive;
+    }
+
+    /**
+     * A complete packet or a valid reading ends the outage. On Wear restore the ongoing
+     * status immediately; on the phone queue the normal visual reconciliation so the
+     * loss text is replaced by the next reading/stale status.
+     */
+    static void clearSignalLoss() {
+        final boolean wasActive;
+        synchronized (signalLossLock) {
+            wasActive = signalLossActive;
+            signalLossActive = false;
+            ++signalLossGeneration;
+        }
+        if (Applic.app == null) return;
+        init(Applic.app);
+        final Notify notify = onenot;
+        if (notify == null) return;
+        // The Wear fallback has a dedicated id and can survive a process restart, when
+        // the in-memory latch starts false. Cancel it on every accepted reading.
+        notify.notificationManager.cancel(signalLossNotificationId);
+        if (!wasActive) return;
+        if (isWearable) {
+            final var ongoing = OngoingNotificationAccess.get();
+            if (ongoing != null) ongoing.updateStatus(Applic.app, glucosenotificationid);
+        } else if (notify.shouldKeepForegroundGlucoseNotification()) {
+            notify.scheduleVisualNotificationRefresh();
+        } else {
+            notify.notificationManager.cancel(glucosenotificationid);
+            Notify.forgetPublishedOngoingContent();
+        }
+    }
+
+    private void signalLoss(long lastReadingMillis) {
+        final String message = signalLossStatus(lastReadingMillis);
+        if (isWearable) {
+            // The watch owns its reading through the ongoing notification. Replace its
+            // status text instead of posting a second notification; the next reading
+            // calls updateStatus() and restores the normal value. If no ongoing activity
+            // can be recovered, fall back to the normal notification slot.
+            notificationManager.cancel(glucosealarmid);
+            boolean updated = false;
+            final var ongoing = OngoingNotificationAccess.get();
+            if (ongoing != null) {
+                updated = ongoing.updateStatusText(Applic.app, glucosenotificationid, message);
+            }
+            if (!updated) {
+                final Notification lossNotification = makenotification(
+                        R.drawable.loss, message, GLUCOSENOTIFICATION, true, true);
+                // The latch prevents a repost during the same outage, so the fallback
+                // must not be dismissible or auto-cancelled.
+                lossNotification.flags |= FLAG_ONGOING_EVENT;
+                lossNotification.flags &= ~Notification.FLAG_AUTO_CANCEL;
+                notificationManager.notify(signalLossNotificationId, lossNotification);
+            }
+        } else {
+            if (showalways && !glucoseStatusDisabled) {
+                placelargenotification(R.drawable.loss, message, GLUCOSENOTIFICATION, true, true);
+            }
+        }
+    }
+
+    static String signalLossStatus(long lastReadingMillis) {
+        final String loss = Applic.getContext().getString(R.string.lossofsignal);
+        if (lastReadingMillis <= 0L) return loss;
+        return loss + " (" + Applic.getContext().getString(R.string.nonewvalue)
+                + timef.format(lastReadingMillis) + ")";
+    }
+
     /** "No new value since 14:32": what the lock-screen overlay and widgets show in
      * place of a reading older than {@link #glucosetimeout}. */
     public static String staleReadingStatus(long lastReadingMillis) {
@@ -5112,6 +5404,11 @@ public class Notify {
 
     @SuppressWarnings("deprecation")
     private Notification makenotification(int draw, String message, String type, boolean once) {
+        return makenotification(draw, message, type, once, false);
+    }
+
+    @SuppressWarnings("deprecation")
+    private Notification makenotification(int draw, String message, String type, boolean once, boolean persistent) {
         var GluNotBuilder = mkbuilder(type);
 
         if (TargetSDK < 31 || Build.VERSION.SDK_INT < 31) {
@@ -5142,7 +5439,9 @@ public class Notify {
             GluNotBuilder.setVisibility(VISIBILITY_PUBLIC);
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            GluNotBuilder.setTimeoutAfter(glucosetimeout);
+            // Status-only ("Loss of signal") must survive the whole outage; a reading
+            // notification keeps the normal 5.5-minute lifetime.
+            GluNotBuilder.setTimeoutAfter(persistent ? 0L : glucosetimeout);
         }
         if (isWearable) {
             GluNotBuilder.setAutoCancel(true);
@@ -5168,6 +5467,12 @@ public class Notify {
 
         Notification notif = GluNotBuilder.build();
         notif.when = System.currentTimeMillis();
+        if (persistent) {
+            // A status that must survive the whole outage cannot be swiped away; the
+            // latch prevents a repost until recovery.
+            notif.flags |= FLAG_ONGOING_EVENT;
+            notif.flags &= ~Notification.FLAG_AUTO_CANCEL;
+        }
         return notif;
 
     }
@@ -5211,7 +5516,6 @@ public class Notify {
         }
         builder.setPriority(Notification.PRIORITY_DEFAULT);
         applyReadingHeaderTimestamp(builder, actualMillis);
-        if (!isWearable) CustomGlucoseNotification.applyStatus(builder, app, status);
         final Notification not = builder.build();
         not.flags |= FLAG_ONGOING_EVENT;
         return not;
@@ -5238,15 +5542,24 @@ public class Notify {
      * by {@link #foregroundPublicationLock}. */
     private long publishedContentFingerprint = 0L;
     private Service publishedContentOwner;
+    /** {@link GlucoseNotificationContent#inputsFingerprint} of the same post, and when it was drawn. */
+    private long publishedInputsFingerprint = 0L;
+    private long publishedInputsAtElapsed = 0L;
+
+    private void recordPublishedInputsLocked(long inputsFingerprint) {
+        publishedInputsFingerprint = inputsFingerprint;
+        publishedInputsAtElapsed = android.os.SystemClock.elapsedRealtime();
+    }
 
     /** Actual phone publication while {@link #foregroundPublicationLock} is held. */
     private void publishPhoneForegroundLocked(Notification notification) {
-        publishPhoneForegroundLocked(notification, 0L);
+        publishPhoneForegroundLocked(notification, 0L, 0L);
     }
 
-    private void publishPhoneForegroundLocked(Notification notification, long fingerprint) {
+    private void publishPhoneForegroundLocked(Notification notification, long fingerprint, long inputsFingerprint) {
         final Service owner = keeprunning.theservice;
         publishedContentFingerprint = 0L;
+        publishedInputsFingerprint = 0L;
         if (owner != null) {
             owner.startForeground(glucosenotificationid, notification);
         } else {
@@ -5254,6 +5567,7 @@ public class Notify {
         }
         publishedContentFingerprint = fingerprint;
         publishedContentOwner = owner;
+        recordPublishedInputsLocked(inputsFingerprint);
         ++foregroundVisualGeneration;
         if (startupPendingService == owner) {
             startupPendingTicket = 0L;
@@ -5265,6 +5579,7 @@ public class Notify {
      * next refresh must post even if its content matches the last fingerprinted one. */
     private void forgetPublishedContentLocked() {
         publishedContentFingerprint = 0L;
+        publishedInputsFingerprint = 0L;
         publishedContentOwner = null;
     }
 
@@ -5351,7 +5666,6 @@ public class Notify {
         final Notification.Builder builder = mkbuilder(GLUCOSENOTIFICATION);
         builder.setSmallIcon(R.drawable.novalue).setOnlyAlertOnce(true)
                 .setContentTitle(message).setWhen(0L).setShowWhen(false).setOngoing(true);
-        if (!isWearable) CustomGlucoseNotification.applyStatus(builder, app, message);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             builder.setVisibility(VISIBILITY_PUBLIC);
             builder.setCategory(Notification.CATEGORY_SERVICE);
@@ -5517,9 +5831,12 @@ public class Notify {
     }
 
     public void placelargenotification(int draw, String message, String type, boolean once) {
-        hasvalue = true;
-        fornotify(makenotification(draw, message, type, once));
+        placelargenotification(draw, message, type, once, false);
+    }
 
+    public void placelargenotification(int draw, String message, String type, boolean once, boolean persistent) {
+        hasvalue = true;
+        fornotify(makenotification(draw, message, type, once, persistent));
     }
 
     static int testtimes = 1;

@@ -53,6 +53,11 @@ public class Natives {
 
         public static native int nfcdata(byte[] uid, byte[] info, byte[] dat);
 
+        public static native int nfcdataGen1(byte[] uid, byte[] info, byte[] rawFram, byte[] decodedFram, short[] records, float[] divisors, java.util.function.Consumer<short[]> processor,
+                java.util.function.BiPredicate<byte[], byte[]> checkpoint,
+                java.util.function.BiFunction<byte[], byte[], int[]> rawHistoryWriter,
+                Class<?> infoWriter);
+
         // public stratic native boolean shouldenableStreaming(byte[] uid);
         // public static native void enabledStreaming(byte[] uid,byte[] info,boolean
         // val);
@@ -62,7 +67,13 @@ public class Natives {
                                                                                                       // don't
                                                                                                       // ask again
 
-        public static native boolean hasBluetooth(byte[] sensorident, byte[] patchinfo);
+        public static boolean hasBluetooth(byte[] sensorident, byte[] patchinfo) {
+            if (patchinfo == null || patchinfo.length != 6) return false;
+            if (tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle.supportsBluetooth(patchinfo))
+                return true;
+            return hasBluetoothLegacy(sensorident, patchinfo);
+        }
+        private static native boolean hasBluetoothLegacy(byte[] sensorident, byte[] patchinfo);
 
         public static native int openglversion();
 
@@ -119,11 +130,27 @@ public class Natives {
 
         public static native void stopsearch();
 
-        public static native byte activationcommand(byte[] info);
+        // Keep legacy callers working without entering native Gen1 crypto.
+        public static byte activationcommand(byte[] info) {
+            if (info == null || info.length != 6) return 0;
+            if (info != null && tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle.securityGeneration(info) == 1)
+                return tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle.activationCommand(info);
+            return activationcommandLegacy(info);
+        }
+        private static native byte activationcommandLegacy(byte[] info);
 
-        public static native byte[] activationpayload(byte[] id, byte[] info, byte person);
+        public static byte[] activationpayload(byte[] id, byte[] info, byte person) {
+            if (id == null || id.length != 8 || info == null || info.length != 6) return null;
+            if (info != null && tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle.securityGeneration(info) == 1)
+                return tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle.activationPayload(id, info);
+            return activationpayloadLegacy(id, info, person);
+        }
+        private static native byte[] activationpayloadLegacy(byte[] id, byte[] info, byte person);
 
-        public static native long getdataptr(String sensorname);
+        public static long getdataptr(String sensorname) {
+            return getDataPtrWithLibre2StateReader(sensorname, tk.glucodata.drivers.libre2.Libre2Gen1Checkpoint.reader());
+        }
+        private static native long getDataPtrWithLibre2StateReader(String sensorname, java.util.function.Consumer<short[]> reader);
 
         public static native long getsensorptr(long dataptr);
 
@@ -155,12 +182,18 @@ public class Natives {
         public static native String getDeviceAddress(long dataptr, boolean getnew);
         // public static native void backupstream(long dataptr);
 
-        public static native byte[] sensorUnlockKey(long dataptr);
+        public static native byte[] reserveLibre2Gen1Unlock(long dataptr, byte[] uid, Class<?> policy);
 
         public static native void resetbluetooth(long dataptr);
+        public static boolean resetGen1Bluetooth(long dataptr) {
+            return resetGen1BluetoothRecord(dataptr, tk.glucodata.drivers.libre2.Libre2Gen1Checkpoint.class);
+        }
+        private static native boolean resetGen1BluetoothRecord(long dataptr, Class<?> codec);
         // public static native void saveState(long dataptr);
 
-        public static native long processTooth(long dataptr, byte[] bluetoothdata);
+        public static native long processTooth(long dataptr, byte[] bluetoothdata, byte[] decodedFrame, long[] frameStats, int[] gen1Samples,
+                java.util.function.Consumer<short[]> gen1WindowMerger,
+                java.util.function.BiPredicate<byte[], byte[]> gen1Checkpoint);
 
         // public static native boolean iswaiting(long dataptr);
         // public static native void setwaiting(long dataptr,boolean val);
@@ -183,6 +216,15 @@ public class Natives {
         public static native String[] activeSensors();
 
         public static native byte[] bluetoothOnKey(byte[] sensorident, byte[] patchinfo);
+
+        /** Reserves the timestamp used by both the NFC command and subsequent Gen1 BLE logins. */
+        public static native int writeLibre2Gen1StreamingRecord(byte[] uid, byte[] patchInfo, long enabledAt,
+                String serial, int wearMinutes, boolean create, Class<?> backupCodec);
+
+        public static native boolean finishLibre2Gen1StreamingRecord(String serial, long enabledAt, boolean enabled, String address, Class<?> codec);
+
+        public static native void rollbackLibre2Gen1StreamingRecord(String serial, long enabledAt,
+                Class<?> backupCodec);
 
         public static native void bluetoothback(byte[] sensorident, byte[] info);
 
@@ -349,14 +391,19 @@ public class Natives {
 
         public static native void lastpage();
 
-        public static native String getLibraryName();
         // s/^extern.*JNIEXPORT[ ]*j*\([a-zA-Z]*\)[ ]*JNICALL[
         // ]*fromjava(\([^)]*\))(JNIEnv[^,]*,[^,)]*[,)]\([^){]*\)[^a-zA-Z0-9]*$/public
         // static native \1 \2(\3);/g
 
         public static native long sensorends();
 
-        public static native String getserial(byte[] uid, byte[] info);
+        public static String getserial(byte[] uid, byte[] info) {
+            if (uid == null || uid.length != 8 || info == null || info.length != 6) return null;
+            if (tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle.securityGeneration(info) == 1)
+                return tk.glucodata.drivers.libre2.Libre2Gen1RecordLifecycle.shortSensorSerial(uid, info);
+            return getserialLegacy(uid, info);
+        }
+        private static native String getserialLegacy(byte[] uid, byte[] info);
 
         public static native ArrayList<ArrayList<Object>> getShortcuts();
 
@@ -713,20 +760,27 @@ public class Natives {
 
         public static native int getLibreVersion(long dataptr);
 
+        /** Saves the Gen2 BLE address and provisioning record; false when no scanned sensor matches. */
         public static native boolean USenabledStreaming(byte[] sensorident, byte[] patchinfo, byte[] jauth, byte[] address);
 
         public static native strGlucose lastglucose();
         /** Latest valid stream reading for this sensor only; never falls back to a peer. */
         public static native strGlucose lastglucoseForSensor(String sensorName);
 
-        public static native long[] getGlucoseHistory(long starttime);
+        public static long[] getGlucoseHistory(long starttime) {
+            return getGlucoseHistoryManaged(starttime, tk.glucodata.drivers.libre2.Libre2Gen1ReadingResult.class);
+        }
+        private static native long[] getGlucoseHistoryManaged(long starttime, Class<?> codec);
 
         /**
          * Multi-sensor variant: get glucose history for a specific sensor by its short name.
          * Returns same format as getGlucoseHistory: [time_sec, auto_mgdl*10, raw_mgdl*10, ...]
          * Returns null if sensor not found or has no data.
          */
-        public static native long[] getGlucoseHistoryForSensor(String sensorName, long starttime);
+        public static long[] getGlucoseHistoryForSensor(String sensorName, long starttime) {
+            return getGlucoseHistoryForSensorManaged(sensorName, starttime, tk.glucodata.drivers.libre2.Libre2Gen1ReadingResult.class);
+        }
+        private static native long[] getGlucoseHistoryForSensorManaged(String sensorName, long starttime, Class<?> codec);
 
         /**
          * Libre 1/2 only: the sensor's own 15-minute history (FRAM, or the history
@@ -734,7 +788,10 @@ public class Natives {
          * any other sensor. getGlucoseHistoryForSensor already exports it as the Raw
          * lane; this tells a re-sync which stored rows were history rows.
          */
-        public static native long[] getSensorHistoryLane(String sensorName, long starttime);
+        public static long[] getSensorHistoryLane(String sensorName, long starttime) {
+            return getSensorHistoryLaneManaged(sensorName, starttime, tk.glucodata.drivers.libre2.Libre2Gen1ReadingResult.class);
+        }
+        private static native long[] getSensorHistoryLaneManaged(String sensorName, long starttime, Class<?> codec);
 
         /** Whether getGlucoseHistoryForSensor exports this sensor as Stream (Auto) and History (Raw). */
         public static native boolean hasSensorHistoryLane(long dataptr);
@@ -825,6 +882,7 @@ public class Natives {
         public static native void setshownumbers(boolean val);
 
         public static native String getsensortext(long dataptr);
+        public static native int getSensorErrorCode(long dataptr);
 
         public static native void reenableStreaming();
 
@@ -1060,6 +1118,10 @@ public class Natives {
         /** Reactivates every native slot of this id, including one removed by the user; false for an unknown id. */
         public static native boolean unfinishSensorById(String sensorId);
 
+        /** These match the full native slot name, including for ids that resemble a short alias. */
+        public static native boolean sensorRemovedByFullName(String sensorId);
+        public static native void setSensorRemovedByFullName(String sensorId, boolean removed);
+
         public static native long manualLibreAccountIDnumber();
 
         public static native void setApiSecret(String japisecret);
@@ -1123,7 +1185,10 @@ public class Natives {
 
         public static native boolean getAndroid13();
 
-        public static native long[] getlastGlucose();
+        public static long[] getlastGlucose() {
+            return getLastGlucoseWithGen1Publication(tk.glucodata.drivers.libre2.Libre2Gen1ReadingResult.publicationProcessor());
+        }
+        private static native long[] getLastGlucoseWithGen1Publication(java.util.function.Consumer<short[]> processor);
 
         public static native void setwatchdrip(boolean val);
 
@@ -1194,7 +1259,6 @@ public class Natives {
 
         public static native boolean canSendNumbers(int night);
 
-        public static native int getinfogen(byte[] info);
 
         public static native void setStreamHistory(boolean val);
 
@@ -1288,6 +1352,7 @@ public class Natives {
         public static native int getSensorWarmupMinutes(long dataptr);
 
         public static native long getSensorStartmsecFromSensorptr(long sensorptr);
+        public static native int getSensorWarmupMinutesByName(String sensor);
 
         // public static native void setnightscoutV3(boolean val);
         public static native boolean getnightscoutV3();
@@ -1403,6 +1468,8 @@ public class Natives {
 
         public static native void dexResetKeys(long dataptr);
 
+        // timeres carries the timestamp, packed glucose result, and packet status
+        // (0 = ordinary response, 1 = warm-up, 2 = display-only repeat).
         public static native boolean dexcomProcessData(long dataptr, byte[] bluetoothdata, long[] timeres);
 
         public static native byte[] getDexbackfillcmd(long dataptr);

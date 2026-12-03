@@ -58,21 +58,15 @@ object WearSync2 {
     private val calibrationWireRevision = AtomicLong(0L)
     private val lastDeepServeMs = AtomicLong(0L)
     private val removalTombstones = ConcurrentHashMap<String, Long>()
-    // Accessed only on the sync executor; history replay must not move current values backwards.
-    private val lastExchangeTimes = HashMap<String, Long>()
+    private const val FORGOTTEN_SENSOR_IDS = "forgotten_sensor_ids"
 
-    // Coalesce the UI work of a backfill only on the watch. Persistence still processes
-    // every chunk; a completed transfer forces the newest state through immediately.
-    private val syncedUiRefresh by lazy {
-        LeadingTrailingRefresh(
-            intervalMs = 1_000L,
-            clock = android.os.SystemClock::elapsedRealtime,
-            schedule = { delay, task ->
-                val future = Applic.scheduler.schedule({ task() }, delay, java.util.concurrent.TimeUnit.MILLISECONDS)
-                LeadingTrailingRefresh.Cancellation { future.cancel(false) }
-            },
-            action = { UiRefreshBus.requestDataRefresh() },
-        )
+    private fun localRemovalPreferences() =
+        Applic.app.getSharedPreferences("wear_local_removals", android.content.Context.MODE_PRIVATE)
+
+    internal fun isForgottenLocally(serial: String?): Boolean {
+        if (!Applic.isWearable || serial.isNullOrBlank()) return false
+        return localRemovalPreferences().getStringSet(FORGOTTEN_SENSOR_IDS, emptySet())
+            .orEmpty().any { SensorIdentity.matches(it, serial) }
     }
 
     // ---- phone side ----
@@ -133,9 +127,18 @@ object WearSync2 {
         if (target.isEmpty()) return
         executor.execute {
             runCatching {
-                Log.i(LOG_ID, "forgetting $target on this device")
+                if (Applic.isWearable) {
+                    // Resolve the native alias before removing the managed identity.
+                    val native = WearSensorSelectionSync.localName(target)
+                    val prefs = localRemovalPreferences()
+                    val forgotten = prefs.getStringSet(FORGOTTEN_SENSOR_IDS, emptySet()).orEmpty()
+                    prefs.edit().putStringSet(FORGOTTEN_SENSOR_IDS, forgotten + listOfNotNull(target, native)).apply()
+                }
                 removeSensorRecord(target)
-            }.onFailure { Log.stack(LOG_ID, "forgetSensorLocally", it) }
+            }.onFailure {
+                Log.stack(LOG_ID, "forgetSensorLocally", it)
+                UiRefreshBus.requestDataRefresh()
+            }
         }
     }
 
@@ -147,7 +150,6 @@ object WearSync2 {
                 // can no longer be related back to SIBI:P225043JMV safely.
                 val removedWasCurrent = SensorIdentity.matches(SensorIdentity.resolveMainSensor(), serial)
                 removalTombstones[removalKey(serial)] = System.currentTimeMillis()
-                lastExchangeTimes.remove(removalKey(serial))
                 tk.glucodata.drivers.ManagedSensorIdentityRegistry.removePersistedSensor(Applic.app, serial)
                 // removePersistedSensor finishes the managed driver's native
                 // mirror. Remove any live callback as well, then reconcile so
@@ -294,9 +296,7 @@ object WearSync2 {
         val points = runCatching {
             NotificationHistorySource.getRawHistory(fromSec * 1000L, serial)
         }.getOrDefault(emptyList())
-            .filter {
-                it.timestamp > 0L && GlucoseValuePlausibility.isPlausibleMgdl(it.value)
-            }
+            .filter { it.timestamp > 0L && GlucoseValuePlausibility.isPlausibleMgdl(it.value) }
             .sortedBy { it.timestamp }
         if (points.isEmpty()) return
         // Preserve the source precision on the wire. The earlier display-unit
@@ -364,6 +364,7 @@ object WearSync2 {
         return MessageSender.sendSyncMessageAwait(WearMessagePath.SYNC2_CHUNK, buf.array(), timeoutSeconds = 5L)
     }
 
+
     /** Canonical storage name, so an alias cannot create a parallel record. */
     private fun existingSensorNameFor(serial: String): String? =
         SensorIdentity.canonicalSensorId(serial)
@@ -394,6 +395,8 @@ object WearSync2 {
             tuning = CalibrationAccess.tuningForMode(false),
             rawTuning = CalibrationAccess.tuningForMode(true),
             sourceUnitMgdlPerUnit = if (Applic.unit == 1) MGDL_PER_MMOL else 1.0,
+            autoEnabled = CalibrationAccess.isEnabledForMode(false, serial),
+            rawEnabled = CalibrationAccess.isEnabledForMode(true, serial),
             auto = WearCalibrationMode(canonicalAnchors(serial, false)),
             raw = WearCalibrationMode(canonicalAnchors(serial, true)),
             // Only for a lane the driver integrates: these are the anchors the
@@ -449,8 +452,7 @@ object WearSync2 {
             runCatching {
                 val nowSec = System.currentTimeMillis() / 1000L
                 val horizonStart = nowSec - BACKFILL_HORIZON_SEC
-                // JNI reports milliseconds; the sync2 request carries epoch seconds.
-                val lastSec = runCatching { Natives.lastglucosetime() / 1000L }.getOrDefault(0L)
+                val lastSec = runCatching { Natives.lastglucosetime() }.getOrDefault(0L)
                 val fromSec = if (deep || lastSec <= 0L) {
                     horizonStart
                 } else {
@@ -481,18 +483,11 @@ object WearSync2 {
                 if (!Applic.isWearable && !wearCompanionEnabled()) {
                     return@runCatching
                 }
-                val payload = data ?: return@execute
-                if (payload.size < 5) return@execute
-                val buf = ByteBuffer.wrap(payload)
+                val buf = ByteBuffer.wrap(data ?: return@execute)
                 if (buf.get().toInt() != VERSION) return@execute
                 val final = buf.get().toInt() and 1 != 0
                 val count = buf.short.toInt() and 0xFFFF
                 val serialLen = buf.get().toInt() and 0xFF
-                // Validate the entire frame before creating a native sensor shell.
-                if (buf.remaining() != serialLen + count * 16) {
-                    Log.w(LOG_ID, "ignored malformed sync2 chunk: count=$count serialLen=$serialLen")
-                    return@execute
-                }
                 val serialBytes = ByteArray(serialLen); buf.get(serialBytes)
                 val wireSerial = String(serialBytes, Charsets.UTF_8)
                 if (wireSerial.isEmpty() || count <= 0) return@execute
@@ -552,9 +547,6 @@ object WearSync2 {
                     raws[written] = rawMgdl
                     written++
                 }
-                if (written > 0 && !mirrorNative && doLog) {
-                    Log.i(LOG_ID, "skipping native mirror for Libre2 on phone: serial=$serial written=$written")
-                }
                 if (written > 0 && mirrorNative) {
                     // One JNI call for the chunk. Per reading, the native side
                     // re-seeded direct-stream state (stat + read + alloc), logged a
@@ -587,7 +579,7 @@ object WearSync2 {
                         values.copyOf(written),
                         raws.copyOf(written),
                     )
-                    val newest = (0 until written).maxByOrNull { stamps[it] } ?: return@runCatching
+                    val newest = written - 1
                     HistorySyncAccess.storeCurrentReadingAsync(
                         stamps[newest],
                         values[newest],
@@ -610,8 +602,7 @@ object WearSync2 {
                     // still gets off a dead sensor after a swap ("No data"
                     // with fresh chunks landing in the new one).
                     if (!localOwner) WearSensorSelectionSync.alignCurrentSensor(fallback = serial)
-                    if (Applic.isWearable) syncedUiRefresh.request(force = final)
-                    else UiRefreshBus.requestDataRefresh()
+                    UiRefreshBus.requestDataRefresh()
                 }
                 if (doLog) Log.i(LOG_ID, "ingested $written/$count triples for $serial final=$final")
             }.onFailure { Log.stack(LOG_ID, "onChunk", it) }
@@ -639,14 +630,6 @@ object WearSync2 {
     ) {
         if (Applic.isWearable || timestampMs <= 0L || !valueMgdl.isFinite() || valueMgdl <= 0f) return
         runCatching {
-            val mainSensor = SensorIdentity.resolveLiveMainSensor(serial)
-            if (!mainSensor.isNullOrBlank() && !SensorIdentity.matches(serial, mainSensor)) {
-                return@runCatching
-            }
-            val key = removalKey(serial)
-            if (!RealtimeReadingPolicy.shouldDispatch(timestampMs, lastExchangeTimes[key] ?: 0L, 0L)) {
-                return@runCatching
-            }
             val isMmol = Applic.unit == 1
             val displayValue =
                 if (isMmol) (valueMgdl / MGDL_PER_MMOL).toFloat() else valueMgdl
@@ -661,8 +644,8 @@ object WearSync2 {
             }.getOrDefault(Float.NaN).takeIf { it.isFinite() } ?: 0f
             val primaryText = String.format(Applic.usedlocale, Notify.pureglucoseformat, displayValue)
             val sensorStartMs = runCatching {
-                // Read metadata without allocating an owning native stream wrapper.
-                Natives.getSensorUiSnapshot(serial)?.getOrNull(2) ?: 0L
+                val ptr = Natives.getdataptr(serial)
+                if (ptr != 0L) Natives.getSensorStartmsec(ptr) else 0L
             }.getOrDefault(0L)
             SuperGattCallback.emitExchangeOutputs(
                 serial,
@@ -679,7 +662,6 @@ object WearSync2 {
                 // Came from the peer; sending it straight back would echo.
                 false,
             )
-            lastExchangeTimes[key] = maxOf(timestampMs, lastExchangeTimes[key] ?: 0L)
         }.onFailure { Log.stack(LOG_ID, "emitExchangeOutputsForSyncedReading", it) }
     }
 
@@ -703,6 +685,7 @@ object WearSync2 {
     private fun removalKey(serial: String): String = serial.trim().uppercase()
 
     private fun shouldIgnoreRemovedSensor(serial: String): Boolean {
+        if (isForgottenLocally(serial)) return true
         val key = removalKey(serial)
         val removedAt = removalTombstones[key] ?: return false
         val persistedAgain = runCatching {

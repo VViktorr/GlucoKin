@@ -24,25 +24,4 @@
     <string name="wear_journal_derived_title">Dziennik: IOB / COB</string>
     <string name="wear_journal_iob">IOB %1$s</string>
     <string name="wear_journal_cob">COB %1$s</string>
-
-    <string name="colors_style_setting">@string/colors</string>
-    <string name="ambient_style_name">Styl w trybie czuwania</string>
-    <string name="red_style_name">Styl czerwony</string>
-    <string name="green_style_name">Styl zielony</string>
-    <string name="blue_style_name">Styl niebieski</string>
-    <string name="gray_style_name">Styl szary</string>
-    <string name="yellow_style_name">Styl żółty</string>
-    <string name="white_style_name">Styl biały</string>
-    <string name="title_activity_watch_face_config">Konfiguracja</string>
-    <string name="wear_journal_pending">Oczekiwanie na telefon</string>
-    <string name="wear_multi_sensor_complication">Wartości wielu czujników (tekstowa / obrazkowa)</string>
-    <string name="wear_multi_sensor_arrow_complication">Wartości wielu czujników + trendy (tekstowa / obrazkowa)</string>
-    <string name="wear_arrow_above_value_label">Strzałka nad wartością (tekstowa)</string>
-    <string name="wear_arrow_above_value_description">Strzałka trendu w tytule, glukoza w głównym tekście. Tarcza zegarka musi wyświetlać tytuł; jego położenie zależy od tarczy.</string>
-
-    <string name="wear_ongoing_icon_title">Ikona aktywności na tarczy</string>
-    <string name="wear_ongoing_icon_normal">Standardowa ikona</string>
-    <string name="wear_ongoing_icon_value">Wartość glukozy</string>
-    <string name="wear_ongoing_icon_trend">Strzałka trendu</string>
-    <string name="wear_ongoing_icon_combined">Wartość i strzałka trendu</string>
 </resources>

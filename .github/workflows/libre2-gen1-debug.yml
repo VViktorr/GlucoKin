@@ -1,0 +1,182 @@
+name: Libre 2 Gen1 Kotlin debug APK
+
+on:
+  push:
+    branches: [libre2-gen1-kotlin]
+    paths-ignore:
+      - '.github/workflows/github-cleanup.yml'
+      - '.github/workflows/libre2-gen1-debug.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: libre2-gen1-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host-kotlin:
+    if: github.ref == 'refs/heads/libre2-gen1-kotlin'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Run Gen1 host unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$test_dir"' EXIT
+          # The previous runner was rate-limited before Maven could start the tests.
+          while read -r digest artifact; do
+            jar="$test_dir/${artifact##*/}"
+            if ! curl --fail --silent --show-error --location --retry 2 --max-time 90 \
+              "https://repo.maven.apache.org/maven2/$artifact" --output "$jar"; then
+              curl --fail --silent --show-error --location --retry 2 --max-time 90 \
+                "https://maven-central.storage-download.googleapis.com/maven2/$artifact" --output "$jar"
+            fi
+            printf '%s  %s\n' "$digest" "$jar" | sha256sum --check
+          done <<'JARS'
+          ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478 org/jetbrains/annotations/13.0/annotations-13.0.jar
+          66fdef91e9739348df7a096aa384a5685f4e875584cce89386a7a47251c4d8e9 org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar
+          8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3 junit/junit/4.13.2/junit-4.13.2.jar
+          3277ac102ae17aad10a55abec75ff5696c8d109790396434b496e75087854203 org/jetbrains/kotlin/kotlin-reflect/1.6.10/kotlin-reflect-1.6.10.jar
+          9860906a1937490bf5f3b06d2f0e10ef451e65b95b269f22daf68a3d1f5065c5 org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.8.0/kotlinx-coroutines-core-jvm-1.8.0.jar
+          37796e49f6120899d93ca3062d4f5240570b145ba039bdc92962c298a7942534 org/jetbrains/kotlin/kotlin-build-tools-api/2.5.0-RC2/kotlin-build-tools-api-2.5.0-RC2.jar
+          fd5d5aac23d6d2d8ea8537464bd86fadb47dfb42b83fa24c353e37c26fe9d873 org/jetbrains/kotlin/kotlin-compiler-embeddable/2.5.0-RC2/kotlin-compiler-embeddable-2.5.0-RC2.jar
+          1f60e11ef8e38d4b96d44d061bccb3730a118ad1013c0eaeec2944676e2e6871 org/jetbrains/kotlin/kotlin-daemon-embeddable/2.5.0-RC2/kotlin-daemon-embeddable-2.5.0-RC2.jar
+          88dd3429edda2b1457d933a580e043bdcef4361a731e906b43616badfed90cd2 org/jetbrains/kotlin/kotlin-stdlib/2.5.0-RC2/kotlin-stdlib-2.5.0-RC2.jar
+          JARS
+          tools/test-libre2-gen1-host.sh "$test_dir"
+
+
+  host-native:
+    if: github.ref == 'refs/heads/libre2-gen1-kotlin'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Check application and widget picker icon resources
+        run: python3 tools/test-glucokin-icon.py
+      - name: Test native Gen1 processing and history bridge
+        run: python3 tools/test-libre2-processing.py
+      - name: Test native sensor lifetime and page-size portability
+        run: |
+          python3 tools/test-sensor-lifetime.py
+          python3 tools/test-native-page-size.py
+
+  phone-debug:
+    if: github.ref == 'refs/heads/libre2-gen1-kotlin'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android toolchain
+        run: scripts/dist/install-sdk.sh
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Restore verified native libraries
+        run: scripts/restore-build-inputs.sh
+      - name: Build ARM64 phone debug APK
+        run: >-
+          ./gradlew :Common:assembleMobileDebug
+          -PjugglucoAbi=arm64-v8a
+          --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
+      - name: Verify APK and package ID
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(Common/build/outputs/apk/mobile/debug/*.apk)
+          test "${#apks[@]}" -eq 1
+          apk="${apks[0]}"
+          build_tools="$ANDROID_HOME/build-tools/37.0.0"
+          test "$("$build_tools/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")" = tk.glucodata.ng.debug
+          "$build_tools/apksigner" verify "$apk"
+          python3 tools/verify-mobile-picker-apk.py "$apk" --debug
+          unzip -t "$apk" lib/arm64-v8a/libg.so
+          mkdir -p build/gen1-debug
+          cp "$apk" build/gen1-debug/JugglucoNG-Gen1-Kotlin-arm64-debug.apk
+      - name: Test APK size and layout reporting
+        run: python3 tools/test-report-apk-size.py
+      - name: Report APK size and enforce DEX compression
+        run: python3 tools/report-apk-size.py build/gen1-debug/*.apk --max-gap-mb 2
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: JugglucoNG-Gen1-Kotlin-arm64-debug
+          path: build/gen1-debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Test history writes, journal restore and Nightscout upload
+        run: >-
+          ./gradlew :Common:testMobileDebugUnitTest
+          --tests tk.glucodata.data.SettingsJournalRestoreTests
+          --tests tk.glucodata.data.HistoryBatchAcknowledgementTests
+          --tests tk.glucodata.data.HistoryBatchWriterTests
+          --tests tk.glucodata.data.journal.JournalUploadRaceTests
+          -PjugglucoAbi=arm64-v8a
+          --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
+      - name: Test widget trend frame and redraw regression
+        run: >-
+          ./gradlew :Common:testMobileDebugUnitTest
+          --tests tk.glucodata.SensorRemovalRedrawTests
+          --tests tk.glucodata.LegacyWidgetFrameTests
+          --tests tk.glucodata.LegacyWidgetSizingWiringTests
+          --tests tk.glucodata.ClockWeatherWidgetWiringTests
+          --tests tk.glucodata.RedesignedWidgetsWiringTests
+          --tests tk.glucodata.WidgetCurrentFreshnessTests
+          -PjugglucoAbi=arm64-v8a
+          --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
+      # The ordinary APK has already been copied outside Common/build.
+      # Do not let incremental ZIP packaging reuse the larger non-R8 archive.
+      - name: Clean module outputs before compact packaging
+        run: >-
+          ./gradlew :Common:clean
+          -PjugglucoAbi=arm64-v8a -PjugglucoCompactDebug=true
+          --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
+      - name: Build optional compact ARM64 debug APK with R8
+        run: >-
+          ./gradlew :Common:assembleMobileDebug
+          -PjugglucoAbi=arm64-v8a -PjugglucoCompactDebug=true
+          --no-build-cache --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
+      - name: Verify compact APK and report target size
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(Common/build/outputs/apk/mobile/debug/*.apk)
+          test "${#apks[@]}" -eq 1
+          apk="${apks[0]}"
+          build_tools="$ANDROID_HOME/build-tools/37.0.0"
+          test "$("$build_tools/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")" = tk.glucodata.ng.debug
+          "$build_tools/apksigner" verify "$apk"
+          python3 tools/verify-mobile-picker-apk.py "$apk" --debug
+          unzip -t "$apk" lib/arm64-v8a/libg.so
+          mkdir -p build/gen1-compact-debug
+          cp "$apk" build/gen1-compact-debug/JugglucoNG-Gen1-Kotlin-arm64-compact-debug.apk
+          python3 tools/report-apk-size.py build/gen1-compact-debug/*.apk --target-mb 40 --max-gap-mb 2
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: JugglucoNG-Gen1-Kotlin-arm64-compact-debug
+          path: build/gen1-compact-debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

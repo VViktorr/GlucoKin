@@ -1,18 +1,17 @@
 package tk.glucodata.ui.screens
 
-import android.content.SharedPreferences
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.wear.compose.material3.RadioButton
+import tk.glucodata.WearOngoingActivity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import androidx.wear.compose.material3.RadioButton
-import tk.glucodata.WearOngoingActivity
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -23,24 +22,29 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
 import tk.glucodata.BuildConfig
 import tk.glucodata.R
+import tk.glucodata.settings.observeChanges
 import tk.glucodata.ui.WearNavigationRow
 import tk.glucodata.ui.WearSectionTitle
+import tk.glucodata.ui.util.findActivity
+import tk.glucodata.ui.util.fullRestart
 
 @Composable
 fun SettingsScreen(
     onOpenAlerts: () -> Unit,
     onOpenSensor: () -> Unit,
     onOpenExchange: () -> Unit = {},
+    onOpenUpdates: () -> Unit = {},
 ) {
-    val context = LocalContext.current
-    var ongoingIconMode by remember { mutableIntStateOf(WearOngoingActivity.iconMode(context)) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val deltaSettings = androidx.compose.runtime.remember(context) { tk.glucodata.settings.DisplayDeltaSettings(context) }
+    val deltaState by deltaSettings.state.collectAsState(tk.glucodata.settings.DisplayDeltaSettings.State())
+    var ongoingIconMode by remember(context) { mutableIntStateOf(WearOngoingActivity.iconMode(context)) }
     DisposableEffect(context) {
         val prefs = WearOngoingActivity.iconPreferences(context)
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        val stop = prefs.observeChanges("mode") {
             ongoingIconMode = WearOngoingActivity.iconMode(context)
         }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        onDispose(stop)
     }
     ScreenScaffold(timeText = { TimeText() }) {
         ScalingLazyColumn(
@@ -55,6 +59,15 @@ fun SettingsScreen(
             }
             item {
                 WearNavigationRow(stringResource(R.string.sensor), onClick = onOpenSensor)
+            }
+            item {
+                WearNavigationRow(stringResource(R.string.app_updates_title), onClick = onOpenUpdates)
+            }
+            item {
+                WearNavigationRow(
+                    stringResource(R.string.restart_app),
+                    onClick = { context.findActivity()?.fullRestart() },
+                )
             }
             item { WearSectionTitle(stringResource(R.string.wear_ongoing_icon_title)) }
             val iconOptions = listOf(
@@ -89,6 +102,16 @@ fun SettingsScreen(
                             .request(tk.glucodata.WearToggleSync.SCOPE_PREF, "prediction", on)
                     },
                     label = { Text(stringResource(R.string.wear_prediction_title)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item {
+                androidx.wear.compose.material3.SwitchButton(
+                    checked = deltaState.wearEnabled,
+                    onCheckedChange = { on ->
+                        deltaSettings.setWearEnabled(on)
+                    },
+                    label = { Text(stringResource(R.string.display_show_delta_title)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

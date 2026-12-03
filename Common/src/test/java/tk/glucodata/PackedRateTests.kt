@@ -24,7 +24,7 @@ class PackedRateTests {
     }
 
     @Test fun nativeMarksMissingRateWithTheSameValue() {
-        val root = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+        val root = generateSequence(File(checkNotNull(System.getProperty("user.dir")))) { it.parentFile }
             .first { File(it, "Common/src/main/cpp/g.cpp").isFile }
         val source = File(root, "Common/src/main/cpp/g.cpp").readText()
         val packing = source.substringAfter("static jlong glucoselong(").substringBefore("calibrateNow(")

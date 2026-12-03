@@ -9,9 +9,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.animation.core.animateFloatAsState
@@ -29,6 +26,8 @@ import tk.glucodata.alerts.MIN_ALERT_DURATION_SECONDS
 import tk.glucodata.alerts.HapticProfile
 import tk.glucodata.alerts.maxSoundDelaySecondsFor
 import tk.glucodata.ui.components.StyledSwitch
+import tk.glucodata.ui.util.ConnectedButtonGroup
+import tk.glucodata.ui.symbols.Symbols
 
 /**
  * The body every alert shares: master, standard and custom.
@@ -78,9 +77,9 @@ fun CommonAlertSettings(
                     .fillMaxWidth()
                     .padding(horizontal = sectionHorizontalPadding),
                 contentPadding = PaddingValues(vertical = 8.dp),
-                shapes = alertButtonShapes()
+                shapes = ButtonDefaults.shapes()
             ) {
-                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(Symbols.PlayArrowFilled, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.test_alert))
             }
@@ -104,7 +103,7 @@ fun CommonAlertSettings(
                 "Flash" to stringResource(R.string.flash)
             )
 
-            AlertOptionButtonGroup(
+            ConnectedButtonGroup(
                 options = modes,
                 selectedOptions = selectedModes,
                 multiSelect = true,
@@ -128,9 +127,9 @@ fun CommonAlertSettings(
                 },
                 icon = { mode ->
                     when(mode) {
-                         "Sound" -> if(selectedModes.contains(mode)) Icons.AutoMirrored.Filled.VolumeUp else Icons.Filled.VolumeOff
-                         "Vibrate" -> if(selectedModes.contains(mode)) Icons.Default.Vibration else Icons.Default.Smartphone
-                         "Flash" -> if(selectedModes.contains(mode)) Icons.Default.FlashOn else Icons.Default.FlashOff
+                         "Sound" -> if(selectedModes.contains(mode)) Symbols.VolumeUpFilled else Symbols.VolumeOffFilled
+                         "Vibrate" -> if(selectedModes.contains(mode)) Symbols.VibrationFilled else Symbols.SmartphoneFilled
+                         "Flash" -> if(selectedModes.contains(mode)) Symbols.FlashOnFilled else Symbols.FlashOffFilled
                          else -> null
                     }
                 },
@@ -156,7 +155,7 @@ fun CommonAlertSettings(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            Icons.Default.MusicNote,
+                            Symbols.MusicNoteFilled,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(24.dp)
@@ -216,13 +215,7 @@ fun CommonAlertSettings(
                         Column(modifier = Modifier.padding(horizontal = sectionHorizontalPadding)) {
                             run {
                                 val hapticProfileLabels = HapticProfile.entries.associateWith { it.localizedName() }
-                                Text(
-                                    text = stringResource(R.string.alert_profile_label),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(Modifier.height(8.dp))
-                                AlertOptionButtonGroup(
+                                ConnectedButtonGroup(
                                     options = listOf(
                                         HapticProfile.SOFT,
                                         HapticProfile.STEADY,
@@ -255,13 +248,7 @@ fun CommonAlertSettings(
                     // === Notification / alarm / both ===
                     Column(modifier = Modifier.padding(horizontal = sectionHorizontalPadding)) {
                         val deliveryModeLabels = AlertDeliveryMode.entries.associateWith { it.localizedName() }
-                        Text(
-                            text = stringResource(R.string.alert_delivery_method_label),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        AlertOptionButtonGroup(
+                        ConnectedButtonGroup(
                             options = AlertDeliveryMode.entries,
                             selectedOption = config.deliveryMode,
                             onOptionSelected = { onConfigChange(config.copy(deliveryMode = it)) },
@@ -315,7 +302,7 @@ fun CommonAlertSettings(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             Icon(
-                                                Icons.Default.Warning,
+                                                Symbols.WarningFilled,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.error,
                                                 modifier = Modifier.size(18.dp)
@@ -375,9 +362,9 @@ fun CommonAlertSettings(
                             .padding(horizontal = sectionHorizontalPadding)
                             .padding(bottom = 16.dp),
                         contentPadding = PaddingValues(vertical = 8.dp),
-                        shapes = alertButtonShapes()
+                        shapes = ButtonDefaults.shapes()
                     ) {
-                        Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Symbols.RestartAltFilled, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.alert_reset_defaults))
                     }
@@ -427,7 +414,7 @@ internal fun AdvancedSectionHeader(expanded: Boolean, onToggle: () -> Unit, modi
                 modifier = Modifier.weight(1f)
             )
             Icon(
-                Icons.Default.ExpandMore,
+                Symbols.ExpandMoreFilled,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.rotate(rotation)

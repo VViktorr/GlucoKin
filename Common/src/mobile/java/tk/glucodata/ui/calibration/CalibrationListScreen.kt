@@ -1,25 +1,9 @@
 package tk.glucodata.ui.calibration
 
-import tk.glucodata.ui.util.appFilterChipColors
-import tk.glucodata.ui.util.appFilterChipShapes
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.shrinkHorizontally
-
-import tk.glucodata.ui.util.SettingsChoiceChip
-
-import tk.glucodata.ui.util.appButtonShapes
-import tk.glucodata.ui.util.appIconButtonShapes
+import tk.glucodata.ui.components.rememberAdaptiveModalSheetState
 
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.activity.compose.BackHandler
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Deselect
-import androidx.compose.material.icons.filled.Block
 import tk.glucodata.ui.components.IconButtonTooltip
 import android.content.Context
 import android.view.HapticFeedbackConstants
@@ -27,13 +11,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -47,19 +37,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.ImportExport
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -79,6 +56,7 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tk.glucodata.ui.components.ConnectedButtonShapes
 import tk.glucodata.ui.components.IconTile
 import tk.glucodata.ui.components.IconTileDefaults
 import tk.glucodata.ui.components.AppScaffold
@@ -96,6 +74,7 @@ import tk.glucodata.ui.components.StyledSwitch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import tk.glucodata.ui.symbols.Symbols
 
 private const val CalibrationDeleteSwipeThresholdFraction = 0.4f
 private const val CalibrationUiPrefsName = "tk.glucodata_preferences"
@@ -280,17 +259,17 @@ fun CalibrationListScreen(
                     onNavigateBack = { navController.navigateUp() },
                     actions = {
                         IconButtonTooltip(stringResource(R.string.calibration_model_table_action)) {
-                            IconButton(onClick = onOpenModelTable, shapes = appIconButtonShapes()) {
+                            IconButton(onClick = onOpenModelTable, shapes = IconButtonDefaults.shapes()) {
                                 Icon(
-                                    imageVector = Icons.Default.Analytics,
+                                    imageVector = Symbols.AnalyticsFilled,
                                     contentDescription = stringResource(R.string.calibration_model_table_action)
                                 )
                             }
                         }
                         IconButtonTooltip(stringResource(R.string.calibration_import_export_action)) {
-                            IconButton(onClick = { showImportExportSheet = true }, shapes = appIconButtonShapes()) {
+                            IconButton(onClick = { showImportExportSheet = true }, shapes = IconButtonDefaults.shapes()) {
                                 Icon(
-                                    imageVector = Icons.Default.ImportExport,
+                                    imageVector = Symbols.ImportExportFilled,
                                     contentDescription = stringResource(R.string.calibration_import_export_action)
                                 )
                             }
@@ -519,12 +498,12 @@ fun CalibrationListScreen(
                                     selectedIds = emptySet()
                                 }
                             },
-                            shapes = appButtonShapes(),
+                            shapes = ButtonDefaults.shapes(),
                             contentPadding = ButtonDefaults.TextButtonContentPadding
                         ) { Text(stringResource(R.string.delete)) }
                     },
                     dismissButton = {
-                        TextButton(onClick = { showBulkDeleteConfirmation = false }, shapes = appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
+                        TextButton(onClick = { showBulkDeleteConfirmation = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
                     }
                 )
             }
@@ -644,7 +623,7 @@ private fun MasterCalibrationCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconTile(
-                    icon = Icons.Default.WaterDrop,
+                    icon = Symbols.WaterDropFilled,
                     tint = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     containerColor = IconTileDefaults.toggleContainerColor(MaterialTheme.colorScheme.primary, isEnabled),
                 )
@@ -664,7 +643,7 @@ private fun MasterCalibrationCard(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.Default.ExpandMore,
+                        imageVector = Symbols.ExpandMoreFilled,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
@@ -846,7 +825,7 @@ private fun CalibrationAlgorithmCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Default.Tune,
+                            imageVector = Symbols.TuneFilled,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(24.dp)
@@ -867,7 +846,7 @@ private fun CalibrationAlgorithmCard(
                 }
 
                 Icon(
-                    imageVector = Icons.Default.ExpandMore,
+                    imageVector = Symbols.ExpandMoreFilled,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
@@ -970,7 +949,7 @@ private fun CalibrationWeightControl(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             modes.forEach { mode ->
-                SettingsChoiceChip(
+                FilterChip(
                     selected = mode == selectedMode,
                     onClick = { if (enabled) onSelectMode(mode) },
                     enabled = enabled,
@@ -986,6 +965,8 @@ private fun CalibrationWeightControl(
                         )
                     },
                     modifier = Modifier.weight(1f),
+                    shapes = FilterChipDefaults.shapes(),
+                    colors = FilterChipDefaults.filterChipColors()
                 )
             }
         }
@@ -1213,9 +1194,9 @@ private fun SwipeableCalibrationRow(
                 else -> Alignment.Center
             }
             val icon = when (direction) {
-                SwipeToDismissBoxValue.EndToStart -> Icons.Filled.Delete
-                SwipeToDismissBoxValue.StartToEnd -> if (cal.isEnabled) Icons.Filled.Close else Icons.Filled.Check
-                else -> Icons.Filled.Delete
+                SwipeToDismissBoxValue.EndToStart -> Symbols.DeleteFilled
+                SwipeToDismissBoxValue.StartToEnd -> if (cal.isEnabled) Symbols.CloseFilled else Symbols.CheckFilled
+                else -> Symbols.DeleteFilled
             }
             
             Box(
@@ -1298,23 +1279,8 @@ private fun CalibrationItemContent(
                 .defaultMinSize(minHeight = 48.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Selection checkbox with standard M3 scale animation
-            AnimatedVisibility(
-                visible = isSelectionMode,
-                enter = scaleIn() + fadeIn(),
-                exit = scaleOut() + fadeOut()
-            ) {
-                Row {
-                    Icon(
-                        imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
-                        contentDescription = null,
-                        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                }
-            }
-            
+            tk.glucodata.ui.components.SelectionIndicator(isSelectionMode, isSelected)
+
             // Values & Info
             Column(modifier = Modifier.weight(1f).graphicsLayer { alpha = cardAlpha }) {
                 // Primary: Sensor → Calibrated
@@ -1412,14 +1378,14 @@ private fun FloatingActionToolbar(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp),
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(shape = ConnectedButtonShapes.Leading, pressedShape = ConnectedButtonShapes.LeadingPressed),
                 contentPadding = ButtonDefaults.ContentPadding,
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             ) {
-                Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Symbols.DeleteFilled, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.clear), style = MaterialTheme.typography.labelLarge)
             }
@@ -1433,7 +1399,7 @@ private fun FloatingActionToolbar(
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 48.dp),
-            shapes = appButtonShapes(),
+            shapes = ButtonDefaults.shapes(shape = ConnectedButtonShapes.Trailing, pressedShape = ConnectedButtonShapes.TrailingPressed),
             contentPadding = ButtonDefaults.ContentPadding,
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -1441,7 +1407,7 @@ private fun FloatingActionToolbar(
             ),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
         ) {
-            Icon(Icons.Filled.WaterDrop, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(Symbols.WaterDropFilled, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(stringResource(R.string.calibrate_action), style = MaterialTheme.typography.titleMedium)
         }
@@ -1462,52 +1428,32 @@ private fun SelectionModeToolbar(
     onDisable: () -> Unit,
     onEnable: () -> Unit
 ) {
-    HorizontalFloatingToolbar(
-        expanded = true,
-        leadingContent = {
-            IconButtonTooltip(stringResource(R.string.cancel)) {
-                IconButton(onClick = onCancel, shapes = appIconButtonShapes()) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cancel))
-                }
-            }
-            Text(
-                text = stringResource(R.string.selected_count, selectedCount),
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier
-                    .align(Alignment.CenterVertically)
-                    .padding(end = 8.dp)
-            )
-        }
+    tk.glucodata.ui.components.SelectionToolbar(
+        selectedCount = selectedCount,
+        allSelected = allSelected,
+        onCancel = onCancel,
+        onToggleSelectAll = onToggleSelectAll
     ) {
-        val selectAllLabel = stringResource(if (allSelected) R.string.deselect_all else R.string.select_all)
-        IconButtonTooltip(selectAllLabel) {
-            IconButton(onClick = onToggleSelectAll, shapes = appIconButtonShapes()) {
-                Icon(
-                    imageVector = if (allSelected) Icons.Default.Deselect else Icons.Default.SelectAll,
-                    contentDescription = selectAllLabel
-                )
-            }
-        }
         IconButtonTooltip(stringResource(R.string.disable)) {
-            IconButton(onClick = onDisable, shapes = appIconButtonShapes()) {
-                Icon(Icons.Default.Block, contentDescription = stringResource(R.string.disable))
+            IconButton(onClick = onDisable, shapes = IconButtonDefaults.shapes()) {
+                Icon(Symbols.BlockFilled, contentDescription = stringResource(R.string.disable))
             }
         }
         IconButtonTooltip(stringResource(R.string.enable)) {
-            IconButton(onClick = onEnable, shapes = appIconButtonShapes()) {
-                Icon(Icons.Default.CheckCircle, contentDescription = stringResource(R.string.enable))
+            IconButton(onClick = onEnable, shapes = IconButtonDefaults.shapes()) {
+                Icon(Symbols.CheckCircleFilled, contentDescription = stringResource(R.string.enable))
             }
         }
         IconButtonTooltip(stringResource(R.string.delete)) {
             FilledTonalIconButton(
                 onClick = onDelete,
-                shapes = appIconButtonShapes(),
+                shapes = IconButtonDefaults.shapes(),
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer
                 )
             ) {
-                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete))
+                Icon(Symbols.DeleteFilled, contentDescription = stringResource(R.string.delete))
             }
         }
     }
@@ -1521,7 +1467,7 @@ private fun CalibrationImportExportBottomSheet(
     onImportMerge: () -> Unit,
     onImportReplace: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberAdaptiveModalSheetState()
 
     StableModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1553,7 +1499,7 @@ private fun CalibrationImportExportBottomSheet(
             CalibrationTransferAction(
                 title = stringResource(R.string.export_profile),
                 subtitle = stringResource(R.string.calibration_export_profile_desc),
-                icon = Icons.Default.FileUpload,
+                icon = Symbols.FileUploadFilled,
                 onClick = onExport
             )
 
@@ -1562,7 +1508,7 @@ private fun CalibrationImportExportBottomSheet(
             CalibrationTransferAction(
                 title = stringResource(R.string.import_profile_merge),
                 subtitle = stringResource(R.string.calibration_import_merge_desc),
-                icon = Icons.Default.FileDownload,
+                icon = Symbols.FileDownloadFilled,
                 onClick = onImportMerge
             )
 
@@ -1571,7 +1517,7 @@ private fun CalibrationImportExportBottomSheet(
             CalibrationTransferAction(
                 title = stringResource(R.string.import_profile_replace),
                 subtitle = stringResource(R.string.calibration_import_replace_desc),
-                icon = Icons.Default.FileDownload,
+                icon = Symbols.FileDownloadFilled,
                 onClick = onImportReplace,
                 isDestructive = true
             )
@@ -1581,7 +1527,7 @@ private fun CalibrationImportExportBottomSheet(
             TextButton(
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth(),
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding
             ) {
                 Text(stringResource(R.string.cancel))
@@ -1651,7 +1597,7 @@ private fun ClearOptionsBottomSheet(
     disabledCount: Int,
     totalCount: Int
 ) {
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberAdaptiveModalSheetState()
     
     StableModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1692,7 +1638,7 @@ private fun ClearOptionsBottomSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            Icons.Default.Close,
+                            Symbols.CloseFilled,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.secondary
                         )
@@ -1725,7 +1671,7 @@ private fun ClearOptionsBottomSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        Icons.Default.Delete,
+                        Symbols.DeleteFilled,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error
                     )
@@ -1751,7 +1697,7 @@ private fun ClearOptionsBottomSheet(
             TextButton(
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth(),
-                shapes = appButtonShapes(),
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding
             ) {
                 Text(stringResource(R.string.cancel))

@@ -14,7 +14,7 @@ class CommonFoodsTests {
 
     private fun load(language: String): CommonFoods = asset.bufferedReader().use { CommonFoods.parse(it, language) }
 
-    private val appLanguages: List<String> = File(asset.parentFile.parentFile.parentFile.parentFile, "main/res")
+    private val appLanguages: List<String> = File(checkNotNull(asset.absoluteFile.parentFile?.parentFile?.parentFile?.parentFile), "main/res")
         .listFiles { file -> file.isDirectory && Regex("values-[a-z]{2}").matches(file.name) }!!
         .map { it.name.removePrefix("values-") }
 
@@ -55,6 +55,7 @@ class CommonFoodsTests {
         assertEquals("Гречка сухая", buckwheat.name)
         assertEquals("common:buckwheat_dry", buckwheat.key)
         assertEquals("Apfel", load("de").search("apf", 5).first().name)
+        assertEquals("Manzana", load("es").search("manzana", 5).first().name)
         assertEquals("苹果", load("zh").search("苹果", 5).first().name)
     }
 

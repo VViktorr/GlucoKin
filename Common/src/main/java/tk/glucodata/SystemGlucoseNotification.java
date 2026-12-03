@@ -172,7 +172,7 @@ public final class SystemGlucoseNotification {
                 try {
                     final ContentSlots metricContent = liveContent;
                     builder.setContentTitle(metricContent.header.isEmpty()
-                                    ? context.getString(R.string.app_name) : metricContent.header)
+                                    ? context.getString(R.string.app_display_name) : metricContent.header)
                             .setContentText(null).setSubText(null).setContentInfo(null).setShowWhen(false);
                     if (live) {
                         applyCapsule(context, builder, value, rate, reading.isMmol(),
@@ -209,7 +209,7 @@ public final class SystemGlucoseNotification {
                 if (!arrow.isEmpty()) {
                     builder.setSmallIcon(android.graphics.drawable.Icon.createWithBitmap(
                             NotificationChartDrawer.drawArrow(context, rate, isMmol,
-                                    android.graphics.Color.WHITE, 1.0f, false, false)));
+                                    android.graphics.Color.WHITE, 1.0f, false)));
                 } else {
                     builder.setSmallIcon(R.drawable.novalue);
                 }
@@ -217,7 +217,7 @@ public final class SystemGlucoseNotification {
         }
 
         private static void applyStandardContent(Context context, Notification.Builder builder, ContentSlots content) {
-            String title = content.header.isEmpty() ? context.getString(R.string.app_name) : content.header;
+            String title = content.header.isEmpty() ? context.getString(R.string.app_display_name) : content.header;
             boolean mainPresent = !content.main.isEmpty();
             String body = mainPresent ? content.main : content.caption;
             String summary = mainPresent && !content.caption.isEmpty() ? content.caption : null;

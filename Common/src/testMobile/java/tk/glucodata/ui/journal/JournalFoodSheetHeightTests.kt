@@ -20,13 +20,15 @@ import tk.glucodata.ui.ThemeMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @ConscryptMode(ConscryptMode.Mode.OFF)
-@Config(sdk = [33], application = JournalFoodSheetHeightTests.TestApplication::class,
+@Config(sdk = [34], application = JournalFoodSheetHeightTests.TestApplication::class,
     qualifiers = "en-w411dp-h1000dp-night-xxhdpi")
 class JournalFoodSheetHeightTests {
     class TestApplication : Applic() { override fun onCreate() {} }
     @get:Rule val compose = createComposeRule()
 
+    // The idle carbs form is about 1,384 dp tall on API 34. Leave room to measure its growth.
     @Test
+    @Config(qualifiers = "+h1800dp")
     fun closingTallFoodSearchReturnsTheSheetToItsShortHeight() {
         val foods = (1L..30L).map { JournalFood(it, "Meal sample $it", 10f, null, null, 90, 0, false, false, it.toInt()) }
         compose.setContent {

@@ -1,9 +1,7 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
 package tk.glucodata.ui.stats
-
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import tk.glucodata.ui.components.rememberExpandedModalSheetState
 
 import tk.glucodata.ui.util.appButtonShapes
 
@@ -22,15 +20,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.DateRangePickerState
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.Button
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.rememberDateRangePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import tk.glucodata.ui.components.CompactSheetDragHandle
 import tk.glucodata.ui.components.StableModalBottomSheet
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,18 +36,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tk.glucodata.R
-import tk.glucodata.ui.symbols.Symbols
 import tk.glucodata.ui.util.ConnectedButtonGroup
 import java.text.SimpleDateFormat
 import java.time.Instant
@@ -59,10 +60,11 @@ import java.time.ZoneOffset
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+import tk.glucodata.ui.symbols.Symbols
 
-fun formatStatsDateRange(range: StatsDateRange?): String? {
+fun formatStatsDateRange(range: StatsDateRange?, locale: Locale = Locale.getDefault()): String? {
     if (range == null) return null
-    val formatter = SimpleDateFormat("MMM d", Locale.getDefault())
+    val formatter = SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd"), locale)
     return "${formatter.format(Date(range.startMillis))} – ${formatter.format(Date(range.endMillis))}"
 }
 
@@ -169,11 +171,12 @@ fun StatsRangeSelectorControl(
     coveragePercent: Float? = null,
     countLabelResId: Int = R.string.points
 ) {
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     val view = LocalView.current
     var lastRangeHapticAt by remember { mutableLongStateOf(0L) }
     val subtitle = when {
         isLoading -> stringResource(R.string.loading_data)
-        activeRange != null -> formatStatsDateRange(activeRange)
+        activeRange != null -> formatStatsDateRange(activeRange, locale)
         else -> stringResource(R.string.statistics_subtitle)
     }
     val ranges = StatsTimeRange.entries.toList()
@@ -233,7 +236,7 @@ fun StatsRangeSelectorControl(
             },
             leading = {
                 if (hasData && readingCount > 0) {
-                    val countText = "${java.text.NumberFormat.getIntegerInstance().format(readingCount)} ${stringResource(countLabelResId)}"
+                    val countText = "${java.text.NumberFormat.getIntegerInstance(locale).format(readingCount)} ${stringResource(countLabelResId)}"
                     JoinedOrStackedText(
                         first = countText,
                         second = coveragePercent?.let {
@@ -248,29 +251,46 @@ fun StatsRangeSelectorControl(
         )
 
         val context = LocalContext.current
-        ConnectedButtonGroup(
-            options = ranges,
-            selectedOption = selectedRange,
-            onOptionSelected = { range ->
-                if (range != selectedRange) {
-                    val now = System.currentTimeMillis()
-                    if (now - lastRangeHapticAt >= 90L) {
-                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                        lastRangeHapticAt = now
-                    }
-                    onRangeSelected(range)
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val minimumStyle = MaterialTheme.typography.labelSmall
+        val minimumButtonWidth = with(density) {
+            ranges.maxOf { measurer.measure(context.getString(it.labelResId), minimumStyle).size.width }.toDp()
+        } + 8.dp
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Six choices stay on one line only while every translated label is readable.
+            val columns = if (maxWidth >= minimumButtonWidth * ranges.size + 2.dp * (ranges.size - 1)) ranges.size else 3
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ranges.chunked(columns).forEach { group ->
+                    ConnectedButtonGroup(
+                        options = group,
+                        selectedOption = selectedRange,
+                        onOptionSelected = { range ->
+                            if (range != selectedRange) {
+                                val now = System.currentTimeMillis()
+                                if (now - lastRangeHapticAt >= 90L) {
+                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    lastRangeHapticAt = now
+                                }
+                                onRangeSelected(range)
+                            }
+                        },
+                        labelText = { option -> context.getString(option.labelResId) },
+                        label = { option ->
+                            Text(
+                                text = stringResource(option.labelResId),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        },
+                        itemHeight = 40.dp,
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        unselectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
-            },
-            labelText = { option -> context.getString(option.labelResId) },
-            label = { option ->
-                Text(
-                    text = stringResource(option.labelResId),
-                    style = MaterialTheme.typography.labelLarge
-                )
-            },
-            itemHeight = 40.dp,
-            modifier = Modifier.fillMaxWidth()
-        )
+            }
+        }
     }
 }
 
@@ -325,7 +345,7 @@ fun StatsDateRangeSheet(
 
     StableModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberExpandedModalSheetState(),
         dragHandle = { CompactSheetDragHandle() }
     ) {
         Column(
@@ -376,6 +396,9 @@ fun StatsDateRangeSheet(
                     )
                 },
                 itemHeight = 40.dp,
+                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                unselectedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)

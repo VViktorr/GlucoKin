@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">Zarejestruj ponownie urządzenie Libre 2</string>
+    <string name="libreview_reregistering_libre2_device">Ponowna rejestracja urządzenia Libre 2…</string>
+    <string name="libreview_model_value">Model aplikacji LibreView: %1$s</string>
+    <string name="libreview_uom_value">Jednostki wysyłane do LibreView: %1$s</string>
+    <string name="libreview_region_value">Region LibreView: %1$s</string>
+    <string name="libreview_identity_title">Tożsamość urządzenia Libre 2</string>
+    <string name="libreview_identity_desc">Główna kopia z zaznaczoną opcją Ustawienia zawiera zapisane połączenie z LibreView i tożsamość urządzenia Libre 2. Użyj osobnego pliku, jeśli przywracasz tożsamość bez tej kopii. Na świeżej instalacji wpisz ten sam e-mail, przywróć plik przed włączeniem wysyłania lub pobraniem ID konta, a potem się zaloguj.</string>
+    <string name="libreview_identity_already_present">Tożsamość urządzenia Libre 2 jest już zapisana. Możesz jej używać bez importowania osobnego pliku.</string>
+    <string name="libreview_identity_upload_active">Osobny plik tożsamości przywróć na świeżej instalacji przed włączeniem wysyłania.</string>
+    <string name="libreview_identity_export">Eksportuj tożsamość Libre 2</string>
+    <string name="libreview_identity_import">Przywróć tożsamość Libre 2</string>
+    <string name="libreview_identity_export_failed">Brak zapisanej tożsamości dla tego e-maila albo błąd zapisu pliku. Zaloguj się i zapisz ustawienia przed eksportem.</string>
+    <string name="libreview_identity_exported">Tożsamość zapisana. Zachowaj plik w bezpiecznym miejscu.</string>
+    <string name="libreview_identity_restored">Przywrócono tożsamość urządzenia. Włącz LibreView i zaloguj się normalnie.</string>
+    <string name="libreview_identity_import_failed">Odmowa przywrócenia: inne konto, nieprawidłowy plik, aktywna synchronizacja lub istniejące inne ID urządzenia. Przywracaj przed pierwszym połączeniem z LibreView na świeżej instalacji.</string>
+</resources>

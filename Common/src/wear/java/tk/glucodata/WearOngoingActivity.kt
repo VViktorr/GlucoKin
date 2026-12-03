@@ -105,7 +105,7 @@ object WearOngoingActivity : OngoingNotification {
                 .setTouchIntent(mainPendingIntent(context))
                 .setOngoingActivityId(notificationId)
                 .setCategory(Notification.CATEGORY_SERVICE)
-                .setTitle(context.getString(R.string.app_name))
+                .setTitle(context.getString(R.string.app_display_name))
                 .build()
                 .apply(context)
             scheduleExpiry(context.applicationContext, notificationId, reading)
@@ -128,9 +128,25 @@ object WearOngoingActivity : OngoingNotification {
             val active = manager.activeNotifications.firstOrNull {
                 it.id == notificationId && it.tag == null
             } ?: return // Never resurrect a stopped foreground notification.
-            manager.notify(notificationId, attach(context, active.notification, notificationId))
+            if (!Notify.hasSignalLoss()) {
+                manager.notify(notificationId, attach(context, active.notification, notificationId))
+            }
         } catch (th: Throwable) {
             Log.stack(LOG_ID, "updateStatus", th)
+        }
+    }
+
+    override fun updateStatusText(context: Context?, notificationId: Int, text: String): Boolean {
+        context ?: return false
+        if (text.isBlank()) return false
+        return try {
+            val activity = OngoingActivity.recoverOngoingActivity(context, notificationId)
+                ?: return false
+            activity.update(context, Status.forPart(Status.TextPart(text)))
+            true
+        } catch (th: Throwable) {
+            Log.stack(LOG_ID, "updateStatusText", th)
+            false
         }
     }
 

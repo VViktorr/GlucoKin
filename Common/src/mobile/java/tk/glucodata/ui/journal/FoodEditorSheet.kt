@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
 package tk.glucodata.ui.journal
+import tk.glucodata.ui.components.rememberExpandedModalSheetState
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,11 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +56,7 @@ import tk.glucodata.ui.components.CompactSheetDragHandle
 import tk.glucodata.ui.components.IconButtonTooltip
 import tk.glucodata.ui.components.StableModalBottomSheet
 import tk.glucodata.ui.util.ConnectedButtonGroup
+import tk.glucodata.ui.symbols.Symbols
 
 /** What a food's numbers are written for. */
 internal enum class FoodBasis { PER_100, PER_SERVING }
@@ -92,7 +88,7 @@ internal fun FoodEditorSheet(
     onDelete: (() -> Unit)?,
     initialBarcode: String? = null
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberExpandedModalSheetState()
     var draft by remember(food?.id) { mutableStateOf(foodEditorDraft(food, nextSortOrder)) }
     var showColorDialog by rememberSaveable(food?.id) { mutableStateOf(false) }
     val input = foodEditorInput(draft, food)?.let { it.copy(barcode = it.barcode ?: initialBarcode) }
@@ -182,7 +178,7 @@ internal fun FoodEditorForm(
                         shapes = ButtonDefaults.shapes()
                     ) {
                         Icon(
-                            imageVector = if (archived) Icons.Default.CheckCircle else Icons.Default.Block,
+                            imageVector = if (archived) Symbols.CheckCircleFilled else Symbols.BlockFilled,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
@@ -411,7 +407,7 @@ private fun FoodEditorField(
                     shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Remove,
+                        imageVector = Symbols.RemoveFilled,
                         contentDescription = stringResource(R.string.outbound_api_decrease_value),
                         modifier = Modifier.size(20.dp)
                     )
@@ -471,7 +467,7 @@ private fun FoodEditorField(
                     shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Add,
+                        imageVector = Symbols.AddFilled,
                         contentDescription = stringResource(R.string.outbound_api_increase_value),
                         modifier = Modifier.size(20.dp)
                     )

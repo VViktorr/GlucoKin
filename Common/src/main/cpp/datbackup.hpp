@@ -1281,8 +1281,9 @@ sendindex); extern bool doend(int sendindex); */
 #endif
     }
     uintptr_t current = 0;
-    // Count stream wakes per sender thread, rather than sharing an unlocked
-    // function-static counter between Clone hosts.
+    // Every fifth stream wake of this host runs the full update instead.
+    // Counted per sender thread: a function static was shared, unlocked,
+    // by every host's thread.
     int streamwakes = 0;
     // [own] is this thread's condition, made for it by startthread. The slot
     // can be handed to a newer thread (a host deleted and another added, or
@@ -1307,7 +1308,8 @@ sendindex); extern bool doend(int sendindex); */
       if (!passive) {
         notpassive(current, sendindex);
       }
-      // Keep any reconnect/number flags when promoting every fifth stream wake.
+      // A stream wake also carrying other flags (reconnect, nums) counts too,
+      // and keeps those flags when it becomes the full update.
       if ((current & wakestream) && !(current & wakeall) &&
           streamwakes++ % 5 == 4) {
         current = (current & ~wakestream) | wakeall;

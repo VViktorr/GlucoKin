@@ -102,6 +102,15 @@ class ProguardKeepRulesTests {
     }
 
     @Test
+    fun gen1HistoryCalibrationCallbackSurvivesMinification() {
+        assertTrue(activeRules().contains(
+            "-keepclassmembers class tk.glucodata.drivers.libre2.Libre2Gen1ReadingResult { " +
+                "public static long[] calibrateHistoryBatch(long[], long, double, double); " +
+                "public static long[] exportHistory(long[], long, long, double, double, boolean, boolean); }",
+        ))
+    }
+
+    @Test
     fun theKeptCallbackIsStillDeclaredWithThatExactSignature() {
         // A rule that no longer matches the declaration is as good as no rule, and R8 does not
         // warn about a keep rule matching nothing.

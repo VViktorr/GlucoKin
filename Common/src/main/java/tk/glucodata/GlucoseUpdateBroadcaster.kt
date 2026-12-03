@@ -94,7 +94,7 @@ object GlucoseUpdateBroadcaster {
         val now = SystemClock.elapsedRealtime()
         synchronized(lock) {
             if (throttled) {
-                if (lastBroadcastElapsedRealtime > 0L &&
+                if (lastBroadcastElapsedRealtime > 0L && now >= lastBroadcastElapsedRealtime &&
                     now - lastBroadcastElapsedRealtime < MIN_BROADCAST_INTERVAL_MS
                 ) {
                     return

@@ -47,7 +47,7 @@ extern "C" void privacy_log_identity(const char *identity, const char *alias) {
 extern "C" const char *privacy_log_message(const char *message, size_t length) {
     static thread_local std::string safe;
     safe.assign(message ? message : "", message ? length : 0);
-    static const std::regex secret(R"(passcode|password|authenticationdata|sensdorident|sensorident|unlockpayload|unlockkey|(?:access|refresh|auth)[_ -]?token|\btoken\b|\buid\b|\bdataptr\b|\b(?:key|auth|credentials?|authorization)\b|(?:session|shared)[_ -]?key|(?:challenge|response|payload|secret)\s*[:=]\s*(?!omitted))", std::regex::icase);
+    static const std::regex secret(R"(passcode|password|\buser[_ -]?token\b|authenticationdata|sensdorident|sensorident|unlockpayload|unlockkey|(?:access|refresh|auth)[_ -]?token|\btoken\b|\buid\b|\bdataptr\b|\b(?:key|auth|credentials?|authorization)\b|(?:session|shared)[_ -]?key|(?:challenge|response|payload|secret)\s*[:=]\s*(?!omitted))", std::regex::icase);
     if (std::regex_search(safe, secret)) {
         safe = "[sensitive log omitted]\n";
         return safe.c_str();
@@ -104,7 +104,6 @@ LOGGER("bufaddress: %p: %s",buf,buf);
 
 extern int getlogfile();
 int getlogfile() {
-#pragma  message "basedir" BASEDIR
 	static int handle=-1;
         if(handle!=-1) 
                 return handle;

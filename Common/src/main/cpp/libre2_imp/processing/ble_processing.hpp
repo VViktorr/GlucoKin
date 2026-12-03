@@ -22,6 +22,7 @@
 
 #pragma once
 #include "eu_crypto.hpp"
+#include "../ble_window_merger.hpp"
 #include "nfc_processing.hpp"
 namespace libre2_processing {
 inline std::array<std::uint16_t,5> unpack_ble_record(std::uint32_t bits,std::uint16_t thermistor){
@@ -36,13 +37,29 @@ inline std::array<std::uint16_t,5> unpack_ble_record(std::uint32_t bits,std::uin
 // minute. Preserve the prior cache's unused tail, including its initial 8000
 // records; an NFC-filled young cache may instead have zero-filled tails.
 inline Configuration apply_ble_payload(Configuration c,std::span<const std::uint8_t,44>plain,
-        std::uint32_t algorithm_timestamp){
-    const unsigned minute=read_state_u16(plain.data()+40),old_minute=read_state_u16(c.data()+0x10);
-    const unsigned nt=std::min(minute,16u);
-    const int tf=minute<16?1:int(minute)-15,old_tf=old_minute<16?1:int(old_minute)-15;
-    const unsigned last=completed_history_index(std::uint16_t(minute)),old_last=completed_history_index(std::uint16_t(old_minute));
-    const unsigned nh=std::min(last,32u);
-    const int hf=std::max(1,int(last)-31),old_hf=std::max(1,int(old_last)-31);
+        std::uint32_t algorithm_timestamp,const int *gen1_samples=nullptr,
+        const libre2_imp::BleWindowMerger *gen1_merger=nullptr){
+    if (gen1_samples && gen1_merger) {
+        // The Kotlin callback updates the complete configuration, including the frame clock.
+        static_assert(configuration_size==1248);
+        std::array<std::int16_t,631> words{};
+        for (unsigned i=0;i<configuration_size/2;++i) words[i]=std::int16_t(read_state_u16(c.data()+2*i));
+        words[624]=std::int16_t(algorithm_timestamp);
+        words[625]=std::int16_t(algorithm_timestamp>>16);
+        if ((*gen1_merger)(words) && words[626]==1) {
+            for (unsigned i=0;i<configuration_size/2;++i) write_state_u16(c.data()+2*i,std::uint16_t(words[i]));
+            return c;
+        }
+    }
+    const unsigned minute = gen1_samples ? unsigned(gen1_samples[30]) : read_state_u16(plain.data()+40);
+    const unsigned old_minute = read_state_u16(c.data()+0x10);
+    const unsigned last = gen1_samples ? 0 : completed_history_index(std::uint16_t(minute));
+    const unsigned old_last = completed_history_index(std::uint16_t(old_minute));
+    const int tf = gen1_samples ? gen1_samples[31] : std::max(1, int(minute)-15);
+    const unsigned nt = gen1_samples ? unsigned(gen1_samples[32]) : std::min(minute,16u);
+    const int hf = gen1_samples ? gen1_samples[33] : std::max(1,int(last)-31);
+    const unsigned nh = gen1_samples ? unsigned(gen1_samples[34]) : std::min(last,32u);
+    const int old_tf = std::max(1,int(old_minute)-15), old_hf = std::max(1,int(old_last)-31);
     std::array<std::uint16_t,80>trend{};std::array<std::uint16_t,160>history{};
     const bool reuse_cache=(c[processing_flags_offset]&packet_samples_only)==0;
     auto merge=[&](auto&out,unsigned n,unsigned old_n,int first,int old_first,unsigned offset){
@@ -55,8 +72,17 @@ inline Configuration apply_ble_payload(Configuration c,std::span<const std::uint
     merge(trend,16,16,tf,old_tf,0x194);merge(history,32,32,hf,old_hf,0x234);
     constexpr int lags[]{0,2,4,6,7,12,15};const auto thermistor=read_state_u16(c.data()+0x186);
     for(unsigned i=0;i<10;++i){
-        const auto record=unpack_ble_record(read_state_u32(plain.data()+4*i),thermistor);
-        const int index=i<7?int(minute)-lags[i]-tf:int(last)-int(i-7)-hf;
+        auto record = std::array<std::uint16_t,5>{};
+        if (gen1_samples) {
+            const auto *sample = gen1_samples + 3*i;
+            const auto adc = std::uint16_t(sample[0]), temperature = std::uint16_t(sample[1]);
+            if (adc) record = {adc, temperature, 0, std::uint16_t(int(thermistor)+sample[2]), 0};
+            else record[4] = std::uint16_t(0x8000|temperature);
+        } else {
+            record = unpack_ble_record(read_state_u32(plain.data()+4*i),thermistor);
+        }
+        const int index = gen1_samples ? gen1_samples[35+i] :
+            (i<7 ? int(minute)-lags[i]-tf : int(last)-int(i-7)-hf);
         if(index>=0&&unsigned(index)<(i<7?nt:nh)){
             if(i<7)std::copy(record.begin(),record.end(),trend.begin()+5*index);
             else std::copy(record.begin(),record.end(),history.begin()+5*index);
@@ -64,23 +90,51 @@ inline Configuration apply_ble_payload(Configuration c,std::span<const std::uint
     }
     write_processing_u32(c.data()+4,algorithm_timestamp);write_state_u16(c.data()+0xe,std::uint16_t(minute));write_state_u16(c.data()+0x10,std::uint16_t(minute));
     for(unsigned i=0;i<80;++i)write_state_u16(c.data()+0x194+2*i,trend[i]);
-    for(unsigned i=0;i<160;++i)write_state_u16(c.data()+0x234+2*i,history[i]);return c;
+    for(unsigned i=0;i<160;++i)write_state_u16(c.data()+0x234+2*i,history[i]);
+    c[processing_flags_offset] |= delayed_history;
+    return c;
 }
 // Advance the portable calibration block. Invalid input leaves it unchanged.
 inline bool calibrate_ble_payload(Configuration &configuration,
         std::span<const std::uint8_t,44> plain, std::uint32_t algorithm_timestamp,
-        NumericResult &numeric, bool *past_wear = nullptr) {
-    if (!valid_configuration(configuration) ||
-        state_crc(plain.first(42)) != read_state_u16(plain.data() + 42)) {
-        return false;
+        NumericResult &numeric, bool *past_wear = nullptr, const int *gen1_samples = nullptr,
+        const libre2_imp::BleWindowMerger *gen1_merger=nullptr,
+        Gen1ResultProjection *projection=nullptr) {
+    if (projection) projection->available=false;
+    // The Gen1 Kotlin decoder supplies samples only after verifying the frame CRC.
+    auto next=configuration;
+    if (gen1_samples || gen1_merger) {
+        // A managed Gen1 frame must never use the native calibration algorithm.
+        if (!gen1_samples || !gen1_merger) return false;
+        InputDisposition disposition{};
+        const auto frame=process_gen1_frame(next,numeric,algorithm_timestamp,false,false,
+            disposition,gen1_merger,projection);
+        if (frame==ManagedConfigurationUpdate::rejected) {
+            if (past_wear && disposition==InputDisposition::sensor_past_wear) *past_wear=true;
+            return false;
+        }
+        if (frame!=ManagedConfigurationUpdate::applied) {
+            // Compatibility retry: both the cache update and numeric evaluation are Kotlin.
+            if (checked_gen1_configuration<638>(next,algorithm_timestamp,*gen1_merger)
+                    !=ManagedConfigurationUpdate::applied ||
+                !process_gen1_numeric_configuration(next,numeric,false,false,disposition,gen1_merger))
+                return false;
+            if (disposition!=InputDisposition::accepted) {
+                if (past_wear && disposition==InputDisposition::sensor_past_wear) *past_wear=true;
+                return false;
+            }
+        }
+        configuration=next;
+        return true;
     }
-    auto next = apply_ble_payload(configuration, plain, algorithm_timestamp);
-    next[processing_flags_offset] |= delayed_history;
-    const auto inputs = prepare_decoded_inputs(next, false);
-    if (inputs.parameters.age < inputs.previous.minute) return false;
-    if (inputs.parameters.elapsed_minutes > inputs.parameters.wear_minutes) {
-        // Elapsed is the phone's clock, which can be wrong; the sensor's own counter must agree.
-        if (past_wear) *past_wear = inputs.parameters.age > read_state_u16(configuration.data() + 0x14);
+    // Shared native path for callers without Gen1 managed input.
+    if (!valid_active_configuration(configuration,nullptr) ||
+        state_crc(plain.first(42)) != read_state_u16(plain.data() + 42)) return false;
+    next=apply_ble_payload(configuration,plain,algorithm_timestamp);
+    const auto inputs = prepare_decoded_inputs(next,false);
+    if (inputs.disposition != InputDisposition::accepted) {
+        // A wrong phone clock can refuse a frame without finishing the sensor.
+        if (past_wear && inputs.disposition == InputDisposition::sensor_past_wear) *past_wear = true;
         return false;
     }
     numeric = evaluate_numeric(inputs.trend, inputs.history, inputs.parameters, inputs.previous);
@@ -94,18 +148,20 @@ inline bool calibrate_plain_ble_frame(Configuration &configuration,
     return calibrate_ble_payload(configuration, packet.subspan<2,44>(), algorithm_timestamp, numeric);
 }
 inline NfcProcessingResult process_active_ble_payload(std::span<const std::uint8_t,44> plain,
-        std::span<const std::uint8_t,state_size> previous, std::uint32_t algorithm_timestamp) {
+        std::span<const std::uint8_t,state_size> previous, std::uint32_t algorithm_timestamp, const int *gen1_samples = nullptr,
+        const libre2_imp::BleWindowMerger *gen1_merger=nullptr) {
     NfcProcessingResult out{};
     if (!has_state_header(previous)) return out;
     auto configuration = configuration_from_state(previous);
-    if (!calibrate_ble_payload(configuration, plain, algorithm_timestamp, out.numeric, &out.past_wear)) return out;
+    if (!calibrate_ble_payload(configuration, plain, algorithm_timestamp, out.numeric, &out.past_wear, gen1_samples,gen1_merger,&out.projection)) return out;
     out.state = replace_configuration(previous, configuration);
     out.accepted = true;
     return out;
 }
 inline NfcProcessingResult process_active_ble_plain(std::span<const std::uint8_t,46>packet,
-        std::span<const std::uint8_t,state_size>previous,std::uint32_t algorithm_timestamp){
-    return process_active_ble_payload(std::span<const std::uint8_t,44>(packet.data()+2,44),previous,algorithm_timestamp);
+        std::span<const std::uint8_t,state_size>previous,std::uint32_t algorithm_timestamp,const int *gen1_samples=nullptr,
+        const libre2_imp::BleWindowMerger *gen1_merger=nullptr){
+    return process_active_ble_payload(std::span<const std::uint8_t,44>(packet.data()+2,44),previous,algorithm_timestamp,gen1_samples,gen1_merger);
 }
 inline NfcProcessingResult process_active_ble_eu(std::span<const std::uint8_t,8>uid,
         std::span<const std::uint8_t,6>info,std::span<const std::uint8_t,46>packet,

@@ -33,6 +33,9 @@
 #include "meal/Meal.hpp"
 #endif
 #include <string.h>
+#include <mutex>
+#include <string>
+#include <algorithm>
 
 //string_view filesdir;
 //int filesdirlen;
@@ -578,9 +581,12 @@ static void mkdeviceID(std::array<char,36> &uit) {
         const uint16_t *small=(const uint16_t*)(buf+6);
         snprintf(uit.data(),37,"%08x-%04x-%04x-%04x-%012llx",*((uint32_t *)(buf+12)),small[0],small[1],small[2],*((uint64_t *)buf)&0xFFFFFFFFFFFFLL);
         } */
+// Serialize device ID allocation.
+static std::mutex libreDeviceIdentityMutex;
+
 std::array<char,36> &getDeviceID(bool libre3) {
-	auto &deviceID= libre3?settings->data()->libre3viewDeviceID:settings->data()->libreviewDeviceID;
-    if(!deviceID[0])
-            mkdeviceID(deviceID);
-     return deviceID;
-    }
+    std::lock_guard lock(libreDeviceIdentityMutex);
+    auto &deviceID=libre3?settings->data()->libre3viewDeviceID:settings->data()->libreviewDeviceID;
+    if(!deviceID[0]) mkdeviceID(deviceID);
+    return deviceID;
+}

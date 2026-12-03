@@ -874,11 +874,7 @@ object CurrentDisplaySource {
             runCatching {
                 val dataptr = Natives.getdataptr(sensorName)
                 if (dataptr != 0L) {
-                    try {
-                        Natives.setViewMode(dataptr, normalized)
-                    } finally {
-                        Natives.freedataptr(dataptr)
-                    }
+                    Natives.setViewMode(dataptr, normalized)
                 }
             }
         }

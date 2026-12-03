@@ -15,7 +15,7 @@ internal object SensorCardDetails {
 
     fun expanded(context: Context, serial: String): Boolean =
         state[serial]
-            ?: context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY + serial, true)
+            ?: context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY + serial, false)
 
     fun setExpanded(context: Context, serial: String, expanded: Boolean) {
         state[serial] = expanded
