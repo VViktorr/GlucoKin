@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import androidx.annotation.Keep
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import tk.glucodata.Log
 
 /**
@@ -23,18 +25,17 @@ class AppUpdateInstallReceiver : BroadcastReceiver() {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, Int.MIN_VALUE)
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
 
+        if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) pendingConfirmation.value = null
         when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val confirm = confirmationIntent(intent)
                 if (confirm == null) {
+                    pendingConfirmation.value = null
                     AppUpdateController.onInstallFailed(context, UpdateError.INSTALL_FAILED)
                     return
                 }
-                confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { context.startActivity(confirm) }.onFailure {
-                    Log.stack(LOG_TAG, "could not show install confirmation", it)
-                    AppUpdateController.onInstallFailed(context, UpdateError.INSTALL_FAILED)
-                }
+                pendingConfirmation.value = confirm
+                reopenConfirmation(context)
             }
 
             PackageInstaller.STATUS_SUCCESS -> {
@@ -62,5 +63,17 @@ class AppUpdateInstallReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_INSTALL_STATUS = "tk.glucodata.update.INSTALL_STATUS"
         private const val LOG_TAG = "AppUpdate"
+        private val pendingConfirmation = MutableStateFlow<Intent?>(null)
+        internal val confirmation = pendingConfirmation.asStateFlow()
+
+        internal fun reopenConfirmation(context: Context) {
+            val confirm = pendingConfirmation.value ?: return
+            val launchIntent = Intent(confirm).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { context.startActivity(launchIntent) }.onFailure {
+                Log.stack(LOG_TAG, "could not show install confirmation", it)
+                pendingConfirmation.value = null
+                AppUpdateController.onInstallFailed(context, UpdateError.INSTALL_FAILED)
+            }
+        }
     }
 }

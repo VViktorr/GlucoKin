@@ -23,6 +23,7 @@ import androidx.wear.compose.material3.TimeText
 import tk.glucodata.R
 import tk.glucodata.ui.WearSectionTitle
 import tk.glucodata.update.AppUpdateController
+import tk.glucodata.update.AppUpdateInstallReceiver
 import tk.glucodata.update.UpdateEligibility
 import tk.glucodata.update.UpdateError
 import tk.glucodata.update.UpdateStage
@@ -33,8 +34,11 @@ internal fun WearAppUpdatesScreen() {
     val context = LocalContext.current
     val state by AppUpdateController.state.collectAsState()
     LaunchedEffect(context) { AppUpdateController.initialize(context) }
+    val confirmation by AppUpdateInstallReceiver.confirmation.collectAsState()
+    val waitingForConfirmation = state.stage == UpdateStage.INSTALLING && confirmation != null
     val transferInProgress = state.stage == UpdateStage.DOWNLOADING ||
-        state.stage == UpdateStage.VERIFYING || state.stage == UpdateStage.INSTALLING
+        state.stage == UpdateStage.VERIFYING ||
+        (state.stage == UpdateStage.INSTALLING && !waitingForConfirmation)
 
     ScreenScaffold(timeText = { TimeText() }) {
         ScalingLazyColumn(
@@ -60,7 +64,13 @@ internal fun WearAppUpdatesScreen() {
                     Button(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !state.checking && !transferInProgress,
-                        onClick = { AppUpdateController.checkNow(context) },
+                        onClick = {
+                            when {
+                                waitingForConfirmation -> AppUpdateInstallReceiver.reopenConfirmation(context)
+                                state.stage == UpdateStage.READY_TO_INSTALL -> AppUpdateController.install(context)
+                                else -> AppUpdateController.checkNow(context)
+                            }
+                        },
                         label = { Text(stringResource(if (state.checking) R.string.app_updates_checking_title
                             else R.string.app_updates_action_check)) },
                     )
