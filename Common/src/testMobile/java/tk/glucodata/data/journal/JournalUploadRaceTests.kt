@@ -563,7 +563,7 @@ class FakeNightscout {
     }
 }
 
-@Implements(value = Natives::class, callThroughByDefault = false)
+@Implements(value = Natives::class)
 class UploadRaceNatives {
     companion object {
         var url = ""
@@ -579,7 +579,7 @@ class UploadRaceNatives {
     }
 }
 
-@Implements(value = NightPost::class, callThroughByDefault = false)
+@Implements(value = NightPost::class)
 class UploadRaceNightPost {
     companion object {
         lateinit var server: FakeNightscout
