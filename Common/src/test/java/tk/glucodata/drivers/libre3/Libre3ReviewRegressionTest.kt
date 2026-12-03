@@ -947,7 +947,7 @@ class Libre3ReviewRegressionTest {
 
 class Libre3ReviewApplication : Applic() { override fun onCreate() {} }
 
-@Implements(value = Natives::class, callThroughByDefault = false)
+@Implements(value = Natives::class)
 class Libre3ReviewNatives {
     companion object {
         val wakes = mutableListOf<Long>()
@@ -1031,7 +1031,7 @@ class Libre3ReviewNatives {
 }
 
 /** Keep notification/alarm publication outside the export boundary test; shared completion still runs. */
-@Implements(value = SuperGattCallback::class, callThroughByDefault = true)
+@Implements(value = SuperGattCallback::class)
 class Libre3PublicationShadow {
     companion object {
         @JvmStatic @Implementation

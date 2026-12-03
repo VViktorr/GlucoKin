@@ -197,7 +197,7 @@ class Libre3GridReplayTests {
 }
 
 /** Play services, which the phone's Wear OS companion needs before WearSync2 takes the watch's readings. */
-@Implements(value = tk.glucodata.GoogleServices::class, callThroughByDefault = true)
+@Implements(value = tk.glucodata.GoogleServices::class)
 class Libre3WearCompanionOn {
     companion object {
         @JvmStatic @Implementation fun isPlayServicesAvailable(context: Context?): Boolean = true

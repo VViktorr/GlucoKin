@@ -730,7 +730,7 @@ class Libre3SimDeviceShadow : org.robolectric.shadows.ShadowBluetoothDevice() {
 }
 
 /** The driver's BluetoothGatt, wired to [Libre3SimGattShadow.sim] instead of a radio. */
-@Implements(value = BluetoothGatt::class, callThroughByDefault = false)
+@Implements(value = BluetoothGatt::class)
 class Libre3SimGattShadow {
     companion object {
         @Volatile var sim: SimulatedLibre3Sensor? = null

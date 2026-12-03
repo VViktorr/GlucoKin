@@ -76,7 +76,7 @@ class HealthConnectRemovedSensorTests {
     }
 }
 
-@Implements(Natives::class, callThroughByDefault = false)
+@Implements(Natives::class)
 class HealthConnectRetainedRecordNatives {
     companion object {
         @JvmStatic @Implementation fun __staticInitializer__() {}
