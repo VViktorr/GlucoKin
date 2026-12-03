@@ -33,6 +33,7 @@ import tk.glucodata.CurrentDisplaySource
 import tk.glucodata.DataSmoothing
 import tk.glucodata.MultiSensorSelection
 import tk.glucodata.Notify
+import tk.glucodata.Libre2Gen1KotlinGattCallback
 import tk.glucodata.SensorBluetooth
 import tk.glucodata.SensorIdentity
 import tk.glucodata.data.GlucoseRepository
@@ -399,6 +400,8 @@ class DashboardViewModel(
     val sensorHoursRemaining = _sensorHoursRemaining.asStateFlow()
     private val _sensorEndTimeMs = MutableStateFlow(0L)
     val sensorEndTimeMs = _sensorEndTimeMs.asStateFlow()
+    private val _sensorWarmupStartMs = MutableStateFlow(0L)
+    val sensorWarmupStartMs = _sensorWarmupStartMs.asStateFlow()
 
     private val _currentDay = MutableStateFlow(0)
     val currentDay = _currentDay.asStateFlow()
@@ -1028,6 +1031,10 @@ class DashboardViewModel(
             } else {
                 null
             }
+            val isLocalGen1 = managedSnapshot == null && SensorBluetooth.mygatts()?.any {
+                it is Libre2Gen1KotlinGattCallback && it.SerialNumber == sName
+            } == true
+            _sensorWarmupStartMs.value = if (isLocalGen1) snapshot?.getOrNull(2) ?: 0L else 0L
             // Use the same post-extension expiry as the NFC calendar action.
             val calendarEndMs = if (hasNativeBacking) runCatching {
                 val seconds = Natives.getSensorEndData(sName) and 0xFFFFFFFFL
@@ -1117,6 +1124,7 @@ class DashboardViewModel(
             _sensorProgress.value = 0f
             _sensorHoursRemaining.value = 999L
             _sensorEndTimeMs.value = 0L
+            _sensorWarmupStartMs.value = 0L
             _daysRemaining.value = ""
         }
     }

@@ -188,6 +188,7 @@ fun DashboardCombinedHeader(
     sensorProgress: Float = 0f,
     sensorHoursRemaining: Long = 999L,
     sensorEndTimeMs: Long = 0L,
+    sensorWarmupStartMs: Long = 0L,
     stackBars: Boolean = false,
     glucoseWidthPercent: Int? = null,
     currentDay: Int = 0,
@@ -579,6 +580,7 @@ fun DashboardCombinedHeader(
                     noiseLevel = trendResult.noiseLevel,
                     readingMillis = if (showReadingAge) primaryReadingMillis else null,
                     sensorEndTimeMs = sensorEndTimeMs,
+                    warmupStartMs = sensorWarmupStartMs,
                     bluetoothRssi = sensorBluetoothRssi.takeUnless { isCloneSource },
                     containerColor = sensorContainerColor,
                     contentColor = sensorContentColor,
@@ -2349,6 +2351,7 @@ internal fun SignalQualityAndReadingAgeRow(
     modifier: Modifier = Modifier,
     readingAgeStyle: TextStyle = MaterialTheme.typography.labelSmall,
     readingAgeIconSize: Dp = SIGNAL_AGE_CLOCK_SIZE,
+    warmupText: String? = null,
 ) {
     val density = LocalDensity.current
     val gapPx = with(density) { SIGNAL_AGE_GAP.roundToPx() }
@@ -2371,7 +2374,7 @@ internal fun SignalQualityAndReadingAgeRow(
         ) + with(density) { readingAgeIconSize.roundToPx() + SIGNAL_AGE_CLOCK_GAP.roundToPx() }
     }
     val hasNoise = noiseLevel > 0f
-    val hasCounter = readingMillis != null
+    val hasCounter = readingMillis != null || warmupText != null
     val policy = remember(gapPx, reservedCounterPx, hasNoise, hasCounter) {
         object : androidx.compose.ui.layout.MeasurePolicy {
             override fun androidx.compose.ui.layout.MeasureScope.measure(
@@ -2450,7 +2453,15 @@ internal fun SignalQualityAndReadingAgeRow(
                         }
                 )
             }
-            if (readingMillis != null) {
+            if (warmupText != null) {
+                Text(
+                    text = warmupText,
+                    style = counterStyle,
+                    color = contentColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else if (readingMillis != null) {
                 tk.glucodata.ui.util.SensorReadingAgeLabel(
                     readingMillis = readingMillis,
                     // Match the lifetime calendar's tint.

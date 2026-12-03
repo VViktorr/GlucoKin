@@ -389,6 +389,7 @@ fun DashboardScreen(
     val hasSensorContext = sensorName.isNotBlank() || activeSensorList.isNotEmpty()
     val sensorHoursRemaining by viewModel.sensorHoursRemaining.collectAsStateWithLifecycle()
     val sensorEndTimeMs by viewModel.sensorEndTimeMs.collectAsStateWithLifecycle()
+    val sensorWarmupStartMs by viewModel.sensorWarmupStartMs.collectAsStateWithLifecycle()
     val dashboardBarsStacked by viewModel.dashboardBarsStacked.collectAsStateWithLifecycle()
     val dashboardBarsCustomRatio by viewModel.dashboardBarsCustomRatio.collectAsStateWithLifecycle()
     val dashboardGlucoseWidthPercent by viewModel.dashboardGlucoseWidthPercent.collectAsStateWithLifecycle()
@@ -1642,6 +1643,7 @@ fun DashboardScreen(
                                 sensorProgress = sensorProgress,
                                 sensorHoursRemaining = sensorHoursRemaining,
                                 sensorEndTimeMs = sensorEndTimeMs,
+                                sensorWarmupStartMs = sensorWarmupStartMs,
                                 sensorBluetoothRssi = sensorRssi,
                                 stackBars = dashboardBarsStacked,
                                 glucoseWidthPercent = if (dashboardBarsCustomRatio) dashboardGlucoseWidthPercent else 70,
@@ -1979,6 +1981,7 @@ fun DashboardScreen(
                                 sensorProgress = sensorProgress,
                                 sensorHoursRemaining = sensorHoursRemaining,
                                 sensorEndTimeMs = sensorEndTimeMs,
+                                sensorWarmupStartMs = sensorWarmupStartMs,
                                 sensorBluetoothRssi = sensorRssi,
                                 stackBars = dashboardBarsStacked,
                                 glucoseWidthPercent = if (dashboardBarsCustomRatio) dashboardGlucoseWidthPercent else 70,

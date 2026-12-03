@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tk.glucodata.CloneTransport
 import tk.glucodata.R
@@ -63,6 +65,8 @@ internal val HeroSensorGap = 4.dp
 
 // main5: both dashboard bars use 80 dp for a reading. Status text may need more room.
 internal val DashboardBarHeight = 80.dp
+
+private const val GEN1_WARMUP_MS = 60 * 60_000L
 
 private const val HERO_SHARE = 0.7f
 private const val SENSOR_SHARE = 0.3f
@@ -287,10 +291,32 @@ internal fun DashboardSensorPanel(
     shape: Shape,
     modifier: Modifier = Modifier,
     bluetoothRssi: Int? = null,
+    warmupStartMs: Long = 0L,
 ) {
+    fun remainingWarmupMs(): Long {
+        val elapsed = System.currentTimeMillis() - warmupStartMs
+        return if (warmupStartMs > 0L && elapsed in 0L until GEN1_WARMUP_MS) {
+            GEN1_WARMUP_MS - elapsed
+        } else 0L
+    }
+    val warmupRemainingMs by produceState(remainingWarmupMs(), warmupStartMs) {
+        while (true) {
+            val remaining = remainingWarmupMs()
+            value = remaining
+            if (remaining == 0L) break
+            delay((remaining - 1L) % 60_000L + 1L)
+        }
+    }
+    val warmingUp = warmupRemainingMs > 0L
+    val warmupText = if (warmingUp) {
+        stringResource(R.string.dashboard_sensor_ready_in_minutes, ((warmupRemainingMs + 59_999L) / 60_000L).toInt())
+    } else null
     Card(
         modifier = modifier.height(DashboardBarHeight),
-        colors = CardDefaults.cardColors(containerColor = containerColor, contentColor = contentColor),
+        colors = CardDefaults.cardColors(
+            containerColor = if (warmingUp) MaterialTheme.colorScheme.errorContainer else containerColor,
+            contentColor = contentColor,
+        ),
         shape = shape
     ) {
         val compactSignal = !stacked && bluetoothRssi != null
@@ -323,7 +349,8 @@ internal fun DashboardSensorPanel(
             }
         }
         val elapsedColor = MaterialTheme.colorScheme.surfaceVariant
-        Box(Modifier.fillMaxSize().sensorElapsedOverlay(progress, elapsedColor)) {
+        val elapsedProgress = if (warmingUp) 1f - warmupRemainingMs.toFloat() / GEN1_WARMUP_MS else progress
+        Box(Modifier.fillMaxSize().sensorElapsedOverlay(elapsedProgress, elapsedColor)) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -333,10 +360,11 @@ internal fun DashboardSensorPanel(
             ) {
                 // Signal quality (start) and how old the newest reading is (end). The
                 // counter is opt-in via Display → Dashboard readouts.
-                if (noiseLevel > 0f || readingMillis != null) {
+                if (noiseLevel > 0f || readingMillis != null || warmupText != null) {
                     SignalQualityAndReadingAgeRow(
                         noiseLevel = noiseLevel,
                         readingMillis = readingMillis,
+                        warmupText = warmupText,
                         contentColor = contentColor,
                         readingAgeStyle = readingAgeStyle,
                         readingAgeIconSize = if (stacked) 16.dp else 14.dp,
