@@ -1,6 +1,7 @@
 package tk.glucodata
 
 import android.app.Application
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import java.time.Duration
@@ -101,6 +102,31 @@ class SensorRemovalRedrawTests {
         assertEquals(1, sent.size)
         assertFalse(sent.single().getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_REDRAW_NOW, true))
         assertTrue(sent.single().getBooleanExtra(GlucoseUpdateBroadcaster.EXTRA_TICK_DELIVERED, false))
+    }
+
+    @Test
+    fun dataChangesInsideThrottleDeliverOneTrailingWidgetRefresh() {
+        val app: Application = ApplicationProvider.getApplicationContext()
+        val looper = shadowOf(Looper.getMainLooper())
+        ShadowSystemClock.advanceBy(Duration.ofHours(3))
+        fun widgetBroadcasts() = shadowOf(app).broadcastIntents.count {
+            it.action == GlucoseUpdateBroadcaster.ACTION_GLUCOSE_UPDATE
+        }
+
+        GlucoseUpdateBroadcaster.send(app)
+        val initialTick = GlucoseUpdateBroadcaster.tick.value
+        val initialCount = widgetBroadcasts()
+        GlucoseUpdateBroadcaster.sendDataChanged(app)
+        looper.idleFor(Duration.ofMillis(900))
+        GlucoseUpdateBroadcaster.sendDataChanged(app)
+        assertEquals(initialTick, GlucoseUpdateBroadcaster.tick.value)
+        assertEquals(initialCount, widgetBroadcasts())
+
+        looper.idleFor(Duration.ofMillis(100))
+        assertEquals(initialTick + 1L, GlucoseUpdateBroadcaster.tick.value)
+        assertEquals(initialCount + 1, widgetBroadcasts())
+        looper.idleFor(Duration.ofSeconds(1))
+        assertEquals(initialCount + 1, widgetBroadcasts())
     }
 
     /** removeDevice needs real JNI and live callbacks, so its order is checked in the source. */

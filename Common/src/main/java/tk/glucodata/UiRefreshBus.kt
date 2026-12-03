@@ -31,7 +31,7 @@ object UiRefreshBus {
         bumpRevision()
         _events.tryEmit(Event.DataChanged)
         Notify.scheduleDataChangedRefresh()
-        GlucoseUpdateBroadcaster.send(Applic.app)
+        GlucoseUpdateBroadcaster.sendDataChanged(Applic.app)
         refreshWatchFaceSurfaces()
     }
 

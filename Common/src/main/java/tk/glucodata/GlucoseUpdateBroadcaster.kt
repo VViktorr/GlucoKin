@@ -3,6 +3,8 @@ package tk.glucodata
 import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +17,9 @@ object GlucoseUpdateBroadcaster {
     private const val LOG_ID = "GlucoseUpdateBroadcast"
     private const val MIN_BROADCAST_INTERVAL_MS = 1_000L
     private val lock = Any()
-    private var lastBroadcastElapsedRealtime = 0L
+    private var lastBroadcastElapsedRealtime: Long? = null
+    private val redrawHandler by lazy { Handler(Looper.getMainLooper()) }
+    private var pendingDataRedraw: Runnable? = null
 
     private val tickState = MutableStateFlow(0L)
 
@@ -79,6 +83,11 @@ object GlucoseUpdateBroadcaster {
         deliver(context, throttled = true)
     }
 
+    /** A history write can finish right after a live redraw read the previous chart. */
+    fun sendDataChanged(context: Context?) {
+        deliver(context, throttled = true, retryIfThrottled = true)
+    }
+
     /**
      * For a change no later reading will repair, such as a sensor leaving: skips this throttle
      * and the widget's own, either of which would otherwise drop the only redraw.
@@ -89,16 +98,35 @@ object GlucoseUpdateBroadcaster {
         deliver(context, throttled = false)
     }
 
-    private fun deliver(context: Context?, throttled: Boolean) {
+    private fun deliver(
+        context: Context?,
+        throttled: Boolean,
+        retryIfThrottled: Boolean = false,
+        scheduled: Runnable? = null
+    ) {
         val appContext = (context?.applicationContext ?: Applic.app) ?: return
-        val now = SystemClock.elapsedRealtime()
         synchronized(lock) {
+            if (scheduled != null) {
+                if (scheduled !== pendingDataRedraw) return
+                pendingDataRedraw = null
+            }
             if (throttled) {
-                if (lastBroadcastElapsedRealtime > 0L && now >= lastBroadcastElapsedRealtime &&
-                    now - lastBroadcastElapsedRealtime < MIN_BROADCAST_INTERVAL_MS
-                ) {
+                val now = SystemClock.elapsedRealtime()
+                val elapsed = lastBroadcastElapsedRealtime?.let { now - it }
+                if (elapsed != null && elapsed in 0L until MIN_BROADCAST_INTERVAL_MS) {
+                    if (retryIfThrottled && pendingDataRedraw == null) {
+                        val redraw = object : Runnable {
+                            override fun run() = deliver(
+                                appContext, throttled = true, retryIfThrottled = true, scheduled = this
+                            )
+                        }
+                        pendingDataRedraw = redraw
+                        redrawHandler.postDelayed(redraw, MIN_BROADCAST_INTERVAL_MS - elapsed)
+                    }
                     return
                 }
+                pendingDataRedraw?.let { redrawHandler.removeCallbacks(it) }
+                pendingDataRedraw = null
                 lastBroadcastElapsedRealtime = now
             }
             tickState.value = tickState.value + 1L
