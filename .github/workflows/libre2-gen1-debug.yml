@@ -122,6 +122,15 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
+      - name: Test history writes, journal restore and Nightscout upload
+        run: >-
+          ./gradlew :Common:testMobileDebugUnitTest
+          --tests tk.glucodata.data.SettingsJournalRestoreTests
+          --tests tk.glucodata.data.HistoryBatchAcknowledgementTests
+          --tests tk.glucodata.data.HistoryBatchWriterTests
+          --tests tk.glucodata.data.journal.JournalUploadRaceTests
+          -PjugglucoAbi=arm64-v8a
+          --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
       - name: Test widget trend frame and redraw regression
         run: >-
           ./gradlew :Common:testMobileDebugUnitTest
