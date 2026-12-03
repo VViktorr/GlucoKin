@@ -1,5 +1,6 @@
 package tk.glucodata
 
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import tk.glucodata.ui.DisplayValueResolver
 import tk.glucodata.ui.DisplayValues
@@ -102,7 +103,11 @@ object CurrentDisplaySource {
 
     /** Whether [points] holds a reading no older than [maxAgeMs] at [nowMs]. */
     internal fun hasReadingWithin(points: List<GlucosePoint>, nowMs: Long, maxAgeMs: Long): Boolean =
-        points.any { nowMs - it.timestamp <= maxAgeMs }
+        points.any { isWithinCurrentAge(it.timestamp, nowMs, maxAgeMs) }
+
+    // Match CurrentGlucoseSource's bounded tolerance for device clock skew.
+    private fun isWithinCurrentAge(timestamp: Long, nowMs: Long, maxAgeMs: Long): Boolean =
+        timestamp > 0L && abs(nowMs - timestamp) <= maxAgeMs
 
     /**
      * The current reading as measured. A fingerstick is paired with this, never with a smoothed
@@ -151,10 +156,6 @@ object CurrentDisplaySource {
         } catch (_: Throwable) {
             emptyList()
         }
-        // The causal filter loads a longer window than the caller asked for. With no live sample,
-        // a point only that longer window reaches must not become the current value; within
-        // [historyWindowMs] the last reading is shown as before, whatever the smoothing.
-        if (current == null && !hasReadingWithin(recentPoints, now, historyWindowMs)) return null
         val viewMode = resolveSensorViewMode(resolvedSensorId)
         return resolveReading(
             current = current,
@@ -165,7 +166,9 @@ object CurrentDisplaySource {
             smoothingMode = smoothingMode,
             sensorId = resolvedSensorId,
             preferIncomingSample = preferIncomingSample,
-            preserveSameMinuteRaw = preferIncomingSample
+            nowMillis = now,
+            preserveSameMinuteRaw = preferIncomingSample,
+            maxAgeMillis = maxAgeMillis
         )
     }
 
@@ -278,8 +281,13 @@ object CurrentDisplaySource {
         sensorId: String?,
         preferIncomingSample: Boolean = false,
         nowMillis: Long = System.currentTimeMillis(),
-        preserveSameMinuteRaw: Boolean = false
+        preserveSameMinuteRaw: Boolean = false,
+        maxAgeMillis: Long? = null
     ): ResolvedReading? {
+        if (maxAgeMillis != null && current == null &&
+            !hasReadingWithin(recentPoints, nowMillis, maxAgeMillis)
+        ) return null
+
         // Native current caches can omit Raw although that same measurement is already
         // in history under its minute-aligned timestamp. Enrich only that minute; an
         // older minute is a different reading and cannot supply the outgoing Raw lane.
@@ -333,6 +341,11 @@ object CurrentDisplaySource {
             viewMode = viewMode,
             isMmol = isMmol
         ) ?: return null
+        // Smoothing and chunk collapse can select an earlier point than the live sample.
+        if (maxAgeMillis != null &&
+            !isWithinCurrentAge(initialSnapshot.timeMillis, nowMillis, maxAgeMillis)
+        ) return null
+
         val trendPoints = DisplayTrendSource.augmentHistory(
             historyPoints = processedPoints,
             current = initialSnapshot,

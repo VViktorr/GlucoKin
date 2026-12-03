@@ -1645,18 +1645,35 @@ public class Notify {
             }
             return;
         }
-        if (shouldPresentForegroundGlucose() && effective != null
-                && effective.getPrimaryValue() >= 2.0f && effective.getTimeMillis() > 0L) {
+        long staleMillis = 0L;
+        if (shouldPresentForegroundGlucose()) {
+            if (effective != null && effective.getPrimaryValue() >= 2.0f) {
+                staleMillis = effective.getTimeMillis();
+            } else if (activeSensorSerial != null && !activeSensorSerial.isEmpty()) {
+                try {
+                    final long latestMillis = latestNotificationTimestamp(NotificationHistorySource
+                            .getDisplayHistory(now - DisplayTrendSource.TREND_WINDOW_MS,
+                                    Applic.unit == 1, activeSensorSerial));
+                    if (latestMillis > 0L
+                            && !NotificationRefreshPolicy.isFresh(latestMillis, now, glucosetimeout)) {
+                        staleMillis = latestMillis;
+                    }
+                } catch (Throwable th) {
+                    Log.stack(LOG_ID, "reconcileStaleHistory", th);
+                }
+            }
+        }
+        if (staleMillis > 0L) {
+            final String staleStatus = staleMessage(staleMillis);
             final Notification staleNotification;
             try {
-                staleNotification = makeStaleReadingNotification(effective);
+                staleNotification = makeStaleReadingNotification(staleMillis, staleStatus);
             } catch (Throwable th) {
                 Log.stack(LOG_ID, "reconcileStaleRender", th);
                 return;
             }
             publishVisualNotification(generation, capturedService, staleNotification, null,
-                    new NotificationFingerprint().add("stale").add(effective.getTimeMillis())
-                            .add(staleMessage(effective.getTimeMillis())).add(staleReadingBody(effective))
+                    new NotificationFingerprint().add("stale").add(staleMillis).add(staleStatus)
                             .value(), 0L);
             return;
         }
@@ -5514,19 +5531,13 @@ public class Notify {
     }
 
     /**
-     * Quiet standard-text status for an aged reading: the translated
-     * {@code nonewvalue} status carries the actual last-reading time, the retained
-     * numeric value is kept as content text, and the header timestamp is the actual
-     * reading time. No arrow, no forecast, no chart, no timeout, no sound: this is a
-     * status, not a current reading.
+     * Quiet status with the actual last-reading time in the title and header.
      */
-    private Notification makeStaleReadingNotification(CurrentDisplaySource.Snapshot stale) {
-        final long actualMillis = stale != null ? stale.getTimeMillis() : 0L;
-        final String status = staleMessage(actualMillis);
+    private Notification makeStaleReadingNotification(long actualMillis, String status) {
         final Notification.Builder builder = mkbuilder(GLUCOSENOTIFICATION);
         builder.setSmallIcon(R.drawable.novalue).setOnlyAlertOnce(true)
                 .setContentTitle(status)
-                .setContentText(staleReadingBody(stale))
+                .setContentText("")
                 .setOngoing(true);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             builder.setVisibility(VISIBILITY_PUBLIC);
@@ -5762,7 +5773,7 @@ public class Notify {
                     break;
                 case STALE_READING:
                     publishStartupNotification(ticket, target,
-                            makeStaleReadingNotification(snapshot));
+                            makeStaleReadingNotification(renderedMillis, staleMessage(renderedMillis)));
                     break;
                 default:
                     publishStartupStatus(ticket, target, app.getString(R.string.loading_data));
@@ -5782,7 +5793,8 @@ public class Notify {
                         app.getString(R.string.no_sensors_connected));
                 break;
             case STALE_READING:
-                publishStartupStatus(ticket, target, staleMessage(latestMillis));
+                publishStartupNotification(ticket, target,
+                        makeStaleReadingNotification(latestMillis, staleMessage(latestMillis)));
                 break;
             case FRESH_READING:
             case AWAITING_DATA:
@@ -5792,15 +5804,6 @@ public class Notify {
                 publishStartupStatus(ticket, target, app.getString(R.string.loading_data));
                 break;
         }
-    }
-
-    /** The retained value the stale status shows as its text: every displayed lane. */
-    private static String staleReadingBody(CurrentDisplaySource.Snapshot stale) {
-        if (stale == null) return "";
-        final String full = stale.getFullFormatted();
-        if (full != null) return full;
-        final String primary = stale.getPrimaryStr();
-        return primary != null ? primary : "";
     }
 
     private String staleMessage(long actualMillis) {

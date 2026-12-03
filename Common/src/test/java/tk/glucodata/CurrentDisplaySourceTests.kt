@@ -2,6 +2,7 @@ package tk.glucodata
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
@@ -564,22 +565,51 @@ class CurrentDisplaySourceTests {
     }
 
     @Test
-    fun aReadingOnlyTheCausalWindowReachesIsNotCurrent() {
+    fun historyFallbackUsesTheCurrentAgeLimit() {
         val now = 1_700_000_000_000L
-        val requested = DisplayTrendSource.TREND_WINDOW_MS
-        // The last reading stays current for the whole window the caller asked for, as without
-        // the filter: a signal loss of a few minutes must not blank the value.
+        val maxAge = 330_000L
         assertTrue(
             CurrentDisplaySource.hasReadingWithin(
-                listOf(GlucosePoint(now - 20 * 60_000L, 100f, 90f)), now, requested
+                listOf(GlucosePoint(now - maxAge, 100f, 90f)), now, maxAge
             )
         )
         assertFalse(
             CurrentDisplaySource.hasReadingWithin(
-                listOf(GlucosePoint(now - 40 * 60_000L, 100f, 90f)), now, requested
+                listOf(GlucosePoint(now - 20 * 60_000L, 100f, 90f)), now, maxAge
             )
         )
-        assertFalse(CurrentDisplaySource.hasReadingWithin(emptyList(), now, requested))
+        assertFalse(
+            CurrentDisplaySource.hasReadingWithin(
+                listOf(GlucosePoint(now + maxAge + 1L, 100f, 90f)), now, maxAge
+            )
+        )
+        assertFalse(CurrentDisplaySource.hasReadingWithin(emptyList(), now, maxAge))
+    }
+
+    @Test
+    fun collapseCannotPromoteAnExpiredPointWhenHistoryAlsoContainsAFreshPoint() {
+        val bucketStart = 1_700_000_100_000L
+        val now = bucketStart + 120_000L
+        val older = GlucosePoint(now - 360_000L, 100f, 90f)
+        val fresh = GlucosePoint(now - 60_000L, 110f, 95f)
+        val points = listOf(older, fresh)
+        val mode = CurrentDisplaySource.SmoothingMode(
+            smoothAllData = true, smoothingMinutes = 5, collapseChunks = true
+        )
+        fun resolve(maxAge: Long) = CurrentDisplaySource.resolveReading(
+            current = null,
+            recentPoints = points,
+            historyStart = now - DisplayTrendSource.TREND_WINDOW_MS,
+            viewMode = 0,
+            isMmol = false,
+            smoothingMode = mode,
+            sensorId = null,
+            nowMillis = now,
+            maxAgeMillis = maxAge
+        )
+
+        assertEquals(older.timestamp, requireNotNull(resolve(360_000L)).snapshot.timeMillis)
+        assertNull(resolve(330_000L))
     }
 
     private fun withOffsetCalibration(offsetMgdl: Float, block: () -> Unit) {

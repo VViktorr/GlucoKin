@@ -359,6 +359,7 @@ class NotificationStartupRestoreTests {
         val title = titleOf(status)
         assertTrue("status carries actual time: $title", title!!.startsWith("No new value since "))
         assertTrue(title.length > "No new value since ".length + 3)
+        assertEquals("", getNested(status, "text"))
         assertTrue(boolOf(status, "showWhen"))
         assertEquals(now - 400_000L, whenOf(status))
     }
@@ -372,7 +373,17 @@ class NotificationStartupRestoreTests {
         foregroundno(h, svc)
         assertTrue(drainOne(h))
         assertEquals(0, get(h, "renderCalls") as Int)
-        assertTrue(titleOf(lastServiceNotification(svc))!!.startsWith("No new value since "))
+        val status = lastServiceNotification(svc)
+        assertTrue(titleOf(status)!!.startsWith("No new value since "))
+        assertEquals("", getNested(status, "text"))
+        assertTrue(boolOf(status, "showWhen"))
+        assertEquals(now - 600_000L, whenOf(status))
+
+        refresh(h)
+        val refreshed = getNested(svc, "last")!!
+        assertTrue(titleOf(refreshed)!!.startsWith("No new value since "))
+        assertEquals("", getNested(refreshed, "text"))
+        assertEquals(now - 600_000L, whenOf(refreshed))
     }
 
     @Test fun nullSnapshotWithFreshHistoryWaitsWithoutInventedValue() {
@@ -639,7 +650,7 @@ class NotificationStartupRestoreTests {
         assertEquals(4, (getNested(manager, "calls") as List<*>).size)
     }
 
-    @Test fun staleStatusRepostsWhenItsBodyChangesButNotOtherwise() {
+    @Test fun staleStatusIgnoresChangesToHiddenValues() {
         val h = harness()
         val snapshot = snapshotAt(System.currentTimeMillis() - 400_000L, 123f)
         nestField(snapshot, "fullFormatted").set(snapshot, "123")
@@ -648,10 +659,11 @@ class NotificationStartupRestoreTests {
         refresh(h)
         refresh(h)
         assertEquals("identical stale status is not reposted", 1, (getNested(manager, "calls") as List<*>).size)
-        // Auto -> Auto+Raw: same reading time and primary value, new body.
+        assertEquals("", getNested(getNested(manager, "last")!!, "text"))
+        // Auto -> Auto+Raw changes the formatted value but not the visible status.
         nestField(snapshot, "fullFormatted").set(snapshot, "123 · 118")
         refresh(h)
-        assertEquals(2, (getNested(manager, "calls") as List<*>).size)
+        assertEquals(1, (getNested(manager, "calls") as List<*>).size)
     }
 
     @Test fun newServiceEpochRepostsEvenIdenticalContent() {
@@ -830,6 +842,10 @@ class NotificationStartupRestoreTests {
             val regionEnd = source.indexOf("    // N1-STARTUP-REGION-END")
             check(regionEnd > regionStart) { "startup region end marker missing" }
             val region = source.substring(regionStart, regionEnd)
+            val staleBuilder = source.substring(
+                source.indexOf("    private Notification makeStaleReadingNotification("),
+                source.indexOf("    private static void startForegroundService(")
+            )
             val refreshPolicy = File(root, "Common/src/main/java/tk/glucodata/NotificationRefreshPolicy.java")
                 .readText().substringAfter("package tk.glucodata;")
                 .replace("final class NotificationRefreshPolicy", "static final class NotificationRefreshPolicy")
@@ -985,7 +1001,9 @@ class NotificationStartupRestoreTests {
                     }
                     static class Notification {
                         static final String CATEGORY_SERVICE = "service";
+                        static final int PRIORITY_DEFAULT = 0;
                         public String title;
+                        public String text;
                         public boolean showWhen = true;
                         public boolean ongoing = false;
                         public boolean startup = false;
@@ -1000,11 +1018,13 @@ class NotificationStartupRestoreTests {
                             Builder setSmallIcon(int d) { return this; }
                             Builder setOnlyAlertOnce(boolean b) { return this; }
                             Builder setContentTitle(String t) { n.title = t; return this; }
+                            Builder setContentText(String t) { n.text = t; return this; }
                             Builder setShowWhen(boolean b) { n.showWhen = b; return this; }
                             Builder setOngoing(boolean b) { n.ongoing = b; return this; }
                             Builder setVisibility(int v) { return this; }
                             Builder setCategory(String c) { n.category = c; return this; }
                             Builder setWhen(long w) { n.when = w; return this; }
+                            Builder setPriority(int p) { return this; }
                             Notification build() { return n; }
                         }
                     }
@@ -1225,14 +1245,7 @@ class NotificationStartupRestoreTests {
                         return content;
                     }
                     public Runnable afterReuseDecision;
-                    Notification makeStaleReadingNotification(CurrentDisplaySource.Snapshot snapshot) {
-                        Notification n = new Notification();
-                        n.title = staleMessage(snapshot.getTimeMillis());
-                        n.when = snapshot.getTimeMillis();
-                        n.showWhen = true;
-                        n.ongoing = true;
-                        return n;
-                    }
+                    $staleBuilder
                     Notification getforgroundnotification() {
                         startupContentCalled = true;
                         Notification n = new Notification();
