@@ -285,11 +285,6 @@ fun StatsScreen(
     ) { uri ->
         val request = pendingExportRequest ?: return@rememberLauncherForActivityResult
         if (uri == null) return@rememberLauncherForActivityResult
-        // Freeze every option before the history read suspends or another sheet is opened.
-        val requestedDays = pendingReportDays
-        val requestedPatient = pendingPatientInfo
-        val requestedStyle = StatsReportExporter.PdfVisualStyle.fromPref(pendingReportStylePref)
-        val requestedGroups = LibreViewReportGroup.fromKeys(pendingReportGroupKeys.split(","))
         coroutineScope.launch {
             isExportingPdf = true
             val reportState = resolveReportState(request)
