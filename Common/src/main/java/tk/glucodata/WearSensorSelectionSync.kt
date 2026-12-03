@@ -46,10 +46,11 @@ object WearSensorSelectionSync {
     @JvmStatic
     fun localName(sensorId: String?): String? {
         val raw = sensorId?.trim()?.takeIf { SensorIdentity.isUsableSensorId(it) } ?: return null
+        if (WearSync2.isForgottenLocally(raw)) return null
         if (nativeIndex(raw) >= 0) return raw
         val native = runCatching { SensorIdentity.resolveNativeSensorName(raw) }.getOrNull()
             ?.trim()?.takeIf { it.isNotEmpty() && !it.equals(raw, ignoreCase = true) }
-        if (native != null && nativeIndex(native) >= 0) return native
+        if (native != null && !WearSync2.isForgottenLocally(native) && nativeIndex(native) >= 0) return native
         return null
     }
 
@@ -74,7 +75,7 @@ object WearSensorSelectionSync {
                 .mapNotNull(::localName)
                 .forEach(out::add)
         }
-        return out
+        return out.filterNot(WearSync2::isForgottenLocally)
     }
 
     /** The sensors this device displays, primary first, as the phone lists them. */
@@ -89,8 +90,9 @@ object WearSensorSelectionSync {
             null
         }
         val primary = storedPrimary
-            ?: runCatching { SensorIdentity.resolveMainSensor() }.getOrNull()?.takeIf { it.isNotBlank() }
-            ?: fallbackPrimary
+            ?: runCatching { SensorIdentity.resolveMainSensor() }.getOrNull()
+                ?.takeIf { it.isNotBlank() && !WearSync2.isForgottenLocally(it) }
+            ?: fallbackPrimary?.takeUnless(WearSync2::isForgottenLocally)
         val candidates = candidates(primary)
         val selected = runCatching { MultiSensorSelection.selectedAvailable(candidates, primary) }
             .getOrDefault(emptyList())
@@ -106,7 +108,7 @@ object WearSensorSelectionSync {
     /** The sensor the screens draw first. */
     @JvmStatic
     fun primary(fallbackPrimary: String? = null): String? =
-        selected(fallbackPrimary).firstOrNull() ?: fallbackPrimary
+        selected(fallbackPrimary).firstOrNull() ?: fallbackPrimary?.takeUnless(WearSync2::isForgottenLocally)
 
     /**
      * Points native's current-sensor slot at the selection's primary. Returns
@@ -116,7 +118,7 @@ object WearSensorSelectionSync {
     @JvmStatic
     fun alignCurrentSensor(fallback: String? = null): String? {
         val current = runCatching { SensorIdentity.resolveMainSensor() }.getOrNull()
-            ?.takeIf { it.isNotBlank() }
+            ?.takeIf { it.isNotBlank() && !WearSync2.isForgottenLocally(it) }
         val primary = primary(current ?: fallback) ?: return current
         if (current == null || !SensorIdentity.matches(current, primary)) {
             runCatching { SensorBluetooth.setCurrentSensorSelection(primary) }

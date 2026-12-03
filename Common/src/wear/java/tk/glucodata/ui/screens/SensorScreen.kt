@@ -92,7 +92,9 @@ private fun loadSensors(): List<SensorRow> = runCatching {
     val ordered = managed + connected + active + selected.filter {
         tk.glucodata.WearSensorSelectionSync.hasLocalRecord(it)
     }
-    val kept = tk.glucodata.SensorIdentity.distinctLogicalSensorIds(ordered)
+    val kept = tk.glucodata.SensorIdentity.distinctLogicalSensorIds(
+        ordered.filterNot(tk.glucodata.WearSync2::isForgottenLocally),
+    )
     fun selectionIndex(id: String): Int =
         selected.indexOfFirst { tk.glucodata.SensorIdentity.matches(id, it) }
             .takeIf { it >= 0 } ?: Int.MAX_VALUE

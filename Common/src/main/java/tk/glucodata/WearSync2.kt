@@ -58,6 +58,16 @@ object WearSync2 {
     private val calibrationWireRevision = AtomicLong(0L)
     private val lastDeepServeMs = AtomicLong(0L)
     private val removalTombstones = ConcurrentHashMap<String, Long>()
+    private const val FORGOTTEN_SENSOR_IDS = "forgotten_sensor_ids"
+
+    private fun localRemovalPreferences() =
+        Applic.app.getSharedPreferences("wear_local_removals", android.content.Context.MODE_PRIVATE)
+
+    internal fun isForgottenLocally(serial: String?): Boolean {
+        if (!Applic.isWearable || serial.isNullOrBlank()) return false
+        return localRemovalPreferences().getStringSet(FORGOTTEN_SENSOR_IDS, emptySet())
+            .orEmpty().any { SensorIdentity.matches(it, serial) }
+    }
 
     // ---- phone side ----
 
@@ -117,9 +127,18 @@ object WearSync2 {
         if (target.isEmpty()) return
         executor.execute {
             runCatching {
-                Log.i(LOG_ID, "forgetting $target on this device")
+                if (Applic.isWearable) {
+                    // Resolve the native alias before removing the managed identity.
+                    val native = WearSensorSelectionSync.localName(target)
+                    val prefs = localRemovalPreferences()
+                    val forgotten = prefs.getStringSet(FORGOTTEN_SENSOR_IDS, emptySet()).orEmpty()
+                    prefs.edit().putStringSet(FORGOTTEN_SENSOR_IDS, forgotten + listOfNotNull(target, native)).apply()
+                }
                 removeSensorRecord(target)
-            }.onFailure { Log.stack(LOG_ID, "forgetSensorLocally", it) }
+            }.onFailure {
+                Log.stack(LOG_ID, "forgetSensorLocally", it)
+                UiRefreshBus.requestDataRefresh()
+            }
         }
     }
 
@@ -666,6 +685,7 @@ object WearSync2 {
     private fun removalKey(serial: String): String = serial.trim().uppercase()
 
     private fun shouldIgnoreRemovedSensor(serial: String): Boolean {
+        if (isForgottenLocally(serial)) return true
         val key = removalKey(serial)
         val removedAt = removalTombstones[key] ?: return false
         val persistedAgain = runCatching {
