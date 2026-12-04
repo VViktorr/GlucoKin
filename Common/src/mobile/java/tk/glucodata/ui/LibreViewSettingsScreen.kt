@@ -98,6 +98,7 @@ fun LibreViewSettingsScreen(navController: NavController) {
 
     val reregisteringLibre2Text = stringResource(R.string.libreview_reregistering_libre2_device)
     val hasCredentials = email.isNotBlank() && password.isNotBlank()
+    val unconfirmedText = stringResource(R.string.libreview_send_unconfirmed)
     val sendingNowText = stringResource(R.string.sending_now)
     val requestingAccountIdText = stringResource(R.string.requesting_account_id)
     val resendTriggeredText = stringResource(R.string.resend_triggered)
@@ -335,8 +336,8 @@ fun LibreViewSettingsScreen(navController: NavController) {
                                 break
                             }
                         }
-                        if (statusText == sendingNowText && latestStatus.isNotEmpty()) {
-                            statusText = latestStatus
+                        if (statusText == sendingNowText) {
+                            statusText = unconfirmedText
                         }
                         isSendingNow = false
                     }

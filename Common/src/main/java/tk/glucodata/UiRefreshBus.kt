@@ -35,9 +35,11 @@ object UiRefreshBus {
         refreshWatchFaceSurfaces()
     }
 
-    /** Complication updates arriving faster than this are dropped. */
+    /** Complication updates arriving faster than this are coalesced. */
     private const val COMPLICATION_MIN_INTERVAL_MS = 20_000L
-    @Volatile private var lastComplicationUpdateMs = 0L
+    private val handler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    private var nextUpdateAt = 0L
+    private var updateQueued = false
 
     /**
      * Watch face and complications only refreshed when the watch itself took a
@@ -49,10 +51,17 @@ object UiRefreshBus {
      */
     private fun refreshWatchFaceSurfaces() {
         if (!Applic.isWearable) return
-        val now = System.currentTimeMillis()
-        if (now - lastComplicationUpdateMs < COMPLICATION_MIN_INTERVAL_MS) return
-        lastComplicationUpdateMs = now
-        runCatching { tk.glucodata.GlucoseValueRefreshAccess.get()?.updateAll() }
+        synchronized(this) {
+            if (updateQueued) return
+            updateQueued = true
+            handler.postAtTime({
+                synchronized(this) {
+                    updateQueued = false
+                    nextUpdateAt = android.os.SystemClock.uptimeMillis() + COMPLICATION_MIN_INTERVAL_MS
+                }
+                runCatching { GlucoseValueRefreshAccess.get()?.updateAll() }
+            }, maxOf(nextUpdateAt, android.os.SystemClock.uptimeMillis()))
+        }
     }
 
     @JvmStatic

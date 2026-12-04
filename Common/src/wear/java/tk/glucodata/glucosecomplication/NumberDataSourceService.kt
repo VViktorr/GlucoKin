@@ -74,29 +74,29 @@ private val glview= WearComplicationValue(100,100)
                         ),
                         SmallImageType.PHOTO,
                     ).build(),
-                    contentDescription = PlainComplicationText.Builder(text = "Glucose Value").build(),
+                    contentDescription = PlainComplicationText.Builder(text = tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_value)).build(),
                 )
                     .setTapAction(tapAction)
                     .build()
             }
             ComplicationType.LONG_TEXT -> GlucoseComplicationData.longTextData(
                 reading,
-                "Glucose Value",
+                tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_value),
                 tapAction,
             )
             ComplicationType.SHORT_TEXT -> GlucoseComplicationData.shortValueData(
                 reading,
-                "Glucose Value",
+                tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_value),
                 tapAction,
                 timeIcon(reading),
             )
             ComplicationType.RANGED_VALUE -> GlucoseComplicationData.rangedValueData(
                 reading,
-                "Glucose Value",
+                tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_value),
                 tapAction,
                 timeIcon(reading),
             )
-            else -> GlucoseComplicationData.shortValueData(null, "Glucose Value", tapAction)
+            else -> GlucoseComplicationData.shortValueData(null, tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_value), tapAction)
         }
     }
 

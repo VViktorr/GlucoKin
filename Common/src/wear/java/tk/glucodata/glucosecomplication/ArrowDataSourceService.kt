@@ -66,7 +66,7 @@ class ArrowDataSourceService: SuspendingComplicationDataSourceService()  {
       val rate = CurrentDisplaySource.resolveCurrent(Notify.glucosetimeout)?.rate?:1.0f
         return MonochromaticImageComplicationData.Builder(
             monochromaticImage = MonochromaticImage.Builder(arrowIcon(rate)).build(),
-            contentDescription = PlainComplicationText.Builder(text = "Glucose Arrow").build() )
+            contentDescription = PlainComplicationText.Builder(text = tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_arrow)).build() )
             .setTapAction(GlucoseComplicationData.tapAction())
             .build()
     }
@@ -81,13 +81,13 @@ class ArrowDataSourceService: SuspendingComplicationDataSourceService()  {
             ComplicationType.MONOCHROMATIC_IMAGE -> {
                 MonochromaticImageComplicationData.Builder(
                     MonochromaticImage.Builder(arrowIcon(rate)).build(),
-                    contentDescription = PlainComplicationText.Builder("Glucose Arrow").build(),
+                    contentDescription = PlainComplicationText.Builder(tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_arrow)).build(),
                 ).setTapAction(complicationPendingIntent).build()
                 }
             ComplicationType.SMALL_IMAGE-> {
                 SmallImageComplicationData.Builder(
                     SmallImage.Builder(arrowIcon(rate), SmallImageType.ICON).build(),
-                    contentDescription = PlainComplicationText.Builder("Glucose Arrow").build(),
+                    contentDescription = PlainComplicationText.Builder(tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_arrow)).build(),
                 ).setTapAction(complicationPendingIntent).build()
             	}
             else -> {

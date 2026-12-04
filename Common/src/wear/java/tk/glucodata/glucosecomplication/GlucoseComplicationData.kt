@@ -46,12 +46,13 @@ internal object GlucoseComplicationData {
         runCatching { tk.glucodata.ui.WearSensorSelection.resolve() }.getOrNull()
 
     fun currentReading(sensor: String? = displaySensor()): Reading? {
+        if (sensor != null && !tk.glucodata.WearSensorSelectionSync.hasLocalRecord(sensor)) return null
         val now = System.currentTimeMillis()
         val live = runCatching {
             CurrentDisplaySource.resolveCurrent(Notify.glucosetimeout, sensor)
         }.getOrNull()?.takeIf { snapshot ->
             snapshot.timeMillis > 0L &&
-                now - snapshot.timeMillis < Notify.glucosetimeout &&
+                now - snapshot.timeMillis in 0L until Notify.glucosetimeout &&
                 snapshot.primaryValue.isFinite() && snapshot.primaryValue > 0f &&
                 snapshot.primaryStr.isNotBlank()
         }?.let { snapshot ->
@@ -93,7 +94,7 @@ internal object GlucoseComplicationData {
                 .lastOrNull()
         }.getOrNull() ?: return null
         if (!newest.value.isFinite() || newest.value <= 0f) return null
-        if (System.currentTimeMillis() - newest.timestamp >= Notify.glucosetimeout) return null
+        if (System.currentTimeMillis() - newest.timestamp !in 0L until Notify.glucosetimeout) return null
         // Resolve the synced lanes through the same calibration, smoothing and
         // sensor view mode as live data; raw-primary peers must not become auto.
         val resolved = runCatching {

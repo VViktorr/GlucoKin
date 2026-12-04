@@ -801,7 +801,7 @@ object SettingsExporter {
      * useless or harmful anywhere else. A restored phone re-pairs the sensor with an NFC scan.
      */
     internal val DEVICE_LOCAL_PREFERENCES: Set<String> =
-        setOf(tk.glucodata.drivers.libre3.Libre3Persistence.PREFS_NAME)
+        setOf(tk.glucodata.drivers.libre3.Libre3Persistence.PREFS_NAME, tk.glucodata.Libre2Gen1ScanReading.PREFS_NAME)
 
     private fun JSONObject.keySet(): Set<String> {
         val keys = mutableSetOf<String>()

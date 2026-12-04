@@ -40,7 +40,7 @@ import kotlin.math.roundToInt
 object StatsReportExporter {
     private const val TAG = "StatsReportExporter"
     private const val SHARE_CACHE_DIR = "exports"
-    private const val SHARE_FILE_PREFIX = "JugglucoNG_AGP_"
+    private const val SHARE_FILE_PREFIX = "GlucoKin_AGP_"
     private const val SHARE_CACHE_MAX_AGE_MS = 24L * 60 * 60 * 1000L
     private const val SHARE_CACHE_MAX_FILES = 10
 
@@ -291,7 +291,7 @@ object StatsReportExporter {
         nowMillis: Long = System.currentTimeMillis()
     ) {
         val existing = cacheDir.listFiles { file ->
-            file.isFile && file.name.startsWith(SHARE_FILE_PREFIX) && file.name.endsWith(".pdf")
+            file.isFile && (file.name.startsWith(SHARE_FILE_PREFIX) || file.name.startsWith("JugglucoNG_AGP_")) && file.name.endsWith(".pdf")
         }?.sortedByDescending { it.lastModified() } ?: return
 
         val cutoff = nowMillis - SHARE_CACHE_MAX_AGE_MS

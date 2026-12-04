@@ -395,9 +395,7 @@ internal object ComplicationRenderer {
     // One refresh asks every complication to redraw, and each was reading three
     // hours of history for itself. They are all drawing the same window at the
     // same instant, so the read is shared for a few seconds.
-    private const val SPARK_CACHE_MS = 5_000L
-    @Volatile private var sparkCache: List<GlucosePoint> = emptyList()
-    @Volatile private var sparkCacheAt = 0L
+
 
     /**
      * A plausible curve for the complication picker, which asks for preview
@@ -426,8 +424,6 @@ internal object ComplicationRenderer {
      */
     fun sparkPoints(isMmol: Boolean): List<GlucosePoint> {
         val now = System.currentTimeMillis()
-        val cached = sparkCache
-        if (cached.isNotEmpty() && now - sparkCacheAt < SPARK_CACHE_MS) return cached
         val from = now - SPARK_WINDOW_MS
         val points = runCatching {
             val sensor = tk.glucodata.ui.WearSensorSelection.resolve()
@@ -447,10 +443,7 @@ internal object ComplicationRenderer {
                     }
                 }
         }.getOrDefault(emptyList())
-        val smoothed = smooth(points)
-        sparkCache = smoothed
-        sparkCacheAt = now
-        return smoothed
+        return smooth(points)
     }
 
     /**

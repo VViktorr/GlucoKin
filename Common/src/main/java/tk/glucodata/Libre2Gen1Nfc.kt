@@ -138,24 +138,22 @@ internal object Libre2Gen1Nfc {
         val nativeStartedAt = SystemClock.elapsedRealtime()
         val result = Natives.nfcdataGen1(uid, info, fram, input.decoded, input.records, input.divisors,
             input.processor, Libre2Gen1Checkpoint, Libre2Gen1RawHistoryFile, Libre2Gen1Checkpoint::class.java)
-        if (sample != null) {
-            val serial = Libre2Gen1RecordLifecycle.shortSensorSerial(uid, info)
-            if (serial != null) {
-                Libre2WearEstimates.recordScan(Applic.app, serial, sample)
-                val records = input.records
-                if (records != null && records[253].toInt() == 1) {
-                    val reading = Libre2Gen1ScanReading.accept(serial, records, scannedAt, result and 0xffff)
-                    if (reading != null) {
-                        val main = SensorIdentity.resolveMainSensor()
-                        if (main != null && SensorIdentity.matches(serial, main) &&
-                            CurrentGlucoseSource.getFresh(Notify.glucosetimeout, main)?.source == Libre2Gen1ScanReading.SOURCE
-                        ) {
-                            // Only the visual loss status ends. The BLE driver's watchdog keeps running.
-                            Notify.clearSignalLoss()
-                        }
-                        UiRefreshBus.requestDataRefresh()
-                        WearSync2.pushScanReading(serial, reading)
+        val serial = Libre2Gen1RecordLifecycle.shortSensorSerial(uid, info)
+        if (serial != null) {
+            if (sample != null) Libre2WearEstimates.recordScan(Applic.app, serial, sample)
+            val records = input.records
+            if (records != null && records[253].toInt() == 1) {
+                val reading = Libre2Gen1ScanReading.accept(serial, records, scannedAt, result and 0xffff)
+                if (reading != null) {
+                    val main = SensorIdentity.resolveMainSensor()
+                    if (main != null && SensorIdentity.matches(serial, main) &&
+                        CurrentGlucoseSource.getFresh(Notify.glucosetimeout, main)?.source == Libre2Gen1ScanReading.SOURCE
+                    ) {
+                        // Only the visual loss status ends. The BLE driver's watchdog keeps running.
+                        Notify.clearSignalLoss()
                     }
+                    UiRefreshBus.requestDataRefresh()
+                    WearSync2.pushScanReading(serial, reading)
                 }
             }
         }

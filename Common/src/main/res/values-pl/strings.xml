@@ -3691,4 +3691,22 @@
     <string name="clarity_save_settings_error">Nie można zapisać ustawień Clarity</string>
     <string name="clarity_unavailable">Przesyłanie do Clarity jest niedostępne w tej wersji</string>
     <string name="clarity_warning">Nieoficjalne: JugglucoNG loguje się i przesyła dane tak jak aplikacja Dexcom. Dexcom może to w każdej chwili zmienić lub zablokować.</string>
+    <string name="libreview_send_unconfirmed">Brak potwierdzenia z LibreView w ciągu 30 sekund.</string>
+    <string name="libre3_reading_warmup">Rozgrzewanie (pozostało %1$d min)</string>
+    <string name="libre3_reading_quality">Brak odczytu (jakość danych)</string>
+    <string name="libre3_reading_condition">Brak odczytu (stan czujnika %1$d)</string>
+    <string name="libre3_reading_below">Poniżej %1$d mg/dL</string>
+    <string name="libre3_reading_above">Powyżej %1$d mg/dL</string>
+    <string name="libre3_reading_missing">Brak odczytu</string>
+    <string name="libre3_reading_ended">Po nominalnym czasie noszenia</string>
+    <string name="wear_glucose_desc_value">Wartość glukozy</string>
+    <string name="wear_glucose_desc_arrow">Strzałka trendu glukozy</string>
+    <string name="wear_glucose_desc_both">Glukoza i strzałka trendu</string>
+    <string name="wear_libre_nfc_caveat">Najpierw aktywuj czujnik Libre przez NFC w telefonie. Po aktywacji zegarek może przejąć odczyty.</string>
+    <string name="notification_chart_accessibility">Historia glukozy z ostatnich trzech godzin</string>
+    <string name="notification_trend_steady">Trend stabilny</string>
+    <string name="notification_trend_rising">Trend rosnący</string>
+    <string name="notification_trend_rising_fast">Szybki wzrost</string>
+    <string name="notification_trend_falling">Trend spadkowy</string>
+    <string name="notification_trend_falling_fast">Szybki spadek</string>
 </resources>

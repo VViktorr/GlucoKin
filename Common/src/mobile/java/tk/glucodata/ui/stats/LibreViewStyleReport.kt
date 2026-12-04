@@ -190,9 +190,9 @@ internal object LibreViewStyleReport {
             regularFont = reportRegular
             boldFont = reportBold
             if (modern) {
-                text(c, patient?.name.orEmpty().ifBlank { "JugglucoNG" }, 38f, 48f, 10.9f, width = 370f)
+                text(c, patient?.name.orEmpty().ifBlank { "GlucoKin" }, 38f, 48f, 10.9f, width = 370f)
                 text(c, patient?.dateOfBirth.orEmpty().replace("-", "/").let { if (it.isBlank()) "" else "${s(R.string.lv_ref_dob).removeSuffix(":")}: $it" }, 38f, 62f, 8.7f, width = 370f)
-                right(c, "JugglucoNG", 574f, 54f, 14f, true, width = 160f)
+                right(c, "GlucoKin", 574f, 54f, 14f, true, width = 160f)
                 text(c, s(spec.group.labelResId), 38f, 94f, 17.5f, true, width = 536f)
                 if (spec.group != LibreViewReportGroup.DEVICE) {
                     fill(c, RectF(38f, 110f, if (spec.group == LibreViewReportGroup.DAILY_LOG) 574f else 302f, 128f), pale, 7f)
@@ -204,18 +204,18 @@ internal object LibreViewStyleReport {
                 val headerY = if (weekly) 78f else 70f
                 text(c, s(spec.group.labelResId), headerX, headerY, 15.6f, true, cyan, 410f)
                 text(c, "${date(start).format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale))} - ${date(end).format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale))} ($dayCount ${s(R.string.lv_match_days)})", headerX, headerY + 12f, 8.9f, color = gray, width = 420f)
-                right(c, "JugglucoNG", 584f, headerY, 18f, true, cyan, 140f)
+                right(c, "GlucoKin", 584f, headerY, 18f, true, cyan, 140f)
                 if (weekly) {
                     text(c, patient?.name.orEmpty(), 32f, 40f, 7.8f, width = 140f)
                     text(c, "${s(R.string.lv_ref_dob)} ${patient?.dateOfBirth.orEmpty().replace("-", "/")}", 32f, 52f, 7.8f, width = 140f)
-                    text(c, "JugglucoNG", 178f, 40f, 7.8f, width = 250f)
+                    text(c, "GlucoKin", 178f, 40f, 7.8f, width = 250f)
                     right(c, "${s(R.string.lv_match_page)} ${groupIndex + 1}/$groupTotal", 584f, 40f, 7.8f, width = 100f)
                     right(c, "${s(R.string.lv_match_generated)} ${date(System.currentTimeMillis()).format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))}", 584f, 52f, 6f, width = 140f)
                 } else {
                     val save = c.save(); c.rotate(-90f)
                     text(c, patient?.name.orEmpty(), -576f, 36f, 7.8f, width = 180f)
                     text(c, "${s(R.string.lv_ref_dob)} ${patient?.dateOfBirth.orEmpty().replace("-", "/")}", -576f, 48f, 7.8f, width = 180f)
-                    text(c, "JugglucoNG", -438f, 36f, 7.8f, width = 180f)
+                    text(c, "GlucoKin", -438f, 36f, 7.8f, width = 180f)
                     text(c, "${s(R.string.lv_match_page)} ${groupIndex + 1}/$groupTotal", -96f, 36f, 7.8f, width = 100f)
                     text(c, "${s(R.string.lv_match_generated)} ${date(System.currentTimeMillis()).format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))}", -130f, 48f, 6f, width = 130f)
                     c.restoreToCount(save)
@@ -235,7 +235,7 @@ internal object LibreViewStyleReport {
             if (modern) {
                 text(c, "${s(R.string.lv_match_generated)} ${date(System.currentTimeMillis()).format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))}", 38f, 746f, 7.6f)
                 right(c, "${s(R.string.lv_match_page)} ${groupIndex + 1}/$groupTotal", 574f, 746f, 7.6f, width = 130f)
-                right(c, "JugglucoNG", 574f, 733f, 7.6f, true, width = 160f)
+                right(c, "GlucoKin", 574f, 733f, 7.6f, true, width = 160f)
             }
         }
 
@@ -1020,7 +1020,7 @@ internal object LibreViewStyleReport {
             // Neutral phone silhouette; model/software values come from this device.
             fill(c, RectF(phone.left + 18f, phone.top + 12f, phone.left + 31f, phone.top + 40f), Color.rgb(50, 53, 57), 2f)
             text(c, s(R.string.lv_ref_app), phone.left + 11f, phone.top + 56f, 8.7f, color = gray)
-            text(c, "JugglucoNG", phone.left + 11f, phone.top + 70f, 8.7f)
+            text(c, "GlucoKin", phone.left + 11f, phone.top + 70f, 8.7f)
             text(c, s(R.string.lv_ref_version), phone.left + 11f, phone.top + 89f, 8.7f, color = gray, width = phone.width() - 18f)
             val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
             text(c, version, phone.left + 11f, phone.top + 103f, 8.7f, width = phone.width() - 18f)

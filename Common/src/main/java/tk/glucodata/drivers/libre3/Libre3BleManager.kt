@@ -274,7 +274,7 @@ class Libre3BleManager(sensorId: String) :
 
     fun getSensorId(): String = sensorId
 
-    private fun text(id: Int): String = Applic.app?.getString(id).orEmpty()
+    private fun text(id: Int, vararg args: Any): String = Applic.app?.getString(id, *args).orEmpty()
 
     override fun getDetailedBleStatus(): String = when (phase) {
         Phase.IDLE -> when {
@@ -886,17 +886,17 @@ class Libre3BleManager(sensorId: String) :
         when {
             inWarmup(r.lifeCount) -> {
                 markMinuteReceived(r.lifeCount)
-                lastNote = "Warming up (${(record?.warmupMinutes ?: 60) - r.lifeCount} min left)"
+                lastNote = text(tk.glucodata.R.string.libre3_reading_warmup, (record?.warmupMinutes ?: 60) - r.lifeCount)
                 noteLiveFrameWithoutReading(now)
             }
             mgdl == null -> {
                 markMinuteReceived(r.lifeCount)
                 lastNote = when {
-                    r.dataQualityError -> "No reading (data quality)"
-                    r.sensorCondition != 0 -> "No reading (sensor condition ${r.sensorCondition})"
-                    (r.currentWord and 0x1FFF) in 1 until Libre3Glucose.MIN_DISPLAY_MGDL -> "Below ${Libre3Glucose.MIN_DISPLAY_MGDL} mg/dL"
-                    (r.currentWord and 0x1FFF) > Libre3Glucose.MAX_DISPLAY_MGDL -> "Above ${Libre3Glucose.MAX_DISPLAY_MGDL} mg/dL"
-                    else -> "No reading"
+                    r.dataQualityError -> text(tk.glucodata.R.string.libre3_reading_quality)
+                    r.sensorCondition != 0 -> text(tk.glucodata.R.string.libre3_reading_condition, r.sensorCondition)
+                    (r.currentWord and 0x1FFF) in 1 until Libre3Glucose.MIN_DISPLAY_MGDL -> text(tk.glucodata.R.string.libre3_reading_below, Libre3Glucose.MIN_DISPLAY_MGDL)
+                    (r.currentWord and 0x1FFF) > Libre3Glucose.MAX_DISPLAY_MGDL -> text(tk.glucodata.R.string.libre3_reading_above, Libre3Glucose.MAX_DISPLAY_MGDL)
+                    else -> text(tk.glucodata.R.string.libre3_reading_missing)
                 }
                 noteLiveFrameWithoutReading(now)
                 Log.i(TAG, "$sensorId: life ${r.lifeCount} word=%04x: $lastNote".format(r.currentWord))
@@ -904,7 +904,7 @@ class Libre3BleManager(sensorId: String) :
             else -> {
                 // No wear-duration cut-off: like the legacy native driver, a value the sensor still
                 // marks valid after its nominal wear time is published; the sensor decides when it stops.
-                lastNote = if (pastWear(r.lifeCount)) "Past nominal wear time" else ""
+                lastNote = if (pastWear(r.lifeCount)) text(tk.glucodata.R.string.libre3_reading_ended) else ""
                 val sampleTime = lifeCountTimeMs(r.lifeCount)
                 tk.glucodata.ReadingPipelineTrace.live(sensorId, r.lifeCount, now, sampleTime)
                 if (sampleTime > 0L) publishCurrent(sampleTime, mgdl.toFloat(), r.rateMgdlPerMinute, r.trendClass, r.lifeCount)
@@ -918,10 +918,6 @@ class Libre3BleManager(sensorId: String) :
     private fun publishCurrent(timeMs: Long, mgdl: Float, rate: Float, trendClass: Int, lifeCount: Int) {
         synchronized(readingLock) {
             if (stop) return
-            lastReadingMs = timeMs
-            lastReadingMgdl = mgdl
-            lastRate = rate
-            markLocalReadingAccepted(timeMs)
             ensureNativeWindow()
             val safeRate = rate.takeIf { it.isFinite() } ?: 0f
             val reading = VirtualGlucoseSensorBridge.Reading(
@@ -942,6 +938,11 @@ class Libre3BleManager(sensorId: String) :
                 runCatching { Natives.wakeLibreviewForLiveReading() }.onFailure { Log.stack(TAG, "LibreView wake", it) }
                 runCatching { Natives.wakestreamonly() }.onFailure { Log.stack(TAG, "Clone wake", it) }
             }
+            if (timeMs < lastReadingMs) return
+            lastReadingMs = timeMs
+            lastReadingMgdl = mgdl
+            lastRate = rate
+            markLocalReadingAccepted(timeMs)
             val display = if (Applic.unit == 1) mgdl / MGDL_PER_MMOL else mgdl
             // Stock lane: the sensor's own value, before this app's optional software calibration.
             SuperGattCallback.processExternalCurrentReading(

@@ -85,7 +85,7 @@ object WearSensorSelectionSync {
         // only breaks the tie when the phone has not said.
         val storedPrimary = if (Applic.isWearable) {
             runCatching { MultiSensorSelection.selectedOrder() }.getOrDefault(emptyList())
-                .firstNotNullOfOrNull(::localName)
+                .firstOrNull { !WearSync2.isForgottenLocally(it) }
         } else {
             null
         }
@@ -93,7 +93,7 @@ object WearSensorSelectionSync {
             ?: runCatching { SensorIdentity.resolveMainSensor() }.getOrNull()
                 ?.takeIf { it.isNotBlank() && !WearSync2.isForgottenLocally(it) }
             ?: fallbackPrimary?.takeUnless(WearSync2::isForgottenLocally)
-        val candidates = candidates(primary)
+        val candidates = candidates(primary) + listOfNotNull(storedPrimary)
         val selected = runCatching { MultiSensorSelection.selectedAvailable(candidates, primary) }
             .getOrDefault(emptyList())
         // Stored ids come back as the phone spells them; hand out the spelling
@@ -120,7 +120,7 @@ object WearSensorSelectionSync {
         val current = runCatching { SensorIdentity.resolveMainSensor() }.getOrNull()
             ?.takeIf { it.isNotBlank() && !WearSync2.isForgottenLocally(it) }
         val primary = primary(current ?: fallback) ?: return current
-        if (current == null || !SensorIdentity.matches(current, primary)) {
+        if (hasLocalRecord(primary) && (current == null || !SensorIdentity.matches(current, primary))) {
             runCatching { SensorBluetooth.setCurrentSensorSelection(primary) }
                 .onFailure { Log.stack(LOG_ID, "alignCurrentSensor", it) }
             if (Log.doLog) Log.i(LOG_ID, "current sensor ${current ?: "-"} -> $primary")

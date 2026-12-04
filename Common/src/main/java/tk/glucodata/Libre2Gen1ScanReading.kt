@@ -4,13 +4,14 @@ import android.content.Context
 
 /** Last accepted NFC measurement per sensor. Store mg/dL so changing units is lossless. */
 internal object Libre2Gen1ScanReading {
+    const val PREFS_NAME = "libre2_gen1_scan_readings"
     const val SOURCE = "libre2-gen1-nfc"
 
     data class Reading(val minute: Int, val time: Long, val mgdl: Int) {
         fun point() = GlucosePoint(time, mgdl.toFloat())
     }
 
-    private fun preferences() = Applic.app.getSharedPreferences("libre2_gen1_scan_readings", Context.MODE_PRIVATE)
+    private fun preferences() = Applic.app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private fun key(serial: String) = SensorIdentity.canonicalSensorId(serial) ?: serial
 

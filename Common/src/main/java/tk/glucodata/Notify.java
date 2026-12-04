@@ -5366,6 +5366,12 @@ public class Notify {
         return signalLossActive;
     }
 
+    static boolean signalLossCovers(long readingMillis) {
+        synchronized (signalLossLock) {
+            return signalLossActive && readingMillis <= signalLossLastReadingMillis;
+        }
+    }
+
     /**
      * A complete packet or a valid reading ends the outage. On Wear restore the ongoing
      * status immediately; on the phone queue the normal visual reconciliation so the

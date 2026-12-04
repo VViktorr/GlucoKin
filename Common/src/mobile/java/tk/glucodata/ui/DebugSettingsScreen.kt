@@ -154,7 +154,8 @@ fun DebugSettingsScreen(navController: NavController) {
         context.getSharedPreferences("tk.glucodata_preferences", Context.MODE_PRIVATE)
     }
 
-    var logType by remember { mutableStateOf(LogType.TRACE) }
+    var pendingExport by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<LogType?>(null) }
+    var logType by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(LogType.TRACE) }
     // Only the legacy GATT callbacks (Libre 2/3, Dexcom, Accu-Chek, Sibionics) route through
     // setConStatus and record here; the managed drivers set their status directly. Offering
     // the tab to someone whose sensors cannot produce an entry just shows them an empty view
@@ -228,8 +229,9 @@ fun DebugSettingsScreen(navController: NavController) {
     val saveLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain")
     ) { uri ->
+        val selectedType = pendingExport ?: return@rememberLauncherForActivityResult
+        pendingExport = null
         uri ?: return@rememberLauncherForActivityResult
-        val selectedType = logType
         scope.launch {
             var empty = false
             val error = withContext(Dispatchers.IO) {
@@ -275,11 +277,11 @@ fun DebugSettingsScreen(navController: NavController) {
                         return@runCatching null
                     }
                     val outDir = File(context.cacheDir, "exports").apply { mkdirs() }
-                    // Each staged copy is as large as the log itself. Drop earlier ones so
-                    // repeated shares don't quietly park tens of MB in the cache.
-                    outDir.listFiles { f -> f.name.startsWith("juggluco-") }
+                    val cutoff = System.currentTimeMillis() - 24 * 60 * 60_000L
+                    outDir.listFiles { f -> f.isFile && f.name.startsWith("juggluco-") && f.lastModified() < cutoff }
                         ?.forEach { it.delete() }
-                    val stagedFile = File(outDir, selectedType.exportName())
+                    val name = selectedType.exportName()
+                    val stagedFile = File.createTempFile(name.substringBeforeLast('.') + "-", "." + name.substringAfterLast('.'), outDir)
                     staged = stagedFile
                     stagedFile.outputStream().use { output ->
                         writeDebugLogReport(output, reportHeader(), source)
@@ -445,7 +447,8 @@ fun DebugSettingsScreen(navController: NavController) {
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.debug_share_log))
                 }
-                OutlinedButton(onClick = { saveLauncher.launch(logType.exportName()) }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
+                OutlinedButton(onClick = { pendingExport = logType
+                    saveLauncher.launch(logType.exportName()) }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
                     Icon(Symbols.SaveFilled, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.save))

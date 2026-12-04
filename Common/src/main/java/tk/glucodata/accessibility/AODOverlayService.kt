@@ -40,7 +40,6 @@ import tk.glucodata.NotificationMultiSensorSource
 import tk.glucodata.Notify
 import tk.glucodata.R
 import tk.glucodata.SensorBluetooth
-import tk.glucodata.SuperGattCallback
 import tk.glucodata.UiRefreshBus
 import java.util.Locale
 
@@ -519,10 +518,7 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
         val endT = System.currentTimeMillis()
         val startT = endT - 3 * 60 * 60 * 1000L
         val isMmol = Applic.unit == 1
-        val activeSensorSerial = NotificationHistorySource.resolveSensorSerial(
-            tk.glucodata.SensorIdentity.resolveMainSensor()
-                ?.let { main -> SuperGattCallback.previousglucosesensorid ?: main }
-        )
+        val activeSensorSerial = NotificationHistorySource.resolveSensorSerial()
 
         var chartPoints: List<GlucosePoint>
         try {

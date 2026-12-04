@@ -155,7 +155,7 @@ fun getview(type: ComplicationType):WearComplicationValue {
       if (type == SHORT_TEXT) {
           return GlucoseComplicationData.shortValueData(
               glucose,
-              "Glucose Arrow+Value",
+              tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_both),
               complicationPendingIntent,
               glucose?.let { arrowIcon(it) },
           )
@@ -163,7 +163,7 @@ fun getview(type: ComplicationType):WearComplicationValue {
       if (type == LONG_TEXT) {
           return GlucoseComplicationData.longTextData(
               glucose,
-              "Glucose Arrow+Value",
+              tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_both),
               complicationPendingIntent,
               glucose?.let { arrowIcon(it) },
           )
@@ -171,7 +171,7 @@ fun getview(type: ComplicationType):WearComplicationValue {
       if (type == RANGED_VALUE) {
           return GlucoseComplicationData.rangedValueData(
               glucose,
-              "Glucose Arrow+Value",
+              tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_both),
               complicationPendingIntent,
               glucose?.let { arrowIcon(it) },
           )
@@ -196,12 +196,12 @@ fun getview(type: ComplicationType):WearComplicationValue {
     return when (type) {
          PHOTO_IMAGE -> {
          Log.i(LOG_ID,"PHOTO_IMAGE")
-                PhotoImageComplicationData.Builder( image , contentDescription = PlainComplicationText.Builder("Glucose Arrow+Value").build()).setTapAction(complicationPendingIntent).build()
+                PhotoImageComplicationData.Builder( image , contentDescription = PlainComplicationText.Builder(tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_both)).build()).setTapAction(complicationPendingIntent).build()
 			    }
 
            else -> {
              Log.i(LOG_ID,"SMALL_IMAGE")
-                SmallImageComplicationData.Builder( SmallImage.Builder( image, SmallImageType.PHOTO).build(), contentDescription = PlainComplicationText.Builder("Glucose Arrow+Value").build()).setTapAction(complicationPendingIntent).build()
+                SmallImageComplicationData.Builder( SmallImage.Builder( image, SmallImageType.PHOTO).build(), contentDescription = PlainComplicationText.Builder(tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_both)).build()).setTapAction(complicationPendingIntent).build()
 //		setAmbientImage(Icon ambientImage) ??
 			    }
             }

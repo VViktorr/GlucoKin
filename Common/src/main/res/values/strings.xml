@@ -3915,4 +3915,15 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="ottai_status_needs_cloud_bind">Needs cloud bind</string>
     <string name="anytime_status_fetching_history">Fetching history %1$d/%2$d</string>
     <string name="language_available_title">Available languages</string>
+    <string name="libreview_send_unconfirmed">No confirmation from LibreView within 30 seconds.</string>
+    <string name="libre3_reading_warmup">Warming up (%1$d min left)</string>
+    <string name="libre3_reading_quality">No reading (data quality)</string>
+    <string name="libre3_reading_condition">No reading (sensor condition %1$d)</string>
+    <string name="libre3_reading_below">Below %1$d mg/dL</string>
+    <string name="libre3_reading_above">Above %1$d mg/dL</string>
+    <string name="libre3_reading_missing">No reading</string>
+    <string name="libre3_reading_ended">Past nominal wear time</string>
+    <string name="wear_glucose_desc_value">Glucose Value</string>
+    <string name="wear_glucose_desc_arrow">Glucose Arrow</string>
+    <string name="wear_glucose_desc_both">Glucose Arrow+Value</string>
 </resources>

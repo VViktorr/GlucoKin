@@ -154,6 +154,7 @@ class StatsReportExporterTests {
                 writeText("old")
                 setLastModified(now - 48L * 60 * 60 * 1000L)
             }
+            assertTrue(first.name.startsWith("GlucoKin_AGP_"))
             first.setLastModified(now - 60_000L)
             second.setLastModified(now)
 

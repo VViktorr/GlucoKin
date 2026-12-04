@@ -64,6 +64,7 @@ object WearOngoingActivity : OngoingNotification {
             val id = currentNotificationId ?: runCatching {
                 OngoingActivity.recoverOngoingActivity(context)?.notificationId
             }.getOrNull()
+            scheduleExpiry(currentReading())
             id?.let { updateStatus(context, it) }
             Notify.refreshWearNotificationIcon()
         }
@@ -117,7 +118,7 @@ object WearOngoingActivity : OngoingNotification {
     }
 
     private fun currentReading(): GlucoseComplicationData.Reading? =
-        if (Notify.hasSignalLoss()) null else GlucoseComplicationData.currentReading()
+        GlucoseComplicationData.currentReading()?.takeUnless { Notify.signalLossCovers(it.timeMillis) }
 
     private fun buildNotification(
         context: Context,
@@ -199,7 +200,7 @@ object WearOngoingActivity : OngoingNotification {
             if (reading == null) return
             val delay = (reading.timeMillis + Notify.glucosetimeout - System.currentTimeMillis() + 1L)
                 .coerceAtLeast(1L)
-            val task = Runnable { requestRefresh() }
+            val task = Runnable { tk.glucodata.glucosecomplication.WearComplicationValue.updateall() }
             expiryTask = task
             expiryHandler.postDelayed(task, delay)
         }

@@ -51,6 +51,9 @@ internal object BluetoothSensorSelection {
     @JvmStatic
     fun refresh(previous: String?, serial: String?) {
         if (previous == null || serial == null || !SensorIdentity.matches(previous, serial)) {
+            if (!Applic.isWearable && !serial.isNullOrBlank()) {
+                MultiSensorSelection.moveToFront(serial, WearSensorSelectionSync.candidates(serial))
+            }
             Notify.clearSignalLoss()
             Notify.stoplossalarm()
             SuperGattCallback.resetLossNotificationLatches()

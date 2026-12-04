@@ -87,22 +87,22 @@ fun getview(type: ComplicationType):WearComplicationValue {
                             valueBitmap(reading.text, reading.timeMillis),
                         ),
                     ).build(),
-                    contentDescription = PlainComplicationText.Builder(text = "Glucose Value").build(),
+                    contentDescription = PlainComplicationText.Builder(text = tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_value)).build(),
                 )
                     .setTapAction(tapAction)
                     .build()
             }
             SHORT_TEXT -> GlucoseComplicationData.shortValueData(
                 reading,
-                "Glucose Value",
+                tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_value),
                 tapAction,
             )
             RANGED_VALUE -> GlucoseComplicationData.rangedValueData(
                 reading,
-                "Glucose Value",
+                tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_value),
                 tapAction,
             )
-            else -> GlucoseComplicationData.shortValueData(null, "Glucose Value", tapAction)
+            else -> GlucoseComplicationData.shortValueData(null, tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_value), tapAction)
         }
     }
 
@@ -122,19 +122,19 @@ fun getview(type: ComplicationType):WearComplicationValue {
              val image=Icon.createWithBitmap(bitmap)
              val complicationPendingIntent = GlucoseComplicationData.tapAction()
             return MonochromaticImageComplicationData.Builder(
-                    MonochromaticImage.Builder(image).build(), contentDescription = PlainComplicationText.Builder("Glucose Value").build()).setTapAction(complicationPendingIntent).build()
+                    MonochromaticImage.Builder(image).build(), contentDescription = PlainComplicationText.Builder(tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_value)).build()).setTapAction(complicationPendingIntent).build()
             } 
     else if (type == SHORT_TEXT) {
             return GlucoseComplicationData.shortValueData(
                 glucose,
-                "Glucose Value",
+                tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_value),
                 GlucoseComplicationData.tapAction(),
             )
             }
     else if (type == RANGED_VALUE) {
             return GlucoseComplicationData.rangedValueData(
                 glucose,
-                "Glucose Value",
+                tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_value),
                 GlucoseComplicationData.tapAction(),
             )
             }
