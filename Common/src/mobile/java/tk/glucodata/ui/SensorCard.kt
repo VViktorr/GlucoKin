@@ -2954,7 +2954,19 @@ fun SensorCard(
                 var selected by remember(sensor.serial) { mutableStateOf(tk.glucodata.Libre2ReconnectSettings.get(sensor.serial)) }
                 var open by rememberSaveable(sensor.serial) { mutableStateOf(false) }
                 val title = stringResource(R.string.libre2_reconnect_profile)
-                SettingsItem(title = title, subtitle = selected.label, onClick = { open = true })
+                SettingsItem(
+                    title = title,
+                    subtitle = selected.label,
+                    onClick = { open = true },
+                    trailingContent = {
+                        Icon(
+                            imageVector = Symbols.ExpandMoreFilled,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+                Spacer(modifier = Modifier.height(12.dp))
                 if (open) ChoicePickerDialog(
                     title = title, options = profiles.map { it.label }, selectedIndex = selected.ordinal,
                     description = stringResource(R.string.libre2_reconnect_profile_hint),
