@@ -23,6 +23,14 @@ import tk.glucodata.ui.DisplayValues
  * acceptance criteria) and identical glyph decisions at the dead-zone edge.
  */
 class TrendConsumerPointListTests {
+    @Test fun fixedWindowIgnoresMissingGlucoseAndKeepsRealFlatTrend() {
+        val points = listOf(GlucosePoint(60_000L, 80f), GlucosePoint(600_000L, 110f),
+            GlucosePoint(660_000L, 0f), GlucosePoint(720_000L, 110f))
+        assertEquals(0f, TrendEngine.fixedWindowVelocity(points, false, false, 5), 0.001f)
+        assertTrue(TrendEngine.fixedWindowVelocity(points, false, false, 20) > 0f)
+        assertTrue(TrendEngine.fixedWindowVelocity(points.takeLast(2), false, false, 5).isNaN())
+    }
+
     @Test fun aLiveTailKeepsOnlyItsOwnMinutesIntervalAndRecordedValue() {
         val source = GlucosePoint(60_000L, 100f, 95f).also {
             it.sensorSerial = "sensor"; it.uncertainty = GlucoseUncertainty(80f, 110f)

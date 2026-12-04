@@ -151,7 +151,7 @@ public final class SystemGlucoseNotification {
         static Notification render(Context context, Notification original,
                 CurrentDisplaySource.Snapshot reading, float rate, boolean live, boolean metric) {
             final SharedPreferences prefs = preferences(context);
-            final float displayRate = rate;
+            final float displayRate = reading.getSelectedTrendRate() != null ? reading.getDisplayRate() : rate;
             final String value = reading.getPrimaryStr();
             final ContentSlots liveContent = notificationContent(context, prefs, false, reading, displayRate);
             // Recovering preserves the foreground ID's channel, actions and announcement policy.
@@ -165,7 +165,7 @@ public final class SystemGlucoseNotification {
             applyStandardContent(context, builder, liveContent);
             builder.getExtras().putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, live);
             if (live) {
-                applyCapsule(context, builder, value, rate, reading.isMmol(),
+                applyCapsule(context, builder, value, displayRate, reading.isMmol(),
                         prefs.getInt(CAPSULE_LAYOUT, ARROW_THEN_VALUE));
             }
             if (metric) {
@@ -175,7 +175,7 @@ public final class SystemGlucoseNotification {
                                     ? context.getString(R.string.app_display_name) : metricContent.header)
                             .setContentText(null).setSubText(null).setContentInfo(null).setShowWhen(false);
                     if (live) {
-                        applyCapsule(context, builder, value, rate, reading.isMmol(),
+                        applyCapsule(context, builder, value, displayRate, reading.isMmol(),
                                 prefs.getInt(CAPSULE_LAYOUT, ARROW_THEN_VALUE));
                     }
                     // MetricStyle requires a nonblank value and label; a dash denotes
@@ -187,7 +187,7 @@ public final class SystemGlucoseNotification {
                     Log.stack("SystemGlucoseNotification", "MetricStyle unavailable; standard fallback", unavailable);
                     // Restore the standard template using the same content and capsule settings.
                     applyStandardContent(context, builder, liveContent);
-                    applyCapsule(context, builder, value, rate, reading.isMmol(),
+                    applyCapsule(context, builder, value, displayRate, reading.isMmol(),
                             prefs.getInt(CAPSULE_LAYOUT, ARROW_THEN_VALUE));
                     builder.setShowWhen(false);
                 }

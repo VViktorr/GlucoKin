@@ -174,7 +174,7 @@ internal fun FloatingGlucoseOverlay(
     
     // The value and arrow must describe the same resolved reading as the phone hero.
     val trendResult = remember(sensorHistory, viewMode, unitInt, currentSnapshot) {
-        val shownRate = currentSnapshot?.rate?.takeIf { it.isFinite() }
+        val shownRate = currentSnapshot?.selectedTrendRate ?: currentSnapshot?.rate?.takeIf { it.isFinite() }
         val nativeHistory = sensorHistory.map { point ->
             tk.glucodata.GlucosePoint(point.timestamp, point.value, point.rawValue).also {
                 it.sensorSerial = point.sensorSerial

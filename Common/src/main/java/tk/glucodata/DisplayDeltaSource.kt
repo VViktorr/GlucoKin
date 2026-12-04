@@ -9,7 +9,7 @@ object DisplayDeltaSource {
     const val NOTIFICATION_ENABLED = "notification_show_delta"
     const val INTERVAL = "delta_interval_minutes"
 
-    internal data class Result(val text: String, val validUntilMillis: Long)
+    internal data class Result(val text: String, val validUntilMillis: Long, val rate: Float = Float.NaN)
 
     @JvmStatic
     fun resolve(enabled: Boolean, shown: CurrentDisplaySource.Snapshot?, intervalMinutes: Int): String =
@@ -53,7 +53,7 @@ object DisplayDeltaSource {
      * row from another minute must never supply a frozen/downsampled reading's delta.
      * Native history has no per-point identity; its caller-supplied sensor scope is required.
      */
-    private fun formatResult(
+    internal fun formatResult(
         history: List<GlucosePoint>,
         sensorId: String,
         shownAt: Long,
@@ -87,10 +87,10 @@ object DisplayDeltaSource {
             .maxByOrNull { it.timestamp } ?: return null
         fun corrected(point: GlucosePoint): Float =
             CurrentDisplaySource.resolveDisplayValuesForPoint(point, viewMode, isMmol, sensorId).primaryValue
-        val text = GlucoseDelta.format(
-            GlucoseDelta.delta(anchor.timestamp, corrected(anchor), previous.timestamp, corrected(previous), intervalMinutes), isMmol
-        )
-        return text.takeIf { it.isNotEmpty() }?.let { Result(it, anchor.timestamp + maxAgeMillis) }
+        val delta = GlucoseDelta.delta(anchor.timestamp, corrected(anchor), previous.timestamp, corrected(previous), intervalMinutes)
+        if (!delta.isFinite()) return null
+        val rate = delta * (if (isMmol) 18.0182f else 1f) / GlucoseDelta.sanitizeIntervalMinutes(intervalMinutes)
+        return Result(GlucoseDelta.format(delta, isMmol), anchor.timestamp + maxAgeMillis, rate)
     }
 
     private fun isFresh(shownAt: Long, now: Long, maxAgeMillis: Long): Boolean =

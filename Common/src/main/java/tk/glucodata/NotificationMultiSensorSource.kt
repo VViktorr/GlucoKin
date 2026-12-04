@@ -62,7 +62,7 @@ object NotificationMultiSensorSource {
             NotificationChartDrawer.ValueItem(
                 snapshot.fullFormatted,
                 peer.colorArgb,
-                snapshot.rate
+                snapshot.displayRate
             )
         }
 

@@ -248,7 +248,7 @@ class RemoteGlucose {
       final float usedensity = density;
       final int canvasWidth = canvas.getWidth();
       final int canvasHeight = canvas.getHeight();
-      final float rate = snapshot.getRate();
+      final float rate = snapshot.getDisplayRate();
 
       drawWidgetBackground();
       glucosePaint.setColor(glucoseColor);

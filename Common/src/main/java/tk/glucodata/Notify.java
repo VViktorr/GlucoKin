@@ -1289,7 +1289,7 @@ public class Notify {
         return new notGlucose(
                 snapshot.getTimeMillis(),
                 snapshot.getPrimaryStr(),
-                snapshot.getRate(),
+                snapshot.getDisplayRate(),
                 snapshot.getSensorGen());
     }
 
@@ -1452,7 +1452,7 @@ public class Notify {
         }
         return lastForegroundGlucoseTimeMs == current.getTimeMillis()
                 && Float.compare(lastForegroundGlucoseValue, current.getPrimaryValue()) == 0
-                && Float.compare(lastForegroundGlucoseRate, current.getRate()) == 0;
+                && Float.compare(lastForegroundGlucoseRate, current.getDisplayRate()) == 0;
     }
 
     public static void scheduleDataChangedRefresh() {
@@ -1930,7 +1930,7 @@ public class Notify {
             hasvalue = true;
             lastForegroundGlucoseTimeMs = displayedMillis;
             lastForegroundGlucoseValue = displayed != null ? displayed.getPrimaryValue() : glvalue;
-            lastForegroundGlucoseRate = displayed != null ? displayed.getRate()
+            lastForegroundGlucoseRate = displayed != null ? displayed.getDisplayRate()
                     : glucose != null ? glucose.rate : Float.NaN;
             if (displayed != null) {
                 lastDisplayedGlucoseSnapshot = displayed;
@@ -4529,8 +4529,8 @@ public class Notify {
                         nativePoints,
                         viewMode,
                         isMmol);
-        if (fallbackDisplay != null && Float.isFinite(fallbackDisplay.getRate())) {
-            rate = fallbackDisplay.getRate();
+        if (fallbackDisplay != null && (fallbackDisplay.getSelectedTrendRate() != null || Float.isFinite(fallbackDisplay.getRate()))) {
+            rate = fallbackDisplay.getDisplayRate();
         }
 
 
@@ -5059,7 +5059,7 @@ public class Notify {
         }
         int glucoseColor = NotificationChartDrawer.getGlucoseColor(Applic.app, colorVal, isMmol);
 
-        float startupRate = current != null && Float.isFinite(current.getRate()) ? current.getRate() : 0f;
+        float startupRate = current != null ? current.getDisplayRate() : Float.NaN;
 
         arrowBitmap = NotificationChartDrawer.drawArrow(Applic.app, startupRate, isMmol,
                 glucoseColor);

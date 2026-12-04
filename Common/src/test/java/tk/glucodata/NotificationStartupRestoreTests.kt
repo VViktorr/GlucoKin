@@ -1092,6 +1092,8 @@ class NotificationStartupRestoreTests {
                             public long getTimeMillis() { return time; }
                             public float getPrimaryValue() { return value; }
                             public float getRate() { return 0f; }
+                            public float getDisplayRate() { return getRate(); }
+                            public Float getSelectedTrendRate() { return null; }
                             public boolean isMmol() { return false; }
                             public String getSensorId() { return "sensor-1"; }
                             public int getViewMode() { return 0; }

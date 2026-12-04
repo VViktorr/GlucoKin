@@ -19,7 +19,7 @@ object CurrentDisplaySource {
         val causal: Boolean = false
     )
 
-    data class Snapshot(
+    data class Snapshot @JvmOverloads constructor(
         val timeMillis: Long,
         val rate: Float,
         val sensorId: String?,
@@ -32,8 +32,11 @@ object CurrentDisplaySource {
         val sharedDisplayValue: Float,
         val sharedMgdl: Int,
         val isMmol: Boolean,
-        val displayValues: DisplayValues
+        val displayValues: DisplayValues,
+        val selectedTrendRate: Float? = null,
+        val trendDeltaText: String? = null
     ) {
+        val displayRate: Float get() = selectedTrendRate ?: rate
         val primaryValue: Float get() = displayValues.primaryValue
         val primaryStr: String get() = displayValues.primaryStr
         val speechPrimaryStr: String get() = DisplayValueResolver.formatForSpeech(primaryValue, isMmol)
@@ -365,7 +368,25 @@ object CurrentDisplaySource {
             isMmol = isMmol,
             fallbackRate = live?.rate ?: Float.NaN
         )
-        return ResolvedReading(initialSnapshot.copy(rate = canonicalRate), processedPoints, recentPoints)
+        val prefs = Applic.app?.getSharedPreferences(tk.glucodata.settings.SettingsRegistry.FILE, 0)
+        val mode = prefs?.getInt(tk.glucodata.settings.SettingsRegistry.CURRENT_TREND.key, 0) ?: 0
+        val delta = if (mode == -1 && sensorId != null) DisplayDeltaSource.formatResult(
+            recentPoints, sensorId, initialSnapshot.timeMillis, viewMode, isMmol,
+            prefs?.getInt(DisplayDeltaSource.INTERVAL, GlucoseDelta.DEFAULT_INTERVAL_MINUTES)
+                ?: GlucoseDelta.DEFAULT_INTERVAL_MINUTES,
+            initialSnapshot.timeMillis, Notify.glucosetimeout
+        ) else null
+        val selectedRate = when (mode) {
+            -1 -> delta?.rate ?: Float.NaN
+            5, 10, 15, 20 -> tk.glucodata.logic.TrendEngine.fixedWindowVelocity(
+                trendPoints.filter { it.timestamp <= initialSnapshot.timeMillis &&
+                    (it.sensorSerial == null || SensorIdentity.matches(it.sensorSerial, sensorId)) },
+                isRawPrimary(viewMode), isMmol, mode
+            )
+            else -> null
+        }
+        return ResolvedReading(initialSnapshot.copy(rate = canonicalRate, selectedTrendRate = selectedRate,
+            trendDeltaText = if (mode == -1) delta?.text.orEmpty() else null), processedPoints, recentPoints)
     }
 
     /** The live value for the lane this view mode shows first. */

@@ -41,6 +41,7 @@ object TrendEngine {
      */
     @JvmStatic
     fun stateFor(velocity: Float): TrendState = when {
+        !velocity.isFinite() -> TrendState.Unknown
         velocity > 2.0f -> TrendState.DoubleUp
         velocity > 1.0f -> TrendState.SingleUp
         velocity > 0.5f -> TrendState.FortyFiveUp
@@ -212,7 +213,17 @@ object TrendEngine {
      */
     @JvmName("calculateTrendUi")
     fun calculateTrend(history: List<GlucosePoint>, useRaw: Boolean = false, isMmol: Boolean): TrendResult {
-        if (history.size < 2) return TrendResult(TrendState.Flat, 0f, 0f, 0f, 0f)
+        return estimate(history, useRaw, isMmol, null)
+    }
+
+    fun fixedWindowVelocity(history: List<NativeGlucosePoint>, useRaw: Boolean, isMmol: Boolean, minutes: Int): Float {
+        val points = history.map { GlucosePoint(it.value, "", it.timestamp, it.rawValue) }
+        return estimate(points, useRaw, isMmol, minutes * 60_000L).velocity
+    }
+
+    private fun estimate(history: List<GlucosePoint>, useRaw: Boolean, isMmol: Boolean, fixedWindow: Long?): TrendResult {
+        val missing = TrendResult(TrendState.Unknown, Float.NaN, 0f, 0f, 0f)
+        if (history.size < 2) return if (fixedWindow != null) missing else TrendResult(TrendState.Flat, 0f, 0f, 0f, 0f)
 
         // Ensure history is Descending (Newest First) for the default logic
         val ordered = if (history.first().timestamp < history.last().timestamp) {
@@ -236,16 +247,16 @@ object TrendEngine {
         val newestFirst = ordered.filter {
             GlucoseValuePlausibility.isPlausibleDisplayValue(pointValue(it), isMmol)
         }
-        if (newestFirst.size < 2) return TrendResult(TrendState.Flat, 0f, 0f, 0f, 0f)
+        if (newestFirst.size < 2) return if (fixedWindow != null) missing else TrendResult(TrendState.Flat, 0f, 0f, 0f, 0f)
 
         // Window scaled to the sensor's cadence so the slope carries the same
         // confidence on every sensor — see [trendWindowMillis].
-        val windowMillis = trendWindowMillis(newestFirst)
+        val windowMillis = fixedWindow ?: trendWindowMillis(newestFirst)
         val validPoints = newestFirst.takeWhile {
              (newestFirst.first().timestamp - it.timestamp) <= windowMillis
         }.take(30)
 
-        if (validPoints.size < 2) return TrendResult(TrendState.Flat, 0f, 0f, 0f, 0f)
+        if (validPoints.size < 2) return if (fixedWindow != null) missing else TrendResult(TrendState.Flat, 0f, 0f, 0f, 0f)
 
         // Use explicit flag
         val conversionFactor = if (isMmol) GlucoseFormatter.MGDL_PER_MMOL else 1.0f
@@ -274,7 +285,7 @@ object TrendEngine {
 
         val velocity = recencyWeightedSlope(validPoints, usable) {
             (pointValue(it) * conversionFactor).toDouble()
-        } ?: 0f
+        } ?: if (fixedWindow != null) return missing else 0f
 
         // Acceleration: Compare velocity of first half vs second half of window
         // (Rough approximation)

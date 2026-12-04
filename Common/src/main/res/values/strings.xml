@@ -935,6 +935,11 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="clear_history_done">History cleared</string>
     <string name="clear_history_failed">Couldn\'t clear history</string>
     
+    <string name="current_trend_method">Current trend calculation</string>
+    <string name="current_trend_auto">Automatic (existing behavior)</string>
+    <string name="current_trend_delta">Match the displayed change (Δ)</string>
+    <string name="current_trend_smoothed">Smoothed</string>
+    <string name="current_trend_window">Trend window</string>
     <string name="graph_smoothing_title">Data smoothing</string>
     <string name="graph_smoothing_desc">Smooth chart data and, unless Smooth only graph is enabled, resolved glucose values</string>
     <string name="graph_smoothing_none">Disabled</string>

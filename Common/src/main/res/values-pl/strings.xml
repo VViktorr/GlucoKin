@@ -547,6 +547,11 @@
     <string name="alert_sound">Dźwięk Alarmu</string>
     <string name="vibrate_only">Tylko Wibracja</string>
     <string name="sound_vibrate">Dźwięk i Wibracja</string>
+    <string name="current_trend_method">Sposób liczenia bieżącego trendu</string>
+    <string name="current_trend_auto">Automatyczny (dotychczasowy)</string>
+    <string name="current_trend_delta">Zgodny ze zmianą Δ</string>
+    <string name="current_trend_smoothed">Wygładzony</string>
+    <string name="current_trend_window">Okno trendu</string>
     <string name="graph_smoothing_title">Wygładzanie danych</string>
     <string name="graph_smoothing_desc">Wygładza dane wykresu i, jeśli nie włączono „Wygładzaj tylko wykres”, obliczone wartości glukozy</string>
     <string name="graph_smoothing_none">Wyłączone</string>

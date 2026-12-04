@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,7 +71,18 @@ fun DataSmoothingSettingsScreen(
     val smoothingMinutes by viewModel.chartSmoothingMinutes.collectAsStateWithLifecycle()
     val targets by viewModel.dataSmoothingTargets.collectAsStateWithLifecycle()
     val causal by viewModel.dataSmoothingCausal.collectAsStateWithLifecycle()
+    val registry = tk.glucodata.settings.SettingsRegistry
+    val prefs = remember(context) { context.getSharedPreferences(registry.FILE, 0) }
+    var trend by remember { androidx.compose.runtime.mutableIntStateOf(registry.CURRENT_TREND.readInt(prefs)) }
     DataSmoothingSettingsContent(
+        trend = trend,
+        onTrendChange = {
+            prefs.edit().putInt(registry.CURRENT_TREND.key, it).apply()
+            trend = it
+            viewModel.refreshCurrentDisplayAfterSmoothingChange()
+            tk.glucodata.UiRefreshBus.requestDataRefresh()
+            tk.glucodata.Notify.scheduleDataChangedRefresh()
+        },
         smoothingMinutes = smoothingMinutes,
         lastEnabledMinutes = remember(smoothingMinutes) { DataSmoothing.getLastEnabledMinutes(context) },
         targets = targets,
@@ -95,6 +107,8 @@ internal fun DataSmoothingSettingsContent(
     onTargetsChange: (DataSmoothing.Targets) -> Unit,
     onCausalChange: (Boolean) -> Unit,
     onNavigateBack: () -> Unit,
+    trend: Int = 0,
+    onTrendChange: (Int) -> Unit = {},
 ) {
     val isEnabled = smoothingMinutes > 0
     val options = remember { DataSmoothing.enabledMinutesOptions().toList() }
@@ -157,6 +171,28 @@ internal fun DataSmoothingSettingsContent(
                 onCheckedChange = { onEnabledChange(it) },
                 icon = Symbols.TrendingUpFilled
             )
+
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.current_trend_method), style = MaterialTheme.typography.titleMedium)
+            val modes = listOf(0 to R.string.current_trend_auto, -1 to R.string.current_trend_delta,
+                5 to R.string.current_trend_smoothed)
+            modes.forEach { (mode, title) ->
+                val selected = if (mode == 5) trend > 0 else trend == mode
+                Row(
+                    Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton,
+                        onClick = { if (!selected) onTrendChange(mode) }).padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    androidx.compose.material3.RadioButton(selected = selected, onClick = null)
+                    Text(stringResource(title), modifier = Modifier.padding(start = 12.dp))
+                }
+            }
+            if (trend > 0) {
+                Text(stringResource(R.string.current_trend_window))
+                ConnectedButtonGroup(options = listOf(5, 10, 15, 20), selectedOption = trend,
+                    onOptionSelected = onTrendChange, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.minutes_short_format, it)) })
+            }
 
             Column(modifier = Modifier.alpha(contentAlpha)) {
                 Spacer(Modifier.height(16.dp))

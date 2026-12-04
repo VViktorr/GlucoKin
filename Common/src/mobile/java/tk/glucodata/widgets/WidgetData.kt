@@ -43,7 +43,7 @@ data class WidgetSnapshot(
 ) {
     val hasFreshReading: Boolean get() = current != null && dataState.isFresh
     val valueText: String get() = current?.primaryStr ?: "—"
-    val rate: Float get() = current?.rate ?: Float.NaN
+    val rate: Float get() = current?.displayRate ?: Float.NaN
     val unitText: String get() = if (isMmol) "mmol/L" else "mg/dL"
 
     fun stats(period: WidgetStatsPeriod): WidgetRangeStats? {

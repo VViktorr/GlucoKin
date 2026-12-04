@@ -63,7 +63,7 @@ class ArrowDataSourceService: SuspendingComplicationDataSourceService()  {
     }
 
     override fun getPreviewData(type: ComplicationType): ComplicationData {
-      val rate = CurrentDisplaySource.resolveCurrent(Notify.glucosetimeout)?.rate?:1.0f
+      val rate = CurrentDisplaySource.resolveCurrent(Notify.glucosetimeout)?.displayRate ?: Float.NaN
         return MonochromaticImageComplicationData.Builder(
             monochromaticImage = MonochromaticImage.Builder(arrowIcon(rate)).build(),
             contentDescription = PlainComplicationText.Builder(text = tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_arrow)).build() )

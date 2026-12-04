@@ -66,7 +66,7 @@ internal object GlucoseComplicationData {
                 text = snapshot.primaryStr,
                 isMmol = snapshot.isMmol,
                 timeMillis = snapshot.timeMillis,
-                rate = snapshot.rate,
+                rate = snapshot.displayRate,
                 index = snapshot.index,
                 sensorId = snapshot.sensorId,
                 expiresAt = snapshot.timeMillis + if (snapshot.source == tk.glucodata.Libre2Gen1ScanReading.SOURCE)
@@ -117,7 +117,7 @@ internal object GlucoseComplicationData {
             text = resolved.primaryStr,
             isMmol = resolved.isMmol,
             timeMillis = resolved.timeMillis,
-            rate = resolved.rate,
+            rate = resolved.displayRate,
             index = resolved.index,
             sensorId = resolved.sensorId,
         )

@@ -2369,7 +2369,7 @@ class DashboardViewModel(
         prefs.edit().putBoolean(TARGET_RANGE_DEFAULTS_MIGRATION_KEY, true).apply()
     }
 
-    private fun refreshCurrentDisplayAfterSmoothingChange() {
+    internal fun refreshCurrentDisplayAfterSmoothingChange() {
         refreshCurrentDisplaySnapshot()
         // Every smoothing setter funnels through here, so this is the one place
         // the watch needs telling; it smooths with the same settings.

@@ -588,7 +588,7 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
         }
 
         // Use the trend resolved with the displayed reading, as the dashboard does.
-        val displayRate = resolvedDisplay?.rate?.takeIf { it.isFinite() }
+        val displayRate = resolvedDisplay?.selectedTrendRate ?: resolvedDisplay?.rate?.takeIf { it.isFinite() }
             ?: DisplayTrendSource.resolveArrowRate(
                 DisplayTrendSource.endingAtShown(overlayChartPoints, resolvedDisplay),
                 resolvedDisplay, viewMode, isMmol

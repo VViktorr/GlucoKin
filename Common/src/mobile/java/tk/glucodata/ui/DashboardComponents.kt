@@ -261,14 +261,16 @@ fun DashboardCombinedHeader(
             tk.glucodata.logic.TrendEngine.TrendResult(tk.glucodata.logic.TrendEngine.TrendState.Unknown, 0f, 0f, 0f, 0f)
         }
     }
-    val heroTrend = resolvedCurrentSnapshot?.rate?.takeIf { it.isFinite() }?.let { rate ->
+    val heroTrend = resolvedCurrentSnapshot?.selectedTrendRate?.let { rate ->
+        trendResult.copy(state = tk.glucodata.logic.TrendEngine.stateFor(rate), velocity = rate)
+    } ?: resolvedCurrentSnapshot?.rate?.takeIf { it.isFinite() }?.let { rate ->
         trendResult.copy(state = tk.glucodata.logic.TrendEngine.stateFor(rate), velocity = rate)
     } ?: trendResult
     // Signed change over the selected interval — a raw
     // number to sanity-check the estimated arrow against. Same computation as
     // the per-row deltas in the readings list, anchored at the newest point.
     val heroDeltaText = if (showDelta) {
-        remember(movementHistory, isMmol, deltaIntervalMinutes, viewMode) {
+        resolvedCurrentSnapshot?.trendDeltaText ?: remember(movementHistory, isMmol, deltaIntervalMinutes, viewMode) {
             movementHistory.lastOrNull()?.let { newest ->
                 readingDeltaTexts(listOf(newest.timestamp), movementHistory, isMmol, deltaIntervalMinutes,
                     useRaw = viewMode == 1 || viewMode == 3)

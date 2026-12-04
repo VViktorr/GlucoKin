@@ -230,6 +230,10 @@ object SettingsRegistry {
         effectiveString = { tk.glucodata.SensorDisplayName.effectiveWireValue() },
     )
 
+    val CURRENT_TREND = SettingDefinition(
+        "current_display_trend", SettingType.INT, 0, SettingScope.MIRRORED, SettingBackup.INCLUDED,
+    )
+
     val DELTA_INTERVAL_MINUTES = SettingDefinition(
         tk.glucodata.DisplayDeltaSource.INTERVAL, SettingType.INT, tk.glucodata.GlucoseDelta.DEFAULT_INTERVAL_MINUTES,
         SettingScope.MIRRORED, SettingBackup.INCLUDED, minValue = 1f, maxValue = 5f,
@@ -249,6 +253,7 @@ object SettingsRegistry {
     val definitions: List<SettingDefinition> = listOf(
         APP_FONT,
         LEGACY_APP_FONT,
+        CURRENT_TREND,
         DELTA_INTERVAL_MINUTES,
         SMOOTHING_MINUTES,
         SMOOTHING_GRAPH_ONLY,

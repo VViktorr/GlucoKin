@@ -41,6 +41,13 @@ fun TrendArrowCanvas(
     outlineColor: Color? = null,
     shadowColor: Color? = null,
 ) {
+    if (!velocity.isFinite()) {
+        Canvas(modifier = modifier.size(24.dp)) {
+            drawLine(color, Offset(size.width * 0.25f, center.y), Offset(size.width * 0.75f, center.y),
+                strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+        }
+        return
+    }
     val targetRotation = TrendArrowAngle.rotationDegrees(velocity)
 
     val rotation by animateFloatAsState(

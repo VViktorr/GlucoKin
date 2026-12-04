@@ -589,7 +589,7 @@ public class Floating extends View {
                 floatPaint.setColor(floatingforeground);
                 var gety = (floatCanvas.getHeight() - timeHeight - deltaHeight) * 0.98f;
                 var xpos = floatglucosex;
-                var rate = current.getRate();
+                var rate = current.getDisplayRate();
                 if (!isNaN(rate)) {
                     float weightrate = (rate > 1.6 ? -1.0f : (rate < -1.6 ? 1.0f : (rate / -1.6f)));
                     float arrowy = gety - floatfontsize * .4f + weightrate * floatfontsize * .4f;

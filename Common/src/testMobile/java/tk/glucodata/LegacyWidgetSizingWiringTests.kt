@@ -55,7 +55,7 @@ class LegacyWidgetSizingWiringTests {
         val remote = File(moduleRoot, "src/main/java/tk/glucodata/RemoteGlucose.java").readText()
         val widgetRenderer = remote.substringAfter("final RemoteViews widgetRemote(")
             .substringBefore("final RemoteViews arrowremote(")
-        assertTrue(widgetRenderer.contains("snapshot.getRate()"))
+        assertTrue(widgetRenderer.contains("snapshot.getDisplayRate()"))
         assertTrue(widgetRenderer.contains("NotificationChartDrawer.drawArrow("))
         assertTrue(!widgetRenderer.contains("drawarrow("))
         assertTrue(widgetRenderer.contains("Float.isFinite(rate)"))
