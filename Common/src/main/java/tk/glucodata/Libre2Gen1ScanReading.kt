@@ -10,6 +10,9 @@ internal object Libre2Gen1ScanReading {
 
     data class Reading(val minute: Int, val time: Long, val mgdl: Int)
 
+    internal fun isFresh(time: Long, now: Long, maxAge: Long): Boolean =
+        time > 0L && time <= now && now - time < MAX_AGE_MS && now - time <= maxAge
+
     private fun preferences() = Applic.app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private fun key(serial: String) = SensorIdentity.canonicalSensorId(serial) ?: serial
@@ -20,7 +23,7 @@ internal object Libre2Gen1ScanReading {
         val id = key(serial)
         val prefs = preferences()
         val time = prefs.getLong("$id.time", 0L)
-        if (time <= 0 || time > now || now - time >= MAX_AGE_MS || now - time > maxAge) return null
+        if (!isFresh(time, now, maxAge)) return null
         armExpiry(serial, time)
         return Reading(prefs.getInt("$id.minute", -1), time, prefs.getInt("$id.mgdl", 0))
             .takeIf { GlucoseValuePlausibility.isPlausibleMgdl(it.mgdl.toFloat()) }
@@ -40,7 +43,7 @@ internal object Libre2Gen1ScanReading {
     @Synchronized
     fun acceptFromPhone(serial: String, reading: Reading): Boolean {
         if (reading.minute !in 0..65535 || !GlucoseValuePlausibility.isPlausibleMgdl(reading.mgdl.toFloat()) ||
-            System.currentTimeMillis() - reading.time !in 0L until MAX_AGE_MS ||
+            !isFresh(reading.time, System.currentTimeMillis(), MAX_AGE_MS) ||
             reading.minute <= preferences().getInt("${key(serial)}.minute", -1)) return false
         store(serial, reading)
         return true

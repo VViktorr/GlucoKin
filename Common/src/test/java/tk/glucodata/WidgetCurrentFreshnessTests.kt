@@ -19,6 +19,12 @@ class WidgetCurrentFreshnessTests {
             isMmol = false
         ))
 
+    @Test fun nfcExpiresAtSixtySecondsEvenWithTheBleDisplayWindow() {
+        val measuredAt = 1_700_000_000_000L
+        assertTrue(Libre2Gen1ScanReading.isFresh(measuredAt, measuredAt + 59_999L, Notify.glucosetimeout))
+        assertFalse(Libre2Gen1ScanReading.isFresh(measuredAt, measuredAt + 60_000L, Notify.glucosetimeout))
+    }
+
     @Test fun fifteenMinuteCurrentReadingIsHidden() {
         val stale = reading(System.currentTimeMillis() - 15 * 60_000L)
         assertNull(WidgetDisplaySource.resolveDisplaySnapshot(stale, emptyList(), "test"))
