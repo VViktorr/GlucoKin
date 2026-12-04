@@ -306,6 +306,10 @@ jobs:
           cat build/release/phone/SHA256SUMS.txt build/release/wear/SHA256SUMS.txt > build/release/assets/SHA256SUMS.txt
           (cd build/release/assets && sha256sum --check SHA256SUMS.txt)
           {
+            if [ -f "docs/releases/${APK_VERSION}.md" ]; then
+              cat "docs/releases/${APK_VERSION}.md"
+              echo
+            fi
             echo '## GlucoKin'
             echo
             echo '- Phone and Wear OS APKs for ARM32 and ARM64.'
