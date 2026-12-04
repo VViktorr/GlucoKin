@@ -73,7 +73,7 @@ Click any screenshot to view it at full size.
 
 ## Building
 
-Use JDK 21, Android SDK Platform 37.2, Build-Tools 37.0.0, NDK r30 (`30.0.16248370`), and CMake 4.1.2. The repository includes the Gradle 9.9.2 wrapper.
+Use JDK 21, Android SDK Platform 37.2, Build-Tools 37.0.0, NDK r30 (`30.0.16248370`), and CMake 4.1.2. The repository includes the Gradle 9.9.3 wrapper.
 
 | SDK setting | Phone | Wear OS |
 | --- | --- | --- |
