@@ -2,7 +2,7 @@
     <string name="language">nl</string>
     <string name="languagename">Taal</string>
 
-    <string name="app_name">JugglucoNG</string>
+    <string name="app_name">GlucoKin</string>
 
     <string name="ok">OK</string>
     <string name="cancel">Annuleren</string>
@@ -17,7 +17,7 @@
     <string name="kerfstok_missing_message">Kerfstok niet geïnstalleerd. Je kunt het krijgen in Garmin connectiq</string>
 
     <string name="alarm_description">Te hoog of te laag glucosee</string>
-    <string name="loss_description">Juggluco heeft geen contact met de sensor meer</string>
+    <string name="loss_description">GlucoKin heeft geen contact met de sensor meer</string>
     <string name="numalarm_description">Herinnering</string>
     <string name="notification_description">Meldt huidige glucose waarde.</string>
     <string name="ongoing_description">Ongoing program</string>
@@ -211,7 +211,7 @@
  <string name="deleteconnection">Verwijder verbinding?</string>
  <string name="heartrate">Hartslag</string>
 <string name="sensorpermission">Sensors permission</string>
-<string name="sensorpermissionmessage">nodig om hartslag weer te geven. Stel het in via Device Settings, Apps, Permissions, Juggluco</string>
+<string name="sensorpermissionmessage">nodig om hartslag weer te geven. Stel het in via Device Settings, Apps, Permissions, GlucoKin</string>
  <string name="xdripbroadcast">xDrip broadcast</string>
  <string name="floatglucose">Zwevende glucose</string>
 <string name="fontsize">Lettergrootte</string>
@@ -323,7 +323,7 @@
 <string name="resendwarning">Alle gegevens worden opnieuw verzonden, wat tijd kost en gevolgen kan hebben voor Libreview en Kerfstok</string>
 <string name="parseip">Fout bij interpreteren van IP</string>
 <string name="toomanyhosts">Maximumaantal hosts overschreden</string>
-<string name="senthosts">Juggluco zendt naar maximaal 6 hosts</string>
+<string name="senthosts">GlucoKin zendt naar maximaal 6 hosts</string>
    <string name="clampnow">Vast nu</string>
     <string name="sendfrom">Zend vanaf:</string>
  <string name="changestartbutton">Begin wijzigen</string>
@@ -345,7 +345,7 @@
 <string name="photomessage">Scan data matrix van een Dexcom G7/ONE+ of Sibionics GS1 sensor of de kloon QR code</string>
    <string name="dexfuture">Voorspel (Dexcom)</string>
    <string name="initializing">Initialiseren</string>
-<string name="startjuggluco">Juggluco draait op telefoon?\n\nWIFI en Bluetooth ingeschakeld?</string>
+<string name="startjuggluco">GlucoKin draait op telefoon?\n\nWIFI en Bluetooth ingeschakeld?</string>
 <string name="connected">Verbonden!</string>
    <string name="useclose">Sluitknop</string> 
    <string name="filesize">Bestandsgrootte</string> 
@@ -638,7 +638,7 @@ Als je op OK drukt, wordt er een verbinding gemaakt op deze telefoon en wordt er
     <string name="scheduled_backup_acknowledge">Bevestigen en nieuwste back-up als referentie gebruiken</string>
     <string name="backup_integrity_channel">Waarschuwingen voor back-upintegriteit</string>
     <string name="backup_integrity_channel_desc">Kritieke waarschuwingen wanneer een automatische back-up mogelijk veel minder gegevens bevat</string>
-    <string name="backup_integrity_notification_title">Controleer uw JugglucoNG-back-up</string>
+    <string name="backup_integrity_notification_title">Controleer uw GlucoKin-back-up</string>
     <string name="backup_integrity_notification_text">De nieuwste back-up is onverwacht kleiner. Oudere back-ups zijn bewaard. Open de back-upinstellingen om dit te controleren.</string>
     <string name="export_everything">Alles</string>
     <string name="export_history_data_desc">Glucosegeschiedenis, journaalitems en insulinepresets</string>
@@ -889,7 +889,7 @@ Als je op OK drukt, wordt er een verbinding gemaakt op deze telefoon en wordt er
     <string name="libre_setup_libreview_note_title">Libre 3 + LibreView</string>
     <string name="libre_setup_advanced_options_desc">Pas experimenteel Libre 3-scangedrag aan voordat je koppelt.</string>
     <string name="libre3_nfc_command_title">Libre 3 NFC-opdracht</string>
-    <string name="libre3_nfc_command_desc">Kies welk commando Juggluco verstuurt tijdens de Libre 3 NFC-scan</string>
+    <string name="libre3_nfc_command_desc">Kies welk commando GlucoKin verstuurt tijdens de Libre 3 NFC-scan</string>
     <string name="libre3_nfc_command_auto">Auto</string>
     <string name="libre3_nfc_command_auto_desc">Gebruik het standaard Libre 3-scangedrag van Juggluco</string>
     <string name="libre3_nfc_command_activate">A0 Activeren</string>
@@ -1507,7 +1507,7 @@ Als je op OK drukt, wordt er een verbinding gemaakt op deze telefoon en wordt er
     <string name="wear_transport_gms_unavailable">Google Play Services unavailable; Wear transport is disabled.</string>
     <string name="wear_transport_reinit_desc">Force a fresh watch discovery and network sync cycle.</string>
     <string name="wear_watch_app_missing">Horloge-app ontbreekt</string>
-    <string name="wear_watch_app_missing_hint">Installeer Juggluco op dit horloge en tik daarna op vernieuwen.</string>
+    <string name="wear_watch_app_missing_hint">Installeer GlucoKin op dit horloge en tik daarna op vernieuwen.</string>
     <string name="wear_auto_sensor_switch">Sensor automatisch wisselen</string>
     <string name="wear_auto_sensor_switch_on_desc">Telefoon en horloge geven de sensor zelf door, zodat het apparaat dat binnen bereik is hem uitleest.</string>
     <string name="wear_auto_sensor_switch_off_desc">Alleen het apparaat dat u kiest leest de sensor uit.</string>
@@ -2626,7 +2626,7 @@ Als je op OK drukt, wordt er een verbinding gemaakt op deze telefoon en wordt er
     <string name="sms_max_per_hour">Max. berichten per uur</string>
     <string name="sms_max_per_day">Max. berichten per dag</string>
     <string name="sms_sent_today">Verstuurd in de laatste 24 uur: %1$d</string>
-    <string name="sms_permission_desc">JugglucoNG heeft toestemming nodig om sms\'jes te sturen voordat deze bestemming werkt.</string>
+    <string name="sms_permission_desc">GlucoKin heeft toestemming nodig om sms\'jes te sturen voordat deze bestemming werkt.</string>
     <string name="sms_permission_grant">Toestaan</string>
     <string name="sms_no_telephony">Dit apparaat kan geen sms versturen.</string>
     <string name="sms_preview_title">Voorbeeld</string>
@@ -2644,7 +2644,7 @@ Als je op OK drukt, wordt er een verbinding gemaakt op deze telefoon en wordt er
     <string name="sms_event_no_data">Al %1$d min geen sensordata</string>
     <string name="sms_event_all_clear">Alles veilig</string>
     <string name="sms_event_relay">Update (geen dataverbinding)</string>
-    <string name="sms_event_test">Testbericht van JugglucoNG</string>
+    <string name="sms_event_test">Testbericht van GlucoKin</string>
     <string name="sms_body_no_reading">Nog geen meting</string>
 
     <!-- In-app updates (GitHub releases) -->
@@ -2684,13 +2684,13 @@ Als je op OK drukt, wordt er een verbinding gemaakt op deze telefoon en wordt er
     <string name="app_updates_verifying_title">Download controleren</string>
     <string name="app_updates_verifying_body">Handtekening en versie worden gecontroleerd voor het installeren.</string>
     <string name="app_updates_ready_title">%1$s klaar om te installeren</string>
-    <string name="app_updates_ready_body">Android vraagt om bevestiging. JugglucoNG sluit en opent opnieuw; sensorverbindingen komen vanzelf terug.</string>
+    <string name="app_updates_ready_body">Android vraagt om bevestiging. GlucoKin sluit en opent opnieuw; sensorverbindingen komen vanzelf terug.</string>
     <string name="app_updates_up_to_date_title">Je hebt de nieuwste versie</string>
     <string name="app_updates_last_checked">Laatst gecontroleerd %1$s</string>
     <string name="app_updates_never_checked">nooit</string>
     <string name="app_updates_error_title">Controleren op updates mislukt</string>
-    <string name="app_updates_permission_title">Installeren vanuit JugglucoNG toestaan</string>
-    <string name="app_updates_permission_body">Android heeft eenmalig toestemming nodig voordat JugglucoNG zijn eigen update kan installeren.</string>
+    <string name="app_updates_permission_title">Installeren vanuit GlucoKin toestaan</string>
+    <string name="app_updates_permission_body">Android heeft eenmalig toestemming nodig voordat GlucoKin zijn eigen update kan installeren.</string>
     <string name="app_updates_permission_action">Instellingen openen</string>
     <string name="app_updates_unsupported_store_title">Updates komen van je appstore</string>
     <string name="app_updates_unsupported_store_body">Deze kopie is geïnstalleerd door %1$s, die updates zelf regelt.</string>
@@ -2701,11 +2701,11 @@ Als je op OK drukt, wordt er een verbinding gemaakt op deze telefoon en wordt er
     <string name="app_updates_error_parse">De updatebron gaf iets onverwachts terug.</string>
     <string name="app_updates_error_no_artifact">De nieuwste release heeft geen download voor deze build.</string>
     <string name="app_updates_error_checksum">De download kwam niet overeen met de controlesom en is verwijderd.</string>
-    <string name="app_updates_error_signature">De gedownloade APK is met een andere sleutel ondertekend en is verwijderd. Installeer JugglucoNG alleen via de officiële releasepagina.</string>
+    <string name="app_updates_error_signature">De gedownloade APK is met een andere sleutel ondertekend en is verwijderd. Installeer GlucoKin alleen via de officiële releasepagina.</string>
     <string name="app_updates_error_package">De gedownloade APK hoort bij een andere app.</string>
     <string name="app_updates_error_downgrade">Die release is niet nieuwer dan de geïnstalleerde versie.</string>
     <string name="app_updates_error_storage">Niet genoeg vrije ruimte voor de download.</string>
-    <string name="app_updates_error_install_permission">JugglucoNG mag nog geen apps installeren.</string>
+    <string name="app_updates_error_install_permission">GlucoKin mag nog geen apps installeren.</string>
     <string name="app_updates_error_install_failed">De installatie is niet voltooid.</string>
     <string name="app_updates_error_cancelled">Installatie geannuleerd.</string>
     <string name="app_updates_source_title">Updatebron</string>
@@ -3008,7 +3008,7 @@ Als je op OK drukt, wordt er een verbinding gemaakt op deze telefoon en wordt er
     <string name="wearos_config_title">Wear OS-configuratie</string>
     <string name="watch_status_section">Horlogestatus</string>
     <string name="watch_none_found">Geen Wear OS-horloges gevonden</string>
-    <string name="watch_none_found_hint">Open Juggluco op het horloge en tik dan op vernieuwen</string>
+    <string name="watch_none_found_hint">Open GlucoKin op het horloge en tik dan op vernieuwen</string>
     <string name="watch_routing_section">Routering</string>
     <string name="watch_enter_amounts">Hoeveelheden op het horloge invoeren</string>
     <string name="watch_enter_amounts_on">Invoer op het horloge wordt opgeslagen en met de telefoon gesynchroniseerd.</string>
@@ -3519,7 +3519,7 @@ Als je op OK drukt, wordt er een verbinding gemaakt op deze telefoon en wordt er
     <string name="libre3_managed_receiver_desc">Ontvanger-ID %1$s</string>
     <string name="libre3_managed_identity_none">Niet gedownload</string>
     <string name="libre3_managed_identity_list">App-identiteitenset %1$s: %2$s</string>
-    <string name="libre3_managed_identity_desc">JugglucoNG downloadt deze gegevens normaal bij het scannen van een Libre 3-sensor.</string>
+    <string name="libre3_managed_identity_desc">GlucoKin downloadt deze gegevens normaal bij het scannen van een Libre 3-sensor.</string>
     <string name="libre3_managed_receiver_own">Ontvanger-ID van de telefoon %1$s</string>
     <string name="libre3_managed_receiver_help">Gebruik dezelfde ontvanger-ID bij het overzetten van een actieve sensor.</string>
     <string name="libre3_managed_credentials">Verbindingsgegevens</string>

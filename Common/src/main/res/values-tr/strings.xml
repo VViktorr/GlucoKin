@@ -1,7 +1,7 @@
 <resources>
     <string name="language">tr</string>
     <string name="languagename">Dil</string>
-    <string name="app_name">JugglucoNG</string>
+    <string name="app_name">GlucoKin</string>
 
     <string name="ok">Tamam</string>
     <string name="cancel">İptal</string>
@@ -15,7 +15,7 @@
     <string name="kerfstok_missing_message">Kerfstok saate yüklenmiyor. Garmin Connect IQ mağazasından alabilirsiniz.</string>
 
     <string name="alarm_description">Çok düşük veya çok yüksek glikoz</string>
-    <string name="loss_description">Juggluco sensörle bağlantıyı kaybetti.</string>
+    <string name="loss_description">GlucoKin sensörle bağlantıyı kaybetti.</string>
     <string name="numalarm_description">Hatırlatıcı: Doz, yemek veya egzersiz</string>
     <string name="notification_description">Mevcut glikoz değerini bildirir.</string>
     <string name="ongoing_description">Devam eden program</string>
@@ -215,7 +215,7 @@
  <string name="heartrate">Kalp atış hızı</string>
  <string name="xdripbroadcast">xDrip Yayını</string>
  <string name="sensorpermission">Sensör izni</string>
- <string name="sensorpermissionmessage">Kalp atış hızının görüntülenmesi gerekiyor. Buradan ayarlayın: Cihaz Ayarları, Uygulamalar, Uygulama İzinleri, Juggluco</string>
+ <string name="sensorpermissionmessage">Kalp atış hızının görüntülenmesi gerekiyor. Buradan ayarlayın: Cihaz Ayarları, Uygulamalar, Uygulama İzinleri, GlucoKin</string>
  <string name="floatglucose">Yüzen Glikoz</string>
 
  <string name="fontsize">Yazı Boyutu</string>
@@ -333,7 +333,7 @@
 <string name="resendwarning">Tüm verilerin tekrar gönderilmesi zaman alır. Libreview ve Kerfstok için sonuçları olabilir.</string>
 <string name="parseip">IP ayrıştırma hatası</string>
 <string name="toomanyhosts">Maksimum ana bilgisayar sayısı aşıldı.</string>
-<string name="senthosts">Juggluco en fazla 6 ana bilgisayara gönderir.</string>
+<string name="senthosts">GlucoKin en fazla 6 ana bilgisayara gönderir.</string>
    <string name="clampnow">Ekranı Kilitle</string>
     <string name="sendfrom">"Gönderen: "</string>
  <string name="changestartbutton">Başlangıcı değiştir</string>
@@ -363,7 +363,7 @@
    <string name="photomessage">Dexcom G7 veya Sibionics (Çin) sensörünün veri matrisini (karekodunu) tarayın.</string>
    <string name="dexfuture">Tahmin (Dexcom)</string>
    <string name="initializing">Başlatılıyor</string> 
-   <string name="startjuggluco">Juggluco telefonda çalışıyor mu?\n\nWIFI ve Bluetooth etkin mi?</string> 
+   <string name="startjuggluco">GlucoKin telefonda çalışıyor mu?\n\nWIFI ve Bluetooth etkin mi?</string>
    <string name="connected">Bağlandı!</string> 
    <string name="useclose">Kapatma tuşu</string> 
    <string name="filesize">Dosya Boyutu</string> 
@@ -590,7 +590,7 @@ Tamam\'a basmak bağlantı için QR kod görüntüleyecektir. QR kodu diğer tel
     <string name="scheduled_backup_acknowledge">Onayla ve en yeni yedeği referans olarak kullan</string>
     <string name="backup_integrity_channel">Yedek bütünlüğü uyarıları</string>
     <string name="backup_integrity_channel_desc">Otomatik yedek önemli ölçüde daha az veri içerebileceğinde kritik uyarılar</string>
-    <string name="backup_integrity_notification_title">JugglucoNG yedeğinizi kontrol edin</string>
+    <string name="backup_integrity_notification_title">GlucoKin yedeğinizi kontrol edin</string>
     <string name="backup_integrity_notification_text">En yeni yedek beklenmedik biçimde daha küçük. Eski yedekler korundu. İncelemek için yedekleme ayarlarını açın.</string>
     <string name="export_everything">Her şey</string>
     <string name="export_history_data_desc">Glikoz geçmişi, günlük kayıtları ve insülin hazır ayarları</string>
@@ -847,7 +847,7 @@ Tamam\'a basmak bağlantı için QR kod görüntüleyecektir. QR kodu diğer tel
     <string name="libre_setup_libreview_note_title">Libre 3 + LibreView</string>
     <string name="libre_setup_advanced_options_desc">Eşleştirmeden önce deneysel Libre 3 tarama davranışını ayarlayın.</string>
     <string name="libre3_nfc_command_title">Libre 3 NFC komutu</string>
-    <string name="libre3_nfc_command_desc">Juggluco için Libre 3 NFC taraması sırasında hangi komutun gönderileceğini seçin</string>
+    <string name="libre3_nfc_command_desc">GlucoKin için Libre 3 NFC taraması sırasında hangi komutun gönderileceğini seçin</string>
     <string name="libre3_nfc_command_auto">Otomatik</string>
     <string name="libre3_nfc_command_auto_desc">Juggluco için varsayılan Libre 3 tarama davranışını kullan</string>
     <string name="libre3_nfc_command_activate">A0 Etkinleştir</string>
@@ -1492,7 +1492,7 @@ Tamam\'a basmak bağlantı için QR kod görüntüleyecektir. QR kodu diğer tel
     <string name="wear_transport_gms_unavailable">Google Play Services unavailable; Wear transport is disabled.</string>
     <string name="wear_transport_reinit_desc">Force a fresh watch discovery and network sync cycle.</string>
     <string name="wear_watch_app_missing">Saat uygulaması eksik</string>
-    <string name="wear_watch_app_missing_hint">Bu saate Juggluco\'yu yükleyin, ardından yenile\'ye dokunun.</string>
+    <string name="wear_watch_app_missing_hint">Bu saate GlucoKin\'yu yükleyin, ardından yenile\'ye dokunun.</string>
     <string name="wear_auto_sensor_switch">Sensörü otomatik değiştir</string>
     <string name="wear_auto_sensor_switch_on_desc">Telefon ve saat sensörü kendi aralarında devrediyor; menzilde olan hangisiyse sensörü o okur.</string>
     <string name="wear_auto_sensor_switch_off_desc">Sensörü yalnızca seçtiğiniz cihaz okur.</string>
@@ -2611,7 +2611,7 @@ Tamam\'a basmak bağlantı için QR kod görüntüleyecektir. QR kodu diğer tel
     <string name="sms_max_per_hour">Saatte en fazla mesaj</string>
     <string name="sms_max_per_day">Günde en fazla mesaj</string>
     <string name="sms_sent_today">Son 24 saatte gönderilen: %1$d</string>
-    <string name="sms_permission_desc">Bu hedefin çalışması için JugglucoNG\'nin SMS gönderme izni gerekir.</string>
+    <string name="sms_permission_desc">Bu hedefin çalışması için GlucoKin\'nin SMS gönderme izni gerekir.</string>
     <string name="sms_permission_grant">İzin ver</string>
     <string name="sms_no_telephony">Bu cihaz SMS gönderemiyor.</string>
     <string name="sms_preview_title">Önizleme</string>
@@ -2629,7 +2629,7 @@ Tamam\'a basmak bağlantı için QR kod görüntüleyecektir. QR kodu diğer tel
     <string name="sms_event_no_data">%1$d dk sensör verisi yok</string>
     <string name="sms_event_all_clear">Tehlike geçti</string>
     <string name="sms_event_relay">Güncelleme (veri bağlantısı yok)</string>
-    <string name="sms_event_test">JugglucoNG test mesajı</string>
+    <string name="sms_event_test">GlucoKin test mesajı</string>
     <string name="sms_body_no_reading">Henüz ölçüm yok</string>
 
     <!-- In-app updates (GitHub releases) -->
@@ -2669,13 +2669,13 @@ Tamam\'a basmak bağlantı için QR kod görüntüleyecektir. QR kodu diğer tel
     <string name="app_updates_verifying_title">İndirme doğrulanıyor</string>
     <string name="app_updates_verifying_body">Kurulumdan önce imza ve sürüm denetleniyor.</string>
     <string name="app_updates_ready_title">%1$s kuruluma hazır</string>
-    <string name="app_updates_ready_body">Android onay isteyecek. JugglucoNG kapanıp yeniden açılır; sensör bağlantıları kendiliğinden geri döner.</string>
+    <string name="app_updates_ready_body">Android onay isteyecek. GlucoKin kapanıp yeniden açılır; sensör bağlantıları kendiliğinden geri döner.</string>
     <string name="app_updates_up_to_date_title">En son sürümü kullanıyorsunuz</string>
     <string name="app_updates_last_checked">Son denetim %1$s</string>
     <string name="app_updates_never_checked">hiç</string>
     <string name="app_updates_error_title">Güncelleme denetimi başarısız</string>
-    <string name="app_updates_permission_title">JugglucoNG\'den kuruluma izin verin</string>
-    <string name="app_updates_permission_body">JugglucoNG kendi güncellemesini kurabilmeden önce Android tek seferlik bir izin ister.</string>
+    <string name="app_updates_permission_title">GlucoKin\'den kuruluma izin verin</string>
+    <string name="app_updates_permission_body">GlucoKin kendi güncellemesini kurabilmeden önce Android tek seferlik bir izin ister.</string>
     <string name="app_updates_permission_action">Ayarları aç</string>
     <string name="app_updates_unsupported_store_title">Güncellemeler mağazanızdan gelir</string>
     <string name="app_updates_unsupported_store_body">Bu kopya %1$s tarafından kuruldu; güncellemeleri o yönetiyor.</string>
@@ -2686,11 +2686,11 @@ Tamam\'a basmak bağlantı için QR kod görüntüleyecektir. QR kodu diğer tel
     <string name="app_updates_error_parse">Güncelleme kaynağı beklenmedik bir yanıt döndürdü.</string>
     <string name="app_updates_error_no_artifact">En son sürümde bu yapı için indirilecek dosya yok.</string>
     <string name="app_updates_error_checksum">İndirilen dosya sağlama toplamıyla uyuşmadı ve silindi.</string>
-    <string name="app_updates_error_signature">İndirilen APK farklı bir anahtarla imzalanmış ve silindi. JugglucoNG\'yi yalnızca resmî sürüm sayfasından kurun.</string>
+    <string name="app_updates_error_signature">İndirilen APK farklı bir anahtarla imzalanmış ve silindi. GlucoKin\'yi yalnızca resmî sürüm sayfasından kurun.</string>
     <string name="app_updates_error_package">İndirilen APK başka bir uygulamaya ait.</string>
     <string name="app_updates_error_downgrade">O sürüm, kurulu sürümden yeni değil.</string>
     <string name="app_updates_error_storage">İndirme için yeterli boş alan yok.</string>
-    <string name="app_updates_error_install_permission">JugglucoNG\'nin henüz uygulama kurma izni yok.</string>
+    <string name="app_updates_error_install_permission">GlucoKin\'nin henüz uygulama kurma izni yok.</string>
     <string name="app_updates_error_install_failed">Kurulum tamamlanmadı.</string>
     <string name="app_updates_error_cancelled">Kurulum iptal edildi.</string>
     <string name="app_updates_source_title">Güncelleme kaynağı</string>
@@ -2993,7 +2993,7 @@ Tamam\'a basmak bağlantı için QR kod görüntüleyecektir. QR kodu diğer tel
     <string name="wearos_config_title">Wear OS yapılandırması</string>
     <string name="watch_status_section">Saat durumu</string>
     <string name="watch_none_found">Wear OS saati bulunamadı</string>
-    <string name="watch_none_found_hint">Saatte Juggluco’yu açın, ardından yenile’ye dokunun</string>
+    <string name="watch_none_found_hint">Saatte GlucoKin’yu açın, ardından yenile’ye dokunun</string>
     <string name="watch_routing_section">Yönlendirme</string>
     <string name="watch_enter_amounts">Miktarları saatte gir</string>
     <string name="watch_enter_amounts_on">Saatte yapılan girişler kaydedilir ve telefonla eşitlenir.</string>
@@ -3504,7 +3504,7 @@ Tamam\'a basmak bağlantı için QR kod görüntüleyecektir. QR kodu diğer tel
     <string name="libre3_managed_receiver_desc">Alıcı kimliği %1$s</string>
     <string name="libre3_managed_identity_none">İndirilmedi</string>
     <string name="libre3_managed_identity_list">Uygulama kimliği kümesi %1$s: %2$s</string>
-    <string name="libre3_managed_identity_desc">JugglucoNG normalde bu bilgileri bir Libre 3 sensörünü taradığınızda indirir.</string>
+    <string name="libre3_managed_identity_desc">GlucoKin normalde bu bilgileri bir Libre 3 sensörünü taradığınızda indirir.</string>
     <string name="libre3_managed_receiver_own">Telefonun alıcı kimliği %1$s</string>
     <string name="libre3_managed_receiver_help">Etkin bir sensörü aktarırken aynı alıcı kimliğini kullanın.</string>
     <string name="libre3_managed_credentials">Bağlantı kimlik bilgileri</string>

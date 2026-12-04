@@ -1,7 +1,7 @@
 <resources>
     <string name="language">be</string>
     <string name="languagename">Мова</string>
-    <string name="app_name">JugglucoNG</string>
+    <string name="app_name">GlucoKin</string>
 
     <string name="ok">OK</string>
     <string name="cancel">Адмяніць</string>
@@ -15,7 +15,7 @@
     <string name="kerfstok_missing_message">Kerfstok не ўсталёўваецца на гадзіннік. Вы можаце набыць яго ў краме Garmin</string>
 
     <string name="alarm_description">Занадта нізкі або занадта высокі ўзровень глюкозы</string>
-    <string name="loss_description">Juggluco страціў сувязь з датчыкам</string>
+    <string name="loss_description">GlucoKin страціў сувязь з датчыкам</string>
     <string name="numalarm_description">Напамін пра дозу, ежу або фізічныя практыкаванні</string>
     <string name="notification_description">Паведамляе бягучае значэнне глюкозы</string>
     <string name="ongoing_description">Пастаянная праграма</string>
@@ -215,7 +215,7 @@
  <string name="heartrate">Пульс</string>
  <string name="xdripbroadcast">Tрансляцыя ў AAPS</string>
  <string name="sensorpermission">Для адлюстравання пульса неабходны дазвол датчыкаў</string>
- <string name="sensorpermissionmessage">Усталюйце гэта ў Наладах прылады, Праграмах, Дазволах, Juggluco</string>
+ <string name="sensorpermissionmessage">Усталюйце гэта ў Наладах прылады, Праграмах, Дазволах, GlucoKin</string>
  <string name="floatglucose">Плав. глюкоза</string>
  <string name="floatglucoseshort">@string/floatglucose</string>
 
@@ -331,7 +331,7 @@
  <string name="resendwarning">Усе дадзеныя будуць адпраўлены зноў, што патрабуе часу і можа мець наступствы для Libreview і Kerfstok</string>
  <string name="parseip">Памылка аналізу IP</string>
  <string name="toomanyhosts">Перавышана максімальная колькасць хостаў</string>
- <string name="senthosts">Juggluco адпраўляе максімум 6 хостам</string>
+ <string name="senthosts">GlucoKin адпраўляе максімум 6 хостам</string>
 
  <string name="clampnow">Цяпер зацісніце</string>
  <string name="sendfrom">"Даслаць з: "</string>
@@ -481,7 +481,7 @@
     <string name="scheduled_backup_acknowledge">Пацвердзіць і выкарыстоўваць апошнюю копію як базавую</string>
     <string name="backup_integrity_channel">Папярэджанні пра цэласнасць копій</string>
     <string name="backup_integrity_channel_desc">Крытычныя папярэджанні, калі аўтаматычная копія можа ўтрымліваць значна менш даных</string>
-    <string name="backup_integrity_notification_title">Праверце рэзервовую копію JugglucoNG</string>
+    <string name="backup_integrity_notification_title">Праверце рэзервовую копію GlucoKin</string>
     <string name="backup_integrity_notification_text">Апошняя копія нечакана паменшылася. Старэйшыя копіі захаваны. Адкрыйце налады рэзервовага капіравання для праверкі.</string>
     <string name="export_everything">Усё</string>
     <string name="export_history_data_desc">Гісторыя глюкозы, запісы журнала і профілі інсуліну</string>
@@ -804,7 +804,7 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="libre_setup_libreview_note_title">Libre 3 + LibreView</string>
     <string name="libre_setup_advanced_options_desc">Наладзьце эксперыментальныя паводзіны сканавання Libre 3 перад спалучэннем.</string>
     <string name="libre3_nfc_command_title">Каманда NFC для Libre 3</string>
-    <string name="libre3_nfc_command_desc">Выберыце, якую каманду Juggluco адпраўляе падчас NFC-сканавання Libre 3</string>
+    <string name="libre3_nfc_command_desc">Выберыце, якую каманду GlucoKin адпраўляе падчас NFC-сканавання Libre 3</string>
     <string name="libre3_nfc_command_auto">Аўта</string>
     <string name="libre3_nfc_command_auto_desc">Выкарыстоўваць стандартныя паводзіны Juggluco пры сканаванні Libre 3</string>
     <string name="libre3_nfc_command_activate">A0 Актываваць</string>
@@ -1463,7 +1463,7 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="wear_transport_gms_unavailable">Google Play Services unavailable; Wear transport is disabled.</string>
     <string name="wear_transport_reinit_desc">Force a fresh watch discovery and network sync cycle.</string>
     <string name="wear_watch_app_missing">Праграма для гадзінніка адсутнічае</string>
-    <string name="wear_watch_app_missing_hint">Усталюйце Juggluco на гэты гадзіннік, потым націсніце абнавіць.</string>
+    <string name="wear_watch_app_missing_hint">Усталюйце GlucoKin на гэты гадзіннік, потым націсніце абнавіць.</string>
     <string name="wear_auto_sensor_switch">Аўтаматычна пераключаць датчык</string>
     <string name="wear_auto_sensor_switch_on_desc">Тэлефон і гадзіннік самі перадаюць датчык адзін аднаму, таму яго счытвае тая прылада, якая ў зоне дасяжнасці.</string>
     <string name="wear_auto_sensor_switch_off_desc">Датчык счытвае толькі выбраная вамі прылада.</string>
@@ -1598,7 +1598,7 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="send_to">Адправіць у</string>
     <string name="setup_complete">Наладка завершана</string>
     <string name="shortoff">Выкл</string>
-    <string name="startjuggluco">Juggluco запушчана на тэлефоне?\n\nWIFI і Bluetooth уключаны?</string>
+    <string name="startjuggluco">GlucoKin запушчана на тэлефоне?\n\nWIFI і Bluetooth уключаны?</string>
     <string name="status_raw_values_received">Падключана, атрыманы неапрацаваныя значэнні</string>
     <string name="status_waiting_for_data">Падключана, чаканне даных…</string>
     <string name="status_sensor_not_found">Датчык побач не знойдзены</string>
@@ -2651,7 +2651,7 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="sms_max_per_hour">Максімум паведамленняў у гадзіну</string>
     <string name="sms_max_per_day">Максімум паведамленняў у суткі</string>
     <string name="sms_sent_today">Адпраўлена за апошнія 24 гадзіны: %1$d</string>
-    <string name="sms_permission_desc">Каб гэты напрамак працаваў, JugglucoNG патрэбны дазвол на адпраўку SMS.</string>
+    <string name="sms_permission_desc">Каб гэты напрамак працаваў, GlucoKin патрэбны дазвол на адпраўку SMS.</string>
     <string name="sms_permission_grant">Дазволіць</string>
     <string name="sms_no_telephony">Гэта прылада не можа адпраўляць SMS.</string>
     <string name="sms_preview_title">Перадпрагляд</string>
@@ -2669,7 +2669,7 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="sms_event_no_data">Няма даных сенсара %1$d хв</string>
     <string name="sms_event_all_clear">Адбой</string>
     <string name="sms_event_relay">Абнаўленне (няма перадачы даных)</string>
-    <string name="sms_event_test">Тэставае паведамленне ад JugglucoNG</string>
+    <string name="sms_event_test">Тэставае паведамленне ад GlucoKin</string>
     <string name="sms_body_no_reading">Паказанняў яшчэ няма</string>
 
     <!-- In-app updates (GitHub releases) -->
@@ -2709,13 +2709,13 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="app_updates_verifying_title">Праверка спампаванага</string>
     <string name="app_updates_verifying_body">Правяраем подпіс і версію перад усталёўкай.</string>
     <string name="app_updates_ready_title">%1$s гатовая да ўсталёўкі</string>
-    <string name="app_updates_ready_body">Android папросіць пацвярджэнне. JugglucoNG закрыецца і адкрыецца зноў; сувязь з сэнсарамі адновіцца сама.</string>
+    <string name="app_updates_ready_body">Android папросіць пацвярджэнне. GlucoKin закрыецца і адкрыецца зноў; сувязь з сэнсарамі адновіцца сама.</string>
     <string name="app_updates_up_to_date_title">У вас апошняя версія</string>
     <string name="app_updates_last_checked">Апошняя праверка: %1$s</string>
     <string name="app_updates_never_checked">ніколі</string>
     <string name="app_updates_error_title">Не ўдалося праверыць абнаўленні</string>
-    <string name="app_updates_permission_title">Дазвольце ўсталёўку з JugglucoNG</string>
-    <string name="app_updates_permission_body">Android патрабуе аднаразовага дазволу, каб JugglucoNG мог усталяваць уласнае абнаўленне.</string>
+    <string name="app_updates_permission_title">Дазвольце ўсталёўку з GlucoKin</string>
+    <string name="app_updates_permission_body">Android патрабуе аднаразовага дазволу, каб GlucoKin мог усталяваць уласнае абнаўленне.</string>
     <string name="app_updates_permission_action">Адкрыць налады</string>
     <string name="app_updates_unsupported_store_title">Абнаўленні прыходзяць з крамы</string>
     <string name="app_updates_unsupported_store_body">Гэтая копія ўсталявана праз %1$s, які сам кіруе абнаўленнямі.</string>
@@ -2726,11 +2726,11 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="app_updates_error_parse">Крыніца абнаўленняў вярнула нечаканы адказ.</string>
     <string name="app_updates_error_no_artifact">У апошнім выпуску няма файла для гэтай зборкі.</string>
     <string name="app_updates_error_checksum">Спампаваны файл не супаў з кантрольнай сумай і быў выдалены.</string>
-    <string name="app_updates_error_signature">Спампаваны APK падпісаны іншым ключом і быў выдалены. Усталёўвайце JugglucoNG толькі з афіцыйнай старонкі выпускаў.</string>
+    <string name="app_updates_error_signature">Спампаваны APK падпісаны іншым ключом і быў выдалены. Усталёўвайце GlucoKin толькі з афіцыйнай старонкі выпускаў.</string>
     <string name="app_updates_error_package">Спампаваны APK належыць іншай праграме.</string>
     <string name="app_updates_error_downgrade">Гэты выпуск не навейшы за ўсталяваную версію.</string>
     <string name="app_updates_error_storage">Недастаткова вольнага месца для спампоўкі.</string>
-    <string name="app_updates_error_install_permission">JugglucoNG пакуль не мае дазволу ўсталёўваць праграмы.</string>
+    <string name="app_updates_error_install_permission">GlucoKin пакуль не мае дазволу ўсталёўваць праграмы.</string>
     <string name="app_updates_error_install_failed">Усталёўка не завершылася.</string>
     <string name="app_updates_error_cancelled">Усталёўка скасавана.</string>
     <string name="app_updates_source_title">Крыніца абнаўленняў</string>
@@ -3041,7 +3041,7 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="wearos_config_title">Канфігурацыя Wear OS</string>
     <string name="watch_status_section">Стан гадзінніка</string>
     <string name="watch_none_found">Гадзіннікі Wear OS не знойдзены</string>
-    <string name="watch_none_found_hint">Адкрыйце Juggluco на гадзінніку і націсніце «Абнавіць»</string>
+    <string name="watch_none_found_hint">Адкрыйце GlucoKin на гадзінніку і націсніце «Абнавіць»</string>
     <string name="watch_routing_section">Маршрутызацыя</string>
     <string name="watch_enter_amounts">Уводзіць колькасці на гадзінніку</string>
     <string name="watch_enter_amounts_on">Запісы з гадзінніка захоўваюцца і сінхранізуюцца з тэлефонам.</string>
@@ -3567,7 +3567,7 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="libre3_managed_receiver_desc">ID прыёмніка %1$s</string>
     <string name="libre3_managed_identity_none">Не спампаваныя</string>
     <string name="libre3_managed_identity_list">Набор ключоў %1$s: %2$s</string>
-    <string name="libre3_managed_identity_desc">Звычайна JugglucoNG спампоўвае гэтыя даныя пры сканаванні датчыка Libre 3.</string>
+    <string name="libre3_managed_identity_desc">Звычайна GlucoKin спампоўвае гэтыя даныя пры сканаванні датчыка Libre 3.</string>
     <string name="libre3_managed_receiver_own">ID прыёмніка тэлефона %1$s</string>
     <string name="libre3_managed_receiver_help">Пры пераносе актыўнага датчыка выкарыстоўвайце той жа ID прыёмніка.</string>
     <string name="libre3_managed_credentials">Даныя для падключэння</string>

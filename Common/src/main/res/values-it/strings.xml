@@ -1,7 +1,7 @@
 <resources>
     <string name="language">it</string>
     <string name="languagename">Lingua</string>
-    <string name="app_name">JugglucoNG</string>
+    <string name="app_name">GlucoKin</string>
 
     <string name="ok">OK</string>
     <string name="cancel">Annulla</string>
@@ -15,7 +15,7 @@
     <string name="kerfstok_missing_message">Kerfstok non è installato sul tuo orologio. Installato dallo store di Garmin connect</string>
 
     <string name="alarm_description">Valore di glucosio troppo basso o troppo alto</string>
-    <string name="loss_description">Juggluco ha perso la connessione con il sensore</string>
+    <string name="loss_description">GlucoKin ha perso la connessione con il sensore</string>
     <string name="numalarm_description">Promemoria per dose, cibo o esercizio</string>
     <string name="notification_description">Notifica del valore corrente di glucosio</string>
     <string name="ongoing_description">Programma in corso</string>
@@ -411,7 +411,7 @@
     <string name="scheduled_backup_acknowledge">Conferma e usa il backup più recente come riferimento</string>
     <string name="backup_integrity_channel">Avvisi di integrità dei backup</string>
     <string name="backup_integrity_channel_desc">Avvisi critici quando un backup automatico potrebbe contenere molti meno dati</string>
-    <string name="backup_integrity_notification_title">Controlla il backup di JugglucoNG</string>
+    <string name="backup_integrity_notification_title">Controlla il backup di GlucoKin</string>
     <string name="backup_integrity_notification_text">Il backup più recente è inaspettatamente più piccolo. I backup precedenti sono stati conservati. Apri le impostazioni dei backup per controllarlo.</string>
     <string name="export_everything">Tutto</string>
     <string name="export_history_data_desc">Cronologia glicemia, voci diario e preset insulina</string>
@@ -722,7 +722,7 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="libre_setup_libreview_note_title">Libre 3 + LibreView</string>
     <string name="libre_setup_advanced_options_desc">Regola il comportamento sperimentale della scansione Libre 3 prima dell\'associazione.</string>
     <string name="libre3_nfc_command_title">Comando NFC Libre 3</string>
-    <string name="libre3_nfc_command_desc">Scegli quale comando Juggluco invia durante la scansione NFC di Libre 3</string>
+    <string name="libre3_nfc_command_desc">Scegli quale comando GlucoKin invia durante la scansione NFC di Libre 3</string>
     <string name="libre3_nfc_command_auto">Auto</string>
     <string name="libre3_nfc_command_auto_desc">Usa il comportamento di scansione Libre 3 predefinito di Juggluco</string>
     <string name="libre3_nfc_command_activate">A0 Attiva</string>
@@ -882,7 +882,7 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="sensornotstreamed">Nothing yet</string>
     <string name="sensors_title">Sensori</string>
     <string name="sensorstreamed"></string>
-    <string name="senthosts">Juggluco sends to maximal 6 hosts</string>
+    <string name="senthosts">GlucoKin sends to maximal 6 hosts</string>
     <string name="separate">Separate</string>
     <string name="sibionics2">Sibionics 2</string>
     <string name="gs3">Sibionics GS3</string>
@@ -1454,7 +1454,7 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="wear_transport_gms_unavailable">Google Play Services unavailable; Wear transport is disabled.</string>
     <string name="wear_transport_reinit_desc">Force a fresh watch discovery and network sync cycle.</string>
     <string name="wear_watch_app_missing">App per orologio mancante</string>
-    <string name="wear_watch_app_missing_hint">Installa Juggluco su questo orologio, poi tocca aggiorna.</string>
+    <string name="wear_watch_app_missing_hint">Installa GlucoKin su questo orologio, poi tocca aggiorna.</string>
     <string name="wear_auto_sensor_switch">Cambia sensore automaticamente</string>
     <string name="wear_auto_sensor_switch_on_desc">Telefono e orologio si passano il sensore da soli, così lo legge quello che è nel raggio d\'azione.</string>
     <string name="wear_auto_sensor_switch_off_desc">Solo il dispositivo che scegli legge il sensore.</string>
@@ -2573,7 +2573,7 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="sms_max_per_hour">Max messaggi all\'ora</string>
     <string name="sms_max_per_day">Max messaggi al giorno</string>
     <string name="sms_sent_today">Inviati nelle ultime 24 ore: %1$d</string>
-    <string name="sms_permission_desc">JugglucoNG ha bisogno del permesso di inviare SMS perché questa destinazione funzioni.</string>
+    <string name="sms_permission_desc">GlucoKin ha bisogno del permesso di inviare SMS perché questa destinazione funzioni.</string>
     <string name="sms_permission_grant">Concedi</string>
     <string name="sms_no_telephony">Questo dispositivo non può inviare SMS.</string>
     <string name="sms_preview_title">Anteprima</string>
@@ -2591,7 +2591,7 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="sms_event_no_data">Nessun dato dal sensore da %1$d min</string>
     <string name="sms_event_all_clear">Cessato allarme</string>
     <string name="sms_event_relay">Aggiornamento (nessuna connessione dati)</string>
-    <string name="sms_event_test">Messaggio di prova da JugglucoNG</string>
+    <string name="sms_event_test">Messaggio di prova da GlucoKin</string>
     <string name="sms_body_no_reading">Ancora nessuna lettura</string>
 
     <!-- In-app updates (GitHub releases) -->
@@ -2631,13 +2631,13 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="app_updates_verifying_title">Verifica del download</string>
     <string name="app_updates_verifying_body">Controllo di firma e versione prima dell\'installazione.</string>
     <string name="app_updates_ready_title">%1$s pronta per l\'installazione</string>
-    <string name="app_updates_ready_body">Android chiederà conferma. JugglucoNG si chiude e si riapre; le connessioni ai sensori riprendono da sole.</string>
+    <string name="app_updates_ready_body">Android chiederà conferma. GlucoKin si chiude e si riapre; le connessioni ai sensori riprendono da sole.</string>
     <string name="app_updates_up_to_date_title">Hai già l\'ultima versione</string>
     <string name="app_updates_last_checked">Ultimo controllo %1$s</string>
     <string name="app_updates_never_checked">mai</string>
     <string name="app_updates_error_title">Controllo aggiornamenti non riuscito</string>
-    <string name="app_updates_permission_title">Consenti installazioni da JugglucoNG</string>
-    <string name="app_updates_permission_body">Android richiede un\'autorizzazione una tantum prima che JugglucoNG possa installare il proprio aggiornamento.</string>
+    <string name="app_updates_permission_title">Consenti installazioni da GlucoKin</string>
+    <string name="app_updates_permission_body">Android richiede un\'autorizzazione una tantum prima che GlucoKin possa installare il proprio aggiornamento.</string>
     <string name="app_updates_permission_action">Apri impostazioni</string>
     <string name="app_updates_unsupported_store_title">Gli aggiornamenti arrivano dallo store</string>
     <string name="app_updates_unsupported_store_body">Questa copia è stata installata da %1$s, che gestisce da sé gli aggiornamenti.</string>
@@ -2648,11 +2648,11 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="app_updates_error_parse">La sorgente degli aggiornamenti ha restituito qualcosa di inatteso.</string>
     <string name="app_updates_error_no_artifact">L\'ultima versione non ha un file per questa build.</string>
     <string name="app_updates_error_checksum">Il download non corrispondeva al checksum ed è stato eliminato.</string>
-    <string name="app_updates_error_signature">L\'APK scaricato è firmato con un\'altra chiave ed è stato eliminato. Installa JugglucoNG solo dalla pagina ufficiale delle versioni.</string>
+    <string name="app_updates_error_signature">L\'APK scaricato è firmato con un\'altra chiave ed è stato eliminato. Installa GlucoKin solo dalla pagina ufficiale delle versioni.</string>
     <string name="app_updates_error_package">L\'APK scaricato appartiene a un\'altra app.</string>
     <string name="app_updates_error_downgrade">Quella versione non è più recente di quella installata.</string>
     <string name="app_updates_error_storage">Spazio libero insufficiente per il download.</string>
-    <string name="app_updates_error_install_permission">JugglucoNG non può ancora installare app.</string>
+    <string name="app_updates_error_install_permission">GlucoKin non può ancora installare app.</string>
     <string name="app_updates_error_install_failed">L\'installazione non è stata completata.</string>
     <string name="app_updates_error_cancelled">Installazione annullata.</string>
     <string name="app_updates_source_title">Sorgente aggiornamenti</string>
@@ -2955,7 +2955,7 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="wearos_config_title">Configurazione Wear OS</string>
     <string name="watch_status_section">Stato dell’orologio</string>
     <string name="watch_none_found">Nessun orologio Wear OS trovato</string>
-    <string name="watch_none_found_hint">Apri Juggluco sull’orologio, poi tocca Aggiorna</string>
+    <string name="watch_none_found_hint">Apri GlucoKin sull’orologio, poi tocca Aggiorna</string>
     <string name="watch_routing_section">Instradamento</string>
     <string name="watch_enter_amounts">Inserisci le quantità sull’orologio</string>
     <string name="watch_enter_amounts_on">Le voci inserite sull’orologio vengono salvate e sincronizzate con il telefono.</string>
@@ -3467,7 +3467,7 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="libre3_managed_receiver_desc">ID ricevitore %1$s</string>
     <string name="libre3_managed_identity_none">Non scaricate</string>
     <string name="libre3_managed_identity_list">Set di identità %1$s: %2$s</string>
-    <string name="libre3_managed_identity_desc">Di norma JugglucoNG scarica queste credenziali quando esegui la scansione di un sensore Libre 3.</string>
+    <string name="libre3_managed_identity_desc">Di norma GlucoKin scarica queste credenziali quando esegui la scansione di un sensore Libre 3.</string>
     <string name="libre3_managed_receiver_own">ID ricevitore del telefono %1$s</string>
     <string name="libre3_managed_receiver_help">Usa lo stesso ID ricevitore quando trasferisci un sensore attivo.</string>
     <string name="libre3_managed_credentials">Credenziali di connessione</string>

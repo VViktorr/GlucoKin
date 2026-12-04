@@ -1,7 +1,7 @@
 <resources>
     <string name="language">pl</string>
     <string name="languagename">Język</string>
-    <string name="app_name">JugglucoNG</string>
+    <string name="app_name">GlucoKin</string>
 
     <string name="ok">OK</string>
     <string name="cancel">Anuluj</string>
@@ -15,7 +15,7 @@
     <string name="kerfstok_missing_message">Kerfstok nie jest zainstalowany na zegarku. Można go pobrać ze sklepu Garmin Connect IQ</string>
 
     <string name="alarm_description">Zbyt niski lub wysoki poziom glukozy</string>
-    <string name="loss_description">Aplikacja Juggluco utraciła kontakt z sensorem</string>
+    <string name="loss_description">Aplikacja GlucoKin utraciła kontakt z sensorem</string>
     <string name="numalarm_description">Przypomnienie o dawce, jedzeniu lub ćwiczeniach</string>
     <string name="notification_description">Informuje o aktualnej wartości stęż. glukozy</string>
     <string name="ongoing_description">Program w toku</string>
@@ -215,7 +215,7 @@
  <string name="heartrate">Tętno</string>
  <string name="xdripbroadcast">Transm. jak z xDrip</string>
  <string name="sensorpermission">Uprawnienie do dostępu do czujników potrzebne do wyświetlania tętna.</string>
- <string name="sensorpermissionmessage">Ustaw je w Ustawieniach urządzenia, Aplikacje, Uprawnienia, Juggluco</string>
+ <string name="sensorpermissionmessage">Ustaw je w Ustawieniach urządzenia, Aplikacje, Uprawnienia, GlucoKin</string>
  <string name="floatglucose">Pływ. gluk.</string>
  <string name="floatglucoseshort">@string/floatglucose</string>
 
@@ -332,7 +332,7 @@
 <string name="resendwarning">Wszystkie dane zostaną przesłane ponownie, co wymaga czasu i może mieć konsekwencje dla Libreview i Kerfstok.</string>
 <string name="parseip">Błąd parsowania adresu IP</string>
 <string name="toomanyhosts">Przekroczono maksymalną liczbę hostów</string>
-<string name="senthosts">Juggluco wysyła do maksymalnie 6 hostów</string>
+<string name="senthosts">GlucoKin wysyła do maksymalnie 6 hostów</string>
    <string name="clampnow">Zawsze teraz</string>
     <string name="sendfrom">&quot;Wysyłaj od: &quot;</string>
  <string name="changestartbutton">Zmień początek</string>
@@ -364,7 +364,7 @@
    <string name="photomessage">Zeskanuj kod QR sensora Dexcom G7 lub chińskiego sensora Sibionics.</string>
    <string name="dexfuture">Przewidywanie (Dexcom)</string>
    <string name="initializing">Uruchomienie</string> 
-   <string name="startjuggluco">Juggluco uruchomione na telefonie?\n\nWIFI i Bluetooth włączone?</string> 
+   <string name="startjuggluco">GlucoKin uruchomione na telefonie?\n\nWIFI i Bluetooth włączone?</string>
    <string name="connected">Połączono!</string>
    <string name="useclose">Przycisk "zamknij"</string>
    <string name="alarmclock">\u23F0</string> 
@@ -618,7 +618,7 @@
     <string name="scheduled_backup_acknowledge">Potwierdź i użyj najnowszej kopii jako punktu odniesienia</string>
     <string name="backup_integrity_channel">Ostrzeżenia o integralności kopii</string>
     <string name="backup_integrity_channel_desc">Krytyczne ostrzeżenia, gdy automatyczna kopia może zawierać znacznie mniej danych</string>
-    <string name="backup_integrity_notification_title">Sprawdź kopię zapasową JugglucoNG</string>
+    <string name="backup_integrity_notification_title">Sprawdź kopię zapasową GlucoKin</string>
     <string name="backup_integrity_notification_text">Najnowsza kopia jest nieoczekiwanie mniejsza. Starsze kopie zostały zachowane. Otwórz ustawienia kopii, aby ją sprawdzić.</string>
     <string name="export_everything">Wszystko</string>
     <string name="export_history_data_desc">Historia glikemii, wpisy dziennika i profile insuliny</string>
@@ -871,7 +871,7 @@
     <string name="libre_setup_libreview_note_title">Libre 3 + LibreView</string>
     <string name="libre_setup_advanced_options_desc">Dostosuj eksperymentalne zachowanie skanowania Libre 3 przed parowaniem.</string>
     <string name="libre3_nfc_command_title">Polecenie NFC Libre 3</string>
-    <string name="libre3_nfc_command_desc">Wybierz, które polecenie Juggluco wysyła podczas skanowania NFC Libre 3</string>
+    <string name="libre3_nfc_command_desc">Wybierz, które polecenie GlucoKin wysyła podczas skanowania NFC Libre 3</string>
     <string name="libre3_nfc_command_auto">Auto</string>
     <string name="libre3_nfc_command_auto_desc">Użyj domyślnego zachowania skanowania Libre 3 w Juggluco</string>
     <string name="libre3_nfc_command_activate">A0 Aktywuj</string>
@@ -1504,7 +1504,7 @@
     <string name="wear_transport_gms_unavailable">Google Play Services unavailable; Wear transport is disabled.</string>
     <string name="wear_transport_reinit_desc">Force a fresh watch discovery and network sync cycle.</string>
     <string name="wear_watch_app_missing">Brak aplikacji na zegarku</string>
-    <string name="wear_watch_app_missing_hint">Zainstaluj Juggluco na tym zegarku, a potem stuknij odśwież.</string>
+    <string name="wear_watch_app_missing_hint">Zainstaluj GlucoKin na tym zegarku, a potem stuknij odśwież.</string>
     <string name="wear_auto_sensor_switch">Automatyczne przełączanie czujnika</string>
     <string name="wear_auto_sensor_switch_on_desc">Telefon i zegarek same przekazują sobie czujnik, więc odczytuje go to urządzenie, które jest w zasięgu.</string>
     <string name="wear_auto_sensor_switch_off_desc">Czujnik odczytuje tylko wybrane przez Ciebie urządzenie.</string>
@@ -2627,7 +2627,7 @@
     <string name="sms_max_per_hour">Maks. wiadomości na godzinę</string>
     <string name="sms_max_per_day">Maks. wiadomości na dobę</string>
     <string name="sms_sent_today">Wysłano w ciągu ostatnich 24 godzin: %1$d</string>
-    <string name="sms_permission_desc">JugglucoNG potrzebuje uprawnienia do wysyłania SMS, aby ten cel działał.</string>
+    <string name="sms_permission_desc">GlucoKin potrzebuje uprawnienia do wysyłania SMS, aby ten cel działał.</string>
     <string name="sms_permission_grant">Przyznaj</string>
     <string name="sms_no_telephony">To urządzenie nie może wysyłać SMS.</string>
     <string name="sms_preview_title">Podgląd</string>
@@ -2645,7 +2645,7 @@
     <string name="sms_event_no_data">Brak danych z czujnika od %1$d min</string>
     <string name="sms_event_all_clear">Odwołanie alarmu</string>
     <string name="sms_event_relay">Aktualizacja (brak transmisji danych)</string>
-    <string name="sms_event_test">Wiadomość testowa z JugglucoNG</string>
+    <string name="sms_event_test">Wiadomość testowa z GlucoKin</string>
     <string name="sms_body_no_reading">Brak odczytu</string>
 
     <!-- In-app updates (GitHub releases) -->
@@ -2685,13 +2685,13 @@
     <string name="app_updates_verifying_title">Weryfikacja pobranego pliku</string>
     <string name="app_updates_verifying_body">Sprawdzanie podpisu i wersji przed instalacją.</string>
     <string name="app_updates_ready_title">%1$s gotowa do instalacji</string>
-    <string name="app_updates_ready_body">Android poprosi o potwierdzenie. JugglucoNG zamknie się i uruchomi ponownie; połączenia z sensorami wrócą same.</string>
+    <string name="app_updates_ready_body">Android poprosi o potwierdzenie. GlucoKin zamknie się i uruchomi ponownie; połączenia z sensorami wrócą same.</string>
     <string name="app_updates_up_to_date_title">Masz najnowszą wersję</string>
     <string name="app_updates_last_checked">Ostatnie sprawdzenie: %1$s</string>
     <string name="app_updates_never_checked">nigdy</string>
     <string name="app_updates_error_title">Nie udało się sprawdzić aktualizacji</string>
-    <string name="app_updates_permission_title">Zezwól na instalację z JugglucoNG</string>
-    <string name="app_updates_permission_body">Android wymaga jednorazowego zezwolenia, aby JugglucoNG mógł zainstalować własną aktualizację.</string>
+    <string name="app_updates_permission_title">Zezwól na instalację z GlucoKin</string>
+    <string name="app_updates_permission_body">Android wymaga jednorazowego zezwolenia, aby GlucoKin mógł zainstalować własną aktualizację.</string>
     <string name="app_updates_permission_action">Otwórz ustawienia</string>
     <string name="app_updates_unsupported_store_title">Aktualizacje pochodzą ze sklepu</string>
     <string name="app_updates_unsupported_store_body">Tę kopię zainstalował %1$s, który sam zarządza aktualizacjami.</string>
@@ -2702,11 +2702,11 @@
     <string name="app_updates_error_parse">Źródło aktualizacji zwróciło nieoczekiwaną odpowiedź.</string>
     <string name="app_updates_error_no_artifact">Najnowsze wydanie nie zawiera pliku dla tej kompilacji.</string>
     <string name="app_updates_error_checksum">Pobrany plik nie zgadzał się z sumą kontrolną i został usunięty.</string>
-    <string name="app_updates_error_signature">Pobrany plik APK jest podpisany innym kluczem i został usunięty. Instaluj JugglucoNG tylko z oficjalnej strony wydań.</string>
+    <string name="app_updates_error_signature">Pobrany plik APK jest podpisany innym kluczem i został usunięty. Instaluj GlucoKin tylko z oficjalnej strony wydań.</string>
     <string name="app_updates_error_package">Pobrany plik APK należy do innej aplikacji.</string>
     <string name="app_updates_error_downgrade">To wydanie nie jest nowsze od zainstalowanej wersji.</string>
     <string name="app_updates_error_storage">Za mało wolnego miejsca na pobranie.</string>
-    <string name="app_updates_error_install_permission">JugglucoNG nie ma jeszcze zgody na instalowanie aplikacji.</string>
+    <string name="app_updates_error_install_permission">GlucoKin nie ma jeszcze zgody na instalowanie aplikacji.</string>
     <string name="app_updates_error_install_failed">Instalacja nie została ukończona.</string>
     <string name="app_updates_error_cancelled">Instalacja anulowana.</string>
     <string name="app_updates_source_title">Źródło aktualizacji</string>
@@ -3017,7 +3017,7 @@
     <string name="wearos_config_title">Konfiguracja Wear OS</string>
     <string name="watch_status_section">Stan zegarka</string>
     <string name="watch_none_found">Nie znaleziono zegarków Wear OS</string>
-    <string name="watch_none_found_hint">Otwórz Juggluco na zegarku, a potem stuknij Odśwież</string>
+    <string name="watch_none_found_hint">Otwórz GlucoKin na zegarku, a potem stuknij Odśwież</string>
     <string name="watch_routing_section">Routing</string>
     <string name="watch_enter_amounts">Wprowadzaj ilości na zegarku</string>
     <string name="watch_enter_amounts_on">Wpisy z zegarka są zapisywane i synchronizowane z telefonem.</string>
@@ -3551,7 +3551,7 @@
     <string name="libre3_managed_receiver_desc">ID odbiornika %1$s</string>
     <string name="libre3_managed_identity_none">Niepobrane</string>
     <string name="libre3_managed_identity_list">Zestaw tożsamości %1$s: %2$s</string>
-    <string name="libre3_managed_identity_desc">JugglucoNG zwykle pobiera te dane podczas skanowania sensora Libre 3.</string>
+    <string name="libre3_managed_identity_desc">GlucoKin zwykle pobiera te dane podczas skanowania sensora Libre 3.</string>
     <string name="libre3_managed_receiver_own">ID odbiornika telefonu %1$s</string>
     <string name="libre3_managed_receiver_help">Użyj tego samego ID odbiornika podczas przenoszenia aktywnego sensora.</string>
     <string name="libre3_managed_credentials">Dane uwierzytelniające połączenia</string>

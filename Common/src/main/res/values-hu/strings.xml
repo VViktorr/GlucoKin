@@ -1,7 +1,7 @@
 <resources>
     <string name="language">hu</string>
     <string name="languagename">Nyelv</string>
-    <string name="app_name">JugglucoNG</string>
+    <string name="app_name">GlucoKin</string>
     <string name="ok">OK</string>
     <string name="cancel">Mégse</string>
     <string name="garmin_initialization_error">"A Garmin connect SDK inicializálása sikertelen: "</string>
@@ -10,7 +10,7 @@
     <string name="kerfstok_missing_title">A Kerfstok nincs telepítve az órára</string>
     <string name="kerfstok_missing_message">A Kerfstok nincs telepítve az órára. A Garmin Connect IQ áruházból szerezhető be.</string>
     <string name="alarm_description">Túl alacsony vagy túl magas glükózszint</string>
-    <string name="loss_description">A Juggluco elvesztette a kapcsolatot a szenzorral</string>
+    <string name="loss_description">A GlucoKin elvesztette a kapcsolatot a szenzorral</string>
     <string name="numalarm_description">Emlékeztető adagolásra, étkezésre vagy mozgásra</string>
     <string name="notification_description">Értesítés az aktuális glükózértékről</string>
     <string name="ongoing_description">Futó alkalmazás</string>
@@ -212,7 +212,7 @@
     <string name="xdripbroadcast">Libre (módosított alkalmazás)</string>
     <string name="health_connect_title">Health Connect</string>
     <string name="sensorpermission">Szenzorengedély</string>
-    <string name="sensorpermissionmessage">A pulzus megjelenítéséhez szükséges. Beállítás helye: Eszközbeállítások, Alkalmazások, Engedélyek, Juggluco</string>
+    <string name="sensorpermissionmessage">A pulzus megjelenítéséhez szükséges. Beállítás helye: Eszközbeállítások, Alkalmazások, Engedélyek, GlucoKin</string>
     <string name="floatglucose">Lebegő glükózérték</string>
     <string name="floatglucoseshort">@string/floatglucose</string>
     <string name="fontsize">Betűméret</string>
@@ -324,7 +324,7 @@
     <string name="resendwarning">Minden adat újra elküldésre kerül. Ez időigényes, és hatással lehet a Libreview és a Kerfstok működésére.</string>
     <string name="parseip">Hiba az IP-cím feldolgozásakor</string>
     <string name="toomanyhosts">A gazdagépek maximális száma túllépve</string>
-    <string name="senthosts">A Juggluco legfeljebb 6 gazdagépnek küld adatot</string>
+    <string name="senthosts">A GlucoKin legfeljebb 6 gazdagépnek küld adatot</string>
     <string name="hostname">Gazdagép neve</string>
     <string name="clampnow">Korlátozás a jelenig</string>
     <string name="sendfrom">"Küldés ettől: "</string>
@@ -359,7 +359,7 @@
     <string name="photomessage">Dexcom G7/ONE+ vagy Sibionics GS1 szenzor DataMatrix-kódjának, vagy a tükör QR-kódjának szkennelése.</string>
     <string name="dexfuture">Előrejelzés (Dexcom)</string>
     <string name="initializing">Inicializálás</string>
-    <string name="startjuggluco">Fut a Juggluco a telefonon?\n\nA WIFI és a Bluetooth be van kapcsolva?</string>
+    <string name="startjuggluco">Fut a GlucoKin a telefonon?\n\nA WIFI és a Bluetooth be van kapcsolva?</string>
     <string name="connected">Csatlakoztatva!</string>
     <string name="useclose">Bezárás gomb</string>
     <string name="alarmclock">\u23F0</string>
@@ -693,7 +693,7 @@ Az OK megnyomása létrehoz egy kapcsolatot ezen a telefonon, és megjelenít eg
     <string name="libre_setup_libreview_note_title">Libre 3 + LibreView</string>
     <string name="libre_setup_advanced_options_desc">A Libre 3 szkennelés kísérleti működésének beállítása párosítás előtt.</string>
     <string name="libre3_nfc_command_title">Libre 3 NFC-parancs</string>
-    <string name="libre3_nfc_command_desc">A Libre 3 NFC-szkennelése során a Juggluco által küldött parancs kiválasztása</string>
+    <string name="libre3_nfc_command_desc">A Libre 3 NFC-szkennelése során a GlucoKin által küldött parancs kiválasztása</string>
     <string name="libre3_nfc_command_auto">Automatikus</string>
     <string name="libre3_nfc_command_auto_desc">A Juggluco alapértelmezett Libre 3 szkennelésének használata</string>
     <string name="libre3_nfc_command_activate">A0 Activate</string>
@@ -776,7 +776,7 @@ Az OK megnyomása létrehoz egy kapcsolatot ezen a telefonon, és megjelenít eg
     <string name="scheduled_backup_acknowledge">Tudomásulvétel és a legutóbbi mentés használata viszonyítási alapként</string>
     <string name="backup_integrity_channel">Figyelmeztetések a mentések sértetlenségére</string>
     <string name="backup_integrity_channel_desc">Kritikus figyelmeztetések, ha egy automatikus mentés lényegesen kevesebb adatot tartalmazhat</string>
-    <string name="backup_integrity_notification_title">Ellenőrizze a JugglucoNG biztonsági mentését</string>
+    <string name="backup_integrity_notification_title">Ellenőrizze a GlucoKin biztonsági mentését</string>
     <string name="backup_integrity_notification_text">A legutóbbi mentés váratlanul kisebb lett. A régebbi mentések megmaradtak. Az ellenőrzéshez nyissa meg a mentési beállításokat.</string>
     <string name="export_everything">Minden</string>
     <string name="export_history_data_desc">Glükózelőzmények, naplóbejegyzések és inzulin-előbeállítások</string>
@@ -1746,7 +1746,7 @@ Az OK megnyomása létrehoz egy kapcsolatot ezen a telefonon, és megjelenít eg
     <string name="wear_transport_gms_unavailable">A Google Play Services nem érhető el; a Wear-adatátvitel letiltva.</string>
     <string name="wear_transport_reinit_desc">Új órakeresés és hálózati szinkronizálási ciklus kikényszerítése.</string>
     <string name="wear_watch_app_missing">Hiányzik az óraalkalmazás</string>
-    <string name="wear_watch_app_missing_hint">Telepítse a Juggluco alkalmazást erre az órára, majd koppintson a frissítésre.</string>
+    <string name="wear_watch_app_missing_hint">Telepítse a GlucoKin alkalmazást erre az órára, majd koppintson a frissítésre.</string>
     <string name="wear_auto_sensor_switch">Szenzor automatikus átadása</string>
     <string name="wear_auto_sensor_switch_on_desc">A telefon és az óra automatikusan átadják egymásnak a szenzort, így az olvassa, amelyik a hatótávolságán belül van.</string>
     <string name="wear_auto_sensor_switch_off_desc">Csak a kiválasztott eszköz olvassa a szenzort.</string>
@@ -2669,7 +2669,7 @@ Az OK megnyomása létrehoz egy kapcsolatot ezen a telefonon, és megjelenít eg
     <string name="sms_max_per_hour">Üzenetek óránkénti maximuma</string>
     <string name="sms_max_per_day">Üzenetek napi maximuma</string>
     <string name="sms_sent_today">Elküldve az elmúlt 24 órában: %1$d</string>
-    <string name="sms_permission_desc">A cél működéséhez a JugglucoNG számára engedélyezni kell az SMS-küldést.</string>
+    <string name="sms_permission_desc">A cél működéséhez a GlucoKin számára engedélyezni kell az SMS-küldést.</string>
     <string name="sms_permission_grant">Engedélyezés</string>
     <string name="sms_no_telephony">Ez az eszköz nem tud SMS-t küldeni.</string>
     <string name="sms_preview_title">Előnézet</string>
@@ -2687,7 +2687,7 @@ Az OK megnyomása létrehoz egy kapcsolatot ezen a telefonon, és megjelenít eg
     <string name="sms_event_no_data">Nincs szenzoradat %1$d perce</string>
     <string name="sms_event_all_clear">A helyzet rendeződött</string>
     <string name="sms_event_relay">Frissítés (nincs adatkapcsolat)</string>
-    <string name="sms_event_test">Tesztüzenet a JugglucoNG alkalmazástól</string>
+    <string name="sms_event_test">Tesztüzenet a GlucoKin alkalmazástól</string>
     <string name="sms_body_no_reading">Még nincs mérés</string>
     <string name="app_updates_title">Alkalmazásfrissítések</string>
     <string name="app_updates_section_preferences">Beállítások</string>
@@ -2725,13 +2725,13 @@ Az OK megnyomása létrehoz egy kapcsolatot ezen a telefonon, és megjelenít eg
     <string name="app_updates_verifying_title">Letöltés ellenőrzése</string>
     <string name="app_updates_verifying_body">Aláírás és verzió ellenőrzése telepítés előtt.</string>
     <string name="app_updates_ready_title">%1$s telepítésre kész</string>
-    <string name="app_updates_ready_body">Az Android megerősítést kér. A JugglucoNG bezárul és újra megnyílik; a szenzorkapcsolatok automatikusan helyreállnak.</string>
+    <string name="app_updates_ready_body">Az Android megerősítést kér. A GlucoKin bezárul és újra megnyílik; a szenzorkapcsolatok automatikusan helyreállnak.</string>
     <string name="app_updates_up_to_date_title">A ‘legújabb\' verzió van telepítve</string>
     <string name="app_updates_last_checked">Utolsó ellenőrzés: %1$s</string>
     <string name="app_updates_never_checked">soha</string>
     <string name="app_updates_error_title">Frissítésellenőrzés sikertelen</string>
-    <string name="app_updates_permission_title">Telepítés engedélyezése a JugglucoNG számára</string>
-    <string name="app_updates_permission_body">Az Android egyszeri engedélyt kér, mielőtt a JugglucoNG telepítheti a saját frissítését.</string>
+    <string name="app_updates_permission_title">Telepítés engedélyezése a GlucoKin számára</string>
+    <string name="app_updates_permission_body">Az Android egyszeri engedélyt kér, mielőtt a GlucoKin telepítheti a saját frissítését.</string>
     <string name="app_updates_permission_action">Beállítások megnyitása</string>
     <string name="app_updates_unsupported_store_title">Frissítések az alkalmazásboltból</string>
     <string name="app_updates_unsupported_store_body">Ezt a példányt a(z) %1$s telepítette, amely maga kezeli a frissítéseket.</string>
@@ -2742,11 +2742,11 @@ Az OK megnyomása létrehoz egy kapcsolatot ezen a telefonon, és megjelenít eg
     <string name="app_updates_error_parse">A frissítési forrás váratlan választ adott.</string>
     <string name="app_updates_error_no_artifact">A legújabb kiadáshoz nincs ehhez a buildhez illő letöltés.</string>
     <string name="app_updates_error_checksum">A letöltött fájl ellenőrzőösszege nem egyezett, ezért a fájl törölve lett.</string>
-    <string name="app_updates_error_signature">A letöltött APK más kulccsal van aláírva, ezért törölve lett. A JugglucoNG alkalmazást csak a hivatalos kiadási oldalról telepítse.</string>
+    <string name="app_updates_error_signature">A letöltött APK más kulccsal van aláírva, ezért törölve lett. A GlucoKin alkalmazást csak a hivatalos kiadási oldalról telepítse.</string>
     <string name="app_updates_error_package">A letöltött APK egy másik alkalmazáshoz tartozik.</string>
     <string name="app_updates_error_downgrade">Ez a kiadás nem újabb a telepített verziónál.</string>
     <string name="app_updates_error_storage">Nincs elég szabad hely a letöltéshez.</string>
-    <string name="app_updates_error_install_permission">A JugglucoNG még nem kapott engedélyt alkalmazások telepítésére.</string>
+    <string name="app_updates_error_install_permission">A GlucoKin még nem kapott engedélyt alkalmazások telepítésére.</string>
     <string name="app_updates_error_install_failed">A telepítés nem fejeződött be.</string>
     <string name="app_updates_error_cancelled">Telepítés megszakítva.</string>
     <string name="app_updates_source_title">Frissítési forrás</string>
@@ -3544,7 +3544,7 @@ Az OK megnyomása létrehoz egy kapcsolatot ezen a telefonon, és megjelenít eg
     <string name="libre3_managed_receiver_desc">Vevőazonosító: %1$s</string>
     <string name="libre3_managed_identity_none">Nincsenek letöltve</string>
     <string name="libre3_managed_identity_list">Alkalmazásazonosság-készlet %1$s: %2$s</string>
-    <string name="libre3_managed_identity_desc">A JugglucoNG általában a Libre 3 érzékelő beolvasásakor tölti le ezeket az adatokat.</string>
+    <string name="libre3_managed_identity_desc">A GlucoKin általában a Libre 3 érzékelő beolvasásakor tölti le ezeket az adatokat.</string>
     <string name="libre3_managed_receiver_own">A telefon vevőazonosítója: %1$s</string>
     <string name="libre3_managed_receiver_help">Aktív érzékelő áthelyezésekor használd ugyanazt a vevőazonosítót.</string>
     <string name="libre3_managed_credentials">Kapcsolati hitelesítő adatok</string>
