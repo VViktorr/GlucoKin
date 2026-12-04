@@ -1439,6 +1439,8 @@ class Libre2Gen1PipelineTests {
         val profile = Libre2Gen1ConnectionPolicy.Profile.LIBRELINK
         assertEquals(0L, profile.nextDelay(profile.disconnectedDelay(6000), 1000, 1000))
         assertEquals(6000L, profile.nextDelay(6000, 1000, 1000))
+        assertFalse(profile.restartExisting(true, false, 1000, 150999))
+        assertTrue(profile.restartExisting(true, false, 1000, 151000))
         assertFalse(profile.escalatesSilentLink)
         assertFalse(profile.restartExisting(false, false, -1, 2000))
         assertEquals(6000L, Libre2Gen1ConnectionPolicy.Profile.GLUCOKIN.disconnectedDelay(6000))
