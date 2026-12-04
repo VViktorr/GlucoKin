@@ -1,8 +1,0 @@
-<resources>
-    <string name="sensor_card_actions">Opcje czujnika</string>
-    <string name="sensor_card_make_primary">Ustaw jako główny</string>
-    <string name="sensor_card_primary">Główny</string>
-    <string name="sensor_card_details">Szczegóły czujnika</string>
-    <string name="sensor_card_serial">Numer seryjny</string>
-    <string name="sensor_card_remaining">Pozostało %1$s</string>
-</resources>

@@ -661,8 +661,8 @@ private fun SensorCurrentValueChip(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = snapshot.primaryStr + " " + tk.glucodata.ExchangeTrend.fromDisplayRate(snapshot.displayRate).arrow,
-                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                text = snapshot.primaryStr,
+                style = MaterialTheme.typography.titleSmallEmphasized.copy(fontFeatureSettings = "tnum"),
                 maxLines = 1,
                 softWrap = false,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -2145,9 +2145,7 @@ fun SensorCard(
     val latestPersistedReading by remember(sensor.serial) {
         HistoryRepository().getLatestReadingFlowForSensor(sensor.serial)
     }.collectAsStateWithLifecycle(initialValue = null)
-    var expiryRevision by remember(sensor.serial) { mutableIntStateOf(0) }
     val currentSnapshot = remember(
-        expiryRevision,
         refreshRevision,
         sensor.serial,
         sensor.viewMode,
@@ -2162,7 +2160,6 @@ fun SensorCard(
         }
         // Room holds mg/dL; resolveIncomingReading() takes display units. Unconverted,
         // a mmol/L user saw "66,0" or "118,8" whenever this was the newest source.
-        if (sensor.isLibre2Gen1 && !sensor.isCloneSource) return@remember freshSnapshot
         val persistedSnapshot = latestPersistedReading?.inDisplayUnit(tk.glucodata.ui.util.GlucoseFormatter.isMmolApp())?.let { point ->
             val value = point.value.takeIf { it.isFinite() && it > 0.1f }
                 ?: point.rawValue.takeIf { it.isFinite() && it > 0.1f }
@@ -2176,16 +2173,6 @@ fun SensorCard(
             )?.takeIf { it.primaryStr.isNotBlank() }
         }
         listOfNotNull(freshSnapshot, persistedSnapshot).maxByOrNull { it.timeMillis }
-    }
-    val expiresAt = currentSnapshot?.let {
-        it.timeMillis + if (it.source == tk.glucodata.Libre2Gen1ScanReading.SOURCE)
-            tk.glucodata.Libre2Gen1ScanReading.MAX_AGE_MS else Notify.glucosetimeout
-    } ?: 0L
-    var fresh by remember(expiresAt) { mutableStateOf(System.currentTimeMillis() < expiresAt) }
-    LaunchedEffect(expiresAt) {
-        delay((expiresAt - System.currentTimeMillis()).coerceAtLeast(0L))
-        fresh = false
-        if (expiresAt > 0) expiryRevision++
     }
     var cloneHealthNowMillis by remember(sensor.serial) {
         mutableStateOf(System.currentTimeMillis())
@@ -2263,9 +2250,7 @@ fun SensorCard(
                     // Says what the play button undid, in the same word the drivers use.
                     val pausedText = stringResource(R.string.sensor_status_paused)
 
-                    val displayName = sensor.displayName.takeUnless {
-                        it.isBlank() || it == sensor.serial || it.equals(sensor.deviceAddress, true)
-                    } ?: "…${sensor.serial.takeLast(4)}"
+                    val displayName = sensor.displayName.ifBlank { sensor.serial }
                     val badge = remember(sensor.vendor, sensor.sensorType, sensor.vendorModel, sensor.vendorBrand) {
                         sensorBadge(sensor.vendor, sensor.sensorType, sensor.vendorModel, sensor.vendorBrand)
                     }
@@ -2303,24 +2288,6 @@ fun SensorCard(
                             life = life?.takeIf { restricted },
                             modifier = Modifier.weight(1f),
                         )
-                        if (!restricted && (!sensor.isCloneSource || (!sensor.isActive && sensorCount > 1))) {
-                            var menuOpen by remember(sensor.serial) { mutableStateOf(false) }
-                            Box {
-                                IconButton(onClick = { menuOpen = true }) {
-                                    Icon(Symbols.MoreHorizFilled, stringResource(R.string.sensor_card_actions))
-                                }
-                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                    if (!sensor.isActive && sensorCount > 1) DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.sensor_card_make_primary)) },
-                                        onClick = { menuOpen = false; viewModel.makePrimary(sensor.serial) }
-                                    )
-                                    if (!sensor.isCloneSource) DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.disconnect)) },
-                                        onClick = { menuOpen = false; showTerminateDialog = true }
-                                    )
-                                }
-                            }
-                        }
                         val cloneWithoutControl = sensor.isCloneSource && !sensor.canTakeOverClone
                         if (!cloneWithoutControl && !restricted) {
                             Spacer(modifier = Modifier.width(8.dp))
@@ -2450,15 +2417,13 @@ fun SensorCard(
                     // A sensor the phone has not reached for a while turns the whole line into
                     // what to do about it; one that is linked but silent swaps its stale value
                     // for how long it has been waiting.
-                    if (sensor.isActive) Text(stringResource(R.string.sensor_card_primary),
-                        style = MaterialTheme.typography.labelMedium, color = sensorTint)
                     val reachState = rememberSensorReach(sensor.serial, currentSnapshot?.timeMillis ?: 0L)
                     val outOfReach = !sensor.isCloneSource && reachState.reach == tk.glucodata.drivers.SensorReach.OUT_OF_REACH
                     val quiet = !sensor.isCloneSource && reachState.reach == tk.glucodata.drivers.SensorReach.QUIET
                     val reachFadeIn = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
                     val reachFadeOut = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
                     val reachResize = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>()
-                    run {
+                    if (currentSnapshot != null || sensorStatusText != null || outOfReach) {
                         Spacer(modifier = Modifier.height(12.dp))
                         AnimatedContent(
                             targetState = outOfReach,
@@ -2469,7 +2434,6 @@ fun SensorCard(
                             label = "sensorReachLine",
                         ) { lost ->
                         if (lost) {
-                            Text("—", style = MaterialTheme.typography.headlineSmall)
                             // The line's two chips grown to one height: how long since the last
                             // reading (not the stale value), and the Bluetooth chip spread over
                             // the status text.
@@ -2498,8 +2462,25 @@ fun SensorCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            if (!fresh || currentSnapshot == null) Text("—", style = MaterialTheme.typography.headlineSmall)
-                            else SensorCurrentValueChip(snapshot = currentSnapshot, accentColor = sensorTint)
+                            currentSnapshot?.let { snapshot ->
+                                AnimatedContent(
+                                    targetState = quiet,
+                                    transitionSpec = {
+                                        (fadeIn(reachFadeIn) togetherWith fadeOut(reachFadeOut))
+                                            .using(SizeTransform(clip = false) { _, _ -> reachResize })
+                                    },
+                                    label = "sensorReadingChip",
+                                ) { waiting ->
+                                    if (waiting) {
+                                        SensorQuietChip(lastReadingMs = snapshot.timeMillis)
+                                    } else {
+                                        SensorCurrentValueChip(
+                                            snapshot = snapshot,
+                                            accentColor = sensorTint
+                                        )
+                                    }
+                                }
+                            }
                             if (sensor.isCloneSource) {
                                 CloneSourceMark(
                                     transport = cloneTransport,
@@ -2562,7 +2543,7 @@ fun SensorCard(
             // The wear bar, Started and Ends sit on top of the details as one stacked group.
             if (life != null) {
                 Spacer(modifier = Modifier.height(16.dp))
-                tk.glucodata.ui.restricted.SensorWear(life, compact = !restricted)
+                tk.glucodata.ui.restricted.SensorWear(life)
                 Spacer(modifier = Modifier.height(2.dp))
             } else {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -2590,7 +2571,12 @@ fun SensorCard(
                 ) {
                     // The details are reference material, so they stay folded behind one line
                     // that names the sensor's model and firmware until someone asks for them.
-                    val detailSummary = stringResource(R.string.sensor_card_details)
+                    val detailSummary = listOf(
+                        sensor.vendorModel,
+                        sensor.vendorFirmware.let {
+                            if (it.isEmpty() || it.startsWith("v", ignoreCase = true)) it else "v$it"
+                        },
+                    ).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { sensor.deviceAddress }
                     // The one figure worth seeing without opening: how much battery is left.
                     val batterySummary = when {
                         sensor.batteryPercent >= 0 -> "${sensor.batteryPercent}%"
@@ -2721,9 +2707,6 @@ fun SensorCard(
                             }
                         }
 
-                        DataRow(stringResource(R.string.sensor_card_serial), sensor.serial)
-                        life?.let { DataRow(stringResource(R.string.sensor_started),
-                            java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it.startMs))) }
                         val connectedStatus = stringResource(R.string.status_connected)
                         val errorEventAt = bleErrorEventTimeForDisplay(
                             sensor.connectionStatusAtMs,
@@ -2983,7 +2966,7 @@ fun SensorCard(
                         )
                     },
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 if (open) ChoicePickerDialog(
                     title = title, options = profiles.map { it.label }, selectedIndex = selected.ordinal,
                     description = stringResource(R.string.libre2_reconnect_profile_hint),
@@ -3899,7 +3882,28 @@ fun SensorCard(
                         }
                     }
 
-
+                    FilledTonalButton(
+                        onClick = { showTerminateDialog = true },
+                        modifier = Modifier.weight(1f),
+                        shapes = ButtonDefaults.shapes(shape = ConnectedButtonShapes.Trailing, pressedShape = ConnectedButtonShapes.TrailingPressed),
+                        contentPadding = ButtonDefaults.ContentPadding,
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Symbols.DeleteForeverFilled,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            stringResource(R.string.disconnect),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
             } else {

@@ -364,18 +364,6 @@ class SensorViewModel : ViewModel() {
         }
     }
 
-    fun makePrimary(serial: String) {
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val available = _sensors.value.map { it.serial }
-            if (serial !in available) return@launch
-            MultiSensorSelection.moveToFront(serial, available)
-            SensorBluetooth.setCurrentSensorSelection(serial)
-            tk.glucodata.data.HistorySync.mergeFullSyncForSensor(serial)
-            refreshSensorsWithDeviceSync()
-            UiRefreshBus.requestDataRefresh()
-        }
-    }
-
     fun toggleDisplaySelection(serial: String) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {

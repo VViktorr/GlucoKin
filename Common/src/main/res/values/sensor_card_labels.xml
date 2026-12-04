@@ -1,8 +1,0 @@
-<resources>
-    <string name="sensor_card_actions">Sensor actions</string>
-    <string name="sensor_card_make_primary">Set as primary</string>
-    <string name="sensor_card_primary">Primary</string>
-    <string name="sensor_card_details">Sensor details</string>
-    <string name="sensor_card_serial">Serial number</string>
-    <string name="sensor_card_remaining">%1$s remaining</string>
-</resources>

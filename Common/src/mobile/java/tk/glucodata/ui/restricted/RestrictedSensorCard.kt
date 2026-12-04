@@ -217,15 +217,11 @@ private fun sensorSpanText(locale: Locale, spanMs: Long, width: MeasureFormat.Fo
  * the last one.
  */
 @Composable
-internal fun SensorWear(life: SensorLife, modifier: Modifier = Modifier, compact: Boolean = false) {
+internal fun SensorWear(life: SensorLife, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
-        SensorLifeBar(life, showRemainingLabel = compact)
+        SensorLifeBar(life)
         Spacer(Modifier.height(SensorDatesGap))
-        if (compact) Text(stringResource(R.string.sensor_expected_end) + " · " +
-            java.text.DateFormat.getDateTimeInstance().format(java.util.Date(life.endMs)),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.bodyMedium)
-        else SensorDates(life, topCorner = SensorStackCorner, bottomCorner = SensorStackCorner, labelBelow = true)
+        SensorDates(life, topCorner = SensorStackCorner, bottomCorner = SensorStackCorner, labelBelow = true)
     }
 }
 
@@ -234,7 +230,7 @@ private val SensorStackCorner = 4.dp
 
 /** The remaining wear and rated duration, over the same elapsed overlay as the dashboard. */
 @Composable
-private fun SensorLifeBar(life: SensorLife, modifier: Modifier = Modifier, showRemainingLabel: Boolean = false) {
+private fun SensorLifeBar(life: SensorLife, modifier: Modifier = Modifier) {
     val locale = LocalConfiguration.current.locales[0]
     val remainingMs = (life.endMs - life.nowMs).coerceAtLeast(0L)
     val ratedDays = ((life.endMs - life.startMs + DAY_MS / 2) / DAY_MS).coerceAtLeast(1L)
@@ -276,7 +272,7 @@ private fun SensorLifeBar(life: SensorLife, modifier: Modifier = Modifier, showR
                 MeasureFormat.getInstance(locale, unitWidth).format(Measure(ratedDays, MeasureUnit.DAY))
             }
             Text(
-                text = if (showRemainingLabel && finishedText == null) stringResource(R.string.sensor_card_remaining, remainingText) else remainingText,
+                text = remainingText,
                 style = textStyle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
