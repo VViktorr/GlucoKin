@@ -355,7 +355,7 @@ class NotificationStartupRestoreTests {
         assertTrue(drainOne(h))
         assertEquals("stale must not render a value", 0, get(h, "renderCalls") as Int)
         assertEquals(2, serviceCalls(svc).size)
-        val status = lastServiceNotification(svc)
+        val status = requireNotNull(lastServiceNotification(svc)) { "Expected a stale-reading notification" }
         val title = titleOf(status)
         assertTrue("status carries actual time: $title", title!!.startsWith("No new value since "))
         assertTrue(title.length > "No new value since ".length + 3)
@@ -373,7 +373,7 @@ class NotificationStartupRestoreTests {
         foregroundno(h, svc)
         assertTrue(drainOne(h))
         assertEquals(0, get(h, "renderCalls") as Int)
-        val status = lastServiceNotification(svc)
+        val status = requireNotNull(lastServiceNotification(svc)) { "Expected a stale-reading notification" }
         assertTrue(titleOf(status)!!.startsWith("No new value since "))
         assertEquals("", getNested(status, "text"))
         assertTrue(boolOf(status, "showWhen"))
