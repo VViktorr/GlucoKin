@@ -43,7 +43,6 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     private var retryDelayMs = 0L
     private var closeReason: String? = null
     private var disconnectReason = "reconnect-requested"
-    private var relinkAt = 0L
     private var linkStartedAt = -1L
     private var attemptStartedAt = -1L
     private var lastFrameAt = -1L
@@ -51,10 +50,9 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     private var failures = 0
     private var packets = 0
     private var attempt = 0
-    private var recoveryAttempts = 0
-    private var nextRecoveryAt = 0L
+    private var softRecoveryTried = false
+    private var hardRecoveryUsed = false
     private var recovering = false
-    private var lastRecoverySkip: String? = null
     private var recoveryWakeLock: PowerManager.WakeLock? = null
     private var lastCompleted = "connect-queued"
     private var lastResult = "none"
@@ -71,7 +69,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         retryLoginWrite = null
         if (acceptGattCallback(gatt) && phase == Phase.LOGIN) retry?.invoke()
     }
-    private val escalationDeadline = deadline<Any> { hardRecover("stream-silence") }
+    private val escalationDeadline = deadline<Any> { hardRecover() }
     private val recoveryDeadline = deadline<Any> {
         recovering = false
         libre2Diag("hard-recovery-resume", "")
@@ -116,11 +114,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
             return true
         }
         if (hasPendingConnectionAttempt()) return true
-        if (Policy.shouldEscalate(failures, packetGapAt, now) &&
-            hardRecover("repeated-attempts-without-packet")
-        ) return true
-        val wait = (relinkAt - now).coerceAtLeast(0L)
-        if (!super.connectDevice(maxOf(delayMillis, wait))) return false
+        if (!super.connectDevice(delayMillis)) return false
         if (packetGapAt < 0L) packetGapAt = now
         attemptStartedAt = now
         packets = 0
@@ -129,7 +123,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         lastCompleted = "connect-queued"
         lastResult = "none"
         lastConnectionParams = "none"
-        libre2Diag("connect-queued", "delayMs=${maxOf(delayMillis, wait)} relinkWaitMs=$wait")
+        libre2Diag("connect-queued", "delayMs=$delayMillis")
         return true
     }
 
@@ -221,7 +215,6 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         val delay = retryDelayMs
         endAttempt(reason)
         noteFailedAttempt()
-        // Closing holds the relink deadline before clearing the established link.
         closeTransport(reason)
         connectDevice(delay)
     }
@@ -233,47 +226,35 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     private fun streamSilent(gatt: BluetoothGatt) {
         if (!acceptGattCallback(gatt)) return
         libre2Diag("stream-silence", "timeoutMs=$Policy.STREAM_SILENCE_MS")
-        if (Policy.mayArmEscalation(Applic.isWearable, recoveryAttempts, escalationArmed)) {
-            escalationArmed = true
+        // As in 1.4.0, only a silent connected session arms the one-off hard reset.
+        // Failed connection attempts alone never arm it or move its deadline.
+        if (Policy.mayArmEscalation(Applic.isWearable, softRecoveryTried, hardRecoveryUsed)) {
+            softRecoveryTried = true
             escalationDeadline.arm(Any(), Policy.STREAM_SILENCE_MS)
         }
         noteLossOfSignal(System.currentTimeMillis())
         requestDisconnect(gatt, 0L, "stream-silence")
     }
 
-    private var escalationArmed = false
-
-    private fun hardRecover(reason: String): Boolean {
-        if (Applic.isWearable || !ownsConnection() || recovering) return false
-        val now = SystemClock.elapsedRealtime()
-        val remainingMs = (nextRecoveryAt - now).coerceAtLeast(0L)
-        val skip = Policy.recoverySkip(recoveryAttempts, remainingMs)
-        if (skip != null) {
-            if (lastRecoverySkip != skip) {
-                lastRecoverySkip = skip
-                libre2Diag("recovery-skipped", "reason=$skip recoveryAttempt=$recoveryAttempts remainingMs=$remainingMs")
-            }
-            return false
-        }
-        recoveryAttempts++
-        nextRecoveryAt = now + Policy.RECOVERY_COOLDOWN_MS
-        lastRecoverySkip = null
-        failures = 0
+    private fun hardRecover() {
+        if (Applic.isWearable || !ownsConnection() || recovering || hardRecoveryUsed) return
+        hardRecoveryUsed = true
         recovering = true
-        escalationDeadline.cancel()
-        val waitMs = Policy.recoveryDelay(recoveryAttempts)
-        libre2Diag("hard-recovery", "reason=$reason recoveryAttempt=$recoveryAttempts delayMs=$waitMs")
+        libre2Diag("hard-recovery", "reason=soft-recovery-no-complete-packet delayMs=${Policy.HARD_RECOVERY_DELAY_MS}")
         recoveryWakeLock = acquireWakeLock("Libre2Recovery", 15_000L)
         try {
             endAttempt("hard-recovery")
-            closeTransport("hard-recovery")
+            try {
+                super.disconnect()
+            } finally {
+                closeTransport("hard-recovery")
+            }
             Natives.resetGen1Bluetooth(dataptr)
         } catch (error: RuntimeException) {
             Log.stack(TAG, "recovery failed", error)
         } finally {
-            recoveryDeadline.arm(Any(), waitMs)
+            recoveryDeadline.arm(Any(), Policy.HARD_RECOVERY_DELAY_MS)
         }
-        return true
     }
 
     private fun releaseRecoveryWakeLock() {
@@ -284,7 +265,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     private fun cancelRecovery() {
         escalationDeadline.cancel()
         recoveryDeadline.cancel()
-        escalationArmed = false
+        softRecoveryTried = false
         recovering = false
         failures = 0
         packetGapAt = -1L
@@ -314,7 +295,8 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         Log.i(TAG, "${LogPrivacy.sensorAlias(SerialNumber)} LIBRE2_DIAG link=$linkId attempt=$attempt gatt=$gattId " +
             "gen=1 driver=kotlin-gen1 stage=$stage packets=$packets linkAgeMs=${age(linkStartedAt)} " +
             "packetAgeMs=${age(lastFrameAt)} attemptAgeMs=${age(attemptStartedAt)} " +
-            "gapMs=${age(packetGapAt)} failedAttempts=$failures recoveryAttempts=$recoveryAttempts $detail")
+            "gapMs=${age(packetGapAt)} failedAttempts=$failures softRecovery=$softRecoveryTried " +
+            "hardRecoveryUsed=$hardRecoveryUsed $detail")
     }
 
     private fun operationElapsedMs(): Long = SystemClock.elapsedRealtime() - operationStartedAt
@@ -341,10 +323,8 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         lastFrameAt = SystemClock.elapsedRealtime()
         packetGapAt = lastFrameAt
         packets++
-        recoveryAttempts = 0
-        nextRecoveryAt = 0L
-        lastRecoverySkip = null
-        escalationArmed = false
+        softRecoveryTried = false
+        hardRecoveryUsed = false
         failures = 0
         escalationDeadline.cancel()
         streamDeadline.arm(gatt, Policy.STREAM_SILENCE_MS)
@@ -524,7 +504,6 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         streamingGatt === gatt && super.isRssiLinkConnected(gatt)
 
     override fun onClosingGattTransport() {
-        if (linkStartedAt >= 0L) relinkAt = SystemClock.elapsedRealtime() + Policy.RELINK_DELAY_MS
         val reason = closeReason ?: "transport-close-requested"
         closeReason = null
         libre2Diag("transport-close", "reason=$reason")
