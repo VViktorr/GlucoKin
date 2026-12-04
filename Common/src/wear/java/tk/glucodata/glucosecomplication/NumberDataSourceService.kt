@@ -122,7 +122,7 @@ private val glview= WearComplicationValue(100,100)
 		       ComplicationRenderer.isMmol(),
 		   )
 		  }
-                SmallImageComplicationData.Builder( SmallImage.Builder( Icon.createWithBitmap(image), SmallImageType.PHOTO).build(), contentDescription = PlainComplicationText.Builder("Glucose Number").build()).setTapAction(complicationPendingIntent).build()
+                SmallImageComplicationData.Builder( SmallImage.Builder( Icon.createWithBitmap(image), SmallImageType.PHOTO).build(), contentDescription = PlainComplicationText.Builder("Glucose Number").build()).setTapAction(complicationPendingIntent).setValidTimeRange(GlucoseComplicationData.validity(glucose)).build()
 		}
             ComplicationType.LONG_TEXT -> GlucoseComplicationData.longTextData(
                 glucose,

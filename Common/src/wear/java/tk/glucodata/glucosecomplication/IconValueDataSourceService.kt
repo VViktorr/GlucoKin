@@ -122,7 +122,7 @@ fun getview(type: ComplicationType):WearComplicationValue {
              val image=Icon.createWithBitmap(bitmap)
              val complicationPendingIntent = GlucoseComplicationData.tapAction()
             return MonochromaticImageComplicationData.Builder(
-                    MonochromaticImage.Builder(image).build(), contentDescription = PlainComplicationText.Builder(tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_value)).build()).setTapAction(complicationPendingIntent).build()
+                    MonochromaticImage.Builder(image).build(), contentDescription = PlainComplicationText.Builder(tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_value)).build()).setTapAction(complicationPendingIntent).setValidTimeRange(GlucoseComplicationData.validity(glucose)).build()
             } 
     else if (type == SHORT_TEXT) {
             return GlucoseComplicationData.shortValueData(

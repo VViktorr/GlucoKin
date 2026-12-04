@@ -92,9 +92,28 @@ object WearSync2 {
                 if (Libre2Gen1ScanReading.fresh(serial, now, Notify.glucosetimeout) != reading) return@runCatching
                 val latest = CurrentGlucoseSource.getFresh(Notify.glucosetimeout, serial)
                 if (latest?.source != Libre2Gen1ScanReading.SOURCE) return@runCatching
-                val triple = longArrayOf(reading.time / 1000L, reading.mgdl * 10L, 0L)
-                sendChunk(serial, triple, 0, 1, true, 0L)
+                sendScan(serial, reading)
             }.onFailure { Log.stack(LOG_ID, "pushScanReading", it) }
+        }
+    }
+
+    private fun sendScan(serial: String, reading: Libre2Gen1ScanReading.Reading) {
+        val payload = org.json.JSONArray().put(serial).put(reading.minute).put(reading.time).put(reading.mgdl)
+        MessageSender.sendSyncMessageAwait(WearMessagePath.SYNC2_SCAN, payload.toString().toByteArray(Charsets.UTF_8), 5L)
+    }
+
+    fun onScanReading(data: ByteArray?) {
+        if (!Applic.isWearable || data == null || data.size > 512) return
+        executor.execute {
+            runCatching {
+                val payload = org.json.JSONArray(data.toString(Charsets.UTF_8))
+                val wire = payload.getString(0)
+                if (!SensorIdentity.isUsableSensorId(wire)) return@runCatching
+                val serial = existingSensorNameFor(wire) ?: wire
+                if (shouldIgnoreRemovedSensor(serial) || SensorOwnershipRuntime.readsLocally(serial)) return@runCatching
+                val reading = Libre2Gen1ScanReading.Reading(payload.getInt(1), payload.getLong(2), payload.getInt(3))
+                if (Libre2Gen1ScanReading.acceptFromPhone(serial, reading)) UiRefreshBus.requestDataRefresh()
+            }.onFailure { Log.stack(LOG_ID, "onScanReading", it) }
         }
     }
 
@@ -316,10 +335,11 @@ object WearSync2 {
         }.getOrDefault(emptyList())
             .filter { it.timestamp > 0L && GlucoseValuePlausibility.isPlausibleMgdl(it.value) }
             .sortedBy { it.timestamp }
-        val scan = if (Applic.isWearable) null else
+        if (!Applic.isWearable) {
             Libre2Gen1ScanReading.fresh(serial, System.currentTimeMillis(), Notify.glucosetimeout)
-        val outgoing = if (scan != null && scan.time / 1000L >= fromSec &&
-            scan.time > (points.lastOrNull()?.timestamp ?: 0L)) points + scan.point() else points
+                ?.let { sendScan(serial, it) }
+        }
+        val outgoing = points
         if (outgoing.isEmpty()) return
         // Preserve the source precision on the wire. The earlier display-unit
         // snap was not a measured fix: native storage still stores whole mg/dL,

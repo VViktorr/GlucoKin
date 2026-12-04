@@ -91,7 +91,7 @@ abstract class MultiSensorComplicationBase : SuspendingComplicationDataSourceSer
             }.ifBlank { text },
         ).build()
         val tap = GlucoseComplicationData.tapAction()
-        val expires = values.mapNotNull { it.reading?.timeMillis }.minOrNull()?.plus(Notify.glucosetimeout)
+        val expires = values.mapNotNull { it.reading?.expiresAt }.minOrNull()
         val range = if (preview || expires == null) TimeRange.ALWAYS else TimeRange.before(Instant.ofEpochMilli(expires))
         return when (type) {
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(

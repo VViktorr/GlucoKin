@@ -76,19 +76,20 @@ class ArrowDataSourceService: SuspendingComplicationDataSourceService()  {
         Log.d(LOG_ID, "onComplicationRequest() id: ${request.complicationInstanceId}")
 
         val complicationPendingIntent = GlucoseComplicationData.tapAction()
-        val rate = GlucoseComplicationData.currentReading()?.rate ?: Float.NaN
+        val glucose = GlucoseComplicationData.currentReading()
+        val rate = glucose?.rate ?: Float.NaN
         return when (request.complicationType) {
             ComplicationType.MONOCHROMATIC_IMAGE -> {
                 MonochromaticImageComplicationData.Builder(
                     MonochromaticImage.Builder(arrowIcon(rate)).build(),
                     contentDescription = PlainComplicationText.Builder(tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_arrow)).build(),
-                ).setTapAction(complicationPendingIntent).build()
+                ).setTapAction(complicationPendingIntent).setValidTimeRange(GlucoseComplicationData.validity(glucose)).build()
                 }
             ComplicationType.SMALL_IMAGE-> {
                 SmallImageComplicationData.Builder(
                     SmallImage.Builder(arrowIcon(rate), SmallImageType.ICON).build(),
                     contentDescription = PlainComplicationText.Builder(tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_arrow)).build(),
-                ).setTapAction(complicationPendingIntent).build()
+                ).setTapAction(complicationPendingIntent).setValidTimeRange(GlucoseComplicationData.validity(glucose)).build()
             	}
             else -> {
                 Log.w(LOG_ID, "Unexpected complication type ${request.complicationType}")

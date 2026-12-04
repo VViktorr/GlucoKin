@@ -38,6 +38,7 @@ enum class WearMessagePath(val wire: String) {
     START("/start"),
     SYNC2_CAL("/sync2/cal"),
     SYNC2_CALCMD("/sync2/calcmd"),
+    SYNC2_SCAN("/sync2/scan"),
     SYNC2_CHUNK("/sync2/chunk"),
     SYNC2_JOURNAL_DATA("/sync2/journal"),
     SYNC2_JOURNAL_CMD("/sync2/journal/cmd"),

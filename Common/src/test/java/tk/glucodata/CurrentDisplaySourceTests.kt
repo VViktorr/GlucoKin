@@ -12,8 +12,8 @@ class CurrentDisplaySourceTests {
     @Test
     fun nfcMeasurementTimeUsesSensorMinuteAndRejectsRepeatOrStaleScan() {
         val scannedAt = 1_700_000_000_000L
-        assertEquals(scannedAt - 120_000L,
-            Libre2Gen1ScanReading.measurementTime(108, 110, scannedAt, 107))
+        assertEquals(scannedAt, Libre2Gen1ScanReading.measurementTime(110, 110, scannedAt, 107))
+        assertNull(Libre2Gen1ScanReading.measurementTime(109, 110, scannedAt, 107))
         assertNull(Libre2Gen1ScanReading.measurementTime(108, 110, scannedAt + 30_000L, 108))
         assertNull(Libre2Gen1ScanReading.measurementTime(102, 110, scannedAt, 101))
         assertNull(Libre2Gen1ScanReading.measurementTime(111, 110, scannedAt, 108))

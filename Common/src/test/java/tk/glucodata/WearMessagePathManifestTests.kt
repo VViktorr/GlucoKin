@@ -190,6 +190,7 @@ class WearMessagePathManifestTests {
             "START" to "/start",
             "SYNC2_CAL" to "/sync2/cal",
             "SYNC2_CALCMD" to "/sync2/calcmd",
+            "SYNC2_SCAN" to "/sync2/scan",
             "SYNC2_CHUNK" to "/sync2/chunk",
             "SYNC2_JOURNAL_CMD" to "/sync2/journal/cmd",
             "SYNC2_JOURNAL_DATA" to "/sync2/journal",

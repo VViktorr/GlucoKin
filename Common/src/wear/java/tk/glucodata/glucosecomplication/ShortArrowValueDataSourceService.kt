@@ -116,11 +116,11 @@ fun getview(type: ComplicationType):WearComplicationValue {
                 if (monochrome) {
                     MonochromaticImageComplicationData.Builder(
                         MonochromaticImage.Builder(image).build(), text,
-                    ).setTapAction(tap).build()
+                    ).setTapAction(tap).setValidTimeRange(GlucoseComplicationData.validity(reading)).build()
                 } else {
                     SmallImageComplicationData.Builder(
                         SmallImage.Builder(image, SmallImageType.PHOTO).build(), text,
-                    ).setTapAction(tap).build()
+                    ).setTapAction(tap).setValidTimeRange(GlucoseComplicationData.validity(reading)).build()
                 }
             }
             else -> null

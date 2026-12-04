@@ -110,7 +110,7 @@ fun getview(type: ComplicationType):WearComplicationValue {
              val image=Icon.createWithBitmap(bitmap)
              val complicationPendingIntent = GlucoseComplicationData.tapAction()
             return MonochromaticImageComplicationData.Builder(
-                    MonochromaticImage.Builder(image).build(), contentDescription = PlainComplicationText.Builder(tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_arrow)).build()).setTapAction(complicationPendingIntent).build()
+                    MonochromaticImage.Builder(image).build(), contentDescription = PlainComplicationText.Builder(tk.glucodata.Applic.app.getString(tk.glucodata.R.string.wear_glucose_desc_arrow)).build()).setTapAction(complicationPendingIntent).setValidTimeRange(GlucoseComplicationData.validity(glucose)).build()
             } 
     else {
                 Log.w(LOG_ID, "Unexpected complication type ${request.complicationType}")

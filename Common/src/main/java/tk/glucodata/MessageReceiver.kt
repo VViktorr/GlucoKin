@@ -124,6 +124,9 @@ class MessageReceiver: WearableListenerService() {
                     MessageSender.sendProtocol(messageEvent.sourceNodeId)
                 }
             }
+            WearMessagePath.SYNC2_SCAN -> {
+                if (isWearable) WearSync2.onScanReading(data)
+            }
             WearMessagePath.SYNC2_CHUNK -> {
                 // Either device may be the one holding the sensor, so both accept
                 // readings; WearSync2 drops any for a sensor it reads itself.

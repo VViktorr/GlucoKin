@@ -198,7 +198,7 @@ object WearOngoingActivity : OngoingNotification {
             expiryTask?.let { expiryHandler.removeCallbacks(it) }
             expiryTask = null
             if (reading == null) return
-            val delay = (reading.timeMillis + Notify.glucosetimeout - System.currentTimeMillis() + 1L)
+            val delay = (reading.expiresAt - System.currentTimeMillis() + 1L)
                 .coerceAtLeast(1L)
             val task = Runnable { tk.glucodata.glucosecomplication.WearComplicationValue.updateall() }
             expiryTask = task

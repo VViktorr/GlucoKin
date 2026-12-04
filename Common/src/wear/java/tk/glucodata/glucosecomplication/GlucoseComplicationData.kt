@@ -30,6 +30,7 @@ internal object GlucoseComplicationData {
         val index: Int,
         /** Drawn by the watch face under the value. */
         val sensorId: String? = null,
+        val expiresAt: Long = timeMillis + Notify.glucosetimeout,
     )
 
     private data class Thresholds(
@@ -38,6 +39,10 @@ internal object GlucoseComplicationData {
         val veryLow: Float,
         val veryHigh: Float,
     )
+
+    fun validity(reading: Reading?) = reading?.let {
+        androidx.wear.watchface.complications.data.TimeRange.before(java.time.Instant.ofEpochMilli(it.expiresAt))
+    } ?: androidx.wear.watchface.complications.data.TimeRange.ALWAYS
 
     fun tapAction(): PendingIntent = Notify.mkpending()
 
@@ -64,6 +69,8 @@ internal object GlucoseComplicationData {
                 rate = snapshot.rate,
                 index = snapshot.index,
                 sensorId = snapshot.sensorId,
+                expiresAt = snapshot.timeMillis + if (snapshot.source == tk.glucodata.Libre2Gen1ScanReading.SOURCE)
+                    tk.glucodata.Libre2Gen1ScanReading.MAX_AGE_MS else Notify.glucosetimeout,
             )
         }
         // Data Layer history can advance while the live cache remains within its
@@ -155,7 +162,7 @@ internal object GlucoseComplicationData {
             builder.setSmallImage(SmallImage.Builder(icon, SmallImageType.PHOTO).build())
             builder.setMonochromaticImage(MonochromaticImage.Builder(icon).build())
         }
-        return builder.build()
+        return builder.setValidTimeRange(validity(reading)).build()
     }
 
     /**
@@ -181,7 +188,7 @@ internal object GlucoseComplicationData {
             builder.setSmallImage(SmallImage.Builder(it, SmallImageType.PHOTO).build())
             builder.setMonochromaticImage(MonochromaticImage.Builder(it).build())
         }
-        return builder.build()
+        return builder.setValidTimeRange(validity(reading)).build()
     }
 
     fun rangedValueData(
@@ -223,7 +230,7 @@ internal object GlucoseComplicationData {
             builder.setSmallImage(SmallImage.Builder(icon, SmallImageType.PHOTO).build())
             builder.setMonochromaticImage(MonochromaticImage.Builder(icon).build())
         }
-        return builder.setTapAction(tapAction).build()
+        return builder.setTapAction(tapAction).setValidTimeRange(validity(reading)).build()
     }
 
     private fun thresholds(isMmol: Boolean): Thresholds {

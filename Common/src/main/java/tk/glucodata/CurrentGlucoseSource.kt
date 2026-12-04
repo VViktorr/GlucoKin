@@ -77,7 +77,8 @@ object CurrentGlucoseSource {
             readLocal = { getFromLocalOrNative(now, maxAgeMillis, targetSensor, preferredSensorId) },
             isTakenOver = !isCloneSensor && CloneSensorRegistry.isTakenOver(targetSensor)
         )
-        if (isCloneSensor || targetSensor == null) return current
+        if (isCloneSensor || targetSensor == null ||
+            (Applic.isWearable && SensorOwnershipRuntime.readsLocally(targetSensor))) return current
         val scan = Libre2Gen1ScanReading.fresh(targetSensor, now, maxAgeMillis) ?: return current
         if (current != null && current.timeMillis >= scan.time) return current
         val stream = getFromNative(now, maxAgeMillis, targetSensor)
