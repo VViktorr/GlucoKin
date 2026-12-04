@@ -56,6 +56,7 @@ private data class SensorRow(
     /** The primary: the one the chart, the hero and the complications show. */
     val isCurrent: Boolean,
     val isConnected: Boolean,
+    val localGen1: Boolean,
     /** On the chart at all — the primary or a peer. */
     val isShown: Boolean,
     /** Drawn beside the primary on the chart, in this colour. */
@@ -75,7 +76,8 @@ private fun loadSensors(): List<SensorRow> = runCatching {
         ?: Natives.lastsensorname()
     val colors = tk.glucodata.ui.WearSensorSelection.colors()
     val active = Natives.activeSensors()?.toList().orEmpty()
-    val connected = SensorBluetooth.mygatts()?.mapNotNull { it.SerialNumber }.orEmpty()
+    val callbacks = SensorBluetooth.mygatts()?.toList().orEmpty()
+    val connected = callbacks.mapNotNull { it.SerialNumber }
     // One physical sensor can appear under several ids at once (native alias
     // plus the managed record synced by a handoff), which listed it twice.
     // Collapse by canonical identity, keeping the connected/managed form.
@@ -104,6 +106,9 @@ private fun loadSensors(): List<SensorRow> = runCatching {
             val isCurrent = tk.glucodata.SensorIdentity.matches(id, current)
             SensorRow(
                 serial = id,
+                localGen1 = callbacks.any { it is tk.glucodata.Libre2Gen1KotlinGattCallback &&
+                    tk.glucodata.SensorIdentity.matches(it.SerialNumber, id) } &&
+                    tk.glucodata.SensorOwnershipRuntime.readsLocally(id),
                 isCurrent = isCurrent,
                 isConnected = connected.any { tk.glucodata.SensorIdentity.matches(it, id) },
                 isShown = isCurrent || selectionIndex(id) != Int.MAX_VALUE,
@@ -231,6 +236,29 @@ fun SensorScreen(onCalibrate: () -> Unit, onOpenSettings: (() -> Unit)? = null) 
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                    }
+                    if (row.localGen1) {
+                        var expanded by remember(row.serial) { androidx.compose.runtime.mutableStateOf(false) }
+                        var selected by remember(row.serial) {
+                            androidx.compose.runtime.mutableStateOf(tk.glucodata.Libre2ReconnectSettings.get(row.serial))
+                        }
+                        androidx.wear.compose.material3.Button(
+                            onClick = { expanded = !expanded },
+                            label = { Text(stringResource(R.string.libre2_reconnect_profile)) },
+                            secondaryLabel = { Text(selected.label) },
+                        )
+                        if (expanded) {
+                            Text(stringResource(R.string.libre2_reconnect_profile_hint))
+                            tk.glucodata.drivers.libre2.Libre2Gen1ConnectionPolicy.Profile.entries.forEach { option ->
+                                androidx.wear.compose.material3.Button(
+                                    onClick = {
+                                        expanded = false
+                                        selected = option
+                                        tk.glucodata.Libre2ReconnectSettings.set(row.serial, option)
+                                    }, label = { Text(option.label) },
+                                )
+                            }
+                        }
                     }
                     if (forgetTarget == row.serial) {
                         androidx.wear.compose.material3.Button(

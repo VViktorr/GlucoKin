@@ -24,6 +24,23 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
 
     private enum class Phase { IDLE, DISCOVERING, LOGIN, SUBSCRIBING, STREAMING }
 
+    private var profile = Libre2ReconnectSettings.get(serial)
+    private var closedLinkAt = -1L
+    private var loginSubmission = "none"
+    private var loginCompletion = "none"
+
+    @Synchronized
+    fun applySelectedProfile() {
+        val selected = Libre2ReconnectSettings.get(SerialNumber)
+        if (selected == profile) return
+        val restart = ownsConnection()
+        endAttempt("profile-change")
+        cancelRecovery()
+        closeTransport("profile-change")
+        profile = selected
+        if (restart) connectDevice(0L)
+    }
+
     private var phase = Phase.IDLE
     private var subscriptionQueued = false
     private var rawCharacteristic: BluetoothGattCharacteristic? = null
@@ -109,12 +126,13 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         val now = SystemClock.elapsedRealtime()
         mBluetoothGatt?.let { gatt ->
             // The connection, handshake and stream deadlines supervise startup until the first frame.
-            if (Policy.needsReconnect(streamingGatt === gatt, disconnectingGatt != null, lastFrameAt, now))
+            if (profile.restartExisting(streamingGatt === gatt, disconnectingGatt != null, lastFrameAt, now))
                 requestDisconnect(gatt, delayMillis)
             return true
         }
         if (hasPendingConnectionAttempt()) return true
-        if (!super.connectDevice(delayMillis)) return false
+        val nextDelay = profile.nextDelay(delayMillis, closedLinkAt, now)
+        if (!super.connectDevice(nextDelay)) return false
         if (packetGapAt < 0L) packetGapAt = now
         attemptStartedAt = now
         packets = 0
@@ -123,7 +141,9 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         lastCompleted = "connect-queued"
         lastResult = "none"
         lastConnectionParams = "none"
-        libre2Diag("connect-queued", "delayMs=$delayMillis")
+        loginSubmission = "none"
+        loginCompletion = "none"
+        libre2Diag("connect-queued", "requestedMs=$delayMillis delayMs=$nextDelay")
         return true
     }
 
@@ -171,7 +191,11 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         if (newState != BluetoothProfile.STATE_DISCONNECTED && status == BluetoothGatt.GATT_SUCCESS) return
         constatchange[1] = now
         if (status != BluetoothGatt.GATT_SUCCESS && !(status == 22 && disconnectingGatt === gatt)) {
-            BleErrorHistory.record(SerialNumber, "Status=$status phase=$phase", now)
+            val requestedBy = if (disconnectingGatt === gatt) disconnectReason else "none"
+            BleErrorHistory.record(SerialNumber,
+                "Status=$status phase=$phase profile=${profile.name} attempt=$linkId/$attempt " +
+                    "lastStep=$lastCompleted loginSubmit=$loginSubmission loginCallback=$loginCompletion " +
+                    "disconnectRequest=$requestedBy", now)
         }
         if (constatstatusstr != "Loss of signal") {
             val wasUp = linkStartedAt >= 0L
@@ -231,7 +255,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         libre2Diag("stream-silence", "timeoutMs=$Policy.STREAM_SILENCE_MS")
         // As in 1.4.0, only a silent connected session arms the one-off hard reset.
         // Failed connection attempts alone never arm it or move its deadline.
-        if (Policy.mayArmEscalation(Applic.isWearable, softRecoveryTried, hardRecoveryUsed)) {
+        if (profile != Policy.Profile.JUGGLUCONG && Policy.mayArmEscalation(Applic.isWearable, softRecoveryTried, hardRecoveryUsed)) {
             softRecoveryTried = true
             escalationDeadline.arm(Any(), Policy.STREAM_SILENCE_MS)
         }
@@ -285,7 +309,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         libre2Diag(
             "attempt-summary",
             "end=$reason lastCompleted=$lastCompleted lastGattResult=$lastResult phase=$phase " +
-                "operationMs=$operationMs disconnectRequest=$requestedDisconnect lastParams=$lastConnectionParams",
+                "operationMs=$operationMs loginSubmit=$loginSubmission loginCallback=$loginCompletion disconnectRequest=$requestedDisconnect lastParams=$lastConnectionParams",
         )
         attemptStartedAt = -1L
     }
@@ -296,7 +320,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         fun age(timestamp: Long) = if (timestamp < 0L) -1L else now - timestamp
         val gattId = gatt?.let { System.identityHashCode(it).toUInt().toString(16) } ?: "none"
         Log.i(TAG, "${LogPrivacy.sensorAlias(SerialNumber)} LIBRE2_DIAG link=$linkId attempt=$attempt gatt=$gattId " +
-            "gen=1 driver=kotlin-gen1 stage=$stage packets=$packets linkAgeMs=${age(linkStartedAt)} " +
+            "gen=1 driver=kotlin-gen1 profile=${profile.name} stage=$stage packets=$packets linkAgeMs=${age(linkStartedAt)} " +
             "packetAgeMs=${age(lastFrameAt)} attemptAgeMs=${age(attemptStartedAt)} " +
             "gapMs=${age(packetGapAt)} failedAttempts=$failures softRecovery=$softRecoveryTried " +
             "hardRecoveryUsed=$hardRecoveryUsed $detail")
@@ -326,6 +350,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         lastFrameAt = SystemClock.elapsedRealtime()
         packetGapAt = lastFrameAt
         packets++
+        if (packets == 1) libre2Diag("first-complete-frame", "source=ble")
         softRecoveryTried = false
         hardRecoveryUsed = false
         failures = 0
@@ -423,6 +448,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     private fun writeLogin(gatt: BluetoothGatt, login: BluetoothGattCharacteristic, unlock: ByteArray, retryCount: Int) {
         operationStartedAt = SystemClock.elapsedRealtime()
         val result = gatt.writeCharacteristic(login, unlock, login.writeType)
+        loginSubmission = result.toString()
         reportGen1Step(null, "login-write-$result")
         when {
             result == BluetoothStatusCodes.SUCCESS -> Unit
@@ -440,6 +466,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     @Synchronized
     override fun onCharacteristicWrite(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
         if (!acceptGattCallback(gatt) || phase != Phase.LOGIN || characteristic.uuid != mCharacteristicUUID_BLELogin) return
+        loginCompletion = status.toString()
         if (status != BluetoothGatt.GATT_SUCCESS) {
             fail(gatt, "characteristic-write-$status", status, operationElapsedMs())
             return
@@ -511,6 +538,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         closeReason = null
         libre2Diag("transport-close", "reason=$reason")
         endAttempt(reason)
+        if (linkStartedAt >= 0L) closedLinkAt = SystemClock.elapsedRealtime()
         linkStartedAt = -1L
         disconnectingGatt = null
         retryDelayMs = 0L

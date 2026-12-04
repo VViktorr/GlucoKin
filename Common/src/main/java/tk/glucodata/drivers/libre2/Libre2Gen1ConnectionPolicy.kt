@@ -2,6 +2,21 @@ package tk.glucodata.drivers.libre2
 
 /** Gen1 reconnect and outage policy, independent of Android GATT and JNI. */
 internal object Libre2Gen1ConnectionPolicy {
+    enum class Profile(val label: String) {
+        GLUCOKIN("GlucoKin"), CLASSIC("GlucoKin 1.4.0"), JUGGLUCONG("JugglucoNG");
+
+        fun restartExisting(streaming: Boolean, disconnecting: Boolean, lastFrame: Long, now: Long): Boolean =
+            when (this) {
+                GLUCOKIN -> needsReconnect(streaming, disconnecting, lastFrame, now)
+                CLASSIC -> true
+                JUGGLUCONG -> !streaming || needsReconnect(streaming, disconnecting, lastFrame, now)
+            }
+
+        fun nextDelay(requested: Long, closedLinkAt: Long, now: Long): Long =
+            if (this == JUGGLUCONG && closedLinkAt >= 0L)
+                maxOf(requested, closedLinkAt + 5_000L - now) else requested
+    }
+
     const val CONNECT_TIMEOUT_MS = 120_000L
     const val STREAM_SILENCE_MS = 150_000L
     const val HARD_RECOVERY_DELAY_MS = 6_000L

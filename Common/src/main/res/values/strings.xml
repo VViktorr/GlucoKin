@@ -3926,4 +3926,6 @@ Pressing OK will generate a connection on this phone and display a QR code that 
     <string name="wear_glucose_desc_value">Glucose Value</string>
     <string name="wear_glucose_desc_arrow">Glucose Arrow</string>
     <string name="wear_glucose_desc_both">Glucose Arrow+Value</string>
+    <string name="libre2_reconnect_profile">BLE reconnection strategy</string>
+    <string name="libre2_reconnect_profile_hint">Changing the strategy reconnects this sensor on this device.</string>
 </resources>

@@ -2949,6 +2949,23 @@ fun SensorCard(
             }
             Spacer(modifier = Modifier.height(16.dp))
 
+            if (sensor.isLibre2Gen1 && !restricted) {
+                val profiles = tk.glucodata.drivers.libre2.Libre2Gen1ConnectionPolicy.Profile.entries
+                var selected by remember(sensor.serial) { mutableStateOf(tk.glucodata.Libre2ReconnectSettings.get(sensor.serial)) }
+                var open by rememberSaveable(sensor.serial) { mutableStateOf(false) }
+                val title = stringResource(R.string.libre2_reconnect_profile)
+                SettingsItem(title = title, subtitle = selected.label, onClick = { open = true })
+                if (open) ChoicePickerDialog(
+                    title = title, options = profiles.map { it.label }, selectedIndex = selected.ordinal,
+                    description = stringResource(R.string.libre2_reconnect_profile_hint),
+                    onDismiss = { open = false },
+                    onSelect = { index ->
+                        open = false
+                        selected = profiles[index]
+                        tk.glucodata.Libre2ReconnectSettings.set(sensor.serial, selected)
+                    },
+                )
+            }
             val isLibreStreamHistory = sensor.hasLibreHistoryLane
             if (sensor.isSibionics || sensor.supportsDisplayModes || isLibreStreamHistory) {
                 val modeLabels = if (isLibreStreamHistory) listOf(

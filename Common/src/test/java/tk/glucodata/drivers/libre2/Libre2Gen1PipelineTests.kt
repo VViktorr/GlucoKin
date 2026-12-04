@@ -1421,6 +1421,20 @@ class Libre2Gen1PipelineTests {
     }
 
     @Test
+    fun reconnectProfilesHandlePendingDiscoveryAndEstablishedLinkDifferently() {
+        val current = Libre2Gen1ConnectionPolicy.Profile.GLUCOKIN
+        val classic = Libre2Gen1ConnectionPolicy.Profile.CLASSIC
+        val upstream = Libre2Gen1ConnectionPolicy.Profile.JUGGLUCONG
+        assertFalse(current.restartExisting(false, false, -1, 2000))
+        assertTrue(classic.restartExisting(true, false, 1500, 2000))
+        assertTrue(upstream.restartExisting(false, false, -1, 2000))
+        assertFalse(upstream.restartExisting(true, false, 1500, 2000))
+        assertEquals(4000L, upstream.nextDelay(0, 1000, 2000))
+        assertEquals(0L, classic.nextDelay(0, 1000, 2000))
+        assertEquals(0L, upstream.nextDelay(0, -1, 2000))
+    }
+
+    @Test
     fun gen1ConnectionPolicyPreservesReconnectAndRecoveryBoundaries() {
         val p = Libre2Gen1ConnectionPolicy
         assertFalse(p.needsReconnect(true, false, 1000, 150999))
