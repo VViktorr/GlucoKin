@@ -143,9 +143,14 @@ object WearGlucoseStore {
      * sensor, because the peers are corrected on the same pass as the primary
      * and a single shared cache thrashed between them.
      */
+    private data class CachedValue(val input: Float, val corrected: Float)
+
     private class CalibrationCache(val key: String) {
-        val auto = HashMap<Long, Float>()
-        val raw = HashMap<Long, Float>()
+        val auto = HashMap<Long, CachedValue>()
+        val raw = HashMap<Long, CachedValue>()
+
+        @Synchronized
+        fun exceedsLimit() = maxOf(raw.size, auto.size) > CALIBRATION_CACHE_MAX
     }
     private val calibrationCaches = HashMap<String, CalibrationCache>()
     private const val CALIBRATION_CACHE_MAX = 25_000
@@ -157,7 +162,8 @@ object WearGlucoseStore {
     private const val PEER_HORIZON_MS = 72L * HOUR_MS
 
     private val started = AtomicBoolean(false)
-    private val loading = AtomicBoolean(false)
+    private var generation = 0L
+    private var loading = false
     @Volatile private var reloadPending = false
     @Volatile private var lastLoadStartedAt = 0L
     @Volatile private var requestedHorizonMs = DEFAULT_HORIZON_MS
@@ -229,13 +235,14 @@ object WearGlucoseStore {
     }
 
     /** Re-reads on the next opportunity; bursts collapse into one pass. */
+    @Synchronized
     fun refresh(force: Boolean = false) {
-        val now = System.currentTimeMillis()
+        val now = android.os.SystemClock.elapsedRealtime()
         if (!force && now - lastLoadStartedAt < MIN_RELOAD_INTERVAL_MS) {
             reloadPending = true
             return
         }
-        if (!loading.compareAndSet(false, true)) {
+        if (loading) {
             val stuckFor = now - lastLoadStartedAt
             if (stuckFor < LOAD_STUCK_AFTER_MS) {
                 reloadPending = true
@@ -246,15 +253,21 @@ object WearGlucoseStore {
             Log.w(TAG, "previous history load still running after ${stuckFor / 1000}s; starting another")
         }
         lastLoadStartedAt = now
+        loading = true
+        val owner = ++generation
         scope.launch {
             try {
-                load()
+                load(owner)
             } catch (t: Throwable) {
                 Log.stack(TAG, "load", t)
             } finally {
-                loading.set(false)
-                if (reloadPending) {
-                    reloadPending = false
+                val pending = synchronized(this@WearGlucoseStore) {
+                    if (generation != owner) false else {
+                        loading = false
+                        reloadPending.also { reloadPending = false }
+                    }
+                }
+                if (pending) {
                     delay(MIN_RELOAD_INTERVAL_MS)
                     refresh(force = true)
                 }
@@ -262,17 +275,17 @@ object WearGlucoseStore {
         }
     }
 
-    private fun load() {
+    private fun load(owner: Long) {
         // First pass reads a couple of hours so the screen has numbers on it
         // straight away, then the full horizon lands behind it. A cold open used
         // to draw an empty chart until the deep read finished.
         if (!_snapshot.value.isLoaded && requestedHorizonMs > FIRST_PASS_HORIZON_MS) {
-            loadHorizon(FIRST_PASS_HORIZON_MS)
+            loadHorizon(FIRST_PASS_HORIZON_MS, owner)
         }
-        loadHorizon(requestedHorizonMs)
+        loadHorizon(requestedHorizonMs, owner)
     }
 
-    private fun loadHorizon(horizonMs: Long) {
+    private fun loadHorizon(horizonMs: Long, owner: Long) {
         val now = System.currentTimeMillis()
         val isMmol = runCatching { Applic.unit == 1 }.getOrDefault(false)
         val horizonStart = now - horizonMs
@@ -298,14 +311,14 @@ object WearGlucoseStore {
         // Calibrate first, then smooth: smoothing a lane and correcting the
         // result is not the same as correcting each reading and smoothing those,
         // and the phone corrects at display time before its chart pipeline runs.
-        val (points, readings) = smoothLanes(calibrate(rawPoints, sensor, isRawMode))
+        val (points, readings) = smoothLanes(calibrate(rawPoints, sensor, isRawMode, isMmol))
         val peers = loadPeers(maxOf(horizonStart, now - PEER_HORIZON_MS), now, isMmol)
         synchronized(calibrationCaches) {
             val live = (peers.map { it.sensorId } + sensor.orEmpty()).toSet()
             calibrationCaches.keys.retainAll { key -> live.any { key.startsWith("$it|") } }
         }
 
-        _snapshot.value = Snapshot(
+        val snapshot = Snapshot(
             points = points,
             readings = readings,
             peers = peers,
@@ -316,6 +329,7 @@ object WearGlucoseStore {
             sensorId = sensor,
             loadedAtMs = now,
         )
+        synchronized(this) { if (owner == generation) _snapshot.value = snapshot }
     }
 
     /**
@@ -339,7 +353,7 @@ object WearGlucoseStore {
                 Log.i(TAG, "peer $peer mode=$viewMode points=${raw.size} last=${raw.lastOrNull()?.let { "${it.value}/${it.rawValue}" } ?: "-"}")
             }
             if (raw.isEmpty()) return@mapNotNull null
-            val (points, readings) = smoothLanes(calibrate(raw, peer, isRawMode))
+            val (points, readings) = smoothLanes(calibrate(raw, peer, isRawMode, isMmol))
             PeerSeries(
                 sensorId = peer,
                 points = points,
@@ -360,6 +374,7 @@ object WearGlucoseStore {
         points: List<GlucosePoint>,
         sensor: String?,
         isRawMode: Boolean,
+        isMmol: Boolean,
     ): List<GlucosePoint> {
         if (points.isEmpty()) return points
         val hasCalibration = runCatching {
@@ -369,10 +384,10 @@ object WearGlucoseStore {
 
         val revision = runCatching { CalibrationAccess.getRevision() }.getOrDefault(0L)
         val cacheId = "${sensor.orEmpty()}|$isRawMode"
-        val key = "$cacheId|$revision"
+        val key = "$cacheId|$revision|$isMmol"
         val cache = synchronized(calibrationCaches) {
             val existing = calibrationCaches[cacheId]
-            if (existing == null || existing.key != key || existing.auto.size > CALIBRATION_CACHE_MAX) {
+            if (existing == null || existing.key != key || existing.exceedsLimit()) {
                 CalibrationCache(key).also { calibrationCaches[cacheId] = it }
             } else {
                 existing
@@ -382,11 +397,11 @@ object WearGlucoseStore {
         fun corrected(value: Float, timestamp: Long, rawLane: Boolean): Float {
             if (!value.isFinite() || value <= 0f) return value
             val lane = if (rawLane) cache.raw else cache.auto
-            synchronized(cache) { lane[timestamp] }?.let { return it }
+            synchronized(cache) { lane[timestamp] }?.takeIf { it.input == value }?.let { return it.corrected }
             val result = runCatching {
                 CalibrationAccess.getCalibratedValue(value, timestamp, rawLane, false, sensor)
             }.getOrDefault(value).takeIf { it.isFinite() && it > 0f } ?: value
-            synchronized(cache) { lane[timestamp] = result }
+            synchronized(cache) { lane[timestamp] = CachedValue(value, result) }
             return result
         }
 

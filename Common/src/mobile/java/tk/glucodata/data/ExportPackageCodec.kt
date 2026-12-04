@@ -124,7 +124,12 @@ internal object ExportPackageCodec {
     private fun decoded(input: InputStream): InputStream {
         val source = PushbackInputStream(input, zstdMagic.size)
         val header = ByteArray(zstdMagic.size)
-        val count = source.read(header)
+        var count = 0
+        while (count < header.size) {
+            val byte = source.read()
+            if (byte < 0) break
+            header[count++] = byte.toByte()
+        }
         if (count > 0) source.unread(header, 0, count)
 
         return when {

@@ -36,6 +36,21 @@ class StatsAnalyticsTests {
         )
     }
 
+    @Test
+    fun fullLocalDayHasFullCoverageAcrossBothClockChanges() {
+        val warsaw = ZoneId.of("Europe/Warsaw")
+        for (day in listOf(LocalDate.of(2026, 3, 29), LocalDate.of(2026, 10, 25))) {
+            val start = day.atStartOfDay(warsaw).toInstant().toEpochMilli()
+            val end = day.plusDays(1).atStartOfDay(warsaw).toInstant().toEpochMilli()
+            val points = (start until end step 60_000L).map {
+                GlucosePoint(value = 100f, time = "", timestamp = it)
+            }
+            val partial = StatsAnalytics.dayBreakdowns(points.take(points.size / 2), targets, warsaw)
+            assertEquals(50f, partial.single().coveragePercent, 0.001f)
+            assertEquals(100f, StatsAnalytics.dayBreakdowns(points, targets, warsaw).single().coveragePercent, 0.001f)
+        }
+    }
+
     // ------------------------------------------------------------------- GRI
 
     @Test

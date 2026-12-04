@@ -10,6 +10,19 @@ import java.util.Locale
 class CurrentDisplaySourceTests {
 
     @Test
+    fun notificationDoesNotStampOldHistoryWithIncomingTime() {
+        val timestamp = 1_700_000_000_000L
+        fun resolve(live: Float) = CurrentDisplaySource.resolveFromLive(
+            null, live, 0f, timestamp, "test", 0, 0, "notification",
+            listOf(GlucosePoint(timestamp - 300_000L, 120f, 115f)), 0, false
+        )
+        val current = requireNotNull(resolve(109f))
+        assertEquals(109f, current.primaryValue, 0.001f)
+        assertEquals(timestamp, current.timeMillis)
+        assertNull(resolve(Float.NaN))
+    }
+
+    @Test
     fun resolveFromLive_keepsDisplayLocalizedButSpeechDotDelimitedInMmol() {
         val originalLocale = Locale.getDefault()
         try {

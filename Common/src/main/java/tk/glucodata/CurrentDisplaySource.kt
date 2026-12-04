@@ -541,15 +541,14 @@ object CurrentDisplaySource {
         viewMode: Int,
         isMmol: Boolean
     ): Snapshot? {
-        val exactMatch = findExactPoint(recentPoints, targetTimeMillis)
-        val match = exactMatch ?: recentPoints.lastOrNull()
+        val match = findExactPoint(recentPoints, targetTimeMillis)
         val isRawMode = isRawPrimary(viewMode)
         val liveValue = liveNumericValue.takeIf { it.isFinite() && it > 0.1f }
 
         var autoValue = match?.value?.takeIf { it.isFinite() && it > 0.1f } ?: Float.NaN
         var rawValue = match?.rawValue?.takeIf { it.isFinite() && it > 0.1f } ?: Float.NaN
 
-        val canUseLiveAsLaneFallback = exactMatch == null
+        val canUseLiveAsLaneFallback = match == null
 
         if (canUseLiveAsLaneFallback && !autoValue.isFinite() && !isRawMode && liveValue != null) {
             autoValue = liveValue
@@ -560,7 +559,7 @@ object CurrentDisplaySource {
 
         val importedCalibratedValue = liveCalibratedValue
             .takeIf { it.isFinite() && it > 0.1f }
-        val displayValues = exactMatch?.let { point ->
+        val displayValues = match?.let { point ->
             val hideInitialWhenCalibrated = shouldHideInitialWhenCalibrated()
             if (importedCalibratedValue != null) {
                 DisplayValueResolver.resolve(
@@ -589,7 +588,7 @@ object CurrentDisplaySource {
                 sensorId = sensorId,
                 viewMode = viewMode,
                 targetTimeMillis = targetTimeMillis,
-                allowLiveFallback = exactMatch == null
+                allowLiveFallback = match == null
             )
 
             DisplayValueResolver.resolve(
@@ -604,8 +603,8 @@ object CurrentDisplaySource {
         }
 
         val resolvedTime = when {
-            targetTimeMillis > 0L -> targetTimeMillis
             match != null -> match.timestamp
+            targetTimeMillis > 0L -> targetTimeMillis
             else -> 0L
         }
         if (resolvedTime <= 0L || !displayValues.primaryValue.isFinite() || displayValues.primaryValue <= 0f) {

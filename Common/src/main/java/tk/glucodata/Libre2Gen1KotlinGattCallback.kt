@@ -170,10 +170,13 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         }
         if (newState != BluetoothProfile.STATE_DISCONNECTED && status == BluetoothGatt.GATT_SUCCESS) return
         constatchange[1] = now
+        if (status != BluetoothGatt.GATT_SUCCESS && !(status == 22 && disconnectingGatt === gatt)) {
+            BleErrorHistory.record(SerialNumber, "Status=$status phase=$phase", now)
+        }
         if (constatstatusstr != "Loss of signal") {
             val wasUp = linkStartedAt >= 0L
             if (status != BluetoothGatt.GATT_SUCCESS) {
-                setConStatus(status, wasUp && !(status == 22 && disconnectingGatt === gatt))
+                setConStatus(status, false)
             } else if (wasUp && disconnectingGatt == null) {
                 recordEstablishedLinkDrop(0)
             }

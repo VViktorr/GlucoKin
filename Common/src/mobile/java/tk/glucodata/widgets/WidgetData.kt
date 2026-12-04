@@ -119,10 +119,14 @@ object WidgetDataSource {
         val previous = history.asReversed().firstOrNull {
             it.timestamp < point.timeMillis - 30_000L &&
                 it.timestamp >= point.timeMillis - 10 * 60_000L &&
-                it.value.isFinite() && it.value > 0.1f
+                (it.sensorSerial == null || tk.glucodata.SensorIdentity.matches(it.sensorSerial, point.sensorId))
         } ?: return null
-        val value = point.primaryValue
-        return if (value.isFinite()) value - previous.value else null
+        val previousValue = CurrentDisplaySource.resolveDisplayValuesForPoint(
+            previous, point.viewMode, point.isMmol, point.sensorId
+        ).primaryValue
+        return (point.primaryValue - previousValue).takeIf {
+            it.isFinite() && previousValue > 0f && point.primaryValue > 0f
+        }
     }
 
     fun statusText(context: Context, serial: String?, state: DisplayDataState.Status): String? =

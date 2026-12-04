@@ -530,6 +530,11 @@ static jint processNfcData(JNIEnv *env, jbyteArray uid, jbyteArray info,
           LOGSTRING("NFC_DIAG Gen1 completion rejected: invalid effects\n");
           return 2 << 16;
         }
+        if ((words[13] & 0x3f) == 6 && hasAlgorithm && scanda) {
+          const int quality = alg->currentglucose().getQuality();
+          LOGGER("NFC_DIAG Gen1 no-reading stage=numeric-result reason=%s quality=0x%x\n",
+                 quality ? "quality-rejected" : "no-numeric-value", unsigned(quality));
+        }
         if (hasAlgorithm && scanda) logscanresult(alg);
         if (effects & publishScan) {
           scantoshow = {ab.sensorindex, scanda, static_cast<uint32_t>(tim)};

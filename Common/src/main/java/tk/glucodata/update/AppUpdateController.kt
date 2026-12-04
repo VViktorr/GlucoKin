@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import tk.glucodata.BuildConfig
 import java.io.File
 
@@ -71,13 +70,7 @@ object AppUpdateController {
 
     private var downloadJob: Job? = null
 
-    /**
-     * Whether the download now running was started by a button that promised to install too.
-     * The user has already made that decision once; stopping at a second "Install" press would
-     * be asking for the same confirmation twice. The system's own prompt still stands between
-     * this and anything being replaced.
-     */
-    private var installWhenReady = false
+    private var downloadGeneration = 0L
 
     /**
      * Called once per app start. Reloads persisted state, drops a staged APK left over from a
@@ -110,10 +103,16 @@ object AppUpdateController {
     }
 
     /** Re-reads persisted state. Safe to call from a worker thread. */
+    @Synchronized
     fun refreshFromSettings(context: Context) {
         val appContext = context.applicationContext
         val blocker = UpdateEligibility.blocker(appContext)
         val cached = AppUpdateSettings.cachedUpdate(appContext)?.takeIf { isStillNewer(it) }
+        val previous = _state.value.available
+        if (previous != null && (cached == null || previous.identity != cached.identity ||
+                previous.versionCode != cached.versionCode || previous.artifact != cached.artifact)) {
+            cancelDownload(appContext)
+        }
         val dismissed = AppUpdateSettings.dismissedIdentity(appContext)
         _state.update { current ->
             current.copy(
@@ -131,12 +130,7 @@ object AppUpdateController {
                     ?: AppUpdateSettings.lastError(appContext).takeIf { current.stage == UpdateStage.IDLE },
                 available = cached,
                 bannerDismissed = cached == null || dismissed == cached.identity,
-                // A staged download belonging to a superseded release must not stay "ready".
-                stage = if (cached == null && current.stage == UpdateStage.READY_TO_INSTALL) {
-                    UpdateStage.IDLE
-                } else {
-                    current.stage
-                }
+
             )
         }
     }
@@ -157,14 +151,14 @@ object AppUpdateController {
     fun setAutoCheckEnabled(context: Context, enabled: Boolean) = answerIntro(context, enabled)
 
     /** Points the updater at a different https source. Pass null to restore the default. */
+    @Synchronized
     fun setUpdateSource(context: Context, url: String?) {
         val appContext = context.applicationContext
         AppUpdateSettings.setUpdateSource(appContext, url)
         // Whatever the previous source found no longer applies.
         AppUpdateSettings.clearCachedUpdate(appContext)
         AppUpdateSettings.setDismissedIdentity(appContext, null)
-        UpdateDownloader.clearStaged(appContext)
-        _state.update { it.copy(stage = UpdateStage.IDLE, readyFilePath = null) }
+        cancelDownload(appContext)
         refreshFromSettings(appContext)
         if (AppUpdateSettings.isAutoCheckEnabled(appContext)) checkNow(appContext)
     }
@@ -190,11 +184,13 @@ object AppUpdateController {
         }
     }
 
+    @Synchronized
     fun startDownload(context: Context, autoInstall: Boolean = false) {
         val appContext = context.applicationContext
         val update = _state.value.available ?: return
-        if (_state.value.stage == UpdateStage.DOWNLOADING) return
-        installWhenReady = autoInstall
+        if (_state.value.stage != UpdateStage.IDLE) return
+        val owner = ++downloadGeneration
+        UpdateDownloader.clearStaged(appContext)
 
         _state.update {
             it.copy(
@@ -208,40 +204,45 @@ object AppUpdateController {
         downloadJob?.cancel()
         downloadJob = scope.launch {
             when (val outcome = UpdateDownloader.download(appContext, update) { read, total ->
-                _state.update { it.copy(downloadedBytes = read, totalBytes = total) }
+                synchronized(this@AppUpdateController) {
+                    if (owner == downloadGeneration) _state.update { it.copy(downloadedBytes = read, totalBytes = total) }
+                }
             }) {
-                is UpdateDownloader.Outcome.Failed -> failDownload(appContext, outcome.error)
-
+                is UpdateDownloader.Outcome.Failed -> synchronized(this@AppUpdateController) {
+                    if (owner == downloadGeneration) failDownload(outcome.error)
+                }
                 is UpdateDownloader.Outcome.Ok -> {
-                    _state.update { it.copy(stage = UpdateStage.VERIFYING) }
-                    val problem = withContext(Dispatchers.IO) {
-                        ApkVerifier.verify(appContext, outcome.file, update)
-                    }
-                    if (problem != null) {
-                        outcome.file.delete()
-                        failDownload(appContext, problem)
-                    } else {
-                        _state.update {
-                            it.copy(
-                                stage = UpdateStage.READY_TO_INSTALL,
-                                readyFilePath = outcome.file.absolutePath,
-                                error = null
-                            )
+                    synchronized(this@AppUpdateController) {
+                        if (owner != downloadGeneration) {
+                            outcome.file.delete()
+                            return@launch
                         }
-                        // Hand straight over to the system installer. If the permission is
-                        // missing, install() reports it and the UI offers the settings trip;
-                        // the staged file stays put either way.
-                        if (installWhenReady) install(appContext)
+                        _state.update { it.copy(stage = UpdateStage.VERIFYING) }
+                    }
+                    val problem = ApkVerifier.verify(appContext, outcome.file, update)
+                    synchronized(this@AppUpdateController) {
+                        if (owner != downloadGeneration) {
+                            outcome.file.delete()
+                        } else if (problem != null) {
+                            outcome.file.delete()
+                            failDownload(problem)
+                        } else {
+                            _state.update {
+                                it.copy(stage = UpdateStage.READY_TO_INSTALL, readyFilePath = outcome.file.absolutePath, error = null)
+                            }
+                            if (autoInstall) install(appContext)
+                        }
                     }
                 }
             }
         }
     }
 
+    @Synchronized
     fun cancelDownload(context: Context) {
+        ++downloadGeneration
         downloadJob?.cancel()
         downloadJob = null
-        installWhenReady = false
         UpdateDownloader.clearStaged(context.applicationContext)
         _state.update {
             it.copy(stage = UpdateStage.IDLE, downloadedBytes = 0L, readyFilePath = null, error = null)
@@ -252,8 +253,11 @@ object AppUpdateController {
      * Commits the staged APK. Control passes to the system installer, which shows its own
      * confirmation; results come back through [AppUpdateInstallReceiver].
      */
+    @Synchronized
     fun install(context: Context) {
         val appContext = context.applicationContext
+        if (_state.value.stage != UpdateStage.READY_TO_INSTALL) return
+        val owner = downloadGeneration
         val path = _state.value.readyFilePath ?: return
         val file = File(path)
         if (!file.isFile) {
@@ -263,15 +267,17 @@ object AppUpdateController {
         _state.update { it.copy(stage = UpdateStage.INSTALLING, error = null) }
         scope.launch {
             val problem = AppUpdateInstaller.install(appContext, file)
-            if (problem != null) {
-                _state.update { it.copy(stage = UpdateStage.READY_TO_INSTALL, error = problem) }
+            if (problem != null) synchronized(this@AppUpdateController) {
+                if (owner == downloadGeneration) _state.update { it.copy(stage = UpdateStage.READY_TO_INSTALL, error = problem) }
             }
         }
     }
 
     /** Called from the install status receiver. */
+    @Synchronized
     fun onInstallFailed(context: Context, error: UpdateError) {
         // Keep the staged APK when it survived, so "Install" can simply be tapped again.
+        if (_state.value.stage != UpdateStage.INSTALLING) return
         val ready = _state.value.readyFilePath?.let { File(it).isFile } == true
         _state.update {
             it.copy(
@@ -294,9 +300,7 @@ object AppUpdateController {
         _state.update { it.copy(error = null) }
     }
 
-    private fun failDownload(context: Context, error: UpdateError) {
-        installWhenReady = false
-        UpdateDownloader.clearStaged(context)
+    private fun failDownload(error: UpdateError) {
         _state.update {
             it.copy(stage = UpdateStage.IDLE, readyFilePath = null, downloadedBytes = 0L, error = error)
         }

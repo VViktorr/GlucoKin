@@ -57,8 +57,6 @@ object UpdateDownloader {
         }
 
         val dir = downloadDir(context)
-        clearStaged(context)
-        val target = File(dir, update.artifact.fileName)
 
         val expectedSize = update.artifact.sizeBytes
         if (expectedSize > MAX_APK_BYTES) return@withContext Outcome.Failed(UpdateError.STORAGE)
@@ -66,6 +64,12 @@ object UpdateDownloader {
             return@withContext Outcome.Failed(UpdateError.STORAGE)
         }
 
+        val target = try {
+            File.createTempFile("update-", ".apk", dir)
+        } catch (_: java.io.IOException) {
+            return@withContext Outcome.Failed(UpdateError.STORAGE)
+        }
+        var complete = false
         var connection: HttpURLConnection? = null
         try {
             connection = UpdateSourceClient.openConnection(update.artifact.downloadUrl)
@@ -126,6 +130,7 @@ object UpdateDownloader {
                 target.delete()
                 return@withContext Outcome.Failed(UpdateError.CHECKSUM)
             }
+            complete = true
             Outcome.Ok(target, actualSha)
         } catch (e: kotlinx.coroutines.CancellationException) {
             target.delete()
@@ -134,6 +139,7 @@ object UpdateDownloader {
             target.delete()
             Outcome.Failed(UpdateError.NETWORK)
         } finally {
+            if (!complete) target.delete()
             runCatching { connection?.disconnect() }
         }
     }

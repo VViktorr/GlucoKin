@@ -37,6 +37,17 @@ class ExportPackageCodecTests {
     }
 
     @Test
+    fun compressedBackupAcceptsShortHeaderReads() {
+        for (format in listOf(ExportCompression.GZIP, ExportCompression.ZSTD)) {
+            val input = object : ByteArrayInputStream(encode(format)) {
+                override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+                    super.read(buffer, offset, if (pos < 4) minOf(1, length) else length)
+            }
+            assertEquals(json, ExportPackageCodec.readUtf8(input))
+        }
+    }
+
+    @Test
     fun existingPlainJsonRemainsReadable() {
         assertEquals(
             json,

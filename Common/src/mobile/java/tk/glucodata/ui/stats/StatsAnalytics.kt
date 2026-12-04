@@ -358,16 +358,21 @@ object StatsAnalytics {
     }
 
     /** One row per calendar day — the input for the day-by-day grid and its drill-down. */
-    fun dayBreakdowns(history: List<GlucosePoint>, targets: StatsTargets): List<DayBreakdown> {
+    fun dayBreakdowns(
+        history: List<GlucosePoint>,
+        targets: StatsTargets,
+        zone: ZoneId = ZoneId.systemDefault()
+    ): List<DayBreakdown> {
         if (history.isEmpty()) return emptyList()
-        val zone = ZoneId.systemDefault()
         val cadence = estimateCadenceMillis(history)
-        val expectedPerDay = (24.0 * 60.0 * 60.0 * 1000.0 / cadence).coerceAtLeast(1.0)
         return history
             .groupBy { Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate() }
             .entries
             .sortedBy { it.key }
             .map { (date, points) ->
+                val start = date.atStartOfDay(zone).toInstant().toEpochMilli()
+                val end = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+                val expectedPerDay = ((end - start).toDouble() / cadence).coerceAtLeast(1.0)
                 val values = points.map { it.value }
                 DayBreakdown(
                     date = date,
