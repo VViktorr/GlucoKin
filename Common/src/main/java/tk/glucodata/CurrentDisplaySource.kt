@@ -156,16 +156,22 @@ object CurrentDisplaySource {
         } catch (_: Throwable) {
             emptyList()
         }
+        val scanCurrent = current?.source == Libre2Gen1ScanReading.SOURCE
+        val newerHistory = current != null && scanCurrent && recentPoints.any {
+            it.timestamp > current.timeMillis && it.timestamp <= now &&
+                SensorIdentity.matches(it.sensorSerial ?: resolvedSensorId, resolvedSensorId) &&
+                GlucoseValuePlausibility.isPlausibleDisplayValue(it.value, isMmol)
+        }
         val viewMode = resolveSensorViewMode(resolvedSensorId)
         return resolveReading(
-            current = current,
+            current = if (newerHistory) null else current,
             recentPoints = recentPoints,
             historyStart = historyStart,
             viewMode = viewMode,
             isMmol = isMmol,
             smoothingMode = smoothingMode,
             sensorId = resolvedSensorId,
-            preferIncomingSample = preferIncomingSample,
+            preferIncomingSample = preferIncomingSample || scanCurrent,
             nowMillis = now,
             preserveSameMinuteRaw = preferIncomingSample,
             maxAgeMillis = maxAgeMillis

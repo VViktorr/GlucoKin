@@ -84,6 +84,20 @@ object WearSync2 {
         executor.execute { runCatching { serveSince(tailStartSec()) }.onFailure { Log.stack(LOG_ID, "pushTail", it) } }
     }
 
+    internal fun pushScanReading(serial: String, reading: Libre2Gen1ScanReading.Reading) {
+        if (Applic.isWearable || !wearCompanionEnabled()) return
+        executor.execute {
+            runCatching {
+                val now = System.currentTimeMillis()
+                if (Libre2Gen1ScanReading.fresh(serial, now, Notify.glucosetimeout) != reading) return@runCatching
+                val latest = CurrentGlucoseSource.getFresh(Notify.glucosetimeout, serial)
+                if (latest?.source != Libre2Gen1ScanReading.SOURCE) return@runCatching
+                val triple = longArrayOf(reading.time / 1000L, reading.mgdl * 10L, 0L)
+                sendChunk(serial, triple, 0, 1, true, 0L)
+            }.onFailure { Log.stack(LOG_ID, "pushScanReading", it) }
+        }
+    }
+
     /** Tell the watch a sensor was removed on the phone. */
     @JvmStatic
     fun pushRemoval(serial: String?) {
@@ -302,14 +316,18 @@ object WearSync2 {
         }.getOrDefault(emptyList())
             .filter { it.timestamp > 0L && GlucoseValuePlausibility.isPlausibleMgdl(it.value) }
             .sortedBy { it.timestamp }
-        if (points.isEmpty()) return
+        val scan = if (Applic.isWearable) null else
+            Libre2Gen1ScanReading.fresh(serial, System.currentTimeMillis(), Notify.glucosetimeout)
+        val outgoing = if (scan != null && scan.time / 1000L >= fromSec &&
+            scan.time > (points.lastOrNull()?.timestamp ?: 0L)) points + scan.point() else points
+        if (outgoing.isEmpty()) return
         // Preserve the source precision on the wire. The earlier display-unit
         // snap was not a measured fix: native storage still stores whole mg/dL,
         // so snapping to 1.80182 mg/dL steps changed the calibration input
         // without preserving that step after ingest.
         fun wireValue(mgdl: Float): Long = Math.round(mgdl * 10.0)
-        val triples = LongArray(points.size * 3)
-        points.forEachIndexed { i, point ->
+        val triples = LongArray(outgoing.size * 3)
+        outgoing.forEachIndexed { i, point ->
             triples[i * 3] = point.timestamp / 1000L
             triples[i * 3 + 1] = wireValue(point.value)
             triples[i * 3 + 2] = point.rawValue
@@ -317,7 +335,7 @@ object WearSync2 {
                 ?.let { wireValue(it) } ?: 0L
         }
         val libre3Grid = Applic.app?.let { runCatching { Libre3Persistence.historyGrid(it, serial) }.getOrDefault(0L) } ?: 0L
-        val total = points.size
+        val total = outgoing.size
         var index = 0
         var chunks = 0L
         while (index < total) {

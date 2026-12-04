@@ -70,13 +70,21 @@ object CurrentGlucoseSource {
         // for current. A watch can show the phone's readings without a native sensor.
         if (targetSensor == null && !Applic.isWearable) return null
         val isCloneSensor = CloneSensorRegistry.isCloneSensor(targetSensor)
-        return resolveForOwnership(
+        val current = resolveForOwnership(
             isCloneSensor = isCloneSensor,
             targetSensorId = targetSensor,
             readNative = { getFromNative(now, maxAgeMillis, targetSensor) },
             readLocal = { getFromLocalOrNative(now, maxAgeMillis, targetSensor, preferredSensorId) },
             isTakenOver = !isCloneSensor && CloneSensorRegistry.isTakenOver(targetSensor)
         )
+        if (isCloneSensor || targetSensor == null) return current
+        val scan = Libre2Gen1ScanReading.fresh(targetSensor, now, maxAgeMillis) ?: return current
+        if (current != null && current.timeMillis >= scan.time) return current
+        val stream = getFromNative(now, maxAgeMillis, targetSensor)
+        if (stream != null && stream.timeMillis >= scan.time) return stream
+        val value = if (Applic.unit == 1) scan.mgdl / 18.0182f else scan.mgdl.toFloat()
+        return Snapshot.of(LiveReadingLanes.stock(value, Float.NaN), scan.time, "", Float.NaN,
+            targetSensor, current?.sensorGen ?: 0, current?.index ?: 0, Libre2Gen1ScanReading.SOURCE)
     }
 
     internal fun resolveForOwnership(
