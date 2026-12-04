@@ -211,7 +211,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
                 Natives.resetGen1Bluetooth(dataptr)
             }
             endAttempt("status=$status")
-            retryAfterDisconnect(gatt, "gatt-status-$status")
+            retryAfterDisconnect(gatt, "gatt-status-$status", profile.disconnectedDelay(retryDelayMs))
         } else {
             requestDisconnect(gatt, 0L, "gatt-status-$status")
         }
@@ -237,13 +237,13 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         }
     }
 
-    private fun retryAfterDisconnect(gatt: BluetoothGatt, reason: String) {
+    private fun retryAfterDisconnect(gatt: BluetoothGatt, reason: String, delay: Long = retryDelayMs) {
         if (gatt !== mBluetoothGatt) return
-        val delay = retryDelayMs
         endAttempt(reason)
         noteFailedAttempt()
         closeTransport(reason)
-        connectDevice(delay)
+        val queued = connectDevice(delay)
+        libre2Diag("retry-after-close", "trigger=$reason requestedMs=$delay queued=$queued")
     }
 
     private fun noteFailedAttempt() {
@@ -255,7 +255,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         libre2Diag("stream-silence", "timeoutMs=$Policy.STREAM_SILENCE_MS")
         // As in 1.4.0, only a silent connected session arms the one-off hard reset.
         // Failed connection attempts alone never arm it or move its deadline.
-        if (profile != Policy.Profile.JUGGLUCONG && Policy.mayArmEscalation(Applic.isWearable, softRecoveryTried, hardRecoveryUsed)) {
+        if (profile.escalatesSilentLink && Policy.mayArmEscalation(Applic.isWearable, softRecoveryTried, hardRecoveryUsed)) {
             softRecoveryTried = true
             escalationDeadline.arm(Any(), Policy.STREAM_SILENCE_MS)
         }
