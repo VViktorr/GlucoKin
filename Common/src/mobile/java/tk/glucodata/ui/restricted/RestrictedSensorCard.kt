@@ -233,6 +233,7 @@ internal fun SensorWear(life: SensorLife, modifier: Modifier = Modifier, compact
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(SensorStackCorner))
                     .background(MaterialTheme.colorScheme.surfaceContainer)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -280,7 +281,7 @@ private fun SensorLifeBar(life: SensorLife, modifier: Modifier = Modifier, showR
         Row(
             modifier = Modifier
                 .sensorElapsedOverlay(life.progress, elapsedColor)
-                .heightIn(min = 40.dp)
+                .heightIn(min = if (showRemainingLabel) 48.dp else 40.dp)
                 .padding(horizontal = SensorDatesPadding, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
