@@ -5,4 +5,6 @@
     <string name="sensor_card_details">Sensor details</string>
     <string name="sensor_card_serial">Serial number</string>
     <string name="sensor_card_remaining">%1$s remaining</string>
+    <string name="sensor_card_pause">Pause</string>
+    <string name="sensor_card_resume">Resume</string>
 </resources>

@@ -5,4 +5,6 @@
     <string name="sensor_card_details">Szczegóły czujnika</string>
     <string name="sensor_card_serial">Numer seryjny</string>
     <string name="sensor_card_remaining">Pozostało %1$s</string>
+    <string name="sensor_card_pause">Wstrzymaj</string>
+    <string name="sensor_card_resume">Wznów</string>
 </resources>

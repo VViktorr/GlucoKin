@@ -2282,11 +2282,14 @@ fun SensorCard(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(
                                             if (isLocallyEnabled) Symbols.PauseFilled else Symbols.PlayArrowFilled,
-                                            contentDescription = null,
+                                            contentDescription = action,
                                             modifier = Modifier.size(14.dp),
                                         )
                                         Spacer(Modifier.width(3.dp))
-                                        Text(action, style = MaterialTheme.typography.labelSmall)
+                                        Text(
+                                            stringResource(if (isLocallyEnabled) R.string.sensor_card_pause else R.string.sensor_card_resume),
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
                                     }
                                 }
                             }
