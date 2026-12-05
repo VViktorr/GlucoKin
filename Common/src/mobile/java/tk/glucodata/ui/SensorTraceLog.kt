@@ -1,9 +1,16 @@
 package tk.glucodata.ui
 
-import androidx.compose.material3.ToggleFloatingActionButton
-import androidx.compose.material3.FloatingActionButtonMenuItem
-import androidx.compose.material3.FloatingActionButtonMenu
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
@@ -413,39 +420,42 @@ internal fun SensorTraceLog(sensor: SensorInfo, modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Copy, share and save as icon buttons at the card's trailing edge, the way a card's supporting
+ * actions sit in Material 3. Labelled buttons could not survive translation: three of them with
+ * icons fit an English card and not a Russian or German one, and any fallback made the card
+ * look different from one language to the next. These three glyphs are the most literal ones
+ * there are, and a long press names each one.
+ */
 @Composable
 private fun TraceLogActions(onCopy: () -> Unit, onShare: () -> Unit, onSave: () -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    FloatingActionButtonMenu(
-        expanded = expanded,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.End,
-        button = {
-            ToggleFloatingActionButton(
-                checked = expanded,
-                onCheckedChange = { expanded = it },
-            ) {
-                Icon(
-                    if (expanded) Symbols.CloseFilled else Symbols.MoreHorizFilled,
-                    contentDescription = stringResource(if (expanded) R.string.close else R.string.sensor_card_actions),
-                )
-            }
-        },
+    Row(
+        modifier = Modifier.fillMaxWidth().offset(x = 4.dp),
+        horizontalArrangement = Arrangement.End,
     ) {
-        listOf(
-            Triple(Symbols.ContentCopyFilled, R.string.copy, onCopy),
-            Triple(Symbols.ShareFilled, R.string.share, onShare),
-            Triple(Symbols.SaveFilled, R.string.save, onSave),
-        ).forEach { (icon, label, action) ->
-            FloatingActionButtonMenuItem(
-                onClick = {
-                    expanded = false
-                    action()
-                },
-                text = { Text(stringResource(label)) },
-                icon = { Icon(icon, contentDescription = null) },
-            )
+        TraceLogAction(Symbols.ContentCopyFilled, R.string.copy, onCopy)
+        TraceLogAction(Symbols.ShareFilled, R.string.share, onShare)
+        TraceLogAction(Symbols.SaveFilled, R.string.save, onSave)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TraceLogAction(icon: ImageVector, label: Int, onClick: () -> Unit) {
+    val text = stringResource(label)
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text(text) } },
+        state = rememberTooltipState(),
+    ) {
+        IconButton(
+            onClick = onClick,
+            colors = IconButtonDefaults.iconButtonColors(
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+            shapes = IconButtonDefaults.shapes(),
+        ) {
+            Icon(icon, contentDescription = text)
         }
     }
 }
