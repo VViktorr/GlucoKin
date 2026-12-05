@@ -2895,7 +2895,7 @@ fun SensorCard(
 
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            if (!sensor.isLibre2Gen1) Spacer(modifier = Modifier.height(16.dp))
 
             if (sensor.isLibre2Gen1 && !restricted) {
                 val profiles = tk.glucodata.drivers.libre2.Libre2Gen1ConnectionPolicy.Profile.entries
@@ -2954,7 +2954,7 @@ fun SensorCard(
                         } else null,
                     )
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                if (!sensor.isLibre2Gen1) Spacer(modifier = Modifier.height(12.dp))
 
                 // Both managed algorithms replace the Auto lane; pure Raw hides this entry.
                 if ((sensor.isSibionics || sensor.isAidex) && sensor.viewMode != 1) {
