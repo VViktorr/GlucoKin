@@ -221,10 +221,23 @@ internal fun SensorWear(life: SensorLife, modifier: Modifier = Modifier, compact
     Column(modifier = modifier.fillMaxWidth()) {
         SensorLifeBar(life, showRemainingLabel = compact)
         Spacer(Modifier.height(SensorDatesGap))
-        if (compact) Text(stringResource(R.string.sensor_expected_end) + " · " +
-            java.text.DateFormat.getDateTimeInstance().format(java.util.Date(life.endMs)),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.bodyMedium)
+        if (compact) {
+            val context = LocalContext.current
+            val date = java.util.Date(life.endMs)
+            val day = java.text.SimpleDateFormat(
+                android.text.format.DateFormat.getBestDateTimePattern(LocalConfiguration.current.locales[0], "MMMd"),
+                LocalConfiguration.current.locales[0],
+            ).format(date)
+            val time = android.text.format.DateFormat.getTimeFormat(context).format(date)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(stringResource(R.string.sensor_expected_end), modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium)
+                Text("$day, $time", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         else SensorDates(life, topCorner = SensorStackCorner, bottomCorner = SensorStackCorner, labelBelow = true)
     }
 }

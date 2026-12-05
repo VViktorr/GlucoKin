@@ -232,6 +232,7 @@ private fun SensorIdentityControl(
     onToggle: () -> Unit,
     onPickColor: () -> Unit,
     colorPickable: Boolean = true,
+    primary: Boolean = false,
     life: tk.glucodata.ui.restricted.SensorLife? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -286,8 +287,14 @@ private fun SensorIdentityControl(
             SensorNameText(
                 name = name,
                 muted = selectable && !selected,
-                modifier = Modifier.weight(1f, fill = life != null),
+                modifier = Modifier.weight(1f, fill = life != null || primary),
             )
+            if (primary) {
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.sensor_card_primary),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (life != null) {
                 Spacer(modifier = Modifier.width(8.dp))
                 tk.glucodata.ui.restricted.SensorLifeDays(life)
@@ -701,6 +708,8 @@ fun SensorCard(
     allowDisconnect: Boolean = false,
 ) {
     val context = LocalContext.current
+    var showReconnectProfile by rememberSaveable(sensor.serial) { mutableStateOf(false) }
+    var showDataModePicker by rememberSaveable(sensor.serial) { mutableStateOf(false) }
     var showTerminateDialog by remember { mutableStateOf(false) }
     var unbindAiDexChecked by remember(sensor.serial, sensor.isVendorPaired) {
         mutableStateOf(sensor.isVendorPaired)
@@ -2250,7 +2259,8 @@ fun SensorCard(
                             color = sensorTint,
                             onToggle = { viewModel.toggleDisplaySelection(sensor.serial) },
                             onPickColor = { showColorSheet = true },
-                            colorPickable = !restricted,
+                            colorPickable = !restricted && !sensor.isLibre2Gen1,
+                            primary = sensor.isLibre2Gen1 && sensor.isActive && !restricted,
                             // Restricted, the pill has the room for the day of wear; with the
                             // colour and pause controls beside it, the wear bar below carries it.
                             life = life?.takeIf { restricted },
@@ -2267,6 +2277,24 @@ fun SensorCard(
                                         text = { Text(stringResource(R.string.sensor_card_make_primary)) },
                                         onClick = { menuOpen = false; viewModel.makePrimary(sensor.serial) }
                                     )
+                                    if (!sensor.isCloneSource) DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.reconnect)) },
+                                        onClick = { menuOpen = false; showReconnectDialog = true }
+                                    )
+                                    if (sensor.isLibre2Gen1) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.sensor_color_title)) },
+                                            onClick = { menuOpen = false; showColorSheet = true }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.libre2_reconnect_profile)) },
+                                            onClick = { menuOpen = false; showReconnectProfile = true }
+                                        )
+                                        if (sensor.hasLibreHistoryLane || sensor.supportsDisplayModes) DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.data_mode)) },
+                                            onClick = { menuOpen = false; showDataModePicker = true }
+                                        )
+                                    }
                                     if (!sensor.isCloneSource) DropdownMenuItem(
                                         text = { Text(stringResource(R.string.disconnect)) },
                                         onClick = { menuOpen = false; showTerminateDialog = true }
@@ -2403,7 +2431,7 @@ fun SensorCard(
                     // A sensor the phone has not reached for a while turns the whole line into
                     // what to do about it; one that is linked but silent swaps its stale value
                     // for how long it has been waiting.
-                    if (sensor.isActive) Text(stringResource(R.string.sensor_card_primary),
+                    if (sensor.isActive && !sensor.isLibre2Gen1) Text(stringResource(R.string.sensor_card_primary),
                         style = MaterialTheme.typography.labelMedium, color = sensorTint)
                     val reachState = rememberSensorReach(sensor.serial, currentSnapshot?.timeMillis ?: 0L)
                     val outOfReach = !sensor.isCloneSource && reachState.reach == tk.glucodata.drivers.SensorReach.OUT_OF_REACH
@@ -2869,27 +2897,13 @@ fun SensorCard(
             if (sensor.isLibre2Gen1 && !restricted) {
                 val profiles = tk.glucodata.drivers.libre2.Libre2Gen1ConnectionPolicy.Profile.entries
                 var selected by remember(sensor.serial) { mutableStateOf(tk.glucodata.Libre2ReconnectSettings.get(sensor.serial)) }
-                var open by rememberSaveable(sensor.serial) { mutableStateOf(false) }
                 val title = stringResource(R.string.libre2_reconnect_profile)
-                SettingsItem(
-                    title = title,
-                    subtitle = selected.label,
-                    onClick = { open = true },
-                    trailingContent = {
-                        Icon(
-                            imageVector = Symbols.ExpandMoreFilled,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                if (open) ChoicePickerDialog(
+                if (showReconnectProfile) ChoicePickerDialog(
                     title = title, options = profiles.map { it.label }, selectedIndex = selected.ordinal,
                     description = stringResource(R.string.libre2_reconnect_profile_hint),
-                    onDismiss = { open = false },
+                    onDismiss = { showReconnectProfile = false },
                     onSelect = { index ->
-                        open = false
+                        showReconnectProfile = false
                         selected = profiles[index]
                         tk.glucodata.Libre2ReconnectSettings.set(sensor.serial, selected)
                     },
@@ -2908,8 +2922,7 @@ fun SensorCard(
                     stringResource(R.string.auto_raw),
                     stringResource(R.string.raw_auto),
                 )
-                var showDataModePicker by rememberSaveable(sensor.serial) { mutableStateOf(false) }
-                SettingsItem(
+                if (!sensor.isLibre2Gen1) SettingsItem(
                     title = stringResource(R.string.data_mode),
                     subtitle = modeLabels.getOrNull(sensor.viewMode),
                     onClick = { showDataModePicker = true },
@@ -3768,40 +3781,6 @@ fun SensorCard(
                 }
             }
 
-            // Reconnect and Disconnect drive this device's own radio, which a Clone
-            // record does not have: the sensor is on the sending phone. Offering them
-            // here only invites two phones onto one transmitter.
-            if (!sensor.isCloneSource) {
-                // Disconnect is the action this row is for, so it takes the width and the
-                // label. Reconnect is the occasional one: an icon at the start, named by its
-                // tooltip. AiDex-specific behaviour is handled in the dialogs.
-                val reconnectLabel = stringResource(R.string.reconnect)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    IconButtonTooltip(reconnectLabel) {
-                        FilledTonalButton(
-                            onClick = { showReconnectDialog = true },
-                            modifier = Modifier.width(56.dp),
-                            shapes = ButtonDefaults.shapes(shape = ConnectedButtonShapes.Leading, pressedShape = ConnectedButtonShapes.LeadingPressed),
-                            contentPadding = PaddingValues(0.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Symbols.BluetoothConnectedFilled,
-                                contentDescription = reconnectLabel,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-
-                }
-            }
             } else {
                 tk.glucodata.ui.restricted.RestrictedSensorDetails(
                     sensor = sensor,
