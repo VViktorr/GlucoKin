@@ -2,6 +2,7 @@
 
 package tk.glucodata.ui.restricted
 
+import androidx.compose.ui.draw.clip
 import android.content.Context
 import android.icu.text.MeasureFormat
 import android.icu.util.Measure
@@ -230,8 +231,13 @@ internal fun SensorWear(life: SensorLife, modifier: Modifier = Modifier, compact
             ).format(date)
             val time = android.text.format.DateFormat.getTimeFormat(context).format(date)
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(SensorStackCorner))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(R.string.sensor_expected_end), modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium)
