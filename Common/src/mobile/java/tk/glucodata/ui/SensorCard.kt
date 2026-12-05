@@ -240,7 +240,11 @@ private fun SensorIdentityControl(
 ) {
     Row(modifier = modifier.height(SensorHeaderControlSize), verticalAlignment = Alignment.CenterVertically) {
         // Alone (no colour segment beside it) the name is a whole pill.
-        val leadShape = if (colorPickable) ConnectedButtonShapes.Leading else RoundedCornerShape(percent = 50)
+        val leadShape = when {
+            compactSerial -> RoundedCornerShape(14.dp)
+            colorPickable -> ConnectedButtonShapes.Leading
+            else -> RoundedCornerShape(percent = 50)
+        }
         Row(
             modifier = Modifier
                 .weight(1f)
@@ -250,6 +254,7 @@ private fun SensorIdentityControl(
                 .background(
                     when {
                         life != null -> life.containerColor
+                        compactSerial -> color.copy(alpha = if (!selectable || selected) 0.18f else 0.08f)
                         // Nothing to toggle with one sensor, so the name sits on the same
                         // quiet surface as the reading chip instead of looking pressable.
                         !selectable -> MaterialTheme.colorScheme.surfaceContainer
@@ -2273,6 +2278,7 @@ fun SensorCard(
                                 },
                                 shape = RoundedCornerShape(14.dp),
                                 color = sensorTint.copy(alpha = 0.18f),
+                                shadowElevation = 2.dp,
                             ) {
                                 Column(
                                     modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp),
