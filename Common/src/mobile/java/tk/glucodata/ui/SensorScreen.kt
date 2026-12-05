@@ -526,23 +526,26 @@ fun SensorScreen(
                     }
                 }
                 if (sensors.isNotEmpty()) item {
-                    androidx.compose.foundation.pager.HorizontalPager(
-                        state = pager, key = { sensors[it].serial },
-                        verticalAlignment = Alignment.Top,
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(end = if (sensors.size > 1) 24.dp else 0.dp)
-                    ) { page ->
-                        val sensor = sensors[page]
-                        FontScaleCap {
-                            // The same card either way; restricted, it keeps only what describes
-                            // the sensor (see SensorCard's restricted parameter).
-                            SensorCard(
-                                sensor,
-                                viewModel,
-                                sensorCount = sensors.size,
-                                onNavigateToMqAccount = onNavigateToMqAccount,
-                                restricted = restrictedLocked,
-                                allowDisconnect = restricted.config.allowSensorChange,
-                            )
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val nextCardPeek = if (sensors.size > 1) (maxWidth * 0.06f).coerceIn(12.dp, 24.dp) else 0.dp
+                        androidx.compose.foundation.pager.HorizontalPager(
+                            state = pager, key = { sensors[it].serial },
+                            verticalAlignment = Alignment.Top,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(end = nextCardPeek)
+                        ) { page ->
+                            val sensor = sensors[page]
+                            FontScaleCap {
+                                // The same card either way; restricted, it keeps only what describes
+                                // the sensor (see SensorCard's restricted parameter).
+                                SensorCard(
+                                    sensor,
+                                    viewModel,
+                                    sensorCount = sensors.size,
+                                    onNavigateToMqAccount = onNavigateToMqAccount,
+                                    restricted = restrictedLocked,
+                                    allowDisconnect = restricted.config.allowSensorChange,
+                                )
+                            }
                         }
                     }
                     if (sensors.size > 1) {
