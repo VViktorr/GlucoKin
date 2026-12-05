@@ -233,6 +233,7 @@ private fun SensorIdentityControl(
     onPickColor: () -> Unit,
     colorPickable: Boolean = true,
     primary: Boolean = false,
+    compactSerial: Boolean = false,
     life: tk.glucodata.ui.restricted.SensorLife? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -287,6 +288,7 @@ private fun SensorIdentityControl(
             SensorNameText(
                 name = name,
                 muted = selectable && !selected,
+                compact = compactSerial,
                 modifier = Modifier.weight(1f, fill = life != null || primary),
             )
             if (primary) {
@@ -331,11 +333,13 @@ private fun SensorNameText(
     name: String,
     muted: Boolean,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val measurer = rememberTextMeasurer()
     // Theme roles only: the condensed title while it fits, then the emphasized 16sp one.
     val typography = MaterialTheme.typography
-    val candidates = listOf(typography.titleLarge, typography.titleMediumEmphasized)
+    val candidates = if (compact) listOf(typography.labelLarge, typography.labelMedium, typography.labelSmall)
+    else listOf(typography.titleLarge, typography.titleMediumEmphasized)
     val density = LocalDensity.current
     BoxWithConstraints(modifier = modifier) {
         val availablePx = with(density) { maxWidth.roundToPx() }
@@ -2225,7 +2229,10 @@ fun SensorCard(
                     // Says what the play button undid, in the same word the drivers use.
                     val pausedText = stringResource(R.string.sensor_status_paused)
 
-                    val displayName = sensor.displayName.takeUnless {
+                    val libre2Header = sensor.isLibre2Gen1 && !restricted
+                    val pauseInBadge = libre2Header && !isHandedOff &&
+                        !sensor.isCloneSource && !sensor.isCloneTakenOver
+                    val displayName = if (libre2Header) sensor.serial else sensor.displayName.takeUnless {
                         it.isBlank() || it == sensor.serial || it.equals(sensor.deviceAddress, true)
                     } ?: "…${sensor.serial.takeLast(4)}"
                     val badge = remember(sensor.vendor, sensor.sensorType, sensor.vendorModel, sensor.vendorBrand) {
@@ -2246,11 +2253,44 @@ fun SensorCard(
                         // control. Two cards that both read "Clone" told the user nothing;
                         // the route they arrive by belongs on the status line, not in the
                         // title.
-                        SensorModelBadge(
-                            badge = badge,
-                            vendor = sensor.vendor,
-                            color = sensorTint,
-                        )
+                        if (pauseInBadge) {
+                            val action = stringResource(
+                                if (isLocallyEnabled) R.string.sensor_pause_streaming
+                                else R.string.sensor_resume_streaming
+                            )
+                            Surface(
+                                onClick = {
+                                    if (isLocallyEnabled) viewModel.disconnectSensor(sensor.serial)
+                                    else viewModel.reconnectSensor(sensor.serial, false)
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                color = sensorTint.copy(alpha = 0.18f),
+                            ) {
+                                Column(
+                                    modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
+                                ) {
+                                    Text(badge.inlineText, style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurface)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            if (isLocallyEnabled) Symbols.PauseFilled else Symbols.PlayArrowFilled,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                        Spacer(Modifier.width(3.dp))
+                                        Text(action, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
+                        } else {
+                            SensorModelBadge(
+                                badge = badge,
+                                vendor = sensor.vendor,
+                                color = sensorTint,
+                            )
+                        }
                         Spacer(modifier = Modifier.width(8.dp))
                         SensorIdentityControl(
                             name = displayName,
@@ -2261,6 +2301,7 @@ fun SensorCard(
                             onPickColor = { showColorSheet = true },
                             colorPickable = !restricted && !sensor.isLibre2Gen1,
                             primary = sensor.isLibre2Gen1 && sensor.isActive && !restricted,
+                            compactSerial = libre2Header,
                             // Restricted, the pill has the room for the day of wear; with the
                             // colour and pause controls beside it, the wear bar below carries it.
                             life = life?.takeIf { restricted },
@@ -2306,12 +2347,12 @@ fun SensorCard(
                             }
                         }
                         val cloneWithoutControl = sensor.isCloneSource && !sensor.canTakeOverClone
-                        if (!cloneWithoutControl && !restricted) {
+                        if (!pauseInBadge && !cloneWithoutControl && !restricted) {
                             Spacer(modifier = Modifier.width(8.dp))
                         }
 
-                        if (restricted) {
-                            // No controls here: the day of wear is inside the name's pill.
+                        if (restricted || pauseInBadge) {
+                            // This header already provides its own control.
                         } else if (isHandedOff && !sensor.isCloneSource) {
                             IconButtonTooltip(stringResource(R.string.return_sensor_to_phone)) {
                                 // A filled icon button, not a background behind a plain one: the
