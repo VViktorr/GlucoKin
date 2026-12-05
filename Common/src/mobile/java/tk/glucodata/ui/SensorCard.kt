@@ -267,7 +267,10 @@ private fun SensorIdentityControl(
                         Modifier
                     }
                 )
-                .padding(start = 12.dp, end = if (life != null) 16.dp else 12.dp),
+                .padding(
+                    start = if (compactSerial && selectable) 6.dp else 12.dp,
+                    end = if (life != null) 16.dp else if (compactSerial && selectable) 6.dp else 12.dp,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (selectable) {
@@ -281,21 +284,38 @@ private fun SensorIdentityControl(
                         if (selected) R.string.sensor_display_selected else R.string.sensor_display_select
                     ),
                     tint = if (selected) color else color.copy(alpha = 0.55f),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(if (compactSerial) 16.dp else 20.dp),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(if (compactSerial) 4.dp else 8.dp))
             }
-            SensorNameText(
-                name = name,
-                muted = selectable && !selected,
-                compact = compactSerial,
-                modifier = Modifier.weight(1f, fill = life != null || primary),
-            )
-            if (primary) {
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.sensor_card_primary),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (compactSerial && selectable && primary) {
+                Column(modifier = Modifier.weight(1f)) {
+                    SensorNameText(
+                        name = name,
+                        muted = !selected,
+                        compact = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        stringResource(R.string.sensor_card_primary),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            } else {
+                SensorNameText(
+                    name = name,
+                    muted = selectable && !selected,
+                    compact = compactSerial,
+                    modifier = Modifier.weight(1f, fill = life != null || primary),
+                )
+                if (primary) {
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.sensor_card_primary),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             if (life != null) {
                 Spacer(modifier = Modifier.width(8.dp))
