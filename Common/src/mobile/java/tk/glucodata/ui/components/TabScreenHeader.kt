@@ -55,13 +55,14 @@ object TabScreenDefaults {
 fun TabScreenHeader(
     title: String,
     modifier: Modifier = Modifier,
+    bottomSpacing: androidx.compose.ui.unit.Dp? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val compact = rememberAdaptiveWindowMetrics().isCompact
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = TabScreenDefaults.Gutter, bottom = if (compact) 16.dp else 24.dp),
+            .padding(start = TabScreenDefaults.Gutter, bottom = bottomSpacing ?: (if (compact) 16.dp else 24.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val titleModifier = Modifier.weight(1f)

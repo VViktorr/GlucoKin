@@ -502,7 +502,7 @@ fun SensorScreen(
                 contentPadding = TabScreenDefaults.contentPadding()
             ) {
                 item {
-                    TabScreenHeader(title = stringResource(R.string.sensors_title)) {
+                    TabScreenHeader(title = stringResource(R.string.sensors_title), bottomSpacing = 8.dp) {
                         if (canAddSensor) {
                             val label = stringResource(R.string.add_sensor)
                             IconButtonTooltip(label) {
