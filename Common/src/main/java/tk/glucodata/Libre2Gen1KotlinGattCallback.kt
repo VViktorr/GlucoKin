@@ -176,7 +176,6 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
             lastCompleted = "connected"
             streamDeadline.arm(gatt, Policy.STREAM_SILENCE_MS)
             try {
-                setpriority(gatt)
                 val queued = discoverLibreServices(gatt)
                 reportGen1Step(null, "discovery-request-$queued")
                 if (!queued) fail(gatt, "discovery-not-queued")
@@ -369,6 +368,9 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
                     checkpoints.onReadingAccepted(lastFrameAt)
                     if (firstReadingPending) {
                         firstReadingPending = false
+                        // Keep connection parameter changes out of service discovery and login.
+                        runCatching { setpriority(gatt) }
+                            .onFailure { Log.stack(TAG, "connection priority request failed", it) }
                         val prior = frameStats[0] * 1_000L
                         val gap = if (prior in 1L..now) now - prior else -1L
                         val processAge = SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
