@@ -109,8 +109,6 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     private fun acceptGattCallback(gatt: BluetoothGatt): Boolean =
         gatt === mBluetoothGatt && disconnectingGatt == null && !recovering && ownsConnection()
 
-    override fun useAutoConnect(): Boolean = false
-
     override fun connectionAttemptTimeoutMillis(): Long = Policy.CONNECT_TIMEOUT_MS
 
     override fun onConnectionAttemptTimeout() {
