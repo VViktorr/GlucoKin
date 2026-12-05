@@ -2270,7 +2270,10 @@ fun SensorCard(
                             var menuOpen by remember(sensor.serial) { mutableStateOf(false) }
                             Box {
                                 IconButton(onClick = { menuOpen = true }) {
-                                    Icon(Symbols.MoreHorizFilled, stringResource(R.string.sensor_card_actions))
+                                    Icon(
+                                        if (sensor.isLibre2Gen1) Symbols.SettingsFilled else Symbols.MoreHorizFilled,
+                                        stringResource(R.string.sensor_card_actions),
+                                    )
                                 }
                                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                     if (!sensor.isActive && sensorCount > 1) DropdownMenuItem(
