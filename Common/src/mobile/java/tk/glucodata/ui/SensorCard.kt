@@ -2,6 +2,7 @@
 
 package tk.glucodata.ui
 
+import androidx.compose.ui.draw.shadow
 import tk.glucodata.ui.components.ControlledSlider
 import tk.glucodata.ui.components.rememberExpandedModalSheetState
 
@@ -244,6 +245,7 @@ private fun SensorIdentityControl(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
+                .then(if (compactSerial) Modifier.shadow(2.dp, leadShape) else Modifier)
                 .clip(leadShape)
                 .background(
                     when {
@@ -2618,6 +2620,7 @@ fun SensorCard(
                     RoundedCornerShape(12.dp)
                 },
                 color = detailsColor,
+                shadowElevation = if (sensor.isLibre2Gen1 && !restricted) 2.dp else 0.dp,
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
