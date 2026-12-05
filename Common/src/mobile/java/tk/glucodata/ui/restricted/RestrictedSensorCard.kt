@@ -2,6 +2,7 @@
 
 package tk.glucodata.ui.restricted
 
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import android.content.Context
 import android.icu.text.MeasureFormat
@@ -234,6 +235,7 @@ internal fun SensorWear(life: SensorLife, modifier: Modifier = Modifier, compact
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
+                    .shadow(2.dp, RoundedCornerShape(SensorStackCorner))
                     .clip(RoundedCornerShape(SensorStackCorner))
                     .background(MaterialTheme.colorScheme.surfaceContainer)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -276,6 +278,7 @@ private fun SensorLifeBar(life: SensorLife, modifier: Modifier = Modifier, showR
         ),
         color = life.containerColor,
         contentColor = life.contentColor,
+        shadowElevation = if (showRemainingLabel) 2.dp else 0.dp,
     ) {
         // The dates' own side padding, so the bar's two ends sit over the two dates.
         Row(
