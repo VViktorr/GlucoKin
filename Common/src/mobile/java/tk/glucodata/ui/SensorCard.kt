@@ -288,34 +288,18 @@ private fun SensorIdentityControl(
                 )
                 Spacer(modifier = Modifier.width(if (compactSerial) 4.dp else 8.dp))
             }
-            if (compactSerial && selectable && primary) {
-                Column(modifier = Modifier.weight(1f)) {
-                    SensorNameText(
-                        name = name,
-                        muted = !selected,
-                        compact = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        stringResource(R.string.sensor_card_primary),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-            } else {
-                SensorNameText(
-                    name = name,
-                    muted = selectable && !selected,
-                    compact = compactSerial,
-                    modifier = Modifier.weight(1f, fill = life != null || primary),
-                )
-                if (primary) {
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.sensor_card_primary),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+            SensorNameText(
+                name = name,
+                muted = selectable && !selected,
+                compact = compactSerial,
+                narrow = compactSerial && selectable,
+                modifier = Modifier.weight(1f, fill = life != null || primary),
+            )
+            if (primary) {
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.sensor_card_primary),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (life != null) {
                 Spacer(modifier = Modifier.width(8.dp))
@@ -354,11 +338,13 @@ private fun SensorNameText(
     muted: Boolean,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    narrow: Boolean = false,
 ) {
     val measurer = rememberTextMeasurer()
     // Theme roles only: the condensed title while it fits, then the emphasized 16sp one.
     val typography = MaterialTheme.typography
-    val candidates = if (compact) listOf(typography.labelLarge, typography.labelMedium, typography.labelSmall)
+    val candidates = if (narrow) listOf(typography.labelMedium, typography.labelSmall)
+    else if (compact) listOf(typography.labelLarge, typography.labelMedium, typography.labelSmall)
     else listOf(typography.titleLarge, typography.titleMediumEmphasized)
     val density = LocalDensity.current
     BoxWithConstraints(modifier = modifier) {
