@@ -1,0 +1,4 @@
+<resources>
+    <string name="sensor_log_full">Full connection log</string>
+    <string name="sensor_log_empty">No connection events</string>
+</resources>

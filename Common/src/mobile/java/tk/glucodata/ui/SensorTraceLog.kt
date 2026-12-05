@@ -221,7 +221,33 @@ internal fun sensorTraceExportName(serial: String, at: Date = Date()): String {
 }
 
 @Composable
-internal fun SensorTraceLog(sensor: SensorInfo) {
+internal fun SensorConnectionLogPanel(sensor: SensorInfo) {
+    var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val label = stringResource(R.string.sensor_connection_log)
+    val name = sensor.displayName.ifBlank { sensor.serial }
+    androidx.compose.material3.Card(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        androidx.compose.material3.TextButton(
+            onClick = { expanded = !expanded },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("$label · $name", modifier = Modifier.weight(1f))
+            Icon(
+                imageVector = if (expanded) Symbols.ExpandLessFilled else Symbols.ExpandMoreFilled,
+                contentDescription = null,
+            )
+        }
+        if (expanded) {
+            androidx.compose.runtime.key(sensor.serial) {
+                androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 12.dp)) {
+                    SensorTraceLog(sensor, preview = true)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SensorTraceLog(sensor: SensorInfo, preview: Boolean = false) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val identifiers = remember(sensor.serial, sensor.deviceAddress) {
@@ -298,7 +324,7 @@ internal fun SensorTraceLog(sensor: SensorInfo) {
     if (lines.isEmpty()) {
         // Nothing to act on, so no container: a caption says it without pretending to be a component.
         Text(
-            text = stringResource(R.string.no_data_available),
+            text = stringResource(R.string.sensor_log_empty),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -306,6 +332,18 @@ internal fun SensorTraceLog(sensor: SensorInfo) {
         return
     }
 
+    var fullLogOpen by remember { mutableStateOf(false) }
+    if (preview && fullLogOpen) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { fullLogOpen = false },
+        title = { Text(logLabel) },
+        text = { SensorTraceLog(sensor) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { fullLogOpen = false }) {
+                Text(stringResource(android.R.string.ok))
+            }
+        },
+    )
+    val displayedLog = if (preview) rendered.lineSequence().toList().takeLast(6).joinToString("\n") else rendered
     val verticalScroll = rememberScrollState()
     val scrollBoundary = remember {
         object : NestedScrollConnection {
@@ -327,7 +365,7 @@ internal fun SensorTraceLog(sensor: SensorInfo) {
     Column(modifier = Modifier.fillMaxWidth()) {
         SelectionContainer {
             Text(
-                text = rendered,
+                text = displayedLog,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 220.dp)
@@ -372,6 +410,9 @@ internal fun SensorTraceLog(sensor: SensorInfo) {
         // The log's scrollbar and the header's chevron both end at the card padding. An icon
         // button is a 40dp circle inside a 48dp target, so the row is nudged by that 4dp
         // overhang and the last button's rim lands on the padding, not past it.
+        if (preview) androidx.compose.material3.TextButton(onClick = { fullLogOpen = true }) {
+            Text(stringResource(R.string.sensor_log_full))
+        }
         TraceLogActions(
             onCopy = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(logLabel, rendered))) } },
             onShare = {

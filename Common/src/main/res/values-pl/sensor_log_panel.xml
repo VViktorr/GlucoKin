@@ -1,0 +1,4 @@
+<resources>
+    <string name="sensor_log_full">Pełny dziennik</string>
+    <string name="sensor_log_empty">Brak zdarzeń połączenia</string>
+</resources>

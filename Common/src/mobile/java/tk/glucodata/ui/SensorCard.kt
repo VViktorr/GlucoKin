@@ -782,7 +782,6 @@ fun SensorCard(
     var showAiDexKeyDeleteConfirm by remember { mutableStateOf(false) }
     var showMqRestoreSheet by remember { mutableStateOf(false) }
     var showMqCalibrationSheet by remember { mutableStateOf(false) }
-    var connectionLogExpanded by remember(sensor.serial) { mutableStateOf(false) }
     var calibrationInputText by remember { mutableStateOf("") }
     var mqCalibrationInputText by remember { mutableStateOf("") }
     var mqQrInput by remember(context, sensor.serial) {
@@ -2896,54 +2895,6 @@ fun SensorCard(
                     }
                     }
 
-                    // Inset and softened: this separates two parts of one card, and at full
-                    // strength edge to edge it read as a rule between two cards instead.
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button) { connectionLogExpanded = !connectionLogExpanded }
-                            // A whole-width row that only toggles one thing can afford the list
-                            // item's own height, and it is the easiest thing on the card to hit.
-                            .heightIn(min = 48.dp)
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Symbols.HistoryFilled,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = stringResource(R.string.sensor_connection_log),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Icon(
-                            imageVector = Symbols.ExpandMoreFilled,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .size(20.dp)
-                                .rotate(if (connectionLogExpanded) 180f else 0f),
-                        )
-                    }
-                    AnimatedVisibility(
-                        visible = connectionLogExpanded,
-                        enter = expandVertically() + fadeIn(),
-                        exit = shrinkVertically() + fadeOut(),
-                    ) {
-                        // The taller header already spaces the log off the rows above, so the
-                        // gap that matters is the one under it -- and Copy/Share bring their own.
-                        Box(modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp)) {
-                            SensorTraceLog(sensor)
-                        }
-                    }
 
                 }
             }

@@ -555,6 +555,9 @@ fun SensorScreen(
                             )
                         }
                     }
+                    if (!restrictedLocked) sensors.getOrNull(pager.currentPage)?.let { sensor ->
+                        SensorConnectionLogPanel(sensor)
+                    }
                 }
             }
         }
