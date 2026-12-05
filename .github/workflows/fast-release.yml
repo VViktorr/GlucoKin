@@ -1,0 +1,22 @@
+name: GlucoKin — Fast Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'GlucoKin version, e.g. 1.7.0'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    uses: ./.github/workflows/personal-apk-build.yml
+    with:
+      version: ${{ inputs.version }}
+      stable_gen1: true
+      fast_release: true
+    secrets: inherit

@@ -9,6 +9,9 @@ on:
       stable_gen1:
         type: boolean
         default: false
+      fast_release:
+        type: boolean
+        default: false
     secrets:
       APK_RELEASE_TOKEN:
         required: false
@@ -78,6 +81,7 @@ jobs:
           ./gradlew :Common:assembleMobileRelease
           -PjugglucoAbi=arm64-v8a,armeabi-v7a
           -PpersonalVersion="$APK_VERSION" -PpersonalVersionCode="$APK_VERSION_CODE"
+          ${{ inputs.fast_release && '--build-cache' || '' }}
           --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
       - name: Verify and stage APK
         shell: python
@@ -199,6 +203,7 @@ jobs:
           ./gradlew :Common:assembleWearRelease
           -PjugglucoAbi=arm64-v8a,armeabi-v7a
           -PpersonalVersion="$APK_VERSION" -PpersonalVersionCode="$APK_VERSION_CODE"
+          ${{ inputs.fast_release && '--build-cache' || '' }}
           --no-daemon --no-configuration-cache --max-workers=1 --stacktrace
       - name: Verify and stage APK
         shell: python
@@ -285,6 +290,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh run download "${{ github.run_id }}" --name "GlucoKin-gen1-stable-wear-arm-${{ github.sha }}" --dir build/release/wear
       - name: Prepare release files and changelog
+        env:
+          FAST_RELEASE: ${{ inputs.fast_release }}
         shell: bash
         run: |
           set -euo pipefail
@@ -308,6 +315,18 @@ jobs:
           {
             if [ -f "docs/releases/${APK_VERSION}.md" ]; then
               cat "docs/releases/${APK_VERSION}.md"
+              echo
+            elif [ "$FAST_RELEASE" = true ]; then
+              previous_tag="$(git describe --tags --abbrev=0 --match 'main-v[0-9]*' "${GITHUB_SHA}^" 2>/dev/null || true)"
+              if [ -n "$previous_tag" ]; then
+                echo "## Changes since $previous_tag"
+                echo
+                git log --first-parent --no-merges --format='- %s (%h)' "$previous_tag..${GITHUB_SHA}"
+              else
+                echo '## Recent changes'
+                echo
+                git log --first-parent --no-merges -20 --format='- %s (%h)' "$GITHUB_SHA"
+              fi
               echo
             fi
             echo '## GlucoKin'
