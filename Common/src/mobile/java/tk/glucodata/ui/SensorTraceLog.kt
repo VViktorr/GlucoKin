@@ -1,5 +1,8 @@
 package tk.glucodata.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import android.content.ClipData
 import android.content.Intent
 import android.widget.Toast
@@ -221,16 +224,27 @@ internal fun sensorTraceExportName(serial: String, at: Date = Date()): String {
 }
 
 @Composable
-internal fun SensorConnectionLogPanel(sensor: SensorInfo) {
-    var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+internal fun SensorConnectionLogPanel(
+    sensor: SensorInfo,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val label = stringResource(R.string.sensor_connection_log)
-    val name = sensor.displayName.ifBlank { sensor.serial }
-    androidx.compose.material3.Card(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+    val name = sensor.serial
+    androidx.compose.material3.Card(
+        modifier = modifier.fillMaxWidth().padding(top = 12.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+    ) {
         androidx.compose.material3.TextButton(
-            onClick = { expanded = !expanded },
+            onClick = { onExpandedChange(!expanded) },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("$label · $name", modifier = Modifier.weight(1f))
+            Text("$label · $name", modifier = Modifier.weight(1f), maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Icon(
                 imageVector = if (expanded) Symbols.ExpandLessFilled else Symbols.ExpandMoreFilled,
                 contentDescription = null,
@@ -239,7 +253,7 @@ internal fun SensorConnectionLogPanel(sensor: SensorInfo) {
         if (expanded) {
             androidx.compose.runtime.key(sensor.serial) {
                 androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 12.dp)) {
-                    SensorTraceLog(sensor)
+                    SensorTraceLog(sensor, modifier = Modifier.fillMaxSize())
                 }
             }
         }
@@ -247,7 +261,7 @@ internal fun SensorConnectionLogPanel(sensor: SensorInfo) {
 }
 
 @Composable
-internal fun SensorTraceLog(sensor: SensorInfo) {
+internal fun SensorTraceLog(sensor: SensorInfo, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val identifiers = remember(sensor.serial, sensor.deviceAddress) {
@@ -350,13 +364,15 @@ internal fun SensorTraceLog(sensor: SensorInfo) {
     // Follow the tail, the way a person watching a live log expects.
     LaunchedEffect(rendered) { verticalScroll.animateScrollTo(verticalScroll.maxValue) }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        SelectionContainer {
+    Column(modifier = modifier.fillMaxWidth()) {
+        SelectionContainer(modifier = Modifier.weight(1f, fill = false)) {
             Text(
                 text = rendered,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 220.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .padding(start = 12.dp, top = 10.dp, bottom = 10.dp)
                     .drawWithContent {
                         drawContent()
                         val maxScroll = verticalScroll.maxValue

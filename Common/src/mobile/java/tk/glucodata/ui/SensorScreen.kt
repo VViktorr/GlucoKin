@@ -2,6 +2,9 @@
 
 package tk.glucodata.ui
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -85,7 +88,6 @@ import tk.glucodata.ui.util.AdaptiveLayoutDensity
 import tk.glucodata.ui.util.findActivity
 import tk.glucodata.ui.util.hardRestart
 import tk.glucodata.ui.util.rememberAdaptiveWindowMetrics
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -116,11 +118,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.draw.alpha
 import androidx.compose.animation.togetherWith
 
-import androidx.compose.ui.draw.alpha
 
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedVisibility
@@ -164,7 +164,6 @@ import java.util.Locale
 import androidx.compose.material3.Icon
 import androidx.compose.ui.platform.LocalUriHandler
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.io.File
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.LifecycleEventObserver
@@ -176,9 +175,6 @@ import tk.glucodata.ui.components.SettingsSwitchItem
 import kotlin.math.abs
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.withStyle
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import kotlin.math.max
@@ -195,12 +191,8 @@ import androidx.compose.foundation.gestures.calculateCentroidSize
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.Crossfade
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -496,6 +488,11 @@ fun SensorScreen(
                 Spacer(modifier = Modifier.height(panelPadding))
             }
         } else {
+            val pager = androidx.compose.foundation.pager.rememberPagerState(
+                initialPage = sensors.indexOfFirst { it.isActive }.coerceAtLeast(0),
+                pageCount = { sensors.size }
+            )
+            var logExpanded by rememberSaveable { mutableStateOf(false) }
             // LazyColumn with header that scrolls
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -527,15 +524,6 @@ fun SensorScreen(
                     }
                 }
                 if (sensors.isNotEmpty()) item {
-                    val pager = androidx.compose.foundation.pager.rememberPagerState(
-                        initialPage = sensors.indexOfFirst { it.isActive }.coerceAtLeast(0),
-                        pageCount = { sensors.size }
-                    )
-                    if (sensors.size > 1) {
-                        Text("${pager.currentPage + 1} / ${sensors.size}",
-                            modifier = Modifier.fillMaxWidth().padding(end = 16.dp),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                    }
                     androidx.compose.foundation.pager.HorizontalPager(
                         state = pager, key = { sensors[it].serial },
                         verticalAlignment = Alignment.Top,
@@ -555,8 +543,45 @@ fun SensorScreen(
                             )
                         }
                     }
-                    if (!restrictedLocked) sensors.getOrNull(pager.currentPage)?.let { sensor ->
-                        SensorConnectionLogPanel(sensor)
+                    if (sensors.size > 1) {
+                        val scope = rememberCoroutineScope()
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            sensors.indices.forEach { index ->
+                                val selected = index == pager.settledPage
+                                androidx.compose.foundation.layout.Box(
+                                    modifier = Modifier.size(48.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    IconButton(onClick = {
+                                        scope.launch { pager.animateScrollToPage(index) }
+                                    }) {
+                                        Text(
+                                            if (selected) "●" else "○",
+                                            color = if (selected) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.semantics {
+                                                contentDescription = "${index + 1} / ${sensors.size}"
+                                                this.selected = selected
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (!restrictedLocked && sensors.isNotEmpty()) item {
+                    sensors.getOrNull(pager.settledPage)?.let { sensor ->
+                        SensorConnectionLogPanel(
+                            sensor = sensor,
+                            expanded = logExpanded,
+                            onExpandedChange = { logExpanded = it },
+                            modifier = if (logExpanded) Modifier.fillParentMaxHeight() else Modifier,
+                        )
                     }
                 }
             }
