@@ -493,8 +493,10 @@ fun SensorScreen(
                 pageCount = { sensors.size }
             )
             var logExpanded by rememberSaveable { mutableStateOf(false) }
+            val sensorListState = rememberLazyListState()
             // LazyColumn with header that scrolls
             LazyColumn(
+                state = sensorListState,
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 contentPadding = TabScreenDefaults.contentPadding()
@@ -574,13 +576,23 @@ fun SensorScreen(
                         }
                     }
                 }
-                if (!restrictedLocked && sensors.isNotEmpty()) item {
+                if (!restrictedLocked && sensors.isNotEmpty()) item(key = "sensor-connection-log") {
+                    val density = LocalDensity.current
+                    val remainingHeight by remember(sensorListState, density) {
+                        derivedStateOf {
+                            val layout = sensorListState.layoutInfo
+                            val panel = layout.visibleItemsInfo.firstOrNull { it.key == "sensor-connection-log" }
+                            val bottom = layout.viewportEndOffset - layout.afterContentPadding
+                            val top = maxOf(panel?.offset ?: bottom, layout.viewportStartOffset)
+                            with(density) { (bottom - top).coerceAtLeast(0).toDp() }
+                        }
+                    }
                     sensors.getOrNull(pager.settledPage)?.let { sensor ->
                         SensorConnectionLogPanel(
                             sensor = sensor,
                             expanded = logExpanded,
                             onExpandedChange = { logExpanded = it },
-                            modifier = if (logExpanded) Modifier.fillParentMaxHeight() else Modifier,
+                            modifier = if (logExpanded) Modifier.height(remainingHeight.coerceAtLeast(140.dp)) else Modifier,
                         )
                     }
                 }
