@@ -128,6 +128,7 @@ private val SensorBadgeHeight = 40.dp
 
 /** The name pill and the button beside it are one height, so the header reads as one line. */
 private val SensorHeaderControlSize = DeviceHeaderButtonDefaults.Height
+private val Libre2HeaderControlHeight = 48.dp
 
 /**
  * One badge line, sized down until it fits the tile rather than being clipped or ellipsized.
@@ -238,7 +239,10 @@ private fun SensorIdentityControl(
     life: tk.glucodata.ui.restricted.SensorLife? = null,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier = modifier.height(SensorHeaderControlSize), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = modifier.height(if (compactSerial) Libre2HeaderControlHeight else SensorHeaderControlSize),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         // Alone (no colour segment beside it) the name is a whole pill.
         val leadShape = when {
             compactSerial -> RoundedCornerShape(14.dp)
@@ -255,6 +259,7 @@ private fun SensorIdentityControl(
                     when {
                         life != null -> life.containerColor
                         compactSerial -> color.copy(alpha = if (!selectable || selected) 0.18f else 0.08f)
+                            .compositeOver(MaterialTheme.colorScheme.surfaceContainer)
                         // Nothing to toggle with one sensor, so the name sits on the same
                         // quiet surface as the reading chip instead of looking pressable.
                         !selectable -> MaterialTheme.colorScheme.surfaceContainer
@@ -2277,11 +2282,12 @@ fun SensorCard(
                                     else viewModel.reconnectSensor(sensor.serial, false)
                                 },
                                 shape = RoundedCornerShape(14.dp),
-                                color = sensorTint.copy(alpha = 0.18f),
+                                color = sensorTint.copy(alpha = 0.18f)
+                                    .compositeOver(MaterialTheme.colorScheme.surfaceContainer),
                                 shadowElevation = 2.dp,
                             ) {
                                 Column(
-                                    modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp),
+                                    modifier = Modifier.height(Libre2HeaderControlHeight).padding(horizontal = 8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center,
                                 ) {
