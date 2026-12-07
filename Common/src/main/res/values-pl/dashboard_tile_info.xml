@@ -8,4 +8,6 @@
     <string name="dashboard_info_median">Środkowa wartość po uporządkowaniu odczytów glukozy z wybranego okresu.</string>
     <string name="dashboard_info_low_episodes">Liczba epizodów poniżej progu niskiej glukozy w wybranym okresie.</string>
     <string name="dashboard_info_high_episodes">Liczba epizodów powyżej progu wysokiej glukozy w wybranym okresie.</string>
+    <string name="dashboard_tile_move_up">Przenieś %1$s w górę</string>
+    <string name="dashboard_tile_move_down">Przenieś %1$s w dół</string>
 </resources>
