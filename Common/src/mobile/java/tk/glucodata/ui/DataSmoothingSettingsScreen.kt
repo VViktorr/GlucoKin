@@ -188,10 +188,25 @@ internal fun DataSmoothingSettingsContent(
                 }
             }
             if (trend > 0) {
-                Text(stringResource(R.string.current_trend_window))
-                ConnectedButtonGroup(options = listOf(3, 5, 10, 15, 20), selectedOption = trend,
-                    onOptionSelected = onTrendChange, modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.minutes_short_format, it)) })
+                var window by remember(trend) { mutableFloatStateOf(trend.coerceIn(3, 20).toFloat()) }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(stringResource(R.string.current_trend_window))
+                    Text(stringResource(R.string.minutes_short_format, window.roundToInt()))
+                }
+                ControlledSlider(
+                    value = window,
+                    onValueChange = { window = it },
+                    onValueChangeFinished = {
+                        val minutes = window.roundToInt().coerceIn(3, 20)
+                        if (minutes != trend) onTrendChange(minutes)
+                    },
+                    valueRange = 3f..20f,
+                    steps = 16,
+                    enabled = true,
+                )
             }
 
             Column(modifier = Modifier.alpha(contentAlpha)) {
