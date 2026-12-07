@@ -1801,6 +1801,7 @@ private fun MetricSheetRow(
                 modifier = Modifier.size(20.dp)
             )
         }
+        Spacer(Modifier.width(8.dp))
         IconButtonTooltip(stringResource(R.string.stats_arrange_pin)) {
             IconButton(
                 onClick = onTogglePinned,
