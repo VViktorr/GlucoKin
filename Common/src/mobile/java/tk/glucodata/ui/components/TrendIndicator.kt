@@ -23,7 +23,8 @@ fun TrendIndicator(
     modifier: Modifier = Modifier,
     color: Color = Color.Black,
     outlineColor: Color? = null,
-    shadowColor: Color? = null
+    shadowColor: Color? = null,
+    animate: Boolean = true
 ) {
     // "Optically Correct Arrow" Engine
     // 1. Visual: 90-degree Head, Round Caps/Joins, Optical Centering.
@@ -33,14 +34,14 @@ fun TrendIndicator(
     val targetRotation = tk.glucodata.TrendArrowAngle.rotationDegrees(trendResult.velocity)
 
     // Animate Rotation
-    val rotation by animateFloatAsState(
+    val rotation = if (animate) animateFloatAsState(
         targetValue = targetRotation,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioLowBouncy,
             stiffness = Spring.StiffnessLow
         ),
         label = "TrendRotation"
-    )
+    ).value else targetRotation
 
     // Dynamic Scale + "Active Reading" Pulse
     val speed = kotlin.math.abs(trendResult.velocity)
@@ -48,7 +49,8 @@ fun TrendIndicator(
 
     // Pulse Animation: Triggered when trendResult changes (New Reading)
     val pulseAnim = remember { Animatable(1f) }
-    LaunchedEffect(trendResult) {
+    LaunchedEffect(trendResult, animate) {
+        if (!animate) return@LaunchedEffect
         // 1. Initial "Kick" (Immediate Visual Feedback)
         pulseAnim.snapTo(1.25f)
         pulseAnim.animateTo(
@@ -78,7 +80,7 @@ fun TrendIndicator(
     Canvas(modifier = modifier.size(24.dp)) {
         // Animation changes only the pixels; reading it in composition rebuilt
         // the indicator on every frame of its multi-second pulse.
-        val totalScale = baseScale * pulseAnim.value
+        val totalScale = baseScale * if (animate) pulseAnim.value else 1f
         val cx = size.width / 2
         val cy = size.height / 2
 

@@ -664,12 +664,28 @@ private fun SensorCurrentValueChip(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = snapshot.primaryStr + " " + tk.glucodata.ExchangeTrend.fromDisplayRate(snapshot.displayRate).arrow,
+                text = snapshot.primaryStr,
                 style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                 maxLines = 1,
                 softWrap = false,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
+            val rate = snapshot.displayRate
+            if (rate.isFinite()) {
+                Spacer(modifier = Modifier.width(4.dp))
+                val description = getTrendDescription(rate)
+                tk.glucodata.ui.components.TrendIndicator(
+                    trendResult = tk.glucodata.logic.TrendEngine.TrendResult(
+                        state = tk.glucodata.logic.TrendEngine.TrendState.Unknown,
+                        velocity = rate,
+                        acceleration = 0f,
+                        confidence = 1f
+                    ),
+                    modifier = Modifier.size(20.dp).semantics { contentDescription = description },
+                    color = MaterialTheme.colorScheme.onSurface,
+                    animate = false
+                )
+            }
             snapshot.secondaryStr?.let { secondary ->
                 Text(
                     text = " · $secondary",
@@ -687,13 +703,6 @@ private fun SensorCurrentValueChip(
                 iconTint = accentColor.copy(alpha = 0.82f),
                 textColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
-//            Spacer(modifier = Modifier.width(8.dp))
-//            Icon(
-//                imageVector = getTrendIcon(snapshot.rate),
-//                contentDescription = null,
-//                tint = accentColor,
-//                modifier = Modifier.size(16.dp)
-//            )
         }
     }
 }
