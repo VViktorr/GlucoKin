@@ -1271,8 +1271,7 @@ internal fun PinnedStatsStrip(
         window = entries[(entries.indexOf(window) + 1) % entries.size]
     }
 
-    // Cells in reading order: the window pill, then each pinned metric. Adding a
-    // fourth metric belongs to the picker, so the strip itself remains all data.
+    // Cells in reading order: the window pill, then each pinned metric.
     val windowLabel = stringResource(window.labelResId)
     val pinnedSpecs = pinned.map { metric ->
         metricSpec(metric, pinnedState.summary, pinnedState.targets, pinnedState.unit)
@@ -1313,7 +1312,7 @@ internal fun PinnedStatsStrip(
         }
     }
 
-    if (rows <= 1) {
+    if (rows <= 1 && cells.size <= 5) {
         BoxWithConstraints(
             modifier = modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center
@@ -1435,10 +1434,13 @@ internal fun PinnedStatsStrip(
             }
         }
     } else {
-        // Landscape: two rows of two, so the strip is as tall as the left column is
-        // narrow rather than squeezing four cells across it. Room for everything pinned,
-        // so an unsettled default is shown whole and left for portrait to settle.
-        val perRow = ((cells.size + rows - 1) / rows).coerceAtLeast(1)
+        // Keep the landscape layout for the default set. Larger sets wrap so each
+        // chip remains readable, including when the strip is in the narrow side pane.
+        val perRow = if (cells.size > 5) {
+            if (rows > 1) 3 else 4
+        } else {
+            (cells.size + rows - 1) / rows
+        }
         Column(
             modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)

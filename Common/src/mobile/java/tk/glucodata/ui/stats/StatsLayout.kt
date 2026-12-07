@@ -180,7 +180,7 @@ object StatsLayoutStore {
     private const val KEY_DASHBOARD_CHOSEN = "stats_layout_dashboard_chosen"
 
     /** Four fit a phone in portrait when the font is not enlarged; that is the ceiling. */
-    const val MAX_DASHBOARD_METRICS = 4
+    const val MAX_DASHBOARD_METRICS = 12
 
     /**
      * The default never settles below three. Three was the default for long enough

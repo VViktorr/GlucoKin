@@ -147,9 +147,9 @@ class StatsLayoutTests {
     }
 
     @Test
-    fun theDashboardStartsFullAndTheRowShowsAtLeastThree() {
-        assertEquals(StatsLayoutStore.MAX_DASHBOARD_METRICS, StatsLayoutState().dashboardMetrics.size)
-        assertEquals(4, StatsLayoutStore.MAX_DASHBOARD_METRICS)
+    fun theDashboardStartsWithFourAndSupportsTwelvePinnedMetrics() {
+        assertEquals(4, StatsLayoutState().dashboardMetrics.size)
+        assertEquals(12, StatsLayoutStore.MAX_DASHBOARD_METRICS)
         assertEquals(3, StatsLayoutStore.MIN_DASHBOARD_METRICS_SHOWN)
     }
 
