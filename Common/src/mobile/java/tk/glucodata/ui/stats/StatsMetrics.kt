@@ -41,11 +41,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -1726,6 +1728,30 @@ private fun MetricSheetRow(
     onTogglePinned: () -> Unit,
     onClick: () -> Unit
 ) {
+    var showInfo by remember { mutableStateOf(false) }
+    if (showInfo) {
+        val description = when (spec.metric) {
+            StatsMetric.GLUCOSE_CONVERTER -> stringResource(R.string.dashboard_info_converter)
+            StatsMetric.TIME_IN_RANGE -> stringResource(R.string.dashboard_info_tir)
+            StatsMetric.AVERAGE -> stringResource(R.string.dashboard_info_average)
+            StatsMetric.GMI -> stringResource(R.string.dashboard_info_gmi)
+            StatsMetric.MEDIAN -> stringResource(R.string.dashboard_info_median)
+            StatsMetric.LOW_EPISODES -> stringResource(R.string.dashboard_info_low_episodes)
+            StatsMetric.HIGH_EPISODES -> stringResource(R.string.dashboard_info_high_episodes)
+            else -> spec.infoText.orEmpty()
+        }
+        AlertDialog(
+            onDismissRequest = { showInfo = false },
+            title = { Text(spec.title) },
+            text = { Text(description) },
+            confirmButton = {
+                TextButton(onClick = { showInfo = false }) {
+                    Text(stringResource(R.string.close))
+                }
+            }
+        )
+    }
+
     val container by animateColorAsState(
         targetValue = if (selected) {
             spec.tone.copy(alpha = 0.20f).compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
@@ -1753,7 +1779,7 @@ private fun MetricSheetRow(
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
             modifier = Modifier.weight(1f),
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
         Text(
@@ -1764,11 +1790,22 @@ private fun MetricSheetRow(
             color = spec.tone.copy(alpha = if (selected) 1f else 0.55f),
             maxLines = 1
         )
+        IconButton(
+            onClick = { showInfo = true },
+            modifier = Modifier.size(48.dp),
+            shapes = appIconButtonShapes()
+        ) {
+            Icon(
+                imageVector = Symbols.InfoFilled,
+                contentDescription = stringResource(R.string.dashboard_info_action, spec.title),
+                modifier = Modifier.size(20.dp)
+            )
+        }
         IconButtonTooltip(stringResource(R.string.stats_arrange_pin)) {
             IconButton(
                 onClick = onTogglePinned,
                 enabled = pinEnabled,
-                modifier = Modifier.size(38.dp),
+                modifier = Modifier.size(48.dp),
                 shapes = appIconButtonShapes()
             ) {
                 Icon(

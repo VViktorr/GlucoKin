@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_info_action">Informacje o kafelku %1$s</string>
+    <string name="dashboard_info_converter">Przelicza wpisaną wartość glukozy między mg/dL i mmol/L. Możesz wpisać wartość w dowolnym polu.</string>
+    <string name="dashboard_info_tir">Procent czasu, przez który glukoza była w ustawionym zakresie docelowym w wybranym okresie.</string>
+    <string name="dashboard_info_average">Średnia wartość odczytów glukozy z wybranego okresu.</string>
+    <string name="dashboard_info_gmi">Wskaźnik szacowany na podstawie średniej glukozy z odczytów sensora w wybranym okresie.</string>
+    <string name="dashboard_info_median">Środkowa wartość po uporządkowaniu odczytów glukozy z wybranego okresu.</string>
+    <string name="dashboard_info_low_episodes">Liczba epizodów poniżej progu niskiej glukozy w wybranym okresie.</string>
+    <string name="dashboard_info_high_episodes">Liczba epizodów powyżej progu wysokiej glukozy w wybranym okresie.</string>
+</resources>

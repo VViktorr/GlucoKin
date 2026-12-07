@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_info_action">About %1$s</string>
+    <string name="dashboard_info_converter">Converts an entered glucose value between mg/dL and mmol/L. Enter a value in either field.</string>
+    <string name="dashboard_info_tir">Percentage of time glucose was within your target range during the selected period.</string>
+    <string name="dashboard_info_average">Mean of the glucose readings in the selected period.</string>
+    <string name="dashboard_info_gmi">Glucose Management Indicator estimated from mean sensor glucose over the selected period.</string>
+    <string name="dashboard_info_median">The middle glucose reading in the selected period after sorting the readings by value.</string>
+    <string name="dashboard_info_low_episodes">Number of episodes below the low-glucose threshold during the selected period.</string>
+    <string name="dashboard_info_high_episodes">Number of episodes above the high-glucose threshold during the selected period.</string>
+</resources>
