@@ -1590,7 +1590,6 @@ private fun PinnedMetricPickerSheet(
 ) {
     StableModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetGesturesEnabled = false,
         dragHandle = { CompactSheetDragHandle() }
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -1688,30 +1687,6 @@ private fun PinnedMetricPickerSheet(
                                 text = stringResource(metric.titleResId),
                                 modifier = Modifier.weight(1f)
                             )
-                            val index = alreadyPinned.indexOf(metric)
-                            for (offset in listOf(-1, 1)) {
-                                val target = index + offset
-                                val up = offset < 0
-                                IconButton(
-                                    onClick = {
-                                        val order = alreadyPinned.toMutableList()
-                                        order.add(target, order.removeAt(index))
-                                        StatsLayoutStore.setDashboardMetrics(order)
-                                    },
-                                    enabled = target in alreadyPinned.indices,
-                                    modifier = Modifier.size(48.dp),
-                                    shapes = appIconButtonShapes()
-                                ) {
-                                    Icon(
-                                        imageVector = if (up) Symbols.ArrowUpwardFilled else Symbols.ArrowDownwardFilled,
-                                        contentDescription = stringResource(
-                                            if (up) R.string.dashboard_tile_move_up else R.string.dashboard_tile_move_down,
-                                            stringResource(metric.titleResId)
-                                        ),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
                             Box(modifier = handle.size(48.dp), contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Symbols.DragHandleFilled,

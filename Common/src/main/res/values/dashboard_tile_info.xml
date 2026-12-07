@@ -8,6 +8,4 @@
     <string name="dashboard_info_median">The middle glucose reading in the selected period after sorting the readings by value.</string>
     <string name="dashboard_info_low_episodes">Number of episodes below the low-glucose threshold during the selected period.</string>
     <string name="dashboard_info_high_episodes">Number of episodes above the high-glucose threshold during the selected period.</string>
-    <string name="dashboard_tile_move_up">Move %1$s up</string>
-    <string name="dashboard_tile_move_down">Move %1$s down</string>
 </resources>
