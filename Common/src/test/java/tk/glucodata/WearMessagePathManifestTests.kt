@@ -173,6 +173,7 @@ class WearMessagePathManifestTests {
         val frozen = mapOf(
             "ALERT_ACK" to "/alertack",
             "APP_UPDATE_CHECK" to "/appupdate/check",
+            "ALERT_CONFIG" to "/alertconfig",
             "ASKFORSTART" to "/askforstart",
             "BLUETOOTH" to "/bluetooth",
             "CALIBRATE" to "/calibrate",

@@ -63,7 +63,7 @@ internal object BluetoothSensorSelection {
             try {
                 Notify.stoplossalarm()
                 GlucoseUpdateBroadcaster.sendNow()
-                UiRefreshBus.requestDataRefresh()
+                UiRefreshBus.requestImmediateDataRefresh()
             } catch (error: Throwable) {
                 Log.stack(TAG, "onMainSensorCleared", error)
             }

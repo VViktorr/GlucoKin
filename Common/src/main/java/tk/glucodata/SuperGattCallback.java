@@ -209,11 +209,11 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
      * Record the shared "Loss of signal" state. Extracted so a driver that recovers the
      * link its own way still reports it the same to the UI and the error history.
      */
-    protected final synchronized void noteLossOfSignal(long now) {
+    protected final void noteLossOfSignal(long now) {
         signalState.noteLoss(now);
     }
 
-    protected final synchronized void clearLossOfSignalState() {
+    protected final void clearLossOfSignalState() {
         signalState.clearLoss();
     }
 
@@ -284,7 +284,7 @@ public abstract class SuperGattCallback extends BluetoothGattCallback {
     }
 
     long[] constatchange = { 0L, 0L };
-    public String constatstatusstr = "";
+    public volatile String constatstatusstr = "";
     final GattSignalState signalState = new GattSignalState(this);
     public String handshake = "";
     long[] wrotepass = { 0L, 0L };

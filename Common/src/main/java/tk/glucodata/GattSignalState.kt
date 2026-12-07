@@ -17,6 +17,7 @@ internal class GattSignalState(private val callback: SuperGattCallback) {
         if (callback.hasLocallyConnectedGatt()) CloneSensorRegistry.markLocalSensor(serial)
     }
 
+    @Synchronized
     fun noteLoss(now: Long) {
         val wallNow = System.currentTimeMillis()
         val serial = callback.SerialNumber
@@ -32,6 +33,7 @@ internal class GattSignalState(private val callback: SuperGattCallback) {
         Log.i(TAG, "$serial loss of signal, last reading $age")
     }
 
+    @Synchronized
     fun clearLoss() {
         val hadLoss = callback.constatstatusstr == LOSS || lossRecorded || lossNotified
         if (callback.constatstatusstr == LOSS) callback.constatstatusstr = ""
@@ -45,6 +47,7 @@ internal class GattSignalState(private val callback: SuperGattCallback) {
         BleErrorHistory.record(callback.SerialNumber, "Status=$status", System.currentTimeMillis())
     }
 
+    @Synchronized
     fun setConnectionStatus(status: Int, durable: Boolean) {
         if (status == BluetoothGatt.GATT_SUCCESS) {
             if (callback.constatstatusstr.startsWith("Status=")) callback.constatstatusstr = ""
@@ -53,6 +56,11 @@ internal class GattSignalState(private val callback: SuperGattCallback) {
         val label = "Status=$status"
         callback.constatstatusstr = label
         if (durable) BleErrorHistory.record(callback.SerialNumber, label, System.currentTimeMillis())
+    }
+
+    @Synchronized
+    private fun repostLoss() {
+        if (callback.constatstatusstr == LOSS) postLoss()
     }
 
     private fun postLoss() {
@@ -90,9 +98,7 @@ internal class GattSignalState(private val callback: SuperGattCallback) {
         @JvmStatic
         fun repostLossForSelectedSensor(serial: String?) {
             val callback = findCallback(serial) ?: return
-            synchronized(callback) {
-                if (callback.constatstatusstr == LOSS) callback.signalState.postLoss()
-            }
+            callback.signalState.repostLoss()
         }
 
         private fun findCallback(serial: String?): SuperGattCallback? {

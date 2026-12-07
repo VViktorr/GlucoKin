@@ -30,7 +30,7 @@ internal object LiveGlucosePublication {
         if (Log.doLog) Log.v(TAG, "$serial $timeSeconds glucose=$glucose $rate")
 
         Applic.updatescreen()
-        UiRefreshBus.requestDataRefresh()
+        UiRefreshBus.requestImmediateDataRefresh()
         LiveGlucoseSpeech.announce(notification.reading, notification.alarmSpeechStarted)
         if (Applic.isWearable) GlucoseValueRefreshAccess.get()?.updateAll()
 

@@ -65,9 +65,8 @@ internal object Libre2Gen1ScanReading {
                     CurrentGlucoseSource.getFresh(Notify.glucosetimeout, serial) == null) {
                     GattSignalState.repostLossForSelectedSensor(serial)
                 }
-                UiRefreshBus.requestDataRefresh()
-                GlucoseUpdateBroadcaster.sendNow()
-                if (Applic.isWearable) GlucoseValueRefreshAccess.get()?.updateAll()
+                UiRefreshBus.requestImmediateDataRefresh()
+                if (!Applic.isWearable) GlucoseUpdateBroadcaster.sendNow()
             }
         }
         val remaining = (time + MAX_AGE_MS - System.currentTimeMillis()).coerceAtLeast(1L)
