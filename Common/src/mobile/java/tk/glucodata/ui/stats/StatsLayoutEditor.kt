@@ -68,7 +68,7 @@ import tk.glucodata.R
 import kotlin.math.roundToInt
 import tk.glucodata.ui.symbols.Symbols
 
-private val EditorRowHeight = 56.dp
+internal val EditorRowHeight = 56.dp
 private val EditorRowSpacing = 4.dp
 
 /**
@@ -188,7 +188,7 @@ private fun EditorSectionLabel(text: String) {
  * gesture was still using — which is why it stuck.
  */
 @Composable
-private fun <T> ReorderableRows(
+internal fun <T> ReorderableRows(
     items: List<T>,
     onReordered: (List<T>) -> Unit,
     row: @Composable (item: T, dragging: Boolean, handle: Modifier) -> Unit

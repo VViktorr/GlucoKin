@@ -560,6 +560,12 @@ internal fun metricSpec(
     ) = MetricSpec(metric, title, value, status, meta, tone, infoText)
 
     return when (metric) {
+        StatsMetric.GLUCOSE_CONVERTER -> spec(
+            value = "mg/dL ↔ mmol/L",
+            status = "",
+            tone = MaterialTheme.colorScheme.primary
+        )
+
         StatsMetric.TIME_IN_RANGE -> spec(
             value = String.format(Locale.getDefault(), "%.0f%%", summary.tir.inRangePercent),
             status = if (summary.tir.inRangePercent >= 70f) onTargetWord else belowTargetWord,
@@ -1255,7 +1261,11 @@ internal fun PinnedStatsStrip(
     // for whatever range the statistics screen was last left on, whatever the pill said.
     LaunchedEffect(window) { statsViewModel.setPinnedWindow(window) }
     val pinnedState by statsViewModel.pinnedState.collectAsStateWithLifecycle()
-    if (pinnedState.summary.readingCount == 0) return
+    val converter = StatsMetric.GLUCOSE_CONVERTER
+    val hasReadings = pinnedState.summary.readingCount > 0
+    if (!hasReadings && converter !in pinned) return
+    val visible = if (hasReadings) pinned else listOf(converter)
+    val hasConverter = converter in visible
     val adaptiveMetrics = rememberAdaptiveWindowMetrics()
     val view = LocalView.current
 
@@ -1273,16 +1283,16 @@ internal fun PinnedStatsStrip(
 
     // Cells in reading order: the window pill, then each pinned metric.
     val windowLabel = stringResource(window.labelResId)
-    val pinnedSpecs = pinned.map { metric ->
+    val pinnedSpecs = visible.map { metric ->
         metricSpec(metric, pinnedState.summary, pinnedState.targets, pinnedState.unit)
     }
     // Until the shipped default is settled, the single row lays out the whole default
     // and each chip reports whether its title and value came out whole — the row itself
     // is the fit test, so there is nothing to measure or estimate. Settled once, below.
-    val settling = !layout.dashboardChosen && rows <= 1
+    val settling = !layout.dashboardChosen && rows <= 1 && !hasConverter
     val fitReports = remember { mutableStateMapOf<StatsMetric, Boolean>() }
     val cells = buildList<@Composable (Modifier, Float) -> Unit> {
-        add { cellModifier, contentScale ->
+        if (hasReadings) add { cellModifier, contentScale ->
             PinnedWindowPill(
                 label = windowLabel,
                 onClick = onCycleWindow,
@@ -1290,9 +1300,16 @@ internal fun PinnedStatsStrip(
                 contentScale = contentScale
             )
         }
-        pinned.forEachIndexed { index, metric ->
+        visible.forEachIndexed { index, metric ->
             val spec = pinnedSpecs[index]
-            add { cellModifier, contentScale ->
+            if (metric == converter) {
+                add { cellModifier, _ ->
+                    tk.glucodata.ui.GlucoseUnitConverterButton(
+                        modifier = cellModifier.metricDrag(metric, dragState),
+                        onManageTiles = { editingSlot = pinned.indexOf(metric) }
+                    )
+                }
+            } else add { cellModifier, contentScale ->
                 PinnedMetricChip(
                     spec = spec,
                     tir = pinnedState.summary.tir.takeIf { metric == StatsMetric.TIME_IN_RANGE },
@@ -1312,7 +1329,7 @@ internal fun PinnedStatsStrip(
         }
     }
 
-    if (rows <= 1 && cells.size <= 5) {
+    if (rows <= 1 && cells.size <= 5 && !hasConverter) {
         BoxWithConstraints(
             modifier = modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center
@@ -1436,27 +1453,39 @@ internal fun PinnedStatsStrip(
     } else {
         // Keep the landscape layout for the default set. Larger sets wrap so each
         // chip remains readable, including when the strip is in the narrow side pane.
-        val perRow = if (cells.size > 5) {
+        val perRow = if (cells.size > 5 || hasConverter) {
             if (rows > 1) 3 else 4
         } else {
             (cells.size + rows - 1) / rows
         }
-        Column(
-            modifier = modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            cells.chunked(perRow).forEach { rowCells ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    rowCells.forEach { cell ->
-                        cell(Modifier.weight(1f).fillMaxHeight(), 1f)
-                    }
-                    repeat(perRow - rowCells.size) {
-                        Spacer(modifier = Modifier.weight(1f))
+        val converterIndex = if (hasConverter) visible.indexOf(converter) + (if (hasReadings) 1 else 0) else -1
+        val rowIndices = buildList {
+            var nextCell = 0
+            while (nextCell < cells.size) {
+                val first = nextCell
+                var used = 0
+                while (nextCell < cells.size) {
+                    val span = if (nextCell == converterIndex) 2 else 1
+                    if (used + span > perRow) break
+                    used += span
+                    nextCell++
+                }
+                add(first until nextCell)
+            }
+        }
+        BoxWithConstraints(modifier.fillMaxWidth()) {
+            val gap = 8.dp
+            val cellWidth = ((maxWidth - gap * (perRow - 1)) / perRow).coerceAtLeast(0.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                rowIndices.forEach { indices ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(gap)
+                    ) {
+                        indices.forEach { index ->
+                            val width = if (index == converterIndex) cellWidth * 2 + gap else cellWidth
+                            cells[index](Modifier.width(width).fillMaxHeight(), 1f)
+                        }
                     }
                 }
             }
@@ -1639,6 +1668,32 @@ private fun PinnedMetricPickerSheet(
                     .padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (alreadyPinned.size > 1) {
+                    Text(
+                        text = stringResource(R.string.glucose_converter_dashboard_order),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    ReorderableRows(
+                        items = alreadyPinned,
+                        onReordered = StatsLayoutStore::setDashboardMetrics
+                    ) { metric, _, handle ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(EditorRowHeight),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(metric.titleResId),
+                                modifier = Modifier.weight(1f)
+                            )
+                            Box(modifier = handle.size(48.dp), contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Symbols.DragHandleFilled,
+                                    contentDescription = stringResource(R.string.stats_arrange_drag)
+                                )
+                            }
+                        }
+                    }
+                }
                 StatsMetric.entries.forEach { metric ->
                     val selected = metric == current
                     val pinned = metric in alreadyPinned

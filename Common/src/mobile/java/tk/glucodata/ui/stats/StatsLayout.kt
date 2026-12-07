@@ -67,12 +67,13 @@ enum class StatsMetric(@param:StringRes val titleResId: Int) {
     LBGI(R.string.lbgi),
     HBGI(R.string.hbgi),
     COVERAGE(R.string.stats_card_coverage),
-    GRI(R.string.gri_short);
+    GRI(R.string.gri_short),
+    GLUCOSE_CONVERTER(R.string.glucose_converter_title);
 
     companion object {
         // Ordered in pairs that belong on the same row, and so that the ten shown by
         // default fill five rows exactly with nothing left over.
-        val DEFAULT_ORDER = entries.toList()
+        val DEFAULT_ORDER = entries.filterNot { it == GLUCOSE_CONVERTER }
 
         /**
          * Off by default because each of these already has a home elsewhere on the
