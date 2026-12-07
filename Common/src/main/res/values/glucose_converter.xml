@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="glucose_converter_title">Glucose converter</string>
-    <string name="glucose_converter_button">Convert mg/dL ↔ mmol/L</string>
     <string name="glucose_converter_dashboard_order">Dashboard tile order</string>
 </resources>

@@ -12,7 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,11 +29,12 @@ import tk.glucodata.ui.util.GlucoseFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun GlucoseUnitConverterButton(modifier: Modifier = Modifier, onManageTiles: () -> Unit) {
+internal fun GlucoseUnitConverter(
+    onManageTiles: () -> Unit,
+    tile: @Composable (openConverter: () -> Unit) -> Unit
+) {
     var open by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }, modifier = modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.glucose_converter_button))
-    }
+    tile { open = true }
     if (!open) return
 
     var input by rememberSaveable { mutableStateOf("") }

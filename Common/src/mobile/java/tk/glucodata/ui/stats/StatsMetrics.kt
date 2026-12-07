@@ -1305,11 +1305,17 @@ internal fun PinnedStatsStrip(
         visible.forEachIndexed { index, metric ->
             val spec = pinnedSpecs[index]
             if (metric == converter) {
-                add { cellModifier, _ ->
-                    tk.glucodata.ui.GlucoseUnitConverterButton(
-                        modifier = cellModifier.metricDrag(metric, dragState),
+                add { cellModifier, contentScale ->
+                    tk.glucodata.ui.GlucoseUnitConverter(
                         onManageTiles = { editingSlot = pinned.indexOf(metric) }
-                    )
+                    ) { openConverter ->
+                        PinnedMetricChip(
+                            spec = spec,
+                            modifier = cellModifier.metricDrag(metric, dragState),
+                            contentScale = contentScale,
+                            onClick = { if (dragState.dragging == null) openConverter() }
+                        )
+                    }
                 }
             } else add { cellModifier, contentScale ->
                 PinnedMetricChip(

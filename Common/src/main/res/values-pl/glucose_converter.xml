@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="glucose_converter_title">Przelicznik glukozy</string>
-    <string name="glucose_converter_button">Przelicz mg/dL ↔ mmol/L</string>
     <string name="glucose_converter_dashboard_order">Kolejność kafelków na pulpicie</string>
 </resources>
