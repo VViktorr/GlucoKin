@@ -434,7 +434,7 @@ class StatsReportExporterTests {
 
         // Switch preset to Detailed, style to Print B&W, paper to US Letter
         compose.onNodeWithText("Detailed").performClick()
-        compose.onNodeWithTag("export_style_monochrome").performClick()
+        compose.onNodeWithTag("export_style_monochrome").performScrollTo().performClick()
         compose.onNodeWithText("US Letter").performScrollTo().performClick()
 
         // Expand patient info card

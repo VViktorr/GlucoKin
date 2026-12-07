@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="report_style_libreviev" formatted="false">Libreviev style</string>
+    <string name="report_style_libreview" formatted="false">LibreView style</string>
     <string name="lv_report_no_data" formatted="false">No glucose data in the selected report period.</string>
     <string name="lv_report_no_data_short" formatted="false">No data</string>
     <string name="lv_report_title" formatted="false">AGP report</string>

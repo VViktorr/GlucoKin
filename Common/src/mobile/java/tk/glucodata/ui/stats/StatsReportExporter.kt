@@ -51,7 +51,7 @@ object StatsReportExporter {
         CLINICAL("clinical", R.string.report_style_clinical),
         EDITORIAL("editorial", R.string.report_style_editorial),
         MONOCHROME("monochrome", R.string.report_style_monochrome),
-        LIBREVIEW_STYLE("libreview_style", R.string.report_style_libreviev);
+        LIBREVIEW_STYLE("libreview_style", R.string.report_style_libreview);
 
         companion object {
             fun fromPref(raw: String?): PdfVisualStyle = when (raw) {
@@ -170,7 +170,8 @@ object StatsReportExporter {
             else -> p.paper
         }
         val headerBlock = when (style) {
-            PdfVisualStyle.CLINICAL, PdfVisualStyle.LIBREVIEW_STYLE -> p.tirInRange
+            PdfVisualStyle.CLINICAL -> p.tirInRange
+            PdfVisualStyle.LIBREVIEW_STYLE -> Color.rgb(88, 145, 77)
             PdfVisualStyle.EDITORIAL -> Color.rgb(184, 126, 86)
             PdfVisualStyle.MONOCHROME -> Color.rgb(122, 122, 122)
         }
@@ -178,7 +179,7 @@ object StatsReportExporter {
             paper = previewPaper,
             surface = p.surface,
             ink = p.ink,
-            accent = p.accent,
+            accent = if (style == PdfVisualStyle.LIBREVIEW_STYLE) Color.rgb(0, 103, 172) else p.accent,
             headerBlock = headerBlock,
             targetBand = p.tirInRange,
             isMonochrome = p.isMonochrome,

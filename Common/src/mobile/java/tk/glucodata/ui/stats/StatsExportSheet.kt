@@ -499,11 +499,6 @@ internal fun StatsExportSheetContent(
                     onStyleSelected = { stylePref = it.prefValue },
                     modifier = Modifier.fillMaxWidth()
                 )
-                FilterChip(
-                    selected = isLibreView,
-                    onClick = { stylePref = StatsReportExporter.PdfVisualStyle.LIBREVIEW_STYLE.prefValue },
-                    label = { Text(stringResource(R.string.report_style_libreviev)) }
-                )
                 if (isLibreView) {
                     ReportGroupPicker(selected = libreViewGroups, onChange = { groups ->
                         libreViewGroupKeys = groups.joinToString(",") { it.key }
@@ -713,106 +708,109 @@ private fun ReportVisualStyleSelector(
     onStyleSelected: (StatsReportExporter.PdfVisualStyle) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val styles = remember { StatsReportExporter.PdfVisualStyle.entries.filter { it != StatsReportExporter.PdfVisualStyle.LIBREVIEW_STYLE } }
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        styles.forEach { style ->
-            val selected = style == selectedStyle
-            val swatch = remember(style) { StatsReportExporter.swatch(style) }
-            Surface(
-                onClick = { onStyleSelected(style) },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("export_style_${style.prefValue}"),
-                shape = RoundedCornerShape(16.dp),
-                color = if (selected) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
-                },
-                contentColor = if (selected) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                tonalElevation = if (selected) 3.dp else 0.dp
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        StatsReportExporter.PdfVisualStyle.entries.chunked(2).forEach { styles ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
+                styles.forEach { style ->
+                    val selected = style == selectedStyle
+                    val swatch = remember(style) { StatsReportExporter.swatch(style) }
+                    Surface(
+                        onClick = { onStyleSelected(style) },
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(swatch.paper))
+                            .weight(1f)
+                            .testTag("export_style_${style.prefValue}"),
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHighest
+                        },
+                        contentColor = if (selected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        tonalElevation = if (selected) 3.dp else 0.dp
                     ) {
-                        // Bold left accent stripe matching the PDF masthead colour
-                        Box(
+                        Column(
                             modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .fillMaxHeight()
-                                .width(8.dp)
-                                .background(Color(swatch.accent))
-                        )
-                        // Top-right visual theme block (with laser-safe diagonal hatching for B&W)
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .fillMaxWidth(0.54f)
-                                .height(16.dp)
-                                .background(Color(swatch.headerBlock).copy(alpha = if (swatch.isMonochrome) 0.9f else 0.85f))
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            if (swatch.isMonochrome) {
-                                val paperColor = Color(swatch.paper)
-                                Canvas(modifier = Modifier.matchParentSize()) {
-                                    val step = 6.dp.toPx()
-                                    val stroke = 1.5.dp.toPx()
-                                    var x = -size.height
-                                    while (x < size.width + size.height) {
-                                        drawLine(
-                                            color = paperColor.copy(alpha = 0.75f),
-                                            start = Offset(x, size.height),
-                                            end = Offset(x + size.height, 0f),
-                                            strokeWidth = stroke
-                                        )
-                                        x += step
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(swatch.paper))
+                            ) {
+                                // Bold left accent stripe matching the PDF masthead colour
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .fillMaxHeight()
+                                        .width(8.dp)
+                                        .background(Color(swatch.accent))
+                                )
+                                // Top-right visual theme block (with laser-safe diagonal hatching for B&W)
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .fillMaxWidth(0.54f)
+                                        .height(16.dp)
+                                        .background(Color(swatch.headerBlock).copy(alpha = if (swatch.isMonochrome) 0.9f else 0.85f))
+                                ) {
+                                    if (swatch.isMonochrome) {
+                                        val paperColor = Color(swatch.paper)
+                                        Canvas(modifier = Modifier.matchParentSize()) {
+                                            val step = 6.dp.toPx()
+                                            val stroke = 1.5.dp.toPx()
+                                            var x = -size.height
+                                            while (x < size.width + size.height) {
+                                                drawLine(
+                                                    color = paperColor.copy(alpha = 0.75f),
+                                                    start = Offset(x, size.height),
+                                                    end = Offset(x + size.height, 0f),
+                                                    strokeWidth = stroke
+                                                )
+                                                x += step
+                                            }
+                                        }
                                     }
                                 }
+                                // Two clean geometric body bars
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterStart)
+                                        .padding(start = 16.dp, top = 4.dp, end = 8.dp)
+                                        .fillMaxWidth(0.84f)
+                                        .height(4.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(swatch.ink).copy(alpha = 0.72f))
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomStart)
+                                        .padding(start = 16.dp, bottom = 8.dp, end = 16.dp)
+                                        .fillMaxWidth(0.56f)
+                                        .height(4.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(swatch.ink).copy(alpha = 0.42f))
+                                )
                             }
+                            Text(
+                                text = stringResource(style.labelResId),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
                         }
-                        // Two clean geometric body bars
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterStart)
-                                .padding(start = 16.dp, top = 4.dp, end = 8.dp)
-                                .fillMaxWidth(0.84f)
-                                .height(4.dp)
-                                .clip(CircleShape)
-                                .background(Color(swatch.ink).copy(alpha = 0.72f))
-                        )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(start = 16.dp, bottom = 8.dp, end = 16.dp)
-                                .fillMaxWidth(0.56f)
-                                .height(4.dp)
-                                .clip(CircleShape)
-                                .background(Color(swatch.ink).copy(alpha = 0.42f))
-                        )
                     }
-                    Text(
-                        text = stringResource(style.labelResId),
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
                 }
             }
         }
