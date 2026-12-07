@@ -189,7 +189,7 @@ internal fun DataSmoothingSettingsContent(
             }
             if (trend > 0) {
                 Text(stringResource(R.string.current_trend_window))
-                ConnectedButtonGroup(options = listOf(5, 10, 15, 20), selectedOption = trend,
+                ConnectedButtonGroup(options = listOf(3, 5, 10, 15, 20), selectedOption = trend,
                     onOptionSelected = onTrendChange, modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.minutes_short_format, it)) })
             }

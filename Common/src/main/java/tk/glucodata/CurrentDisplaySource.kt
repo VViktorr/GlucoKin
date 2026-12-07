@@ -378,7 +378,7 @@ object CurrentDisplaySource {
         ) else null
         val selectedRate = when (mode) {
             -1 -> delta?.rate ?: Float.NaN
-            5, 10, 15, 20 -> tk.glucodata.logic.TrendEngine.fixedWindowVelocity(
+            3, 5, 10, 15, 20 -> tk.glucodata.logic.TrendEngine.fixedWindowVelocity(
                 trendPoints.filter { it.timestamp <= initialSnapshot.timeMillis &&
                     (it.sensorSerial == null || SensorIdentity.matches(it.sensorSerial, sensorId)) },
                 isRawPrimary(viewMode), isMmol, mode
