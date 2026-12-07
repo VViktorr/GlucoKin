@@ -42,6 +42,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -1337,7 +1339,35 @@ internal fun PinnedStatsStrip(
         }
     }
 
-    if (rows <= 1 && cells.size <= 5 && !hasConverter) {
+    val grouped = layout.dashboardRowByMetric.isNotEmpty() || visible.size > 4 || hasConverter
+    if (grouped) {
+        val cellByMetric = visible.zip(cells.drop(if (hasReadings) 1 else 0)).toMap()
+        val gap = 8.dp
+        BoxWithConstraints(modifier.fillMaxWidth()) {
+            val availableWidth = maxWidth
+            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                if (hasReadings) {
+                    cells.first()(Modifier.align(Alignment.Start), 1f)
+                }
+                layout.dashboardRows.forEach { assigned ->
+                    val metrics = assigned.filter { it in cellByMetric }
+                    if (metrics.isNotEmpty()) {
+                        val units = metrics.size + if (converter in metrics) 1 else 0
+                        val unitWidth = ((availableWidth - gap * (units - 1)) / units).coerceAtLeast(0.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(gap)
+                        ) {
+                            metrics.forEach { metric ->
+                                val width = if (metric == converter) unitWidth * 2 + gap else unitWidth
+                                cellByMetric.getValue(metric)(Modifier.width(width).fillMaxHeight(), 1f)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    } else if (rows <= 1) {
         BoxWithConstraints(
             modifier = modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center
@@ -1459,42 +1489,18 @@ internal fun PinnedStatsStrip(
             }
         }
     } else {
-        // Keep the landscape layout for the default set. Larger sets wrap so each
-        // chip remains readable, including when the strip is in the narrow side pane.
-        val perRow = if (cells.size > 5 || hasConverter) {
-            if (rows > 1) 3 else 4
-        } else {
-            (cells.size + rows - 1) / rows
-        }
-        val converterIndex = if (hasConverter) visible.indexOf(converter) + (if (hasReadings) 1 else 0) else -1
-        val rowIndices = buildList {
-            var nextCell = 0
-            while (nextCell < cells.size) {
-                val first = nextCell
-                var used = 0
-                while (nextCell < cells.size) {
-                    val span = if (nextCell == converterIndex) 2 else 1
-                    if (used + span > perRow) break
-                    used += span
-                    nextCell++
-                }
-                add(first until nextCell)
-            }
-        }
-        BoxWithConstraints(modifier.fillMaxWidth()) {
-            val gap = 8.dp
-            val cellWidth = ((maxWidth - gap * (perRow - 1)) / perRow).coerceAtLeast(0.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-                rowIndices.forEach { indices ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(gap)
-                    ) {
-                        indices.forEach { index ->
-                            val width = if (index == converterIndex) cellWidth * 2 + gap else cellWidth
-                            cells[index](Modifier.width(width).fillMaxHeight(), 1f)
-                        }
-                    }
+        val perRow = (cells.size + rows - 1) / rows
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            cells.chunked(perRow).forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    row.forEach { cell -> cell(Modifier.weight(1f).fillMaxHeight(), 1f) }
+                    repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
@@ -1504,6 +1510,13 @@ internal fun PinnedStatsStrip(
         PinnedMetricPickerSheet(
             current = pinned.getOrNull(slot),
             alreadyPinned = pinned,
+            dashboardRows = layout.dashboardRows,
+            onRowsChanged = { newRows ->
+                StatsLayoutStore.setDashboardRows(newRows)
+                editingSlot = pinned.getOrNull(slot)
+                    ?.let { StatsLayoutStore.state.value.dashboardMetrics.indexOf(it) }
+                    ?.takeIf { it >= 0 } ?: -1
+            },
             summary = pinnedState.summary,
             targets = pinnedState.targets,
             unit = pinnedState.unit,
@@ -1584,6 +1597,8 @@ internal fun pinnedStatsUnenlargedScale(
 private fun PinnedMetricPickerSheet(
     current: StatsMetric?,
     alreadyPinned: List<StatsMetric>,
+    dashboardRows: List<List<StatsMetric>>,
+    onRowsChanged: (List<List<StatsMetric>>) -> Unit,
     summary: StatsSummary,
     targets: StatsTargets,
     unit: GlucoseUnit,
@@ -1676,28 +1691,55 @@ private fun PinnedMetricPickerSheet(
                     .padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (alreadyPinned.size > 1) {
-                    Text(
-                        text = stringResource(R.string.glucose_converter_dashboard_order),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    ReorderableRows(
-                        items = alreadyPinned,
-                        onReordered = StatsLayoutStore::setDashboardMetrics
-                    ) { metric, _, handle ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().height(EditorRowHeight),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(metric.titleResId),
-                                modifier = Modifier.weight(1f)
-                            )
-                            Box(modifier = handle.size(48.dp), contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Symbols.DragHandleFilled,
-                                    contentDescription = stringResource(R.string.stats_arrange_drag)
+                if (alreadyPinned.isNotEmpty()) {
+                    dashboardRows.forEachIndexed { rowIndex, metrics ->
+                        Text(
+                            text = stringResource(R.string.dashboard_tile_row, rowIndex + 1),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        ReorderableRows(
+                            items = metrics,
+                            onReordered = { order ->
+                                onRowsChanged(dashboardRows.mapIndexed { index, row ->
+                                    if (index == rowIndex) order else row
+                                })
+                            }
+                        ) { metric, _, handle ->
+                            var menuOpen by remember(metric) { mutableStateOf(false) }
+                            Row(
+                                modifier = Modifier.fillMaxWidth().height(EditorRowHeight),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(metric.titleResId),
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
+                                Box {
+                                    TextButton(onClick = { menuOpen = true }) {
+                                        Text(stringResource(R.string.dashboard_tile_move))
+                                    }
+                                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                        dashboardRows.indices.filter { it != rowIndex }.forEach { target ->
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(R.string.dashboard_tile_row, target + 1)) },
+                                                onClick = {
+                                                    menuOpen = false
+                                                    onRowsChanged(dashboardRows.mapIndexed { index, row ->
+                                                        if (index == target) row + metric else row - metric
+                                                    })
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                                Box(modifier = handle.size(48.dp), contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Symbols.DragHandleFilled,
+                                        contentDescription = stringResource(R.string.stats_arrange_drag)
+                                    )
+                                }
                             }
                         }
                     }

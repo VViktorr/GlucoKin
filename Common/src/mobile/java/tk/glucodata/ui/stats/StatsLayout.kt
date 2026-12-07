@@ -141,8 +141,24 @@ data class StatsLayoutState(
      */
     val dashboardChosen: Boolean = false,
     /** The overview as a ring instead of the bar and ribbons; off unless chosen in Arrange. */
-    val overviewRing: Boolean = false
+    val overviewRing: Boolean = false,
+    val dashboardRowByMetric: Map<StatsMetric, Int> = emptyMap()
 ) {
+    val dashboardRows: List<List<StatsMetric>>
+        get() {
+            if (dashboardRowByMetric.isEmpty()) {
+                return List(StatsLayoutStore.MAX_DASHBOARD_ROWS) { index ->
+                    dashboardMetrics.drop(index * 4).take(4)
+                }
+            }
+            val rows = List(StatsLayoutStore.MAX_DASHBOARD_ROWS) { mutableListOf<StatsMetric>() }
+            for (metric in dashboardMetrics) {
+                val row = dashboardRowByMetric[metric] ?: rows.indices.minBy { rows[it].size }
+                rows[row].add(metric)
+            }
+            return rows
+        }
+
     val visibleCards: List<StatsCard> get() = cardOrder.filterNot { it in hiddenCards }
     val visibleMetrics: List<StatsMetric> get() = metricOrder.filterNot { it in hiddenMetrics }
 }
@@ -178,6 +194,9 @@ object StatsLayoutStore {
      */
     private const val KEY_DASHBOARD_VERSION = "stats_layout_dashboard_version"
     private const val DASHBOARD_VERSION = 2
+    private const val KEY_DASHBOARD_ROWS = "stats_layout_dashboard_rows"
+    const val MAX_DASHBOARD_ROWS = 3
+
     private const val KEY_DASHBOARD_CHOSEN = "stats_layout_dashboard_chosen"
 
     /** Four fit a phone in portrait when the font is not enlarged; that is the ceiling. */
@@ -261,6 +280,18 @@ object StatsLayoutStore {
         )
     }
 
+    fun setDashboardRows(rows: List<List<StatsMetric>>) = update { current ->
+        val pinned = current.dashboardMetrics.toSet()
+        val rowByMetric = rows.take(MAX_DASHBOARD_ROWS)
+            .flatMapIndexed { index, row -> row.filter { it in pinned }.map { it to index } }
+            .toMap()
+        current.copy(
+            dashboardMetrics = (rows.flatten().filter { it in pinned } + current.dashboardMetrics).distinct(),
+            dashboardRowByMetric = rowByMetric,
+            dashboardChosen = true
+        )
+    }
+
     /**
      * Settles the shipped default to the three or four that fit the strip. Done once,
      * from the row as actually laid out; a no-op once settled or edited, so the list
@@ -273,18 +304,27 @@ object StatsLayoutStore {
 
     /** Replaces the metric in one slot, or drops the slot when [metric] is null. */
     fun replaceDashboardMetric(slot: Int, metric: StatsMetric?) = update { current ->
+        val old = current.dashboardMetrics.getOrNull(slot)
         val next = current.dashboardMetrics.toMutableList()
-        if (slot !in next.indices) {
-            if (metric != null && next.size < MAX_DASHBOARD_METRICS) next.add(metric)
-        } else if (metric == null) {
-            next.removeAt(slot)
-        } else {
-            // Pinning something already on the strip moves it here rather than
-            // duplicating it.
-            next.remove(metric)
-            if (slot in next.indices) next[slot] = metric else next.add(metric)
+        val assignments = current.dashboardRowByMetric.toMutableMap()
+        if (old == null) {
+            if (metric != null && metric !in next && next.size < MAX_DASHBOARD_METRICS) next.add(metric)
+        } else if (old != metric) {
+            val row = assignments.remove(old)
+            if (metric == null) {
+                next.removeAt(slot)
+            } else if (metric in next) {
+                val otherSlot = next.indexOf(metric)
+                next[slot] = metric
+                next[otherSlot] = old
+                assignments.remove(metric)?.let { assignments[old] = it }
+                row?.let { assignments[metric] = it }
+            } else {
+                next[slot] = metric
+                row?.let { assignments[metric] = it }
+            }
         }
-        current.copy(dashboardMetrics = next.distinct().take(MAX_DASHBOARD_METRICS), dashboardChosen = true)
+        current.copy(dashboardMetrics = next, dashboardRowByMetric = assignments, dashboardChosen = true)
     }
 
     fun setOverviewRing(ring: Boolean) = update { current -> current.copy(overviewRing = ring) }
@@ -292,7 +332,12 @@ object StatsLayoutStore {
     fun resetLayout() = update { StatsLayoutState() }
 
     private inline fun update(transform: (StatsLayoutState) -> StatsLayoutState) {
-        val next = transform(_state.value)
+        val changed = transform(_state.value)
+        val next = if (changed.dashboardRowByMetric.isEmpty()) changed else changed.copy(
+            dashboardRowByMetric = changed.dashboardRows.flatMapIndexed { index, row ->
+                row.map { it to index }
+            }.toMap()
+        )
         _state.value = next
         prefs?.edit()
             ?.putString(KEY_CARD_ORDER, next.cardOrder.joinToString(",") { it.name })
@@ -301,6 +346,7 @@ object StatsLayoutStore {
             ?.putString(KEY_METRIC_HIDDEN, next.hiddenMetrics.joinToString(",") { it.name })
             ?.putString(KEY_METRIC_WIDE, next.wideMetrics.joinToString(",") { it.name })
             ?.putString(KEY_DASHBOARD, next.dashboardMetrics.joinToString(",") { it.name })
+            ?.putString(KEY_DASHBOARD_ROWS, next.dashboardRowByMetric.entries.joinToString(",") { "${it.key.name}:${it.value}" })
             ?.putInt(KEY_VERSION, LAYOUT_VERSION)
             ?.putInt(KEY_DASHBOARD_VERSION, DASHBOARD_VERSION)
             ?.putBoolean(KEY_DASHBOARD_CHOSEN, next.dashboardChosen)
@@ -319,6 +365,7 @@ object StatsLayoutStore {
             return defaults.copy(
                 dashboardMetrics = stored.takeIf { it.isNotEmpty() } ?: defaults.dashboardMetrics,
                 dashboardChosen = readChosen(store, stored),
+                dashboardRowByMetric = readDashboardRows(store, stored),
                 overviewRing = store.getBoolean(KEY_OVERVIEW_RING, false)
             )
         }
@@ -337,6 +384,7 @@ object StatsLayoutStore {
                 readPinned(store)
             },
             dashboardChosen = readChosen(store, readPinned(store)),
+            dashboardRowByMetric = readDashboardRows(store, readPinned(store)),
             overviewRing = store.getBoolean(KEY_OVERVIEW_RING, false)
         )
     }
@@ -348,6 +396,13 @@ object StatsLayoutStore {
      */
     private fun readChosen(store: SharedPreferences, pinned: List<StatsMetric>): Boolean =
         store.getBoolean(KEY_DASHBOARD_CHOSEN, pinned.isNotEmpty() && pinned != StatsMetric.PINNED_BY_DEFAULT)
+
+    private fun readDashboardRows(store: SharedPreferences, pinned: List<StatsMetric>): Map<StatsMetric, Int> =
+        store.getString(KEY_DASHBOARD_ROWS, null).orEmpty().split(',').mapNotNull { item ->
+            val metric = pinned.firstOrNull { it.name == item.substringBefore(':') }
+            val row = item.substringAfter(':', "").toIntOrNull()
+            if (metric != null && row != null && row in 0 until MAX_DASHBOARD_ROWS) metric to row else null
+        }.toMap()
 
     private fun readPinned(store: SharedPreferences): List<StatsMetric> {
         val stored = store.getString(KEY_DASHBOARD, null)
