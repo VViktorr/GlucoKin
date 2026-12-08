@@ -1357,7 +1357,7 @@ internal fun PinnedStatsStrip(
                         cells.first()(Modifier.fillMaxHeight(), 1f)
                     }
                     metrics.forEach { metric ->
-                        val weight = if (metric == converter) 2f else 1f
+                        val weight = if (metric == converter && metrics.size > 2) 2f else 1f
                         cellByMetric.getValue(metric)(Modifier.weight(weight).fillMaxHeight(), 1f)
                     }
                 }
