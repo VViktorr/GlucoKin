@@ -1,8 +1,10 @@
- GlucoKin
+<img src="Common/src/main/ic_launcher-playstore.png" alt="GlucoKin app icon" width="96" height="96" align="left">
 
-<img src="Common/src/main/ic_launcher-playstore.png" alt="GlucoKin app icon" width="96" height="96">
+# GlucoKin
 
 GlucoKin is an experimental continuous glucose monitoring app for Android and Wear OS, based on [JugglucoNG](https://github.com/ctqvva/JugglucoNG). It brings readings, trends, alarms, reports, and a treatment journal together in a Material 3 Expressive interface.
+
+<br clear="left">
 
 [Download the latest release](https://github.com/VViktorr/GlucoKin/releases/latest) · [Browse releases and changes](https://github.com/VViktorr/GlucoKin/releases) · [Build from source](docs/building.md)
 
