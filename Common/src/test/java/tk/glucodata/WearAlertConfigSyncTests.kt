@@ -37,7 +37,7 @@ class WearAlertConfigSyncTests {
         override fun onCreate() {}
     }
 
-    @Implements(value = Natives::class, callThroughByDefault = false)
+    @Implements(Natives::class)
     class NativeAlarmSink {
         companion object {
             var low = 3.6f
