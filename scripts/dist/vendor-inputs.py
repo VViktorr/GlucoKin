@@ -12,7 +12,7 @@ import zipfile
 import dist
 
 REPO = 'ctqvva/JugglucoNG'
-PERSONAL_REPO = 'VViktorr/JugglucoNG-personal'
+PERSONAL_REPO = 'VViktorr/GlucoKin'
 
 
 def write_inventory(data):

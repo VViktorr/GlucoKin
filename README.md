@@ -13,7 +13,7 @@ GlucoKin is an experimental continuous glucose monitoring app for Android and We
 
 ## Download and updates
 
-Download APKs from [GitHub Releases](https://github.com/VViktorr/JugglucoNG-personal/releases). The phone app requires Android 14 or later. The watch app requires Wear OS 5 or later.
+Download APKs from [GitHub Releases](https://github.com/VViktorr/GlucoKin/releases). The phone app requires Android 14 or later. The watch app requires Wear OS 5 or later.
 
 | APK filename suffix | Install on |
 | --- | --- |
