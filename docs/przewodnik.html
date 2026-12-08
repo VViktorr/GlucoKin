@@ -18,24 +18,27 @@
 *{box-sizing:border-box}html{scroll-padding-top:1rem}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 system-ui,sans-serif}a{color:var(--accent);text-underline-offset:.18em}a:focus-visible{outline:2px solid currentColor;outline-offset:4px}img{max-width:100%;height:auto;display:block}.wrap{width:min(72rem,100% - 2rem);margin-inline:auto}.top{background:var(--surface);border-bottom:1px solid var(--line)}.bar,.links,.actions{display:flex;align-items:center;gap:.65rem 1.15rem;flex-wrap:wrap}.bar{justify-content:space-between;padding-block:.85rem}.brand{font-size:1.28rem;font-weight:800;letter-spacing:-.04em;color:var(--ink);text-decoration:none}.links a{font-size:.92rem;font-weight:650}.hero{background:var(--hero);color:var(--hero-ink)}.hero-grid{display:grid;grid-template-columns:1.27fr minmax(0,1fr);align-items:center;gap:2rem;padding-block:clamp(2rem,7vw,5.5rem)}.hero p{color:var(--hero-muted)}.hero a:not(.button){color:var(--hero-muted)}h1,h2,h3{line-height:1.16;text-wrap:balance;letter-spacing:-.035em;margin:0 0 .65em}h1{font-size:clamp(2.4rem,7vw,4.85rem)}h2{font-size:clamp(1.65rem,4vw,2.4rem)}h3{font-size:1.16rem}p,ul,ol{margin:0 0 1rem}li+li{margin-top:.45rem}.intro{font-size:clamp(1.08rem,2.2vw,1.3rem);max-width:42rem}.button{display:inline-flex;min-height:44px;align-items:center;padding:.5rem .95rem;border-radius:.65rem;background:var(--accent);color:var(--on);font-weight:750;text-decoration:none}.hero .button{background:#a5e8d1;color:#102a24}.hero .button.secondary{color:var(--hero-ink);background:transparent;border:1px solid #78a99d}.button:hover{text-decoration:underline}.showcase{margin:0;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:.9rem;align-items:center;justify-items:center}.showcase img{border-radius:1rem;border:1px solid #537b73;width:auto;max-height:28rem}.showcase img+img{max-height:20rem}.block{margin-block:clamp(2.25rem,6vw,4.4rem)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem}.card,.note{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:1.2rem}.card p:last-child,.note p:last-child{margin-bottom:0}.note{background:var(--soft)}.muted,figcaption{color:var(--muted)}.gallery figure{margin:0}.gallery img{max-height:28rem;width:auto;border-radius:.8rem;margin:0 auto .65rem}.gallery figcaption{text-align:center}.guide{display:grid;grid-template-columns:minmax(11rem,15rem) minmax(0,1fr);gap:clamp(1rem,5vw,4rem);align-items:start}.guide nav{position:sticky;top:1rem}.guide nav ul{padding-left:1.2rem;margin-bottom:0}.guide article section+section{padding-top:2rem;margin-top:2rem;border-top:1px solid var(--line)}.guide h3{margin-top:1.2rem}dl{margin:0}dt{font-weight:750;margin:1rem 0 .15rem}dd{margin:0;color:var(--muted)}code{overflow-wrap:anywhere}footer{border-top:1px solid var(--line);padding-block:1.5rem;color:var(--muted)}.skip{position:absolute;top:-100px;background:var(--surface);padding:.5rem 1rem}.skip:focus{top:0;z-index:2}
 @media(max-width:48rem){.hero-grid,.guide{grid-template-columns:1fr}.guide nav{position:static}.showcase{max-width:27rem;margin-inline:auto}.showcase img{max-height:22rem}.showcase img+img{max-height:15rem}}
   </style>
+  <link rel="stylesheet" href="glucokin-site.css">
+  <script src="glucokin-site.js" defer></script>
 </head>
-<body>
+<body class="guide-site">
   <a class="skip" href="#tresc">Przejdź do treści</a>
-  <header class="top">
-    <div class="wrap bar">
-      <a class="brand" href="./">GlucoKin</a>
-      <nav class="links" aria-label="Menu główne">
-        <a href="./#funkcje">Funkcje</a>
-        <a href="./#instalacja">Instalacja</a>
-        <a aria-current="page" href="przewodnik.html">Przewodnik i ustawienia</a>
-        <a href="https://github.com/VViktorr/GlucoKin">GitHub</a>
-      </nav>
+    <header class="studio-header">
+    <div class="shell masthead">
+      <a class="wordmark" href="./"><span class="mark" aria-hidden="true">⌁</span> GlucoKin</a>
+      <nav aria-label="Menu główne"><a href="./#podglad">Podgląd</a><a href="./#funkcje">Funkcje</a><a href="przewodnik.html" aria-current="page">Przewodnik</a></nav>
+      <a class="header-download" href="./#instalacja">Pobierz <span aria-hidden="true">↓</span></a>
     </div>
   </header>
   <main id="tresc">
 <div class="wrap block">
   <h1>Przewodnik GlucoKin</h1>
   <p class="intro">Instalacja, konfiguracja czujników oraz przegląd funkcji i ustawień na telefonie i zegarku.</p>
+  <div class="guide-filter" hidden>
+    <label for="guide-search">Szukaj w przewodniku</label>
+    <input id="guide-search" type="search" placeholder="np. kalibracja, Bluetooth lub Nightscout" aria-describedby="guide-results">
+    <p id="guide-results" role="status"></p>
+  </div>
   <div class="guide">
     <nav class="card" aria-label="Spis treści">
       <ul>
@@ -77,6 +80,7 @@
       </section>
       <section id="pulpit">
         <h2>Ekran główny i wygląd</h2>
+        <p>W aplikacji otwórz <strong>Ustawienia → Wygląd i wyświetlanie</strong>.</p>
         <dl>
           <dt>Bieżący odczyt i historia</dt><dd>Główna karta pokazuje aktualną glukozę, strzałkę i opcjonalną zmianę Δ. Pod wykresem jest lista wcześniejszych odczytów. Wykres ma szybki wybór zakresu i kalendarz.</dd>
           <dt>Kafelki na pulpicie</dt><dd>W statystykach otwórz „Pokaż na pulpicie”. Pinezka dodaje metrykę do pulpitu, ikona informacji opisuje jej znaczenie, a uchwyt pozwala ułożyć przypięte elementy. Możesz skonfigurować do 12 kafelków w maksymalnie trzech wierszach. Przelicznik zamienia mg/dL na mmol/L i odwrotnie.</dd>
@@ -88,6 +92,7 @@
       </section>
       <section id="odczyty">
         <h2>Trend, jednostki i kalibracja</h2>
+        <p>Opcje kalibracji, wygładzania danych, symulacji i zachowania wyświetlonych wartości są w <strong>Ustawienia → Glukoza i obliczenia</strong>.</p>
         <dl>
           <dt>Jednostka i zakres docelowy</dt><dd>Wybierz mg/dL lub mmol/L. Zakres docelowy służy m.in. do oznaczeń na wykresie i obliczania statystyk. Progi alarmów ustawia się osobno.</dd>
           <dt>Zmiana Δ i bieżąca strzałka</dt><dd>Δ pokazuje zmianę glukozy w wybranym odstępie czasu. Strzałkę można liczyć automatycznie, zgodnie ze zmianą Δ albo z wygładzonego trendu. W trybie wygładzonym okno ma od 3 do 20 minut, ustawianych co minutę.</dd>
@@ -97,6 +102,7 @@
       </section>
       <section id="alarmy">
         <h2>Alarmy i powiadomienia</h2>
+        <p>Ustawienia alertów znajdziesz w <strong>Ustawienia → Alarmy i głos</strong>. Ustawienia wyglądu powiadomień są w sekcji <strong>Wygląd i wyświetlanie</strong>.</p>
         <dl>
           <dt>Alarmy glukozy</dt><dd>Ustaw progi dla niskiej, wysokiej, bardzo niskiej i bardzo wysokiej glukozy oraz dostępnych alarmów wyprzedzających. Osobne alerty mogą dotyczyć szybkich zmian, utraty sygnału i zakończenia pracy czujnika.</dd>
           <dt>Sygnalizacja i harmonogram</dt><dd>Konfiguruj dźwięk, wibracje, sygnalizację świetlną, czas zawieszenia i okno ciszy. Odczyty głosowe mają osobne ustawienia, w tym harmonogram.</dd>
@@ -108,6 +114,7 @@
         <dl>
           <dt>Wpisy i szybkie dodawanie</dt><dd>Dziennik łączy wpisy o posiłkach, węglowodanach, insulinie, aktywności i notatkach. W ustawieniach można włączyć zakładkę dziennika, skonfigurować szybkie dodawanie oraz widoczność wpisów na wykresie.</dd>
           <dt>Obliczenia dziennika</dt><dd>Ustawienia obejmują kalkulator dawki i model aktywnej insuliny, w tym profile i sposób prezentacji IoB. Dostępne są też import wpisów z AAPS, rejestracja zdarzeń z kompatybilnych urządzeń oraz synchronizacja aktywności przez Health Connect.</dd>
+          <dt>Baza żywności i biblioteka insulin</dt><dd>Zarządzaj pozycjami dostępnymi podczas dodawania posiłków i wpisów insuliny.</dd>
           <dt>Prognoza</dt><dd>Ustaw horyzont i sposób wykorzystania bieżącego trendu. Dostępne opcje obejmują podgląd w powiadomieniu, tryb adaptacyjny i ocenę wcześniejszych prognoz. Prognoza jest szacunkiem aplikacji.</dd>
         </dl>
       </section>
@@ -129,6 +136,7 @@
       </section>
       <section id="integracje">
         <h2>Integracje i urządzenia</h2>
+        <p>Usługi i rozgłaszanie skonfigurujesz w <strong>Ustawienia → Połączenia i udostępnianie</strong>. Glukometry, wstrzykiwacze i zegarek są w sekcji <strong>Sensory i urządzenia</strong>.</p>
         <dl>
           <dt>Nightscout i źródła HTTP</dt><dd>Nightscout może przekazywać dane z aplikacji do serwera lub dostarczać odczyty w trybie obserwatora. W zależności od trybu można też synchronizować wpisy dziennika. Osobne źródło HTTP pobiera dane ze zgodnego API.</dd>
           <dt>LibreView i konta dostawców</dt><dd>Ustaw region i jednostkę LibreView, skonfiguruj konto oraz odśwież uwierzytelnienie lub ponów rejestrację, gdy jest to potrzebne. Aplikacja udostępnia też osobne ustawienia dla wspieranych usług, m.in. Dexcom Share, MQ, Ottai i Lumiflex. Widoczność sekcji zależy od konfiguracji.</dd>
@@ -139,6 +147,7 @@
       </section>
       <section id="dane">
         <h2>Dane i diagnostyka</h2>
+        <p>Na karcie ustawień otwórz <strong>Dane i kopie zapasowe</strong>, <strong>Aplikacja i diagnostyka</strong> lub <strong>Reset i usuwanie danych</strong>, zależnie od zadania.</p>
         <dl>
           <dt>Kopie, import i eksport</dt><dd>W ustawieniach danych wykonasz lub zaplanujesz kopię, zaimportujesz ustawienia bądź historię i wyeksportujesz dane. Opcje oraz zakres plików zależą od wybranej operacji.</dd>
           <dt>Dzienniki i gotowość CGM</dt><dd>W karcie czujnika możesz przejrzeć i wyeksportować dziennik połączenia. W ustawieniach aplikacji są także dzienniki debugowania i ekran gotowości CGM pomagający sprawdzić konfigurację.</dd>
