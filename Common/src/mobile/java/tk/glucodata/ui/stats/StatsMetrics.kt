@@ -1342,27 +1342,23 @@ internal fun PinnedStatsStrip(
     val grouped = layout.dashboardRowByMetric.isNotEmpty() || visible.size > 4 || hasConverter
     if (grouped) {
         val cellByMetric = visible.zip(cells.drop(if (hasReadings) 1 else 0)).toMap()
-        val gap = 8.dp
-        BoxWithConstraints(modifier.fillMaxWidth()) {
-            val availableWidth = maxWidth
-            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-                if (hasReadings) {
-                    cells.first()(Modifier.align(Alignment.Start), 1f)
-                }
-                layout.dashboardRows.forEach { assigned ->
-                    val metrics = assigned.filter { it in cellByMetric }
-                    if (metrics.isNotEmpty()) {
-                        val units = metrics.size + if (converter in metrics) 1 else 0
-                        val unitWidth = ((availableWidth - gap * (units - 1)) / units).coerceAtLeast(0.dp)
-                        Row(
-                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                            horizontalArrangement = Arrangement.spacedBy(gap)
-                        ) {
-                            metrics.forEach { metric ->
-                                val width = if (metric == converter) unitWidth * 2 + gap else unitWidth
-                                cellByMetric.getValue(metric)(Modifier.width(width).fillMaxHeight(), 1f)
-                            }
-                        }
+        val visibleRows = layout.dashboardRows.map { row -> row.filter { it in cellByMetric } }
+            .filter { it.isNotEmpty() }
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            visibleRows.forEachIndexed { index, metrics ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (index == 0 && hasReadings) {
+                        cells.first()(Modifier.fillMaxHeight(), 1f)
+                    }
+                    metrics.forEach { metric ->
+                        val weight = if (metric == converter) 2f else 1f
+                        cellByMetric.getValue(metric)(Modifier.weight(weight).fillMaxHeight(), 1f)
                     }
                 }
             }
