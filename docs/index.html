@@ -36,7 +36,7 @@
         </div>
         <div class="demo" id="podglad">
           <div class="demo-head"><div><h2>Podgląd aplikacji</h2><p>Dane przykładowe</p></div><a href="przewodnik.html#pulpit" aria-label="Przewodnik po ekranie głównym">↗</a></div>
-          <div class="device">
+          <div class="preview-mode"><button data-mode="phone" aria-pressed="true">Telefon</button><button data-mode="wear" aria-pressed="false">Wear OS</button></div><div class="device">
             <div class="device-screen" id="demo-screen" aria-labelledby="demo-title">
               <h3 id="demo-title">Główna</h3>
               <div id="demo-view">
@@ -45,13 +45,12 @@
                 <div class="mini-grid"><div><span>Czas w zakresie</span><strong>91%</strong></div><div><span>Mediana</span><strong>118</strong></div></div>
               </div>
             </div>
-            <nav class="demo-nav" aria-label="Ekrany podglądu">
-              <button type="button" data-screen="home" aria-pressed="true"><span aria-hidden="true">⌁</span> Główna</button>
-              <button type="button" data-screen="stats" aria-pressed="false"><span aria-hidden="true">▥</span> Statystyki</button>
-              <button type="button" data-screen="journal" aria-pressed="false"><span aria-hidden="true">▤</span> Dziennik</button>
-              <button type="button" data-screen="sensor" aria-pressed="false"><span aria-hidden="true">◉</span> Czujniki</button>
-              <button type="button" data-screen="settings" aria-pressed="false"><span aria-hidden="true">⚙</span> Ustawienia</button>
-              <button type="button" data-screen="wear" aria-pressed="false"><span aria-hidden="true">◴</span> Wear OS</button>
+            <nav class="demo-nav" aria-label="Karty aplikacji">
+              <button data-screen="stats"><span aria-hidden="true">▥</span>Statystyki</button>
+              <button data-screen="journal"><span aria-hidden="true">☷</span>Dziennik</button>
+              <button data-screen="home" aria-pressed="true"><span aria-hidden="true">≋</span>Główna</button>
+              <button data-screen="sensor"><span aria-hidden="true">◉</span>Czujniki</button>
+              <button data-screen="settings"><span aria-hidden="true">⚙</span>Ustawienia</button>
             </nav>
           </div>
           <p class="sr-only" id="demo-status" aria-live="polite"></p>
