@@ -16,21 +16,6 @@ const settings = [
 ];
 
 const views = {
-  stats: ["Statystyki", `
-    <div class="reading"><strong>91%</strong><span>czasu w zakresie</span></div>
-    <div class="mini-grid" style="margin-top:.65rem"><div><span>Średnia</span><strong>124</strong></div><div><span>Mediana</span><strong>118</strong></div><div><span>Odchylenie std.</span><strong>22</strong></div><div><span>GMI</span><strong>6,3%</strong></div></div>
-    <details class="demo-row"><summary>Eksportuj raport AGP</summary><p>W aplikacji wybierzesz okres, zakres raportu, styl i format papieru.</p><a href="przewodnik.html#raporty">Zobacz ustawienia raportu</a></details>`],
-  journal: ["Dziennik", `
-    <div class="mini-grid"><div><span>Wpisy dziś</span><strong>3</strong></div><div><span>Typy wpisów</span><strong>3</strong></div></div>
-    <div class="demo-row"><strong>Posiłek</strong><small>12:30 · wpis przykładowy</small></div>
-    <div class="demo-row"><strong>Spacer</strong><small>14:20 · aktywność</small></div>
-    <div class="demo-row"><strong>Notatka</strong><small>16:00 · wpis własny</small></div>
-    <p><a href="przewodnik.html#dziennik">Jak skonfigurować dziennik</a></p>`],
-  sensor: ["Czujniki", `
-    <div class="demo-row"><strong>FreeStyle Libre 2 · Główny</strong><small>Połączono · Bluetooth LE</small></div>
-    <div class="reading" style="margin-block:.6rem"><strong>112</strong><span>mg/dL</span><b aria-label="Trend stabilny">→</b></div>
-    <div class="demo-row"><strong>Pozostało 9 dni</strong><small>Przewidywany koniec pracy czujnika</small></div>
-    <details class="demo-row"><summary>Dziennik połączenia</summary><p>Przykład: połączono z sensorem i odebrano odczyt.</p><a href="przewodnik.html#czujniki">Połączenie i przełączanie</a></details>`],
   settings: ["Ustawienia", `
     <label for="demo-search">Szukaj w ustawieniach</label>
     <input type="search" id="demo-search" placeholder="np. Bluetooth lub widżety">
@@ -46,57 +31,87 @@ const views = {
 const demo = document.querySelector(".demo");
 if (demo) {
   const view = demo.querySelector("#demo-view");
-  const home = view.innerHTML;
-  const title = demo.querySelector("#demo-title");
-  const buttons = [...demo.querySelectorAll("[data-screen]")];
-  const status = demo.querySelector("#demo-status");
-
-  function drawChart() {
-    const canvas = view.querySelector("canvas");
-    if (!canvas) return;
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    const points = [0.64, 0.62, 0.69, 0.64, 0.51, 0.45, 0.48, 0.36, 0.28, 0.36, 0.48, 0.63, 0.61, 0.56, 0.6];
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.beginPath();
-    points.forEach((value, index) => {
-      const x = 10 + index * (canvas.width - 20) / (points.length - 1);
-      const y = value * canvas.height;
-      if (index === 0) context.moveTo(x, y);
-      else {
-        const previousX = 10 + (index - 1) * (canvas.width - 20) / (points.length - 1);
-        const midX = (previousX + x) / 2;
-        context.bezierCurveTo(midX, points[index - 1] * canvas.height, midX, y, x, y);
-      }
-    });
-    context.lineWidth = 5;
-    context.strokeStyle = "#b7f4df";
-    context.stroke();
+  const names = {home:"Główna", stats:"Statystyki", journal:"Dziennik", sensor:"Czujniki", settings:"Ustawienia", wear:"Wear OS"};
+  let screen = "home", phoneScreen = "home", hours = 6, days = 14, paused = false, mmol = false;
+  const entries = ["Spacer", "Posiłek"];
+  const series = Array.from({length: 90 * 24 + 1}, (_, i) =>
+    Math.round(132 + 39 * Math.sin(i * .83) + 32 * Math.cos(i * .31) + 13 * Math.sin(i * 1.7)));
+  const last = series.at(-1);
+  const number = n => mmol ? (n / 18).toLocaleString("pl",{minimumFractionDigits:1, maximumFractionDigits:1}) : String(n);
+  const arrow = last > series.at(-2) ? "↗" : last < series.at(-2) ? "↘" : "→";
+  const unit = () => mmol ? "mmol/L" : "mg/dL";
+  const line = (left,right) => '<div class="sim-line"><span>'+left+'</span><strong>'+right+'</strong></div>';
+  const tile = (key,value) => '<div><small>'+key+'</small>'+value+'</div>';
+  const action = (id,label) => '<button class="sim-action" data-act="'+id+'">'+label+'</button>';
+  function choices(key, values, active, suffix) {
+    return '<div class="sim-options">'+values.map(v => '<button data-'+key+'="'+v+'" aria-pressed="'+(v===active)+'">'+v+suffix+'</button>').join("")+'</div>';
   }
-
-  function show(button) {
-    const name = button.dataset.screen;
-    const [label, markup] = name === "home" ? ["Główna", home] : views[name];
-    buttons.forEach((candidate) => candidate.setAttribute("aria-pressed", String(candidate === button)));
-    title.textContent = label;
-    view.innerHTML = markup;
-    status.textContent = "Podgląd: " + label;
-    if (name === "home") drawChart();
-    if (name === "settings") {
-      const search = view.querySelector("#demo-search");
-      const items = [...view.querySelectorAll("[data-setting]")];
-      search.addEventListener("input", () => {
-        const query = normalize(search.value);
-        items.forEach((item, index) => {
-          item.hidden = !normalize(settings[index].join(" ")).includes(query);
-        });
-        view.querySelector(".demo-empty").hidden = items.some((item) => !item.hidden);
-      });
+  function chart() {
+    const data = series.slice(-(hours + 1));
+    const x = i => 34 + i * 276 / hours;
+    const y = n => 156 - (n - 40) * .67;
+    const time = offset => ((18-offset)%24+24)%24 + ":00";
+    const ticks = [70,120,180,240].map(n => '<path d="M32 '+y(n)+'H310" stroke="#394046"/><text x="1" y="'+(y(n)+3)+'">'+number(n)+'</text>').join("");
+    return '<div class="sim-card"><svg class="sim-chart" viewBox="0 0 320 178" role="img" aria-label="Przykładowy wykres glukozy, ostatnie '+hours+' godz., '+unit()+'"><g fill="#c1cbd2" font-size="9"><rect x="32" y="'+y(180)+'" width="278" height="'+(y(70)-y(180))+'" fill="#193c26"/>'+ticks+
+      '<polyline fill="none" stroke="#cfdfd2" stroke-width="2.7" stroke-linejoin="round" points="'+data.map((v,i)=>x(i)+","+y(v)).join(" ")+'"/><text x="32" y="171">'+time(hours)+'</text><text x="282" y="171">18:00</text></g></svg>'+choices("hours",[1,3,6,12,24,72],hours," h")+'</div>';
+  }
+  function stats() {
+    const data = series.slice(-days*24);
+    const pct = count => (100*count/data.length).toLocaleString("pl",{maximumFractionDigits:1})+"%";
+    const high = data.filter(v=>v>180).length, low=data.filter(v=>v<70).length;
+    return choices("days",[1,7,14,30,90],days,"D")+'<div class="sim-card">'+line("Powyżej zakresu",pct(high))+line("W zakresie",pct(data.length-high-low))+line("Poniżej zakresu",pct(low))+'</div><div class="sim-pair">'+tile("Średnia",number(Math.round(data.reduce((a,b)=>a+b)/data.length)))+tile("Mediana",number(data.slice().sort((a,b)=>a-b)[Math.floor(data.length/2)]))+'</div><details class="sim-card"><summary>Eksportuj raport AGP</summary><p>Okres raportu: '+days+' dni.</p><a href="przewodnik.html#raporty">Ustawienia raportu PDF</a></details>';
+  }
+  function render(resetScroll = false) {
+    demo.querySelector("#demo-title").textContent = screen==="home" ? "" : names[screen];
+    demo.querySelector("#demo-status").textContent = names[screen];
+    demo.querySelectorAll("[data-screen]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.screen===screen)));
+    demo.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===(screen==="wear"?"wear":"phone"))));
+    demo.querySelector(".demo-nav").hidden = screen==="wear";
+    const reading = paused ? "—" : number(last);
+    const signal = paused ? "Wstrzymano" : "Połączono · −66 dBm";
+    switch(screen) {
+      case "home":
+        view.innerHTML='<button class="sim-sensor" data-act="sensor">Libre 2 · DEMO<br>6 / 15 dni · '+signal+'</button><div class="sim-reading">'+reading+'<small>'+unit()+'</small><b>'+(paused?"":arrow)+'</b></div>'+chart()+'<div class="sim-pair">'+tile("TIR · dziś",Math.round(100*series.slice(-19).filter(v=>v>=70 && v<=180).length/19)+"%")+tile("Mediana · dziś",number(series.slice(-19).sort((a,b)=>a-b)[9]))+'</div><details class="sim-card"><summary>Historia odczytów</summary>'+series.slice(-5).reverse().map((n,i)=>line((18-i)+":00",number(n))).join("")+'</details>'; break;
+      case "stats": view.innerHTML=stats();break;
+      case "journal":
+        view.innerHTML='<div class="sim-pair">'+tile("Jedzenie",entries.filter(v=>v==="Posiłek").length+" wpisów")+tile("Aktywność",entries.filter(v=>v==="Spacer").length+" wpisów")+'</div>'+chart()+'<details class="sim-card"><summary>＋ Dodaj wpis</summary><div class="sim-options">'+action("meal","Posiłek")+action("walk","Spacer")+'</div></details><div class="sim-card">'+entries.map(v=>line(v,"Dziś")).join("")+'</div>';break;
+      case "sensor":
+        view.innerHTML='<div class="sim-card">'+line("LIBRE 2 · DEMO",action("pause",paused?"Wznów":"Wstrzymaj"))+line(reading+" "+unit(),signal)+line("Pozostało","9 dni")+ '<details><summary>Szczegóły czujnika</summary><p>FreeStyle Libre 2 Gen1 · Bluetooth LE</p></details></div><details class="sim-card"><summary>Dziennik połączenia</summary><p>'+ (paused?"Odbiór wstrzymany w podglądzie.":"18:00 · Odebrano przykładowy odczyt.")+'</p></details>';break;
+      case "settings":
+        view.innerHTML=views.settings[1];
+        view.querySelector("[data-setting] > div").insertAdjacentHTML("afterbegin",'<label>Jednostka glukozy <select data-unit><option>mg/dL</option><option>mmol/L</option></select></label>');
+        view.querySelector("[data-unit]").selectedIndex=Number(mmol);break;
+      case "wear":
+        view.innerHTML=views.wear[1];view.querySelector(".watch-readout strong").textContent=reading+(paused?"":" "+arrow);view.querySelector(".watch-readout small:last-child").textContent=unit();break;
     }
+    if(resetScroll) demo.querySelector(".device-screen").scrollTop=0;
   }
-
-  buttons.forEach((button) => button.addEventListener("click", () => show(button)));
-  drawChart();
+  demo.addEventListener("click",event=>{
+    const button=event.target.closest("button");
+    if(!button) return;
+    const {screen:next,mode,hours:h,days:d,act}=button.dataset;
+    if(next || mode || act==="sensor") {
+      screen=next || (act==="sensor"?"sensor":mode==="wear"?"wear":phoneScreen);
+      if(screen!=="wear") phoneScreen=screen;
+      render(true);return;
+    }
+    if(h) hours=Number(h);
+    else if(d) days=Number(d);
+    else if(act==="pause") paused=!paused;
+    else if(act==="meal" || act==="walk") entries.unshift(act==="meal"?"Posiłek":"Spacer");
+    else return;
+    render();
+    const target=h?'[data-hours="'+h+'"]':d?'[data-days="'+d+'"]':act==="pause"?'[data-act="pause"]':"details summary";
+    view.querySelector(target)?.focus({preventScroll:true});
+  });
+  view.addEventListener("input",event=>{
+    if(event.target.matches("[data-unit]")) mmol=event.target.selectedIndex===1;
+    if(event.target.id!=="demo-search") return;
+    const items=[...view.querySelectorAll("[data-setting]")];
+    items.forEach(item=>item.hidden=!normalize(item.textContent).includes(normalize(event.target.value)));
+    view.querySelector(".demo-empty").hidden=items.some(item=>!item.hidden);
+  });
+  render();
 }
 
 const filter = document.querySelector("#guide-search");
