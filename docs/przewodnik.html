@@ -34,8 +34,24 @@
     .guide-site h2 { font-size: clamp(1.5rem, 3.2vw, 2rem); letter-spacing: -.035em }
     .guide-site h3 { font-size: 1.12rem }
     .guide-site .intro { font-size: 1.13rem; color: var(--muted); max-width: 48rem; margin-block: 0 1.35rem }
-    .guide-quick { display: flex; flex-wrap: wrap; gap: .55rem; margin-bottom: 1.35rem }
-    .guide-quick a { background: #e3f2ef; border: 1px solid #b9d8d2; border-radius: .65rem; padding: .5rem .75rem; font-weight: 680 }
+    .task-picker { max-width: 62rem; margin-bottom: 1.6rem }
+    .task-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; align-items: start }
+    .task-grid details { background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; min-width: 0 }
+    .task-grid details[open] { background: #edf7f4; border-color: #9dc8bf }
+    .task-grid summary { list-style: none; position: relative; cursor: pointer; display: grid; gap: .15rem; min-height: 4.65rem; align-content: center; padding: .65rem 2.45rem .65rem .85rem; line-height: 1.35 }
+    .task-grid summary::-webkit-details-marker { display: none }
+    .task-grid summary::after { content: "+"; position: absolute; top: .7rem; right: .85rem; color: var(--accent); font-size: 1.3rem }
+    .task-grid details[open] summary::after { content: "−" }
+    .task-grid summary:hover { background: #e4f2ee; border-radius: .72rem }
+    .task-grid summary span { color: var(--muted); font-size: .88rem }
+    .task-steps { border-top: 1px solid #b9d8d2; padding: .75rem .85rem .9rem; font-size: .96rem }
+    .task-steps dl, .task-steps ol, .task-steps p { margin: 0 0 .65rem }
+    .task-steps ol { padding-left: 1.3rem }
+    .task-steps dt { font-weight: 720; margin-top: .55rem }
+    .task-steps dt:first-child { margin-top: 0 }
+    .task-steps dd { margin: .12rem 0 .45rem; color: var(--muted) }
+    .task-steps .task-link { display: inline-block; font-weight: 740 }
+    @media (max-width: 43rem) { .task-grid { grid-template-columns: 1fr } }
     .guide-site .guide { display: grid; grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr); align-items: start; gap: clamp(1rem, 3vw, 2.2rem) }
     .guide-site .guide nav { position: sticky; top: 5.75rem; padding: .9rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--surface) }
     .guide-site .guide nav ul { list-style: none; padding: 0; margin: .35rem 0 0 }
@@ -81,13 +97,44 @@
   <main id="tresc">
 <div class="wrap block">
   <h1>Przewodnik GlucoKin</h1>
-  <p class="intro">Zacznij od instalacji albo przejdź prosto do funkcji, którą chcesz skonfigurować.</p>
-  <nav class="guide-quick" aria-label="Najczęstsze zadania">
-    <a href="#instalacja">Zainstaluj aplikację</a>
-    <a href="#czujniki">Dodaj czujnik Libre 2</a>
-    <a href="#wear-os">Połącz zegarek</a>
-    <a href="#raporty">Zapisz raport AGP</a>
-  </nav>
+  <p class="intro">Wybierz zadanie, aby zobaczyć kroki. Niżej znajdziesz pełny opis ustawień i wyszukiwarkę.</p>
+  <section class="task-picker" aria-labelledby="task-picker-title">
+    <h2 id="task-picker-title">Co chcesz zrobić?</h2>
+    <div class="task-grid">
+      <details name="guide-task">
+        <summary><strong>Instaluję aplikację</strong><span>Wybierz urządzenie i pobierz właściwy APK.</span></summary>
+        <div class="task-steps"><dl><dt>Telefon z Androidem</dt><dd>Pobierz plik <code>-phone.apk</code> i otwórz go na telefonie. Wymagany jest Android 14 lub nowszy.</dd><dt>Zegarek</dt><dd>Pobierz <code>-wear.apk</code> na komputer, sparuj ADB z zegarkiem i zainstaluj plik. Wymagany jest Wear OS 5 lub nowszy.</dd></dl><a class="task-link" href="#instalacja">Pobieranie i polecenia ADB <span aria-hidden="true">→</span></a></div>
+      </details>
+      <details name="guide-task">
+        <summary><strong>Dodaję Libre 2</strong><span>Pierwszy skan NFC i sprawdzenie strumienia BLE.</span></summary>
+        <div class="task-steps"><ol><li>Na telefonie włącz NFC i Bluetooth. W razie potrzeby przyznaj GlucoKin dostęp do urządzeń w pobliżu.</li><li>Otwórz <strong>Czujniki</strong> i przyłóż telefon do sensora.</li><li>Na karcie czujnika sprawdź status połączenia, wiek odczytu i oznaczenie <strong>Główny</strong>.</li></ol><a class="task-link" href="#czujniki">Karta czujnika i profile BLE <span aria-hidden="true">→</span></a></div>
+      </details>
+      <details name="guide-task">
+        <summary><strong>Nie mam bieżącego odczytu</strong><span>Ustal, czy problem jest w czujniku, połączeniu lub wyświetlaniu.</span></summary>
+        <div class="task-steps"><dl><dt>Odczyt nie dochodzi do telefonu</dt><dd>Zbliż telefon do czujnika. Otwórz <strong>Czujniki</strong>, sprawdź status oraz wiek pomiaru. Jeśli problem wraca, zapisz dziennik połączenia. „Połączono” może pojawić się przed pierwszym odczytem.</dd><dt>Telefon pokazuje odczyt, zegarek nie</dt><dd>Sprawdź, który sprzęt ma odbierać dane z czujnika. W trybie towarzyszącym otwórz GlucoKin na zegarku i sprawdź synchronizację w konfiguracji Wear OS na telefonie.</dd><dt>Wartość jest w aplikacji, ale brakuje jej w powiadomieniu</dt><dd>Sprawdź uprawnienia powiadomień i ustawienia wyświetlania. Wiek pomiaru sprawdzisz na karcie czujnika.</dd></dl><p><a href="#wear-os">Tryby Wear OS</a> · <a href="#alarmy">Powiadomienia i alarmy</a></p><a class="task-link" href="#dane">Kontrola systemu i dzienniki <span aria-hidden="true">→</span></a></div>
+      </details>
+      <details name="guide-task">
+        <summary><strong>Konfiguruję Wear OS</strong><span>Wybierz, które urządzenie ma łączyć się z sensorem.</span></summary>
+        <div class="task-steps"><dl><dt>Zegarek ma tylko wyświetlać dane</dt><dd>Zostaw odczyt czujnika na telefonie. Otwórz GlucoKin na zegarku, a na telefonie włącz Wear OS i wybierz zegarek w konfiguracji.</dd><dt>Zegarek ma odbierać dane samodzielnie</dt><dd>Włącz bezpośredni routing dla zgodnego czujnika. Sprawdź na zegarku, czy przejął połączenie i odebrał świeży pomiar.</dd></dl><a class="task-link" href="#wear-os">Routing i wyświetlanie na zegarku <span aria-hidden="true">→</span></a></div>
+      </details>
+      <details name="guide-task">
+        <summary><strong>Ustawiam trend, Δ i wykres</strong><span>Wybierz, co chcesz zmienić obok odczytu lub na osi czasu.</span></summary>
+        <div class="task-steps"><dl><dt>Strzałka ma reagować inaczej</dt><dd>Zmień sposób liczenia bieżącego trendu. W trybie wygładzonym wybierz okno od 3 do 20 minut.</dd><dt>Chcę widzieć zmianę z danego okresu</dt><dd>Zmień odstęp Δ, np. na 5 minut. Wartość obok odczytu odnosi się do tego przedziału.</dd><dt>Chcę zmienić linię lub gęstość punktów</dt><dd>Sprawdź wygładzanie danych i ustawienia mniejszej liczby odczytów.</dd></dl><a class="task-link" href="#odczyty">Porównanie ustawień trendu <span aria-hidden="true">→</span></a></div>
+      </details>
+      <details name="guide-task">
+        <summary><strong>Ustawiam alarm lub powiadomienie</strong><span>Wybierz, czy zmieniasz warunek alarmu, czy sposób prezentacji.</span></summary>
+        <div class="task-steps"><dl><dt>Chcę zmienić próg, dźwięk lub wyciszenie</dt><dd>Otwórz <strong>Ustawienia → Alarmy i głos</strong> i wybierz rodzaj alertu.</dd><dt>Chcę widzieć strzałkę, wykres albo zmianę Δ</dt><dd>Otwórz <strong>Ustawienia → Wygląd i wyświetlanie → Ustawienia powiadomień</strong>.</dd></dl><a class="task-link" href="#alarmy">Alarmy i kanały wyświetlania <span aria-hidden="true">→</span></a></div>
+      </details>
+      <details name="guide-task">
+        <summary><strong>Zapisuję raport AGP</strong><span>Wybierz okres, zawartość i format PDF.</span></summary>
+        <div class="task-steps"><ol><li>Otwórz <strong>Statystyki</strong> i wybierz ikonę eksportu.</li><li>Ustaw okres oraz zakres raportu. Wybierz styl i format papieru.</li><li>Sprawdź dane pacjenta i sekcje, a następnie wybierz <strong>Zapisz PDF</strong> lub <strong>Udostępnij PDF</strong>.</li></ol><a class="task-link" href="#raporty">Zakres raportu i styl LibreView <span aria-hidden="true">→</span></a></div>
+      </details>
+      <details name="guide-task">
+        <summary><strong>Przenoszę dane lub włączam synchronizację</strong><span>Wybierz kopię, odbiorcę odczytów albo usługę internetową.</span></summary>
+        <div class="task-steps"><dl><dt>Zmiana telefonu lub reinstalacja</dt><dd>Otwórz <strong>Dane i kopie zapasowe → Eksport</strong>. Przed zmianą wybierz, co chcesz zachować, i zapisz plik w dostępnym miejscu.</dd><dt>Drugi telefon ma odbierać odczyty</dt><dd>Otwórz <strong>Połączenia i udostępnianie → Kopia lustrzana</strong> i zdecyduj, które urządzenie wysyła odczyty.</dd><dt>Dane mają trafiać do usługi</dt><dd>Wybierz w ustawieniach połączeń odpowiednią integrację, np. Nightscout lub LibreView.</dd></dl><p><a href="#dane">Eksport i import</a></p><a class="task-link" href="#integracje">Kopia lustrzana i usługi <span aria-hidden="true">→</span></a></div>
+      </details>
+    </div>
+  </section>
   <div class="guide-filter" hidden>
     <label for="guide-search">Szukaj w przewodniku</label>
     <input id="guide-search" type="search" placeholder="np. kalibracja, Bluetooth lub Nightscout" aria-describedby="guide-results">
@@ -146,7 +193,7 @@
         <p>Belka na ekranie głównym odlicza czas rozgrzewania od zapisanego startu. Tymczasowy odczyt NFC jest ważny 60 sekund od pomiaru. Odczyt BLE ma własny limit 5 minut i 30 sekund.</p>
         <dl>
           <dt>Karta czujnika</dt><dd>Pokazuje status połączenia, siłę sygnału RSSI, czas od ostatniego odczytu i przewidywane zakończenie pracy. Przy wielu czujnikach przewijaj karty poziomo. Oznaczenie „Główny” wskazuje źródło bieżącego odczytu. Dziennik wybranego czujnika jest pod kartami.</dd>
-          <dt>Sposób ponownego łączenia BLE</dt><dd>Dla Libre 2 Gen1 możesz wybrać profil GlucoKin, GlucoKin 1.4.0, JugglucoNG lub LibreLink. Profile zmieniają zasady ponawiania połączeń w sterowniku GlucoKin.</dd>
+          <dt>Sposób ponownego łączenia BLE</dt><dd>Na karcie Libre 2 Gen1 otwórz ustawienia czujnika i wybierz profil GlucoKin, GlucoKin 1.4.0, JugglucoNG lub LibreLink. Profile wpływają na kolejność i odstępy prób ponownego łączenia po utracie sygnału. Przy porównywaniu profili obserwuj czas od powrotu w zasięg do pierwszego nowego odczytu.</dd>
           <dt>Tryb danych</dt><dd>Określa, czy aplikacja korzysta z bieżącego strumienia, historii lub obu źródeł dostępnych dla danego czujnika.</dd>
           <dt>Połączenie i przełączanie</dt><dd>Ustawienia obejmują automatyczne łączenie, opcje Bluetooth oraz przełączenie na następny sensor przy końcu okresu pracy. Osobno można wybrać, co aplikacja zrobi z poprzednim sensorem.</dd>
         </dl>
@@ -171,8 +218,8 @@
         <p class="guide-path">Opcje kalibracji, wygładzania danych, symulacji i zachowania wyświetlonych wartości są w <strong>Ustawienia → Glukoza i obliczenia</strong>.</p>
         <dl>
           <dt>Jednostka i zakres docelowy</dt><dd>Wybierz mg/dL lub mmol/L. Zakres docelowy służy m.in. do oznaczeń na wykresie i obliczania statystyk. Progi alarmów ustawia się osobno.</dd>
-          <dt>Zmiana Δ i bieżąca strzałka</dt><dd>Δ pokazuje zmianę glukozy w wybranym odstępie czasu. Strzałkę można liczyć automatycznie, zgodnie ze zmianą Δ albo z wygładzonego trendu. W trybie wygładzonym okno ma od 3 do 20 minut, ustawianych co minutę.</dd>
-          <dt>Wygładzanie i wyrównanie</dt><dd>Wygładzanie wpływa na sposób prezentacji serii. Opcja mniejszej liczby odczytów pokazuje dane w szerszych odstępach i może pokazywać ostatni zamknięty przedział. Wygładzanie wykresu, odstęp Δ i okno strzałki to osobne ustawienia.</dd>
+          <dt>Zmiana Δ i bieżąca strzałka</dt><dd>Δ porównuje odczyty w wybranym odstępie. Przykład: przy odstępie 5 minut zmiana ze 112 do 120 mg/dL daje Δ +8 mg/dL. Strzałka pokazuje kierunek. Tryb automatyczny dobiera sposób liczenia trendu, tryb zgodny z Δ używa wybranego odstępu, a wygładzony korzysta z okna od 3 do 20 minut.</dd>
+          <dt>Wygładzanie i wyrównanie</dt><dd>Wygładzanie ogranicza krótkie skoki widoczne na linii. Opcja mniejszej liczby odczytów zmienia odstęp pomiędzy prezentowanymi punktami. Przy wyrównaniu bieżąca prezentacja może odpowiadać ostatniemu zamkniętemu przedziałowi. Jeżeli chcesz zmienić samą strzałkę, zacznij od ustawienia bieżącego trendu.</dd>
           <dt>Kalibracja i wartości wyświetlane</dt><dd>Opcje obejmują kalibrację programową oraz wybór automatycznego lub surowego źródła wartości tam, gdzie czujnik je udostępnia. Możesz też ustawić utrwalanie wartości wyświetlanych w historii.</dd>
         </dl>
       </section>
@@ -197,7 +244,7 @@
       <section id="raporty">
         <h2>Statystyki i raporty</h2>
         <p>W zakładce <strong>Statystyki</strong> wybierz okres, aby zobaczyć m.in. czas w zakresie (TIR), średnią, medianę, GMI i zmienność. Informację o poszczególnych metrykach znajdziesz w aplikacji przy kafelkach.</p>
-        <p>Eksport PDF AGP pozwala wybrać okres, zakres raportu, styl i rozmiar papieru. Możesz dodać informacje o pacjencie, wybrać sekcje, zapisać PDF lub udostępnić go z telefonu. Styl LibreView opisuje układ raportu PDF. Wysyłkę danych do usługi LibreView konfiguruje się osobno w ustawieniach połączeń.</p>
+        <p>Okres określa, które odczyty wejdą do raportu. Zakres określa zawartość PDF, od jednostronicowego AGP po raport szczegółowy. Styl zmienia wygląd dokumentu, a format papieru ustala rozmiar strony. Przed zapisem możesz wybrać sekcje i sprawdzić informacje o pacjencie. Jeśli chcesz wysyłać odczyty do usługi LibreView, skonfiguruj ją w Połączeniach i udostępnianiu.</p>
         <p><a href="https://github.com/VViktorr/GlucoKin/blob/main/docs/libreview-report-layout.md">Opis układu raportów LibreView</a></p>
       </section>
       <section id="wear-os">
