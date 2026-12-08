@@ -5,7 +5,7 @@ GlucoKin is an experimental continuous glucose monitoring app for Android and We
 
 <br clear="left">
 
-[Download the latest release](https://github.com/VViktorr/GlucoKin/releases/latest) · [Browse releases and changes](https://github.com/VViktorr/GlucoKin/releases) · [Build from source](docs/building.md)
+[Project website](https://vviktorr.github.io/GlucoKin/) · [Download the latest release](https://github.com/VViktorr/GlucoKin/releases/latest) · [Browse releases and changes](https://github.com/VViktorr/GlucoKin/releases) · [Build from source](docs/building.md)
 
 > [!WARNING]
 > **Experimental software. GlucoKin is not a medical device.**

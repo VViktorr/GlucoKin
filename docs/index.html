@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GlucoKin – aplikacja CGM dla Androida i Wear OS</title>
+  <meta name="description" content="Pobierz GlucoKin, otwartą aplikację CGM dla Androida i Wear OS z obsługą FreeStyle Libre 2, wykresami, alarmami i raportami AGP.">
+  <link rel="canonical" href="https://vviktorr.github.io/GlucoKin/">
+  <style>
+    :root { color-scheme: light dark; --bg: #f3f8f6; --fg: #102b25; --muted: #38564f; --accent: #006451; --surface: #e2efe9; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #10241f; --fg: #edf8f3; --muted: #b6d2c7; --accent: #8de0c8; --surface: #1c3931; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.6 system-ui, sans-serif; }
+    main { width: min(100% - 2.5rem, 49rem); margin: clamp(2rem, 8vw, 6rem) auto; }
+    h1 { font-size: clamp(2.6rem, 10vw, 5rem); letter-spacing: -.05em; margin: 0; line-height: 1.05; }
+    h2 { line-height: 1.25; }
+    .intro { font-size: clamp(1.05rem, 3vw, 1.35rem); color: var(--muted); max-width: 39rem; }
+    a { color: var(--accent); text-underline-offset: .15em; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin: 1.6rem 0 2.7rem; }
+    .download { background: var(--accent); color: var(--bg); padding: .65rem 1.15rem; border-radius: .65rem; font-weight: 650; text-decoration: none; }
+    .note { background: var(--surface); padding: .9rem 1rem; border-radius: .65rem; }
+    footer { margin-top: 2rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>GlucoKin</h1>
+      <p class="intro">Otwarta aplikacja do ciągłego monitorowania glukozy (CGM) na Androida i Wear OS. Obsługuje m.in. FreeStyle Libre 2 i pokazuje odczyty, trendy oraz alarmy na telefonie i zegarku.</p>
+      <nav class="actions" aria-label="Pobieranie i kod źródłowy">
+        <a class="download" href="https://github.com/VViktorr/GlucoKin/releases/latest">Pobierz APK</a>
+        <a href="https://github.com/VViktorr/GlucoKin">Kod i dokumentacja na GitHubie</a>
+      </nav>
+    </header>
+    <section>
+      <h2>Instalacja</h2>
+      <ul>
+        <li>Telefon z Androidem 14 lub nowszym — wybierz plik <code>-phone.apk</code>.</li>
+        <li>Zegarek z Wear OS 5 lub nowszym — wybierz plik <code>-wear.apk</code>.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Czujniki i funkcje</h2>
+      <p>GlucoKin obsługuje FreeStyle Libre 2 Gen1 przez NFC i Bluetooth LE. Aplikacja zawiera wykresy glukozy, widżety, dziennik i raporty PDF AGP, w tym styl LibreView. Listę pozostałych czujników i integracji znajdziesz w <a href="https://github.com/VViktorr/GlucoKin#sensors-and-data-sources">dokumentacji projektu</a>.</p>
+    </section>
+    <p class="note"><strong>Oprogramowanie eksperymentalne.</strong> GlucoKin nie jest wyrobem medycznym. Przed podjęciem decyzji o leczeniu zweryfikuj istotne klinicznie odczyty za pomocą oficjalnego systemu producenta lub innej odpowiedniej metody.</p>
+    <footer>GlucoKin jest oparty na <a href="https://github.com/ctqvva/JugglucoNG">JugglucoNG</a> i dostępny na licencji <a href="https://github.com/VViktorr/GlucoKin/blob/main/LICENSE.txt">GPL-3.0</a>.</footer>
+  </main>
+</body>
+</html>
