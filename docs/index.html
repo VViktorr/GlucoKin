@@ -3,93 +3,89 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GlucoKin – CGM na Androida i Wear OS</title>
-  <meta name="description" content="Pobierz GlucoKin na telefon lub zegarek. Poznaj obsługę FreeStyle Libre 2, wykresy glukozy, alarmy, dziennik i raporty AGP.">
-  <link rel="canonical" href="https://vviktorr.github.io/GlucoKin/">
+  <meta name="google-site-verification" content="me8VAhfdE2D-t6ImElkPyjSbB4Ass4w3vwGTD3zPEvg">
+  <title>GlucoKin — glukoza na Androidzie i Wear OS</title>
+  <meta name="description" content="Poznaj GlucoKin, otwartą aplikację CGM z obsługą FreeStyle Libre, wykresami, alarmami, raportami AGP i aplikacją na Wear OS.">
+  <meta name="theme-color" content="#101b25">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="GlucoKin – CGM na Androida i Wear OS">
-  <meta property="og:description" content="Pobierz GlucoKin na telefon lub zegarek. Poznaj obsługę FreeStyle Libre 2, wykresy glukozy, alarmy, dziennik i raporty AGP.">
+  <meta property="og:title" content="GlucoKin — glukoza na Androidzie i Wear OS">
+  <meta property="og:description" content="Poznaj funkcje GlucoKin w interaktywnym podglądzie aplikacji.">
   <meta property="og:url" content="https://vviktorr.github.io/GlucoKin/">
-  <meta property="og:image" content="https://vviktorr.github.io/GlucoKin/assets/kotlin/phone-dashboard-side-by-side.webp">
-  <meta name="google-site-verification" content="me8VAhfdE2D-t6ImElkPyjSbB4Ass4w3vwGTD3zPEvg" />
-  <style>
-:root{color-scheme:light dark;--bg:#f4f8f6;--surface:#fff;--ink:#112b29;--muted:#415d57;--line:#cbdcd7;--accent:#006452;--on:#fff;--soft:#e1f1ea;--hero:#112d2b;--hero-ink:#f3fff9;--hero-muted:#bde1d6}
-@media(prefers-color-scheme:dark){:root{--bg:#101c1b;--surface:#172725;--ink:#f2faf7;--muted:#b5cbc4;--line:#34514a;--accent:#a5e8d1;--on:#102a24;--soft:#203b34}}
-*{box-sizing:border-box}html{scroll-padding-top:1rem}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 system-ui,sans-serif}a{color:var(--accent);text-underline-offset:.18em}a:focus-visible{outline:2px solid currentColor;outline-offset:4px}img{max-width:100%;height:auto;display:block}.wrap{width:min(72rem,100% - 2rem);margin-inline:auto}.top{background:var(--surface);border-bottom:1px solid var(--line)}.bar,.links,.actions{display:flex;align-items:center;gap:.65rem 1.15rem;flex-wrap:wrap}.bar{justify-content:space-between;padding-block:.85rem}.brand{font-size:1.28rem;font-weight:800;letter-spacing:-.04em;color:var(--ink);text-decoration:none}.links a{font-size:.92rem;font-weight:650}.hero{background:var(--hero);color:var(--hero-ink)}.hero-grid{display:grid;grid-template-columns:1.27fr minmax(0,1fr);align-items:center;gap:2rem;padding-block:clamp(2rem,7vw,5.5rem)}.hero p{color:var(--hero-muted)}.hero a:not(.button){color:var(--hero-muted)}h1,h2,h3{line-height:1.16;text-wrap:balance;letter-spacing:-.035em;margin:0 0 .65em}h1{font-size:clamp(2.4rem,7vw,4.85rem)}h2{font-size:clamp(1.65rem,4vw,2.4rem)}h3{font-size:1.16rem}p,ul,ol{margin:0 0 1rem}li+li{margin-top:.45rem}.intro{font-size:clamp(1.08rem,2.2vw,1.3rem);max-width:42rem}.button{display:inline-flex;min-height:44px;align-items:center;padding:.5rem .95rem;border-radius:.65rem;background:var(--accent);color:var(--on);font-weight:750;text-decoration:none}.hero .button{background:#a5e8d1;color:#102a24}.hero .button.secondary{color:var(--hero-ink);background:transparent;border:1px solid #78a99d}.button:hover{text-decoration:underline}.showcase{margin:0;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:.9rem;align-items:center;justify-items:center}.showcase img{border-radius:1rem;border:1px solid #537b73;width:auto;max-height:28rem}.showcase img+img{max-height:20rem}.block{margin-block:clamp(2.25rem,6vw,4.4rem)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem}.card,.note{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:1.2rem}.card p:last-child,.note p:last-child{margin-bottom:0}.note{background:var(--soft)}.muted,figcaption{color:var(--muted)}.gallery figure{margin:0}.gallery img{max-height:28rem;width:auto;border-radius:.8rem;margin:0 auto .65rem}.gallery figcaption{text-align:center}.guide{display:grid;grid-template-columns:minmax(11rem,15rem) minmax(0,1fr);gap:clamp(1rem,5vw,4rem);align-items:start}.guide nav{position:sticky;top:1rem}.guide nav ul{padding-left:1.2rem;margin-bottom:0}.guide article section+section{padding-top:2rem;margin-top:2rem;border-top:1px solid var(--line)}.guide h3{margin-top:1.2rem}dl{margin:0}dt{font-weight:750;margin:1rem 0 .15rem}dd{margin:0;color:var(--muted)}code{overflow-wrap:anywhere}footer{border-top:1px solid var(--line);padding-block:1.5rem;color:var(--muted)}.skip{position:absolute;top:-100px;background:var(--surface);padding:.5rem 1rem}.skip:focus{top:0;z-index:2}
-@media(max-width:48rem){.hero-grid,.guide{grid-template-columns:1fr}.guide nav{position:static}.showcase{max-width:27rem;margin-inline:auto}.showcase img{max-height:22rem}.showcase img+img{max-height:15rem}}
-  </style>
+  <link rel="canonical" href="https://vviktorr.github.io/GlucoKin/">
+  <link rel="stylesheet" href="glucokin-site.css">
+  <script src="glucokin-site.js" defer></script>
 </head>
-<body>
+<body class="studio-site">
   <a class="skip" href="#tresc">Przejdź do treści</a>
-  <header class="top">
-    <div class="wrap bar">
-      <a class="brand" href="./">GlucoKin</a>
-      <nav class="links" aria-label="Menu główne">
-        <a href="./#funkcje">Funkcje</a>
-        <a href="./#instalacja">Instalacja</a>
-        <a href="przewodnik.html">Przewodnik i ustawienia</a>
-        <a href="https://github.com/VViktorr/GlucoKin">GitHub</a>
-      </nav>
+  <header class="studio-header">
+    <div class="shell masthead">
+      <a class="wordmark" href="./"><span class="mark" aria-hidden="true">⌁</span> GlucoKin</a>
+      <nav aria-label="Menu główne"><a href="#podglad">Podgląd</a><a href="#funkcje">Funkcje</a><a href="przewodnik.html">Przewodnik</a></nav>
+      <a class="header-download" href="#instalacja">Pobierz <span aria-hidden="true">↓</span></a>
     </div>
   </header>
   <main id="tresc">
-<section class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <h1>GlucoKin</h1>
-      <p class="intro">Otwarta aplikacja CGM na Androida i Wear OS. Odczyty glukozy, trendy, alarmy, dziennik i raporty w jednym miejscu.</p>
-      <div class="actions">
-        <a class="button" href="https://github.com/VViktorr/GlucoKin/releases/download/main-v1.7.8/JugglucoNG-1.7.8-phone.apk">Pobierz APK na telefon</a>
-        <a class="button secondary" href="https://github.com/VViktorr/GlucoKin/releases/download/main-v1.7.8/JugglucoNG-1.7.8-wear.apk">Pobierz APK na zegarek</a>
+    <section class="hero-stage">
+      <div class="shell hero-layout">
+        <div class="hero-copy">
+          <p class="platform">ANDROID <span></span> WEAR OS</p>
+          <h1>Glukoza<br>na pierwszy <em>rzut oka.</em></h1>
+          <p class="hero-intro">GlucoKin łączy odczyty z czujnika, trendy, dziennik i raporty AGP. Zobacz, jak działa na telefonie i zegarku.</p>
+          <div class="hero-actions"><a class="cta" href="#instalacja">Pobierz GlucoKin <span aria-hidden="true">↘</span></a><a class="outline" href="przewodnik.html">Instrukcja i ustawienia</a></div>
+          <p class="hero-meta">Android 14+ · Wear OS 5+ · GPL-3.0</p>
+        </div>
+        <div class="demo" id="podglad">
+          <div class="demo-head"><div><h2>Podgląd aplikacji</h2><p>Dane przykładowe</p></div><a href="przewodnik.html#pulpit" aria-label="Przewodnik po ekranie głównym">↗</a></div>
+          <div class="device">
+            <div class="device-screen" id="demo-screen" aria-labelledby="demo-title">
+              <h3 id="demo-title">Główna</h3>
+              <div id="demo-view">
+                <div class="reading"><strong>112</strong> <span>mg/dL</span><b aria-label="Trend stabilny">→</b></div>
+                <div class="preview-chart" aria-label="Przykładowy przebieg glukozy"><div class="target-band"></div><canvas id="demo-chart" width="640" height="250" role="img" aria-label="Wykres przykładowych pomiarów glukozy"></canvas><div class="chart-times"><span>12:00</span><span>15:00</span><span>18:00</span></div></div>
+                <div class="mini-grid"><div><span>Czas w zakresie</span><strong>91%</strong></div><div><span>Mediana</span><strong>118</strong></div></div>
+              </div>
+            </div>
+            <nav class="demo-nav" aria-label="Ekrany podglądu">
+              <button type="button" data-screen="home" aria-pressed="true"><span aria-hidden="true">⌁</span> Główna</button>
+              <button type="button" data-screen="stats" aria-pressed="false"><span aria-hidden="true">▥</span> Statystyki</button>
+              <button type="button" data-screen="journal" aria-pressed="false"><span aria-hidden="true">▤</span> Dziennik</button>
+              <button type="button" data-screen="sensor" aria-pressed="false"><span aria-hidden="true">◉</span> Czujniki</button>
+              <button type="button" data-screen="settings" aria-pressed="false"><span aria-hidden="true">⚙</span> Ustawienia</button>
+              <button type="button" data-screen="wear" aria-pressed="false"><span aria-hidden="true">◴</span> Wear OS</button>
+            </nav>
+          </div>
+          <p class="sr-only" id="demo-status" aria-live="polite"></p>
+        </div>
       </div>
-      <p>Wersja 1.7.8 · Android 14+ · Wear OS 5+<br><a href="https://github.com/VViktorr/GlucoKin/releases/latest">Najnowsze wydanie i lista zmian</a></p>
+    </section>
+    <div class="shell">
+      <section class="site-section" id="funkcje">
+        <div class="section-heading"><h2>Funkcje GlucoKin</h2><a href="przewodnik.html">Pełny przewodnik <span aria-hidden="true">↗</span></a></div>
+        <div class="feature-grid">
+          <article class="feature lead"><span aria-hidden="true" class="feature-symbol">⌁</span><h3>Odczyty i trend</h3><p>Sprawdź bieżący pomiar, strzałkę, zmianę Δ i historię. Przypnij wybrane wskaźniki i przelicznik jednostek.</p><a href="przewodnik.html#odczyty">Trend i jednostki</a></article>
+          <article class="feature"><span aria-hidden="true" class="feature-symbol">◉</span><h3>Czujniki</h3><p>Skanuj Libre 2 Gen1 przez NFC i odbieraj pomiary przez Bluetooth. Sprawdzaj stan połączenia i czas pracy.</p><a href="przewodnik.html#czujniki">Zgodność czujników</a></article>
+          <article class="feature"><span aria-hidden="true" class="feature-symbol">⚙</span><h3>Alarmy i widżety</h3><p>Ustaw własne alerty oraz sposób pokazywania odczytów w powiadomieniach i na ekranie głównym.</p><a href="przewodnik.html#alarmy">Alarmy i powiadomienia</a></article>
+          <article class="feature"><span aria-hidden="true" class="feature-symbol">▤</span><h3>Dziennik</h3><p>Przeglądaj posiłki, aktywność i insulinę razem z wykresem glukozy.</p><a href="przewodnik.html#dziennik">Dziennik i prognoza</a></article>
+          <article class="feature"><span aria-hidden="true" class="feature-symbol">▥</span><h3>Statystyki i raporty</h3><p>Porównuj okresy, analizuj czas w zakresie i zapisuj raporty AGP jako PDF.</p><a href="przewodnik.html#raporty">Raporty AGP</a></article>
+          <article class="feature"><span aria-hidden="true" class="feature-symbol">◴</span><h3>Wear OS</h3><p>Odczyty na tarczy, kafelku i w aplikacji zegarka. Synchronizacja z telefonem lub bezpośredni odczyt ze zgodnego sensora.</p><a href="przewodnik.html#wear-os">Tryby zegarka</a></article>
+        </div>
+      </section>
+      <section class="site-section download-section" id="instalacja">
+        <div><h2>Zainstaluj GlucoKin</h2><p>Osobne pakiety na telefon i zegarek.</p><a href="https://github.com/VViktorr/GlucoKin/releases/latest">Najnowsze wydanie na GitHubie ↗</a></div>
+        <div class="download-grid">
+          <article class="feature"><h3>Telefon z Androidem</h3><p>Android 14 lub nowszy</p><a class="cta" href="https://github.com/VViktorr/GlucoKin/releases/download/main-v1.7.8/JugglucoNG-1.7.8-phone.apk">Pobierz APK na telefon <span aria-hidden="true">↓</span></a></article>
+          <article class="feature"><h3>Zegarek Wear OS</h3><p>Wear OS 5 lub nowszy</p><a class="cta" href="https://github.com/VViktorr/GlucoKin/releases/download/main-v1.7.8/JugglucoNG-1.7.8-wear.apk">Pobierz APK na zegarek <span aria-hidden="true">↓</span></a></article>
+        </div>
+        <p class="version-note">Bezpośrednie linki do wersji 1.7.8. <a href="przewodnik.html#instalacja">Instrukcja instalacji</a>.</p>
+      </section>
+      <section class="site-section faq" aria-labelledby="faq-title"><h2 id="faq-title">Częste pytania</h2>
+        <details><summary>Jak odczytywany jest Libre 2 Gen1?</summary><p>NFC służy do skanowania czujnika. Po skonfigurowaniu połączenia Bluetooth kolejne pomiary docierają automatycznie. <a href="przewodnik.html#czujniki">Konfiguracja Libre 2 Gen1</a>.</p></details>
+        <details><summary>Czy zegarek może działać bez telefonu w pobliżu?</summary><p>Tak, jeśli zegarek przejął bezpośrednie połączenie z obsługiwanym czujnikiem. W trybie towarzyszącym odczyty pochodzą z telefonu. <a href="przewodnik.html#wear-os">Konfiguracja Wear OS</a>.</p></details>
+        <details><summary>Gdzie są integracje i kopie zapasowe?</summary><p>W aplikacji otwórz Ustawienia, a następnie „Połączenia i udostępnianie” lub „Dane i kopie zapasowe”. <a href="przewodnik.html#integracje">Integracje</a> · <a href="przewodnik.html#dane">Kopie i eksport</a>.</p></details>
+      </section>
+      <aside class="notice"><strong>Oprogramowanie eksperymentalne.</strong> GlucoKin nie jest wyrobem medycznym. Przed podjęciem decyzji o leczeniu zweryfikuj istotne klinicznie odczyty za pomocą oficjalnego systemu producenta lub innej odpowiedniej metody.</aside>
     </div>
-    <figure class="showcase" aria-label="Podgląd aplikacji">
-      <img src="assets/kotlin/phone-dashboard-side-by-side.webp" alt="Ekran główny GlucoKin z wykresem i bieżącym odczytem glukozy">
-      <img src="assets/kotlin/wear-dashboard.webp" alt="Ekran GlucoKin na zegarku Wear OS">
-    </figure>
-  </div>
-</section>
-<div class="wrap">
-  <aside class="note block"><strong>Oprogramowanie eksperymentalne.</strong> GlucoKin nie jest wyrobem medycznym. Przed podjęciem decyzji o leczeniu zweryfikuj istotne klinicznie odczyty za pomocą oficjalnego systemu producenta lub innej odpowiedniej metody.</aside>
-  <section class="block" id="funkcje">
-    <h2>Funkcje GlucoKin</h2>
-    <div class="grid">
-      <div class="card"><h3>Odczyty i wykresy</h3><p>Bieżąca glukoza, trend, zmiana Δ, historia i przypinane kafelki, w tym przelicznik mg/dL ↔ mmol/L.</p><a href="przewodnik.html#pulpit">Ekran główny i wygląd</a></div>
-      <div class="card"><h3>Czujniki CGM</h3><p>Obsługa FreeStyle Libre 2 Gen1 przez NFC i Bluetooth, wybór głównego czujnika i dziennik połączenia.</p><a href="przewodnik.html#czujniki">Zgodność i konfiguracja czujników</a></div>
-      <div class="card"><h3>Alarmy i powiadomienia</h3><p>Progi niskiej i wysokiej glukozy, alerty trendu i utraty sygnału, ustawienia dźwięku i wibracji.</p><a href="przewodnik.html#alarmy">Ustawienia alarmów</a></div>
-      <div class="card"><h3>Dziennik i prognoza</h3><p>Posiłki, insulina, aktywność i notatki oraz prognoza obliczana na urządzeniu.</p><a href="przewodnik.html#dziennik">Dziennik i obliczenia</a></div>
-      <div class="card"><h3>Statystyki i raporty</h3><p>Czas w zakresie, GMI i zmienność glikemii. Raporty AGP w PDF, w tym styl LibreView.</p><a href="przewodnik.html#raporty">Statystyki i eksport PDF</a></div>
-      <div class="card"><h3>Wear OS i wymiana danych</h3><p>Odczyty na zegarku, synchronizacja z telefonem, Nightscout, Clone, Health Connect i inne integracje.</p><a href="przewodnik.html#wear-os">Tryby zegarka</a> · <a href="przewodnik.html#integracje">Integracje</a></div>
-    </div>
-  </section>
-  <section class="block" id="instalacja">
-    <h2>Instalacja</h2>
-    <div class="grid">
-      <div class="card"><h3>Telefon · Android 14 lub nowszy</h3><p>Pobierz plik z końcówką <code>-phone.apk</code> i otwórz go na telefonie. Jeśli Android zapyta o instalowanie aplikacji z tego źródła, zezwól na instalację i wróć do pliku.</p></div>
-      <div class="card"><h3>Zegarek · Wear OS 5 lub nowszy</h3><p>Pobierz plik z końcówką <code>-wear.apk</code>. Sparuj ADB z zegarkiem przez debugowanie bezprzewodowe i zainstaluj plik na zegarku. Po instalacji możesz wyłączyć debugowanie.</p><a href="przewodnik.html#instalacja">Instrukcja instalacji na zegarku</a></div>
-    </div>
-  </section>
-  <section class="block">
-    <h2>Widoki aplikacji</h2>
-    <div class="grid gallery">
-      <figure class="card"><img src="assets/kotlin/phone-statistics.webp" alt="Statystyki i zakresy glikemii" loading="lazy"><figcaption>Statystyki na telefonie</figcaption></figure>
-      <figure class="card"><img src="assets/kotlin/phone-chart-settings.webp" alt="Ustawienia wyglądu i zachowania wykresu" loading="lazy"><figcaption>Ustawienia wykresu</figcaption></figure>
-      <figure class="card"><img src="assets/kotlin/wear-watchface.webp" alt="Odczyt glukozy w komplikacji tarczy zegarka" loading="lazy"><figcaption>Komplikacja Wear OS</figcaption></figure>
-    </div>
-  </section>
-</div>
   </main>
-  <footer>
-    <div class="wrap">
-      GlucoKin · <a href="https://github.com/VViktorr/GlucoKin/blob/main/LICENSE.txt">GPL-3.0</a> ·
-      Projekt oparty na <a href="https://github.com/ctqvva/JugglucoNG">JugglucoNG</a> autorstwa ctqvva i Juggluco autorstwa Jaapa Korthalsa Altesa.
-      <div class="links">
-        <a href="https://github.com/VViktorr/GlucoKin/releases">Wydania</a>
-        <a href="https://github.com/VViktorr/GlucoKin/issues">Zgłoś problem</a>
-        <a href="https://github.com/VViktorr/GlucoKin/blob/main/docs/building.md">Budowanie ze źródeł</a>
-      </div>
-    </div>
-  </footer>
+  <footer class="studio-footer"><div class="shell footer-layout"><div><a class="wordmark" href="./"><span class="mark" aria-hidden="true">⌁</span> GlucoKin</a><p>Projekt oparty na JugglucoNG autorstwa ctqvva i Juggluco autorstwa Jaapa Korthalsa Altesa.</p></div><nav aria-label="Linki projektu"><a href="https://github.com/VViktorr/GlucoKin">Kod źródłowy</a><a href="https://github.com/VViktorr/GlucoKin/issues">Zgłoś problem</a><a href="https://github.com/VViktorr/GlucoKin/blob/main/LICENSE.txt">GPL-3.0</a></nav></div></footer>
 </body>
 </html>
