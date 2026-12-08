@@ -336,7 +336,7 @@ jobs:
             echo
             echo "Source commit: ${GITHUB_SHA}"
             echo "Build: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          } > build/release/notes.md
+          } | sed -E 's/[[:blank:]]*\[skip ci\]//Ig' > build/release/notes.md
       - name: Publish release with both APKs
         env:
           GH_TOKEN: ${{ secrets.APK_RELEASE_TOKEN || github.token }}
