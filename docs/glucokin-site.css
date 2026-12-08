@@ -73,7 +73,10 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .demo-row { margin-top: .35rem; line-height: 1.35 }
 .demo-row p { margin: .15rem 0; color: #c6dbe4; font-size: .83rem }
 .demo-row a { color: var(--mint); font-size: .8rem }
-.demo-setting-list { max-height: 11.5rem; overflow: auto; scrollbar-color: #668899 #1b2c39 }
+.demo-setting-list { display: grid; width: 100%; gap: 4px }
+.demo .demo-setting-list .demo-row { margin: 0; padding: 0 }
+.demo-setting-list summary { padding: .85rem 1rem }
+.demo .demo-setting-list details > div { padding: 0 1rem 1rem }
 .demo-setting-list details > div { padding: .3rem 0 .1rem }
 .demo-row summary { cursor: pointer; font-weight: 650 }
 .device-screen label { display: block; margin-bottom: .24rem; font-size: .8rem; color: #c3d6e0 }
