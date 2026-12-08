@@ -129,3 +129,29 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 @media (min-width: 58rem) {
   .guide-site .guide nav { top: 5.75rem }
 }
+
+/* Interactive handset */
+.preview-mode,.sim-options { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0 }
+.demo button { font:inherit; cursor:pointer }
+.preview-mode button,.sim-options button,.sim-action { background:#20282e; color:#d5e0e8; border:0; border-radius:18px; padding:6px 12px; font-size:.8rem }
+.preview-mode [aria-pressed=true],.sim-options [aria-pressed=true],.sim-action { background:#345970; color:#e4f3ff }
+.demo .device { border-radius:22px; background:#0b0f10; border:1px solid #394248 }
+.demo .device-screen { background:#0b0f10; color:#e3e7ed; height:clamp(25rem,60vh,35rem); overflow:auto; scrollbar-width:thin; padding:14px; font-family:Roboto,system-ui,sans-serif }
+.device-screen h3 { font-size:1.75rem; font-weight:400; margin:0 0 12px }
+.device-screen h3:empty { display:none }
+.demo .demo-nav { grid-template-columns:repeat(5,minmax(0,1fr)); background:#15191c; border:0 }
+.demo .demo-nav button { font-size:clamp(.56rem,1.8vw,.74rem); color:#c2c9cf; background:transparent; font-weight:400 }
+.demo-nav button span { width:2.4em; border-radius:15px; margin:auto auto 4px; padding:3px }
+.demo-nav button[aria-pressed=true] span { background:#334957; color:#cbe6fa }
+.demo [hidden] { display:none!important }
+.sim-card,.device-screen .demo-row { background:#1c2226; border-radius:14px; padding:12px; margin:6px 0; color:#e0e7eb }
+.sim-card small,.sim-pair small { display:block; color:#bec9cc; font-size:.72rem }
+.sim-sensor,.sim-reading { width:100%; text-align:left; background:#33566c; color:#d6ebfb; border:0; border-radius:14px; padding:10px 15px; margin-bottom:5px }
+.sim-reading { display:flex; align-items:center; gap:12px; font-size:2.5rem; line-height:1 }
+.demo .sim-reading {font-size:2.5rem}
+.sim-reading small {font-size:.85rem}.sim-reading b {margin-left:auto}
+.sim-chart {display:block;width:100%;height:auto}.sim-options {justify-content:center}.sim-options button {padding:6px 8px}
+.sim-pair { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0 }
+.sim-pair > div {border-radius:11px;padding:8px 10px;background:#1a3527;color:#d4ecd9}
+.sim-line {display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 3px;border-bottom:1px solid #31383d;font-size:.86rem}
+.sim-line:last-child {border:0}.device-screen summary { cursor:pointer }.device-screen select {font:inherit}
