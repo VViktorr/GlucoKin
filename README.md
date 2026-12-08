@@ -127,7 +127,7 @@ bash scripts/dist/install-sdk.sh
 ./gradlew :Common:assembleMobileDebug :Common:assembleWearDebug
 ```
 
-See the [build scripts](scripts/README.md) and the [release workflow](.github/workflows/personal-apk-release.yml) for build and release tooling.
+See the [build scripts](scripts/README.md) and the [release workflow](.github/workflows/fast-release.yml) for build and release tooling.
 
 ### Test the Libre 2 Gen1 driver
 
