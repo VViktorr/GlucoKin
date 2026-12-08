@@ -12,9 +12,6 @@ on:
       fast_release:
         type: boolean
         default: false
-    secrets:
-      APK_RELEASE_TOKEN:
-        required: false
 
 permissions:
   contents: write
@@ -339,7 +336,7 @@ jobs:
           } | sed -E 's/[[:blank:]]*\[skip ci\]//Ig' > build/release/notes.md
       - name: Publish release with both APKs
         env:
-          GH_TOKEN: ${{ secrets.APK_RELEASE_TOKEN || github.token }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -348,7 +345,7 @@ jobs:
           if ! git ls-remote --exit-code --refs origin "refs/tags/$tag" >/dev/null; then
             gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" \
               -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" >/dev/null || {
-              echo "::error::Could not create $tag. Check tag rules and the APK_RELEASE_TOKEN repository secret."
+              echo "::error::Could not create $tag. Check repository tag rules and the workflow token permissions."
               exit 1
             }
           fi
