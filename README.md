@@ -79,7 +79,7 @@ Click any screenshot to view it at full size.
 
 ## License and credits
 
-GlucoKin is licensed under [GPL-3.0](LICENSE.txt). It builds on [JugglucoNG](https://github.com/ctqvva/JugglucoNG) and Juggluco by Jaap Korthals Altes. See the license for redistribution terms and the warranty disclaimer.
+GlucoKin is licensed under [GPL-3.0](https://github.com/VViktorr/GlucoKin/blob/main/LICENSE.txt). It builds on [JugglucoNG](https://github.com/ctqvva/JugglucoNG) by ctqvva and Juggluco by Jaap Korthals Altes. See the license for redistribution terms and the warranty disclaimer.
 
 <details>
 <summary>Bundled font licenses</summary>
