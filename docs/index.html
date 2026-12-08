@@ -29,20 +29,31 @@
       <h1>GlucoKin</h1>
       <p class="intro">Otwarta aplikacja do ciągłego monitorowania glukozy (CGM) na Androida i Wear OS. Obsługuje m.in. FreeStyle Libre 2 i pokazuje odczyty, trendy oraz alarmy na telefonie i zegarku.</p>
       <nav class="actions" aria-label="Pobieranie i kod źródłowy">
-        <a class="download" href="https://github.com/VViktorr/GlucoKin/releases/latest">Pobierz APK</a>
+        <a class="download" href="https://github.com/VViktorr/GlucoKin/releases/download/main-v1.7.8/JugglucoNG-1.7.8-phone.apk">Pobierz APK na telefon</a>
+        <a class="download" href="https://github.com/VViktorr/GlucoKin/releases/download/main-v1.7.8/JugglucoNG-1.7.8-wear.apk">Pobierz APK na zegarek</a>
+        <a href="https://github.com/VViktorr/GlucoKin/releases/latest">Najnowsze wydanie na GitHubie</a>
         <a href="https://github.com/VViktorr/GlucoKin">Kod i dokumentacja na GitHubie</a>
       </nav>
     </header>
     <section>
       <h2>Instalacja</h2>
-      <ul>
-        <li>Telefon z Androidem 14 lub nowszym — wybierz plik <code>-phone.apk</code>.</li>
-        <li>Zegarek z Wear OS 5 lub nowszym — wybierz plik <code>-wear.apk</code>.</li>
-      </ul>
+      <ol>
+        <li><strong>Telefon z Androidem 14 lub nowszym.</strong> Pobierz APK na telefon i otwórz plik. Jeśli Android poprosi o zgodę na instalowanie aplikacji z tego źródła, zezwól na instalację i wróć do pliku.</li>
+        <li><strong>Zegarek z Wear OS 5 lub nowszym.</strong> Pobierz osobny APK na zegarek. Na zegarku włącz opcje programisty i debugowanie bezprzewodowe, połącz się z nim przez ADB i zainstaluj plik poleceniem <code>adb install -r JugglucoNG-1.7.8-wear.apk</code>. Po instalacji wyłącz debugowanie bezprzewodowe.</li>
+      </ol>
     </section>
     <section>
-      <h2>Czujniki i funkcje</h2>
-      <p>GlucoKin obsługuje FreeStyle Libre 2 Gen1 przez NFC i Bluetooth LE. Aplikacja zawiera wykresy glukozy, widżety, dziennik i raporty PDF AGP, w tym styl LibreView. Listę pozostałych czujników i integracji znajdziesz w <a href="https://github.com/VViktorr/GlucoKin#sensors-and-data-sources">dokumentacji projektu</a>.</p>
+      <h2>FreeStyle Libre 2 Gen1</h2>
+      <p>Włącz NFC i Bluetooth w telefonie. W GlucoKin otwórz <strong>Czujniki</strong>, stuknij <strong>+</strong> i przyłóż telefon do sensora. NFC służy do zeskanowania czujnika, a Bluetooth LE dostarcza kolejne odczyty bez ponownego skanowania.</p>
+      <p>Na telefonie możesz przeglądać wykresy glukozy, ustawić alarmy i eksportować raporty PDF AGP. Pozostałe czujniki i integracje opisano w <a href="https://github.com/VViktorr/GlucoKin#sensors-and-data-sources">dokumentacji projektu</a>.</p>
+    </section>
+    <section>
+      <h2>Jak GlucoKin działa na Wear OS</h2>
+      <ul>
+        <li><strong>Odczyty z telefonu.</strong> Zainstaluj GlucoKin na obu urządzeniach, otwórz aplikację na zegarku, a na telefonie włącz Wear OS i wybierz zegarek w <strong>Konfiguracji Wear OS</strong>. Telefon odbiera dane z sensora i synchronizuje je z zegarkiem.</li>
+        <li><strong>Bezpośredni odczyt na zegarku.</strong> W <strong>Konfiguracji Wear OS</strong>, w sekcji <strong>Routing</strong>, możesz przekazać obsługę zgodnego czujnika zegarkowi. Po przejęciu połączenia zegarek odbiera pomiary przez Bluetooth także wtedy, gdy telefonu nie ma w pobliżu.</li>
+      </ul>
+      <p>Na zegarku odczyt i trend można zobaczyć w aplikacji, w powiadomieniu, na kafelku i w komplikacji tarczy.</p>
     </section>
     <p class="note"><strong>Oprogramowanie eksperymentalne.</strong> GlucoKin nie jest wyrobem medycznym. Przed podjęciem decyzji o leczeniu zweryfikuj istotne klinicznie odczyty za pomocą oficjalnego systemu producenta lub innej odpowiedniej metody.</p>
     <footer>GlucoKin jest oparty na <a href="https://github.com/ctqvva/JugglucoNG">JugglucoNG</a> i dostępny na licencji <a href="https://github.com/VViktorr/GlucoKin/blob/main/LICENSE.txt">GPL-3.0</a>.</footer>
