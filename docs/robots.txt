@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://vviktorr.github.io/GlucoKin/sitemap.xml
