@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Przewodnik GlucoKin – instalacja, funkcje i ustawienia</title>
+  <meta name="description" content="Instrukcja GlucoKin dla Androida i Wear OS. Sprawdź ustawienia czujników, trendu, alarmów, raportów i synchronizacji.">
+  <link rel="canonical" href="https://vviktorr.github.io/GlucoKin/przewodnik.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Przewodnik GlucoKin – instalacja, funkcje i ustawienia">
+  <meta property="og:description" content="Instrukcja GlucoKin dla Androida i Wear OS. Sprawdź ustawienia czujników, trendu, alarmów, raportów i synchronizacji.">
+  <meta property="og:url" content="https://vviktorr.github.io/GlucoKin/przewodnik.html">
+  <meta property="og:image" content="https://vviktorr.github.io/GlucoKin/assets/kotlin/phone-dashboard-side-by-side.webp">
+  
+  <style>
+:root{color-scheme:light dark;--bg:#f4f8f6;--surface:#fff;--ink:#112b29;--muted:#415d57;--line:#cbdcd7;--accent:#006452;--on:#fff;--soft:#e1f1ea;--hero:#112d2b;--hero-ink:#f3fff9;--hero-muted:#bde1d6}
+@media(prefers-color-scheme:dark){:root{--bg:#101c1b;--surface:#172725;--ink:#f2faf7;--muted:#b5cbc4;--line:#34514a;--accent:#a5e8d1;--on:#102a24;--soft:#203b34}}
+*{box-sizing:border-box}html{scroll-padding-top:1rem}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 system-ui,sans-serif}a{color:var(--accent);text-underline-offset:.18em}a:focus-visible{outline:2px solid currentColor;outline-offset:4px}img{max-width:100%;height:auto;display:block}.wrap{width:min(72rem,100% - 2rem);margin-inline:auto}.top{background:var(--surface);border-bottom:1px solid var(--line)}.bar,.links,.actions{display:flex;align-items:center;gap:.65rem 1.15rem;flex-wrap:wrap}.bar{justify-content:space-between;padding-block:.85rem}.brand{font-size:1.28rem;font-weight:800;letter-spacing:-.04em;color:var(--ink);text-decoration:none}.links a{font-size:.92rem;font-weight:650}.hero{background:var(--hero);color:var(--hero-ink)}.hero-grid{display:grid;grid-template-columns:1.27fr minmax(0,1fr);align-items:center;gap:2rem;padding-block:clamp(2rem,7vw,5.5rem)}.hero p{color:var(--hero-muted)}.hero a:not(.button){color:var(--hero-muted)}h1,h2,h3{line-height:1.16;text-wrap:balance;letter-spacing:-.035em;margin:0 0 .65em}h1{font-size:clamp(2.4rem,7vw,4.85rem)}h2{font-size:clamp(1.65rem,4vw,2.4rem)}h3{font-size:1.16rem}p,ul,ol{margin:0 0 1rem}li+li{margin-top:.45rem}.intro{font-size:clamp(1.08rem,2.2vw,1.3rem);max-width:42rem}.button{display:inline-flex;min-height:44px;align-items:center;padding:.5rem .95rem;border-radius:.65rem;background:var(--accent);color:var(--on);font-weight:750;text-decoration:none}.hero .button{background:#a5e8d1;color:#102a24}.hero .button.secondary{color:var(--hero-ink);background:transparent;border:1px solid #78a99d}.button:hover{text-decoration:underline}.showcase{margin:0;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:.9rem;align-items:center;justify-items:center}.showcase img{border-radius:1rem;border:1px solid #537b73;width:auto;max-height:28rem}.showcase img+img{max-height:20rem}.block{margin-block:clamp(2.25rem,6vw,4.4rem)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem}.card,.note{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:1.2rem}.card p:last-child,.note p:last-child{margin-bottom:0}.note{background:var(--soft)}.muted,figcaption{color:var(--muted)}.gallery figure{margin:0}.gallery img{max-height:28rem;width:auto;border-radius:.8rem;margin:0 auto .65rem}.gallery figcaption{text-align:center}.guide{display:grid;grid-template-columns:minmax(11rem,15rem) minmax(0,1fr);gap:clamp(1rem,5vw,4rem);align-items:start}.guide nav{position:sticky;top:1rem}.guide nav ul{padding-left:1.2rem;margin-bottom:0}.guide article section+section{padding-top:2rem;margin-top:2rem;border-top:1px solid var(--line)}.guide h3{margin-top:1.2rem}dl{margin:0}dt{font-weight:750;margin:1rem 0 .15rem}dd{margin:0;color:var(--muted)}code{overflow-wrap:anywhere}footer{border-top:1px solid var(--line);padding-block:1.5rem;color:var(--muted)}.skip{position:absolute;top:-100px;background:var(--surface);padding:.5rem 1rem}.skip:focus{top:0;z-index:2}
+@media(max-width:48rem){.hero-grid,.guide{grid-template-columns:1fr}.guide nav{position:static}.showcase{max-width:27rem;margin-inline:auto}.showcase img{max-height:22rem}.showcase img+img{max-height:15rem}}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#tresc">Przejdź do treści</a>
+  <header class="top">
+    <div class="wrap bar">
+      <a class="brand" href="./">GlucoKin</a>
+      <nav class="links" aria-label="Menu główne">
+        <a href="./#funkcje">Funkcje</a>
+        <a href="./#instalacja">Instalacja</a>
+        <a aria-current="page" href="przewodnik.html">Przewodnik i ustawienia</a>
+        <a href="https://github.com/VViktorr/GlucoKin">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main id="tresc">
+<div class="wrap block">
+  <h1>Przewodnik GlucoKin</h1>
+  <p class="intro">Instalacja, konfiguracja czujników oraz przegląd funkcji i ustawień na telefonie i zegarku.</p>
+  <div class="guide">
+    <nav class="card" aria-label="Spis treści">
+      <ul>
+        <li><a href="#instalacja">Instalacja i aktualizacje</a></li>
+        <li><a href="#czujniki">Czujniki i Bluetooth</a></li>
+        <li><a href="#pulpit">Ekran główny i wygląd</a></li>
+        <li><a href="#odczyty">Trend, jednostki i kalibracja</a></li>
+        <li><a href="#alarmy">Alarmy i powiadomienia</a></li>
+        <li><a href="#dziennik">Dziennik i prognoza</a></li>
+        <li><a href="#raporty">Statystyki i raporty</a></li>
+        <li><a href="#wear-os">Wear OS</a></li>
+        <li><a href="#integracje">Integracje i urządzenia</a></li>
+        <li><a href="#dane">Dane i diagnostyka</a></li>
+      </ul>
+    </nav>
+    <article>
+      <section id="instalacja">
+        <h2>Instalacja i aktualizacje</h2>
+        <ol>
+          <li><strong>Telefon (Android 14+).</strong> <a href="https://github.com/VViktorr/GlucoKin/releases/download/main-v1.7.8/JugglucoNG-1.7.8-phone.apk">Pobierz APK na telefon</a>, otwórz plik na telefonie i potwierdź instalację. Jeśli system zapyta, zezwól aplikacji otwierającej plik na instalowanie z tego źródła.</li>
+          <li><strong>Zegarek (Wear OS 5+).</strong> <a href="https://github.com/VViktorr/GlucoKin/releases/download/main-v1.7.8/JugglucoNG-1.7.8-wear.apk">Pobierz APK na zegarek</a>. Włącz opcje programisty i debugowanie bezprzewodowe na zegarku. W ADB użyj <code>adb pair ADRES:PORT_PAROWANIA</code> i podaj kod z zegarka. W razie potrzeby połącz się poleceniem <code>adb connect ADRES:PORT_DEBUGOWANIA</code>. Następnie wykonaj <code>adb -s ADRES:PORT_DEBUGOWANIA install -r JugglucoNG-1.7.8-wear.apk</code>. Po instalacji wyłącz debugowanie bezprzewodowe. <a href="https://developer.android.com/training/wearables/get-started/debug-wifi">Instrukcja ADB dla Wear OS</a>.</li>
+          <li><strong>Pierwsze uruchomienie.</strong> Wybierz jednostkę glukozy. Dla fizycznego czujnika włącz Bluetooth i nadaj uprawnienie do urządzeń w pobliżu, jeśli system o nie poprosi. Dla alarmów i wskazania w powiadomieniu zezwól na powiadomienia.</li>
+        </ol>
+        <p>Przed zmianą kompilacji wykonaj kopię danych. Aktualizacja istniejącej instalacji wymaga tej samej identyfikacji aplikacji i zgodnego podpisu. Pakiety obsługują ARM32 i ARM64. W <a href="https://github.com/VViktorr/GlucoKin/releases/latest">najnowszym wydaniu</a> znajdziesz oba APK, sumy SHA-256 i opis zmian.</p>
+      </section>
+      <section id="czujniki">
+        <h2>Czujniki i Bluetooth</h2>
+        <h3>FreeStyle Libre 2 Gen1</h3>
+        <p>Włącz NFC i Bluetooth, otwórz kartę <strong>Czujniki</strong> i przyłóż telefon do sensora. NFC służy do skanowania i konfiguracji sensora, a Bluetooth do cyklicznych odczytów. Belka na ekranie głównym odlicza czas rozgrzewania według zapisanego czasu startu. Skan NFC może dostarczyć tymczasowego bieżącego odczytu. Ma on własny limit ważności 60 sekund od pomiaru, niezależny od 5 minut i 30 sekund dla BLE.</p>
+        <dl>
+          <dt>Karta czujnika</dt><dd>Pokazuje status połączenia, siłę sygnału RSSI, czas od ostatniego odczytu i przewidywane zakończenie pracy. Przy wielu czujnikach przewijaj karty poziomo. Oznaczenie „Główny” wskazuje źródło bieżącego odczytu. Dziennik wybranego czujnika jest pod kartami.</dd>
+          <dt>Sposób ponownego łączenia BLE</dt><dd>Dla Libre 2 Gen1 możesz wybrać profil GlucoKin, GlucoKin 1.4.0, JugglucoNG lub LibreLink. Profile zmieniają zasady ponawiania połączeń w sterowniku GlucoKin.</dd>
+          <dt>Tryb danych</dt><dd>Określa, czy aplikacja korzysta z bieżącego strumienia, historii lub obu źródeł dostępnych dla danego czujnika.</dd>
+          <dt>Połączenie i przełączanie</dt><dd>Ustawienia obejmują automatyczne łączenie, opcje Bluetooth oraz przełączenie na następny sensor przy końcu okresu pracy. Osobno można wybrać, co aplikacja zrobi z poprzednim sensorem.</dd>
+        </dl>
+        <h3>Zgodność</h3>
+        <p>Projekt dokumentuje obsługę FreeStyle Libre, Libre 2, Libre 2+, Libre 3 i Libre 3+, Dexcom G7 i ONE+, Sibionics GS1 i Sibionics 2 oraz CareSens Air, Accu-Chek SmartGuide, AiDex X, LinX, iCan i3/i6, Anytime, Yuwell, MQ, Glutec, Ottai i SyAi. Dostępne opcje mogą zależeć od modelu, regionu i wersji oprogramowania sensora. Zgodność aplikacji na telefonie nie oznacza automatycznie zgodności bezpośredniego odczytu na zegarku.</p>
+        <p><a href="https://github.com/VViktorr/GlucoKin/blob/main/docs/libre2-managed-driver.md">Dokumentacja sterownika Libre 2</a> · <a href="https://github.com/VViktorr/GlucoKin/blob/main/docs/libre3-managed-handoff.md">Dokumentacja Libre 3</a></p>
+      </section>
+      <section id="pulpit">
+        <h2>Ekran główny i wygląd</h2>
+        <dl>
+          <dt>Bieżący odczyt i historia</dt><dd>Główna karta pokazuje aktualną glukozę, strzałkę i opcjonalną zmianę Δ. Pod wykresem jest lista wcześniejszych odczytów. Wykres ma szybki wybór zakresu i kalendarz.</dd>
+          <dt>Kafelki na pulpicie</dt><dd>W statystykach otwórz „Pokaż na pulpicie”. Pinezka dodaje metrykę do pulpitu, ikona informacji opisuje jej znaczenie, a uchwyt pozwala ułożyć przypięte elementy. Możesz skonfigurować do 12 kafelków w maksymalnie trzech wierszach. Przelicznik zamienia mg/dL na mmol/L i odwrotnie.</dd>
+          <dt>Motyw, czcionka i język</dt><dd>Dostosuj jasny lub ciemny motyw, wygląd systemowy, czcionkę i język interfejsu. Licencje czcionek są w sekcji informacji o aplikacji.</dd>
+          <dt>Pulpit i wykresy</dt><dd>Dostosuj proporcje kart i układ odczytu, skalę wykresu, paletę glukozy, oznaczenie zakresu docelowego, widoczność zmiany Δ i wieku pomiaru.</dd>
+          <dt>Widżety systemowe</dt><dd>Na ekranie Androida można dodać wariant klasyczny, wykres, zakres lub widżet zegara i pogody. To osobne ustawienie od kafelków w samym GlucoKin.</dd>
+          <dt>Nakładka, ekran blokady i AOD</dt><dd>Nakładka pokazuje glukozę nad innymi aplikacjami. Ustawienia blokady i AOD regulują widoczność na zablokowanym ekranie. Android może wymagać dodatkowych uprawnień, a dostępność zależy od urządzenia.</dd>
+        </dl>
+      </section>
+      <section id="odczyty">
+        <h2>Trend, jednostki i kalibracja</h2>
+        <dl>
+          <dt>Jednostka i zakres docelowy</dt><dd>Wybierz mg/dL lub mmol/L. Zakres docelowy służy m.in. do oznaczeń na wykresie i obliczania statystyk. Progi alarmów ustawia się osobno.</dd>
+          <dt>Zmiana Δ i bieżąca strzałka</dt><dd>Δ pokazuje zmianę glukozy w wybranym odstępie czasu. Strzałkę można liczyć automatycznie, zgodnie ze zmianą Δ albo z wygładzonego trendu. W trybie wygładzonym okno ma od 3 do 20 minut, ustawianych co minutę.</dd>
+          <dt>Wygładzanie i wyrównanie</dt><dd>Wygładzanie wpływa na sposób prezentacji serii. Opcja mniejszej liczby odczytów pokazuje dane w szerszych odstępach i może pokazywać ostatni zamknięty przedział. Wygładzanie wykresu, odstęp Δ i okno strzałki to osobne ustawienia.</dd>
+          <dt>Kalibracja i wartości wyświetlane</dt><dd>Opcje obejmują kalibrację programową oraz wybór automatycznego lub surowego źródła wartości tam, gdzie czujnik je udostępnia. Możesz też ustawić utrwalanie wartości wyświetlanych w historii.</dd>
+        </dl>
+      </section>
+      <section id="alarmy">
+        <h2>Alarmy i powiadomienia</h2>
+        <dl>
+          <dt>Alarmy glukozy</dt><dd>Ustaw progi dla niskiej, wysokiej, bardzo niskiej i bardzo wysokiej glukozy oraz dostępnych alarmów wyprzedzających. Osobne alerty mogą dotyczyć szybkich zmian, utraty sygnału i zakończenia pracy czujnika.</dd>
+          <dt>Sygnalizacja i harmonogram</dt><dd>Konfiguruj dźwięk, wibracje, sygnalizację świetlną, czas zawieszenia i okno ciszy. Odczyty głosowe mają osobne ustawienia, w tym harmonogram.</dd>
+          <dt>Powiadomienie na telefonie</dt><dd>Możesz pokazywać odczyt, strzałkę, wykres, zmianę Δ i aktywną insulinę. Obsługiwane urządzenia mogą pokazywać systemowe aktualizacje na żywo. Przekazywanie odczytu do aplikacji zegarka lub opaski ma osobny tryb.</dd>
+        </dl>
+      </section>
+      <section id="dziennik">
+        <h2>Dziennik i prognoza</h2>
+        <dl>
+          <dt>Wpisy i szybkie dodawanie</dt><dd>Dziennik łączy wpisy o posiłkach, węglowodanach, insulinie, aktywności i notatkach. W ustawieniach można włączyć zakładkę dziennika, skonfigurować szybkie dodawanie oraz widoczność wpisów na wykresie.</dd>
+          <dt>Obliczenia dziennika</dt><dd>Ustawienia obejmują kalkulator dawki i model aktywnej insuliny, w tym profile i sposób prezentacji IoB. Dostępne są też import wpisów z AAPS, rejestracja zdarzeń z kompatybilnych urządzeń oraz synchronizacja aktywności przez Health Connect.</dd>
+          <dt>Prognoza</dt><dd>Ustaw horyzont i sposób wykorzystania bieżącego trendu. Dostępne opcje obejmują podgląd w powiadomieniu, tryb adaptacyjny i ocenę wcześniejszych prognoz. Prognoza jest szacunkiem aplikacji.</dd>
+        </dl>
+      </section>
+      <section id="raporty">
+        <h2>Statystyki i raporty</h2>
+        <p>W zakładce <strong>Statystyki</strong> wybierz okres, aby zobaczyć m.in. czas w zakresie (TIR), średnią, medianę, GMI i zmienność. Informację o poszczególnych metrykach znajdziesz w aplikacji przy kafelkach.</p>
+        <p>Eksport PDF AGP pozwala wybrać okres, zakres raportu, styl i rozmiar papieru. Możesz dodać informacje o pacjencie, wybrać sekcje, zapisać PDF lub udostępnić go z telefonu. Styl LibreView opisuje układ raportu PDF. Wysyłkę danych do usługi LibreView konfiguruje się osobno w ustawieniach połączeń.</p>
+        <p><a href="https://github.com/VViktorr/GlucoKin/blob/main/docs/libreview-report-layout.md">Opis układu raportów LibreView</a></p>
+      </section>
+      <section id="wear-os">
+        <h2>Wear OS</h2>
+        <p>Otwórz GlucoKin na zegarku. Na telefonie włącz Wear OS i wybierz zegarek w <strong>Konfiguracji Wear OS</strong>.</p>
+        <dl>
+          <dt>Odczyty przesyłane z telefonu</dt><dd>Telefon łączy się z sensorem i synchronizuje wyniki z zegarkiem. Tego trybu możesz używać do wyświetlania danych bez przekazywania zegarkowi obsługi sensora.</dd>
+          <dt>Bezpośredni odczyt z czujnika</dt><dd>Dla zgodnego sensora wybierz routing bezpośredni. Gdy zegarek przejmie połączenie BLE, może odbierać odczyty bez telefonu w pobliżu. Dostępne opcje zależą od czujnika.</dd>
+          <dt>Odczyt, wykres i alarmy</dt><dd>Wyniki są dostępne w aplikacji, w powiadomieniu, na kafelku i w komplikacji tarczy. Na zegarku można zmienić ikonę powiadomienia, wyświetlanie Δ, ustawienia alertów i prognozy.</dd>
+          <dt>Synchronizacja i obsługa</dt><dd>Konfiguracja Wear OS na telefonie pozwala odświeżyć listę zegarków, zlecić synchronizację, ponownie uruchomić aplikację zegarka, wysłać domyślne ustawienia i zdecydować, czy można wprowadzać wpisy na zegarku. Menu zegarka obejmuje również czujnik, wymianę danych i aktualizacje.</dd>
+        </dl>
+      </section>
+      <section id="integracje">
+        <h2>Integracje i urządzenia</h2>
+        <dl>
+          <dt>Nightscout i źródła HTTP</dt><dd>Nightscout może przekazywać dane z aplikacji do serwera lub dostarczać odczyty w trybie obserwatora. W zależności od trybu można też synchronizować wpisy dziennika. Osobne źródło HTTP pobiera dane ze zgodnego API.</dd>
+          <dt>LibreView i konta dostawców</dt><dd>Ustaw region i jednostkę LibreView, skonfiguruj konto oraz odśwież uwierzytelnienie lub ponów rejestrację, gdy jest to potrzebne. Aplikacja udostępnia też osobne ustawienia dla wspieranych usług, m.in. Dexcom Share, MQ, Ottai i Lumiflex. Widoczność sekcji zależy od konfiguracji.</dd>
+          <dt>Clone i kopia lustrzana</dt><dd>Synchronizacja telefon–telefon pozwala używać jednego urządzenia jako źródła i drugiego jako odbiorcy. Lokalne QR służy do połączeń w jednej sieci, a tryb hybrydowy umożliwia połączenia między sieciami. <a href="https://github.com/VViktorr/GlucoKin/blob/main/docs/clone.md">Instrukcja Clone</a>.</dd>
+          <dt>Aplikacje na telefonie i usługi lokalne</dt><dd>Opcje obejmują rozgłaszanie dla zgodnych aplikacji, obserwatora xDrip+, Health Connect, serwer WWW i wychodzące API. Każda integracja ma własną konfigurację i zakres udostępnianych danych. <a href="https://github.com/VViktorr/GlucoKin/blob/main/docs/outbound-api.md">Dokumentacja API</a> · <a href="https://github.com/VViktorr/GlucoKin/blob/main/docs/xdrip-follower.md">Dokumentacja obserwatora xDrip+</a>.</dd>
+          <dt>Glukometry, peny i inne zegarki</dt><dd>Menu urządzeń pozwala konfigurować kompatybilne glukometry i peny. Zegarki Garmin mają osobną konfigurację przez Kerfstok i własny ekran stanu połączenia.</dd>
+        </dl>
+      </section>
+      <section id="dane">
+        <h2>Dane i diagnostyka</h2>
+        <dl>
+          <dt>Kopie, import i eksport</dt><dd>W ustawieniach danych wykonasz lub zaplanujesz kopię, zaimportujesz ustawienia bądź historię i wyeksportujesz dane. Opcje oraz zakres plików zależą od wybranej operacji.</dd>
+          <dt>Dzienniki i gotowość CGM</dt><dd>W karcie czujnika możesz przejrzeć i wyeksportować dziennik połączenia. W ustawieniach aplikacji są także dzienniki debugowania i ekran gotowości CGM pomagający sprawdzić konfigurację.</dd>
+          <dt>Tryb ograniczony i reset</dt><dd>Tryb ograniczony pozwala kontrolować dostęp do wybranych funkcji. Oddzielne działania służą do restartu aplikacji, czyszczenia historii i przywracania ustawień fabrycznych. Przed skasowaniem danych zrób kopię.</dd>
+        </dl>
+        <p class="note">Użyj wyszukiwarki na karcie <strong>Ustawienia</strong>, aby przejść do konkretnej opcji. Część pozycji pojawia się po włączeniu powiązanej funkcji albo podłączeniu zgodnego urządzenia.</p>
+      </section>
+    </article>
+  </div>
+</div>
+  </main>
+  <footer>
+    <div class="wrap">
+      GlucoKin · <a href="https://github.com/VViktorr/GlucoKin/blob/main/LICENSE.txt">GPL-3.0</a> ·
+      Projekt oparty na <a href="https://github.com/ctqvva/JugglucoNG">JugglucoNG</a> autorstwa ctqvva i Juggluco autorstwa Jaapa Korthalsa Altesa.
+      <div class="links">
+        <a href="https://github.com/VViktorr/GlucoKin/releases">Wydania</a>
+        <a href="https://github.com/VViktorr/GlucoKin/issues">Zgłoś problem</a>
+        <a href="https://github.com/VViktorr/GlucoKin/blob/main/docs/building.md">Budowanie ze źródeł</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
