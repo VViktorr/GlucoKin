@@ -1,4 +1,4 @@
-### GlucoKin
+ GlucoKin
 
 <img src="Common/src/main/ic_launcher-playstore.png" alt="GlucoKin app icon" width="96" height="96">
 
