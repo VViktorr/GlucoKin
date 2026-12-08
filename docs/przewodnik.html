@@ -13,10 +13,58 @@
   <meta property="og:image" content="https://vviktorr.github.io/GlucoKin/assets/kotlin/phone-dashboard-side-by-side.webp">
   
   <style>
-:root{color-scheme:light dark;--bg:#f4f8f6;--surface:#fff;--ink:#112b29;--muted:#415d57;--line:#cbdcd7;--accent:#006452;--on:#fff;--soft:#e1f1ea;--hero:#112d2b;--hero-ink:#f3fff9;--hero-muted:#bde1d6}
-@media(prefers-color-scheme:dark){:root{--bg:#101c1b;--surface:#172725;--ink:#f2faf7;--muted:#b5cbc4;--line:#34514a;--accent:#a5e8d1;--on:#102a24;--soft:#203b34}}
-*{box-sizing:border-box}html{scroll-padding-top:1rem}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 system-ui,sans-serif}a{color:var(--accent);text-underline-offset:.18em}a:focus-visible{outline:2px solid currentColor;outline-offset:4px}img{max-width:100%;height:auto;display:block}.wrap{width:min(72rem,100% - 2rem);margin-inline:auto}.top{background:var(--surface);border-bottom:1px solid var(--line)}.bar,.links,.actions{display:flex;align-items:center;gap:.65rem 1.15rem;flex-wrap:wrap}.bar{justify-content:space-between;padding-block:.85rem}.brand{font-size:1.28rem;font-weight:800;letter-spacing:-.04em;color:var(--ink);text-decoration:none}.links a{font-size:.92rem;font-weight:650}.hero{background:var(--hero);color:var(--hero-ink)}.hero-grid{display:grid;grid-template-columns:1.27fr minmax(0,1fr);align-items:center;gap:2rem;padding-block:clamp(2rem,7vw,5.5rem)}.hero p{color:var(--hero-muted)}.hero a:not(.button){color:var(--hero-muted)}h1,h2,h3{line-height:1.16;text-wrap:balance;letter-spacing:-.035em;margin:0 0 .65em}h1{font-size:clamp(2.4rem,7vw,4.85rem)}h2{font-size:clamp(1.65rem,4vw,2.4rem)}h3{font-size:1.16rem}p,ul,ol{margin:0 0 1rem}li+li{margin-top:.45rem}.intro{font-size:clamp(1.08rem,2.2vw,1.3rem);max-width:42rem}.button{display:inline-flex;min-height:44px;align-items:center;padding:.5rem .95rem;border-radius:.65rem;background:var(--accent);color:var(--on);font-weight:750;text-decoration:none}.hero .button{background:#a5e8d1;color:#102a24}.hero .button.secondary{color:var(--hero-ink);background:transparent;border:1px solid #78a99d}.button:hover{text-decoration:underline}.showcase{margin:0;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:.9rem;align-items:center;justify-items:center}.showcase img{border-radius:1rem;border:1px solid #537b73;width:auto;max-height:28rem}.showcase img+img{max-height:20rem}.block{margin-block:clamp(2.25rem,6vw,4.4rem)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem}.card,.note{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:1.2rem}.card p:last-child,.note p:last-child{margin-bottom:0}.note{background:var(--soft)}.muted,figcaption{color:var(--muted)}.gallery figure{margin:0}.gallery img{max-height:28rem;width:auto;border-radius:.8rem;margin:0 auto .65rem}.gallery figcaption{text-align:center}.guide{display:grid;grid-template-columns:minmax(11rem,15rem) minmax(0,1fr);gap:clamp(1rem,5vw,4rem);align-items:start}.guide nav{position:sticky;top:1rem}.guide nav ul{padding-left:1.2rem;margin-bottom:0}.guide article section+section{padding-top:2rem;margin-top:2rem;border-top:1px solid var(--line)}.guide h3{margin-top:1.2rem}dl{margin:0}dt{font-weight:750;margin:1rem 0 .15rem}dd{margin:0;color:var(--muted)}code{overflow-wrap:anywhere}footer{border-top:1px solid var(--line);padding-block:1.5rem;color:var(--muted)}.skip{position:absolute;top:-100px;background:var(--surface);padding:.5rem 1rem}.skip:focus{top:0;z-index:2}
-@media(max-width:48rem){.hero-grid,.guide{grid-template-columns:1fr}.guide nav{position:static}.showcase{max-width:27rem;margin-inline:auto}.showcase img{max-height:22rem}.showcase img+img{max-height:15rem}}
+    .guide-site {
+      color-scheme: light;
+      --bg: #f3f7fa;
+      --surface: #fff;
+      --fg: #182b3a;
+      --muted: #3c5566;
+      --line: #cfdee6;
+      --accent: #075d52;
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 1rem/1.65 system-ui, sans-serif;
+    }
+    .guide-site main a, .guide-site footer a { color: var(--accent); text-underline-offset: .2em }
+    .guide-site .wrap { width: min(72rem, calc(100% - 2rem)); margin-inline: auto }
+    .guide-site main { padding-block: clamp(1.7rem, 5vw, 3.8rem) }
+    .guide-site h1, .guide-site h2, .guide-site h3 { line-height: 1.16; text-wrap: balance; margin: 0 0 .6em }
+    .guide-site h1 { font-size: clamp(2.35rem, 6vw, 4rem); letter-spacing: -.055em }
+    .guide-site h2 { font-size: clamp(1.5rem, 3.2vw, 2rem); letter-spacing: -.035em }
+    .guide-site h3 { font-size: 1.12rem }
+    .guide-site .intro { font-size: 1.13rem; color: var(--muted); max-width: 48rem; margin-block: 0 1.35rem }
+    .guide-quick { display: flex; flex-wrap: wrap; gap: .55rem; margin-bottom: 1.35rem }
+    .guide-quick a { background: #e3f2ef; border: 1px solid #b9d8d2; border-radius: .65rem; padding: .5rem .75rem; font-weight: 680 }
+    .guide-site .guide { display: grid; grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr); align-items: start; gap: clamp(1rem, 3vw, 2.2rem) }
+    .guide-site .guide nav { position: sticky; top: 5.75rem; padding: .9rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--surface) }
+    .guide-site .guide nav ul { list-style: none; padding: 0; margin: .35rem 0 0 }
+    .guide-site .guide nav a { display: block; padding: .34rem .45rem; line-height: 1.35 }
+    .guide-site .guide nav a:hover { background: var(--bg); border-radius: .35rem }
+    .guide-site .guide article section { background: var(--surface); padding: clamp(1rem, 3vw, 1.85rem); border: 1px solid var(--line); border-radius: .9rem; margin-bottom: 1rem }
+    .guide-site article p, .guide-site article ol, .guide-site article ul { max-width: 70ch; margin-block: 0 .95rem }
+    .guide-site article li + li { margin-top: .5rem }
+    .guide-site article dl { margin: 0 }
+    .guide-site article dt { font-weight: 750; margin-top: .9rem }
+    .guide-site article dd { margin: .15rem 0 .8rem; color: var(--muted); max-width: 70ch }
+    .guide-site article h3:not(:first-child) { margin-top: 1.15rem }
+    .guide-site code { overflow-wrap: anywhere; background: #edf3f7; border-radius: .24rem; padding: .08em .25em }
+    .guide-site .note, .guide-path { background: #eaf3f7; border-radius: .6rem; padding: .65rem .8rem; color: var(--muted) }
+    .guide-install { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin-bottom: 1rem }
+    .guide-install > div { background: var(--bg); padding: .9rem; border: 1px solid var(--line); border-radius: .65rem }
+    .guide-install h3 { margin-top: 0 }
+    .guide-install summary { color: var(--accent); cursor: pointer; font-weight: 700 }
+    .guide-install details ol { padding-left: 1.3rem; margin-top: .6rem }
+    .guide-site footer { color: var(--muted); border-top: 1px solid var(--line); padding-block: 1.35rem }
+    .guide-site footer .links { display: flex; flex-wrap: wrap; gap: .4rem 1rem }
+    @media (max-width: 48rem) {
+      .guide-site .guide, .guide-install { grid-template-columns: 1fr }
+      .guide-site .guide nav { position: static }
+      .guide-site .guide nav ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    }
+    @media (max-width: 24rem) {
+      .guide-site .guide nav ul { grid-template-columns: 1fr }
+    }
   </style>
   <link rel="stylesheet" href="glucokin-site.css">
   <script src="glucokin-site.js" defer></script>
@@ -33,14 +81,21 @@
   <main id="tresc">
 <div class="wrap block">
   <h1>Przewodnik GlucoKin</h1>
-  <p class="intro">Instalacja, konfiguracja czujników oraz przegląd funkcji i ustawień na telefonie i zegarku.</p>
+  <p class="intro">Zacznij od instalacji albo przejdź prosto do funkcji, którą chcesz skonfigurować.</p>
+  <nav class="guide-quick" aria-label="Najczęstsze zadania">
+    <a href="#instalacja">Zainstaluj aplikację</a>
+    <a href="#czujniki">Dodaj czujnik Libre 2</a>
+    <a href="#wear-os">Połącz zegarek</a>
+    <a href="#raporty">Zapisz raport AGP</a>
+  </nav>
   <div class="guide-filter" hidden>
     <label for="guide-search">Szukaj w przewodniku</label>
     <input id="guide-search" type="search" placeholder="np. kalibracja, Bluetooth lub Nightscout" aria-describedby="guide-results">
     <p id="guide-results" role="status"></p>
   </div>
   <div class="guide">
-    <nav class="card" aria-label="Spis treści">
+    <nav aria-label="Spis treści">
+      <strong>Spis treści</strong>
       <ul>
         <li><a href="#instalacja">Instalacja i aktualizacje</a></li>
         <li><a href="#czujniki">Czujniki i Bluetooth</a></li>
@@ -57,17 +112,38 @@
     <article>
       <section id="instalacja">
         <h2>Instalacja i aktualizacje</h2>
-        <ol>
-          <li><strong>Telefon (Android 14+).</strong> <a href="https://github.com/VViktorr/GlucoKin/releases/download/main-v1.7.8/JugglucoNG-1.7.8-phone.apk">Pobierz APK na telefon</a>, otwórz plik na telefonie i potwierdź instalację. Jeśli system zapyta, zezwól aplikacji otwierającej plik na instalowanie z tego źródła.</li>
-          <li><strong>Zegarek (Wear OS 5+).</strong> <a href="https://github.com/VViktorr/GlucoKin/releases/download/main-v1.7.8/JugglucoNG-1.7.8-wear.apk">Pobierz APK na zegarek</a>. Włącz opcje programisty i debugowanie bezprzewodowe na zegarku. W ADB użyj <code>adb pair ADRES:PORT_PAROWANIA</code> i podaj kod z zegarka. W razie potrzeby połącz się poleceniem <code>adb connect ADRES:PORT_DEBUGOWANIA</code>. Następnie wykonaj <code>adb -s ADRES:PORT_DEBUGOWANIA install -r JugglucoNG-1.7.8-wear.apk</code>. Po instalacji wyłącz debugowanie bezprzewodowe. <a href="https://developer.android.com/training/wearables/get-started/debug-wifi">Instrukcja ADB dla Wear OS</a>.</li>
-          <li><strong>Pierwsze uruchomienie.</strong> Wybierz jednostkę glukozy. Dla fizycznego czujnika włącz Bluetooth i nadaj uprawnienie do urządzeń w pobliżu, jeśli system o nie poprosi. Dla alarmów i wskazania w powiadomieniu zezwól na powiadomienia.</li>
-        </ol>
+        <div class="guide-install">
+          <div>
+            <h3>Telefon · Android 14+</h3>
+            <p><a href="https://github.com/VViktorr/GlucoKin/releases/download/main-v1.7.8/JugglucoNG-1.7.8-phone.apk">Pobierz APK na telefon</a>, otwórz plik na telefonie i potwierdź instalację. Jeśli system zapyta, zezwól na instalowanie aplikacji z tego źródła.</p>
+          </div>
+          <div>
+            <h3>Zegarek · Wear OS 5+</h3>
+            <p><a href="https://github.com/VViktorr/GlucoKin/releases/download/main-v1.7.8/JugglucoNG-1.7.8-wear.apk">Pobierz APK na zegarek</a>. Zainstaluj plik za pomocą ADB.</p>
+            <details>
+              <summary>Pokaż kroki instalacji przez ADB</summary>
+              <ol>
+                <li>Włącz opcje programisty i debugowanie bezprzewodowe na zegarku.</li>
+                <li>Sparuj zegarek poleceniem <code>adb pair ADRES:PORT_PAROWANIA</code> i podaj kod z zegarka.</li>
+                <li>W razie potrzeby połącz się poleceniem <code>adb connect ADRES:PORT_DEBUGOWANIA</code>.</li>
+                <li>Zainstaluj pakiet poleceniem <code>adb -s ADRES:PORT_DEBUGOWANIA install -r JugglucoNG-1.7.8-wear.apk</code>. Po instalacji wyłącz debugowanie bezprzewodowe.</li>
+              </ol>
+              <a href="https://developer.android.com/training/wearables/get-started/debug-wifi">Instrukcja ADB dla Wear OS</a>
+            </details>
+          </div>
+        </div>
+        <p><strong>Pierwsze uruchomienie.</strong> Wybierz jednostkę glukozy. Dla fizycznego czujnika włącz Bluetooth i zezwól na dostęp do urządzeń w pobliżu, jeśli system o to poprosi. Jeśli korzystasz z alarmów lub wskazania w powiadomieniu, zezwól na powiadomienia.</p>
         <p>Przed zmianą kompilacji wykonaj kopię danych. Aktualizacja istniejącej instalacji wymaga tej samej identyfikacji aplikacji i zgodnego podpisu. Pakiety obsługują ARM32 i ARM64. W <a href="https://github.com/VViktorr/GlucoKin/releases/latest">najnowszym wydaniu</a> znajdziesz oba APK, sumy SHA-256 i opis zmian.</p>
       </section>
       <section id="czujniki">
         <h2>Czujniki i Bluetooth</h2>
         <h3>FreeStyle Libre 2 Gen1</h3>
-        <p>Włącz NFC i Bluetooth, otwórz kartę <strong>Czujniki</strong> i przyłóż telefon do sensora. NFC służy do skanowania i konfiguracji sensora, a Bluetooth do cyklicznych odczytów. Belka na ekranie głównym odlicza czas rozgrzewania według zapisanego czasu startu. Skan NFC może dostarczyć tymczasowego bieżącego odczytu. Ma on własny limit ważności 60 sekund od pomiaru, niezależny od 5 minut i 30 sekund dla BLE.</p>
+        <ol>
+          <li>Włącz NFC i Bluetooth w telefonie.</li>
+          <li>Otwórz kartę <strong>Czujniki</strong> w GlucoKin i przyłóż telefon do sensora.</li>
+          <li>Sprawdź stan połączenia na karcie czujnika. Po konfiguracji kolejne odczyty są dostarczane przez Bluetooth.</li>
+        </ol>
+        <p>Belka na ekranie głównym odlicza czas rozgrzewania od zapisanego startu. Tymczasowy odczyt NFC jest ważny 60 sekund od pomiaru. Odczyt BLE ma własny limit 5 minut i 30 sekund.</p>
         <dl>
           <dt>Karta czujnika</dt><dd>Pokazuje status połączenia, siłę sygnału RSSI, czas od ostatniego odczytu i przewidywane zakończenie pracy. Przy wielu czujnikach przewijaj karty poziomo. Oznaczenie „Główny” wskazuje źródło bieżącego odczytu. Dziennik wybranego czujnika jest pod kartami.</dd>
           <dt>Sposób ponownego łączenia BLE</dt><dd>Dla Libre 2 Gen1 możesz wybrać profil GlucoKin, GlucoKin 1.4.0, JugglucoNG lub LibreLink. Profile zmieniają zasady ponawiania połączeń w sterowniku GlucoKin.</dd>
@@ -80,7 +156,7 @@
       </section>
       <section id="pulpit">
         <h2>Ekran główny i wygląd</h2>
-        <p>W aplikacji otwórz <strong>Ustawienia → Wygląd i wyświetlanie</strong>.</p>
+        <p class="guide-path">W aplikacji otwórz <strong>Ustawienia → Wygląd i wyświetlanie</strong>.</p>
         <dl>
           <dt>Bieżący odczyt i historia</dt><dd>Główna karta pokazuje aktualną glukozę, strzałkę i opcjonalną zmianę Δ. Pod wykresem jest lista wcześniejszych odczytów. Wykres ma szybki wybór zakresu i kalendarz.</dd>
           <dt>Kafelki na pulpicie</dt><dd>W statystykach otwórz „Pokaż na pulpicie”. Pinezka dodaje metrykę do pulpitu, ikona informacji opisuje jej znaczenie, a uchwyt pozwala ułożyć przypięte elementy. Możesz skonfigurować do 12 kafelków w maksymalnie trzech wierszach. Przelicznik zamienia mg/dL na mmol/L i odwrotnie.</dd>
@@ -92,7 +168,7 @@
       </section>
       <section id="odczyty">
         <h2>Trend, jednostki i kalibracja</h2>
-        <p>Opcje kalibracji, wygładzania danych, symulacji i zachowania wyświetlonych wartości są w <strong>Ustawienia → Glukoza i obliczenia</strong>.</p>
+        <p class="guide-path">Opcje kalibracji, wygładzania danych, symulacji i zachowania wyświetlonych wartości są w <strong>Ustawienia → Glukoza i obliczenia</strong>.</p>
         <dl>
           <dt>Jednostka i zakres docelowy</dt><dd>Wybierz mg/dL lub mmol/L. Zakres docelowy służy m.in. do oznaczeń na wykresie i obliczania statystyk. Progi alarmów ustawia się osobno.</dd>
           <dt>Zmiana Δ i bieżąca strzałka</dt><dd>Δ pokazuje zmianę glukozy w wybranym odstępie czasu. Strzałkę można liczyć automatycznie, zgodnie ze zmianą Δ albo z wygładzonego trendu. W trybie wygładzonym okno ma od 3 do 20 minut, ustawianych co minutę.</dd>
@@ -102,7 +178,7 @@
       </section>
       <section id="alarmy">
         <h2>Alarmy i powiadomienia</h2>
-        <p>Ustawienia alertów znajdziesz w <strong>Ustawienia → Alarmy i głos</strong>. Ustawienia wyglądu powiadomień są w sekcji <strong>Wygląd i wyświetlanie</strong>.</p>
+        <p class="guide-path">Ustawienia alertów znajdziesz w <strong>Ustawienia → Alarmy i głos</strong>. Ustawienia wyglądu powiadomień są w sekcji <strong>Wygląd i wyświetlanie</strong>.</p>
         <dl>
           <dt>Alarmy glukozy</dt><dd>Ustaw progi dla niskiej, wysokiej, bardzo niskiej i bardzo wysokiej glukozy oraz dostępnych alarmów wyprzedzających. Osobne alerty mogą dotyczyć szybkich zmian, utraty sygnału i zakończenia pracy czujnika.</dd>
           <dt>Sygnalizacja i harmonogram</dt><dd>Konfiguruj dźwięk, wibracje, sygnalizację świetlną, czas zawieszenia i okno ciszy. Odczyty głosowe mają osobne ustawienia, w tym harmonogram.</dd>
@@ -136,7 +212,7 @@
       </section>
       <section id="integracje">
         <h2>Integracje i urządzenia</h2>
-        <p>Usługi i rozgłaszanie skonfigurujesz w <strong>Ustawienia → Połączenia i udostępnianie</strong>. Glukometry, wstrzykiwacze i zegarek są w sekcji <strong>Sensory i urządzenia</strong>.</p>
+        <p class="guide-path">Usługi i rozgłaszanie skonfigurujesz w <strong>Ustawienia → Połączenia i udostępnianie</strong>. Glukometry, wstrzykiwacze i zegarek są w sekcji <strong>Sensory i urządzenia</strong>.</p>
         <dl>
           <dt>Nightscout i źródła HTTP</dt><dd>Nightscout może przekazywać dane z aplikacji do serwera lub dostarczać odczyty w trybie obserwatora. W zależności od trybu można też synchronizować wpisy dziennika. Osobne źródło HTTP pobiera dane ze zgodnego API.</dd>
           <dt>LibreView i konta dostawców</dt><dd>Ustaw region i jednostkę LibreView, skonfiguruj konto oraz odśwież uwierzytelnienie lub ponów rejestrację, gdy jest to potrzebne. Aplikacja udostępnia też osobne ustawienia dla wspieranych usług, m.in. Dexcom Share, MQ, Ottai i Lumiflex. Widoczność sekcji zależy od konfiguracji.</dd>
@@ -147,7 +223,7 @@
       </section>
       <section id="dane">
         <h2>Dane i diagnostyka</h2>
-        <p>Na karcie ustawień otwórz <strong>Dane i kopie zapasowe</strong>, <strong>Aplikacja i diagnostyka</strong> lub <strong>Reset i usuwanie danych</strong>, zależnie od zadania.</p>
+        <p class="guide-path">Na karcie ustawień otwórz <strong>Dane i kopie zapasowe</strong>, <strong>Aplikacja i diagnostyka</strong> lub <strong>Reset i usuwanie danych</strong>, zależnie od zadania.</p>
         <dl>
           <dt>Kopie, import i eksport</dt><dd>W ustawieniach danych wykonasz lub zaplanujesz kopię, zaimportujesz ustawienia bądź historię i wyeksportujesz dane. Opcje oraz zakres plików zależą od wybranej operacji.</dd>
           <dt>Dzienniki i gotowość CGM</dt><dd>W karcie czujnika możesz przejrzeć i wyeksportować dziennik połączenia. W ustawieniach aplikacji są także dzienniki debugowania i ekran gotowości CGM pomagający sprawdzić konfigurację.</dd>
