@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /GlucoKin/sitemap.xml
 
 Sitemap: https://vviktorr.github.io/GlucoKin/sitemap.xml
