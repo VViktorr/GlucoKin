@@ -307,6 +307,8 @@ private fun hbgiStatusRes(value: Float): Int = when {
 internal fun EpisodesCard(
     lows: EpisodeSummary,
     highs: EpisodeSummary,
+    readings: List<GlucosePoint>,
+    targets: StatsTargets,
     episodes: List<GlucoseEpisode>,
     unit: GlucoseUnit,
     modifier: Modifier = Modifier
@@ -391,7 +393,7 @@ internal fun EpisodesCard(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         episodes.sortedByDescending { it.startMillis }.forEach { episode ->
-                            EpisodeRow(episode = episode, unit = unit)
+                            EpisodeRow(episode, unit, readings, targets)
                         }
                     }
                 }
@@ -490,14 +492,46 @@ private fun EpisodeStatLine(label: String, value: String) {
 }
 
 @Composable
-private fun EpisodeRow(episode: GlucoseEpisode, unit: GlucoseUnit) {
+private fun EpisodeRow(episode: GlucoseEpisode, unit: GlucoseUnit, readings: List<GlucosePoint>, targets: StatsTargets) {
+    var showChart by remember(episode) { mutableStateOf(false) }
     val tone = if (episode.kind == EpisodeKind.LOW) TirVeryLowColor else TirVeryHighColor
     val zone = ZoneId.systemDefault()
     val formatter = remember { DateTimeFormatter.ofPattern("EEE d MMM · HH:mm", Locale.getDefault()) }
     val start = Instant.ofEpochMilli(episode.startMillis).atZone(zone)
+    if (showChart) {
+        val windowStart = episode.startMillis - 15 * 60_000L
+        val windowEnd = episode.endMillis + 15 * 60_000L
+        val points = remember(readings, windowStart, windowEnd) {
+            readings.filter { it.timestamp in windowStart..windowEnd }.sortedBy { it.timestamp }
+                .map { it.timestamp to it.value }
+        }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showChart = false },
+            title = { Text(formatter.format(start)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(if (episode.kind == EpisodeKind.LOW) R.string.episodes_lows else R.string.episodes_highs) +
+                        " · " + durationText(episode.durationMinutes) + " · " + formatMgDl(episode.extremeMgDl, unit))
+                    DayCurveChart(points, targets, windowStart, windowEnd, Modifier.height(180.dp),
+                        highlight = episode.startMillis..episode.endMillis)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        val clock = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
+                        Text(clock.format(java.util.Date(windowStart)))
+                        Text(clock.format(java.util.Date(windowEnd)))
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showChart = false }) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            }
+        )
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable { showChart = true }
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -770,7 +804,7 @@ internal fun DayDetailSheet(
                 )
                 Column(modifier = Modifier.heightIn(max = 260.dp)) {
                     dayEpisodes.forEach { episode ->
-                        EpisodeRow(episode = episode, unit = unit)
+                        EpisodeRow(episode, unit, readings, targets)
                     }
                 }
             }

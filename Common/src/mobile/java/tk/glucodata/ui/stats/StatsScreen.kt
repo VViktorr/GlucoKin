@@ -628,6 +628,8 @@ private fun StatsCardContent(
         StatsCard.EPISODES -> EpisodesCard(
             lows = uiState.summary.lowEpisodes,
             highs = uiState.summary.highEpisodes,
+            readings = uiState.readings,
+            targets = uiState.targets,
             episodes = uiState.summary.episodes,
             unit = uiState.unit
         )

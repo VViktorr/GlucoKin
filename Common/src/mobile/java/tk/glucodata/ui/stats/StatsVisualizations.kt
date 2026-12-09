@@ -474,7 +474,8 @@ internal fun DayCurveChart(
     targets: StatsTargets,
     windowStartMillis: Long,
     windowEndMillis: Long,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    highlight: LongRange? = null
 ) {
     if (points.size < 2) {
         Box(modifier = modifier, contentAlignment = Alignment.Center) {
@@ -506,6 +507,10 @@ internal fun DayCurveChart(
         fun x(timestamp: Long): Float =
             ((timestamp - startMillis).toFloat() / span.toFloat()) * size.width
 
+        highlight?.let { period ->
+            drawRect(lineColor.copy(alpha = 0.12f), Offset(x(period.first), 0f),
+                Size(x(period.last) - x(period.first), size.height))
+        }
         drawRect(
             color = bandColor,
             topLeft = Offset(0f, y(targets.highMgDl)),
