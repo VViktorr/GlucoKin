@@ -20,6 +20,21 @@ internal object GlucoseChartDots {
     val enabled: Boolean get() = state.value
     val scale: Float get() = scaleState.value
 
+    private val widthState by lazy { mutableStateOf(preferences.getFloat("chart_line_width", 1f).coerceIn(scaleRange)) }
+    private val gridState by lazy { mutableStateOf(preferences.getFloat("chart_grid_contrast", 1f).coerceIn(scaleRange)) }
+    val lineWidth get() = widthState.value
+    val gridContrast get() = gridState.value
+
+    fun setWidth(value: Float) {
+        widthState.value = value.coerceIn(scaleRange)
+        preferences.edit().putFloat("chart_line_width", lineWidth).apply()
+    }
+
+    fun setGrid(value: Float) {
+        gridState.value = value.coerceIn(scaleRange)
+        preferences.edit().putFloat("chart_grid_contrast", gridContrast).apply()
+    }
+
     fun set(enabled: Boolean) {
         preferences.edit().putBoolean(KEY, enabled).apply()
         state.value = enabled

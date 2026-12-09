@@ -27,6 +27,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -1665,22 +1668,50 @@ private fun UnitPickerDialog(isMmol: Boolean, onSelect: (Int) -> Unit, onDismiss
 
 @Composable
 private fun ThemePickerDialog(current: ThemeMode, onSelect: (ThemeMode) -> Unit, onDismiss: () -> Unit) {
-    val modes = ThemeMode.entries
-    ChoicePickerDialog(
-        title = stringResource(R.string.choose_theme),
-        options = modes.map { mode ->
-            stringResource(when (mode) {
-                ThemeMode.SYSTEM -> R.string.theme_system
-                ThemeMode.LIGHT -> R.string.theme_light
-                ThemeMode.DARK -> R.string.theme_dark
-                ThemeMode.GLUCOKIN -> R.string.appearance_glucokin
-                ThemeMode.HIGH_CONTRAST -> R.string.appearance_high_contrast
-                ThemeMode.AMOLED -> R.string.theme_amoled
-            })
+    var choice by rememberSaveable(current) { mutableStateOf(current) }
+    val palette = phoneColorScheme(choice, phoneDarkTheme(choice))
+    val layout by tk.glucodata.ui.stats.StatsLayoutStore.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LaunchedEffect(context) { tk.glucodata.ui.stats.StatsLayoutStore.ensureLoaded(context) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.choose_theme)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.fillMaxWidth().background(palette.background, MaterialTheme.shapes.medium).padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("126 →", Modifier.fillMaxWidth().background(palette.primaryContainer, MaterialTheme.shapes.small)
+                        .padding(8.dp), color = palette.onPrimaryContainer, style = MaterialTheme.typography.titleLarge)
+                    layout.dashboardRows.filter { it.isNotEmpty() }.forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            row.forEach { metric ->
+                                Text(stringResource(metric.titleResId), Modifier.weight(1f)
+                                    .background(palette.surfaceContainerHigh, MaterialTheme.shapes.extraSmall).padding(3.dp),
+                                    color = palette.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+                ThemeMode.entries.forEach { mode ->
+                    val label = when (mode) {
+                        ThemeMode.SYSTEM -> R.string.theme_system
+                        ThemeMode.LIGHT -> R.string.theme_light
+                        ThemeMode.DARK -> R.string.theme_dark
+                        ThemeMode.GLUCOKIN -> R.string.appearance_glucokin
+                        ThemeMode.HIGH_CONTRAST -> R.string.appearance_high_contrast
+                        ThemeMode.AMOLED -> R.string.theme_amoled
+                    }
+                    Row(Modifier.fillMaxWidth().clickable { choice = mode }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = choice == mode, onClick = null)
+                        Text(stringResource(label), Modifier.padding(start = 12.dp))
+                    }
+                }
+            }
         },
-        selectedIndex = modes.indexOf(current),
-        onSelect = { onSelect(modes[it]) },
-        onDismiss = onDismiss,
+        confirmButton = { TextButton(onClick = { onSelect(choice) }) { Text(stringResource(android.R.string.ok)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }
 

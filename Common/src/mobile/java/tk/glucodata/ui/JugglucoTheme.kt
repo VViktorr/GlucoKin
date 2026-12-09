@@ -55,17 +55,15 @@ enum class ThemeMode {
 }
 
 @Composable
-fun JugglucoTheme(
-    themeMode: ThemeMode = ThemeMode.SYSTEM,
-    content: @Composable () -> Unit
-) {
-    val context = LocalContext.current
-    val darkTheme = when (themeMode) {
+internal fun phoneDarkTheme(themeMode: ThemeMode): Boolean = when (themeMode) {
         ThemeMode.SYSTEM, ThemeMode.GLUCOKIN, ThemeMode.HIGH_CONTRAST -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
         ThemeMode.DARK, ThemeMode.AMOLED -> true
     }
 
+@Composable
+internal fun phoneColorScheme(themeMode: ThemeMode, darkTheme: Boolean): androidx.compose.material3.ColorScheme {
+    val context = LocalContext.current
     val baseColors = when {
         android.os.Build.VERSION.SDK_INT >= 31 && themeMode != ThemeMode.GLUCOKIN -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -74,7 +72,7 @@ fun JugglucoTheme(
         else -> FallbackLightColorScheme
     }
 
-    val colorScheme = if (themeMode == ThemeMode.AMOLED) {
+    return if (themeMode == ThemeMode.AMOLED) {
         baseColors.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black)
     } else if (themeMode == ThemeMode.HIGH_CONTRAST) {
         val foreground = if (darkTheme) Color.White else Color.Black
@@ -82,6 +80,16 @@ fun JugglucoTheme(
             onSurfaceVariant = foreground, outline = foreground)
     } else baseColors
 
+}
+
+@Composable
+fun JugglucoTheme(
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    content: @Composable () -> Unit
+) {
+    val context = LocalContext.current
+    val darkTheme = phoneDarkTheme(themeMode)
+    val colorScheme = phoneColorScheme(themeMode, darkTheme)
     val view = LocalView.current
     SideEffect {
         DashboardChartColors.update(
