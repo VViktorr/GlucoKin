@@ -1,0 +1,7 @@
+<resources>
+    <string name="widget_sample_title">Podgląd widżetu · przykładowe dane</string>
+    <string name="widget_sample_fresh">Świeży odczyt</string>
+    <string name="widget_sample_stale">Brak nowego odczytu</string>
+    <string name="widget_sample_compact">Wąski</string>
+    <string name="widget_sample_wide">Szeroki</string>
+</resources>
