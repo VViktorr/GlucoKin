@@ -51,7 +51,7 @@ private val LocalAppDarkTheme = staticCompositionLocalOf<Boolean?> { null }
 fun isAppInDarkTheme(): Boolean = LocalAppDarkTheme.current ?: isSystemInDarkTheme()
 
 enum class ThemeMode {
-    SYSTEM, LIGHT, DARK
+    SYSTEM, LIGHT, DARK, AMOLED
 }
 
 @Composable
@@ -63,16 +63,20 @@ fun JugglucoTheme(
     val darkTheme = when (themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
+        ThemeMode.DARK, ThemeMode.AMOLED -> true
     }
 
-    val colorScheme = when {
+    val baseColors = when {
         android.os.Build.VERSION.SDK_INT >= 31 -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
         darkTheme -> FallbackDarkColorScheme
         else -> FallbackLightColorScheme
     }
+
+    val colorScheme = if (themeMode == ThemeMode.AMOLED) {
+        baseColors.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black)
+    } else baseColors
 
     val view = LocalView.current
     SideEffect {

@@ -298,6 +298,7 @@ fun ExpressiveSettingsScreen(
         ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
         ThemeMode.LIGHT -> stringResource(R.string.theme_light)
         ThemeMode.DARK -> stringResource(R.string.theme_dark)
+        ThemeMode.AMOLED -> stringResource(R.string.theme_amoled)
     }
     val graphSmoothingLabel = if (chartSmoothingMinutes <= 0) {
         stringResource(R.string.settings_smoothing_off_desc)
@@ -1640,6 +1641,7 @@ private fun ThemePickerDialog(current: ThemeMode, onSelect: (ThemeMode) -> Unit,
                 ThemeMode.SYSTEM -> R.string.theme_system
                 ThemeMode.LIGHT -> R.string.theme_light
                 ThemeMode.DARK -> R.string.theme_dark
+                ThemeMode.AMOLED -> R.string.theme_amoled
             })
         },
         selectedIndex = modes.indexOf(current),
