@@ -280,6 +280,16 @@ object StatsLayoutStore {
         )
     }
 
+    fun restoreDashboard(previous: StatsLayoutState, expected: StatsLayoutState) = update { current ->
+        if (current.dashboardMetrics != expected.dashboardMetrics ||
+            current.dashboardRowByMetric != expected.dashboardRowByMetric) current
+        else current.copy(
+            dashboardMetrics = previous.dashboardMetrics,
+            dashboardRowByMetric = previous.dashboardRowByMetric,
+            dashboardChosen = previous.dashboardChosen
+        )
+    }
+
     fun setDashboardRows(rows: List<List<StatsMetric>>) = update { current ->
         val pinned = current.dashboardMetrics.toSet()
         val rowByMetric = rows.take(MAX_DASHBOARD_ROWS)

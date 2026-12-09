@@ -1270,6 +1270,13 @@ internal fun PinnedStatsStrip(
 
     // -1 means the picker is choosing a metric for a new slot.
     var editingSlot by remember { mutableStateOf<Int?>(null) }
+    val layoutMessage = stringResource(R.string.dashboard_tiles_updated)
+    fun offerUndo(previous: StatsLayoutState) {
+        val updated = StatsLayoutStore.state.value
+        if (previous != updated) tk.glucodata.ui.UndoSnackbar.show(layoutMessage) {
+            StatsLayoutStore.restoreDashboard(previous, updated)
+        }
+    }
     val dragState = rememberMetricDragState(
         order = pinned,
         onReordered = StatsLayoutStore::setDashboardMetrics
@@ -1352,8 +1359,7 @@ internal fun PinnedStatsStrip(
                         cells.first()(Modifier.fillMaxHeight(), 1f)
                     }
                     metrics.forEach { metric ->
-                        val weight = if (metric == converter && metrics.size > 2) 2f else 1f
-                        cellByMetric.getValue(metric)(Modifier.weight(weight).fillMaxHeight(), 1f)
+                        cellByMetric.getValue(metric)(Modifier.weight(1f).fillMaxHeight(), 1f)
                     }
                 }
             }
@@ -1503,7 +1509,9 @@ internal fun PinnedStatsStrip(
             alreadyPinned = pinned,
             dashboardRows = layout.dashboardRows,
             onRowsChanged = { newRows ->
+                val previous = StatsLayoutStore.state.value
                 StatsLayoutStore.setDashboardRows(newRows)
+                offerUndo(previous)
                 editingSlot = pinned.getOrNull(slot)
                     ?.let { StatsLayoutStore.state.value.dashboardMetrics.indexOf(it) }
                     ?.takeIf { it >= 0 } ?: -1
@@ -1517,7 +1525,9 @@ internal fun PinnedStatsStrip(
             },
             onRemove = if (slot in pinned.indices) {
                 {
+                    val previous = StatsLayoutStore.state.value
                     StatsLayoutStore.replaceDashboardMetric(slot, null)
+                    offerUndo(previous)
                     editingSlot = null
                 }
             } else {
@@ -1529,6 +1539,7 @@ internal fun PinnedStatsStrip(
             onTogglePinned = { metric ->
                 val currentMetric = pinned.getOrNull(slot)
                 val wasPinned = metric in pinned
+                val previous = StatsLayoutStore.state.value
                 val accepted = StatsLayoutStore.setPinnedToDashboard(
                     metric = metric,
                     pinned = !wasPinned
@@ -1536,6 +1547,7 @@ internal fun PinnedStatsStrip(
                 if (!accepted) {
                     view.performHapticFeedback(HapticFeedbackConstants.REJECT)
                 } else if (wasPinned) {
+                    offerUndo(previous)
                     // Keep editing the same card when an earlier pin is removed. If the
                     // selected card itself was unpinned, naturally continue in add mode.
                     editingSlot = currentMetric
