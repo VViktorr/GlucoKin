@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_favorites">Ulubione ustawienia</string>
+    <string name="setting_pin">Przypnij ustawienie</string>
+    <string name="setting_unpin">Odepnij ustawienie</string>
+</resources>

@@ -275,6 +275,24 @@ fun ExpressiveSettingsScreen(
             }
         }
     }
+    val favoriteStore = remember(context) { context.getSharedPreferences("settings_favorites", 0) }
+    var favorites by remember(favoriteStore) {
+        mutableStateOf(favoriteStore.getStringSet("entries", emptySet()).orEmpty().toSet())
+    }
+    fun favoriteKey(result: ResolvedSettingsSearchEntry): String =
+        (result.entry.path + result.entry.title).joinToString("/") { context.resources.getResourceEntryName(it) }
+
+    val favoriteButton: @Composable (ResolvedSettingsSearchEntry) -> Unit = { result ->
+        val key = favoriteKey(result)
+        val pinned = key in favorites
+        IconButton(onClick = {
+            favorites = if (pinned) favorites - key else favorites + key
+            favoriteStore.edit().putStringSet("entries", favorites).apply()
+        }) {
+            Icon(if (pinned) Symbols.PushPinFilled else Symbols.PushPin,
+                stringResource(if (pinned) R.string.setting_unpin else R.string.setting_pin))
+        }
+    }
     val searchResults = remember(searchQuery, searchCandidates) {
         SettingsSearchMatcher.matches(searchQuery, searchCandidates)
     }
@@ -497,6 +515,7 @@ fun ExpressiveSettingsScreen(
                 SettingsSearchResults(
                     query = searchQuery,
                     results = searchResults,
+                    favoriteButton = favoriteButton,
                     onOpen = { openSearchResult(it) }
                 )
             }
@@ -504,6 +523,17 @@ fun ExpressiveSettingsScreen(
         }
 
         if (category == null) {
+            val pinnedSettings = searchCandidates.map { it.item }.filter { favoriteKey(it) in favorites }
+            if (pinnedSettings.isNotEmpty()) item {
+                Text(stringResource(R.string.settings_favorites), style = MaterialTheme.typography.titleMedium)
+            }
+            pinnedSettings.forEach { result ->
+                item {
+                    SettingsItem(title = result.title, subtitle = result.location,
+                        icon = result.entry.icon, onClick = { openSearchResult(result) },
+                        trailingContent = { favoriteButton(result) })
+                }
+            }
             item(key = "readiness") {
                 DashboardCgmReadinessBanner(onOpenReadiness = { navController.navigate("settings/cgm-readiness") })
             }
