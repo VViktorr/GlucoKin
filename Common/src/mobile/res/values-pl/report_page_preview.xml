@@ -1,0 +1,5 @@
+<resources>
+    <string name="report_page_preview">Podgląd pierwszej strony PDF</string>
+    <string name="report_page_hide">Ukryj podgląd</string>
+    <string name="report_page_failed">Nie udało się wyświetlić podglądu</string>
+</resources>

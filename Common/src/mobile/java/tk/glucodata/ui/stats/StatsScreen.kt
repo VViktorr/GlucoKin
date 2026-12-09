@@ -497,6 +497,7 @@ fun StatsScreen(
 
         if (showShareSheet) {
             StatsExportSheet(
+                resolvePreview = { request -> resolveReportState(request) },
                 initialDays = initialReportDays,
                 activeCustomRange = uiState.activeRange?.takeIf { uiState.selectedRange == null },
                 initialOptions = remember(showShareSheet) { loadReportOptions() },
