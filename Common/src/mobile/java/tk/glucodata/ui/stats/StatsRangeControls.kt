@@ -1,10 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
 package tk.glucodata.ui.stats
-import androidx.compose.animation.core.animateDpAsState
-import tk.glucodata.ui.util.ExpressiveMotion
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import tk.glucodata.ui.components.rememberExpandedModalSheetState
 
 import tk.glucodata.ui.util.appButtonShapes
@@ -12,16 +8,15 @@ import tk.glucodata.ui.util.appButtonShapes
 import tk.glucodata.ui.components.AdaptiveButtonRow
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DateRangePickerState
@@ -37,14 +32,13 @@ import tk.glucodata.ui.components.StableModalBottomSheet
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -195,52 +189,35 @@ fun StatsRangeSelectorControl(
             modifier = Modifier.fillMaxWidth(),
             stackGap = 12.dp,
             trailing = {
-                val interaction = remember { MutableInteractionSource() }
-                val pressed by interaction.collectIsPressedAsState()
-                val corner by animateDpAsState(
-                    if (pressed) 8.dp else 16.dp, ExpressiveMotion.fastEffects(), label = "statisticsDateCorner",
-                )
-                Surface(
-                    modifier = Modifier.heightIn(min = 36.dp),
+                val custom = selectedRange == null
+                FilledTonalButton(
                     onClick = onCustomRangeClick,
-                    interactionSource = interaction,
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(corner),
-                    color = if (selectedRange == null) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
-                    },
-                    contentColor = if (selectedRange == null) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+                    shapes = ButtonDefaults.shapes(),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = if (custom) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = if (custom) MaterialTheme.colorScheme.onPrimaryContainer
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .animateContentSize()
-                            .heightIn(min = 36.dp)
-                            .padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Symbols.DateRangeFilled,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                    Icon(
+                        imageVector = Symbols.DateRangeFilled,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.size(8.dp))
+                    AnimatedContent(
+                        targetState = subtitle ?: stringResource(R.string.statistics_subtitle),
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "statsRangeSubtitle",
+                    ) { targetSubtitle ->
+                        Text(
+                            text = targetSubtitle,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        AnimatedContent(
-                            targetState = subtitle ?: stringResource(R.string.statistics_subtitle),
-                            transitionSpec = { fadeIn() togetherWith fadeOut() },
-                            label = "statsRangeSubtitle"
-                        ) { targetSubtitle ->
-                            Text(
-                                text = targetSubtitle,
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
                     }
                 }
             },
