@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tk.glucodata.R
+import tk.glucodata.ui.withoutEnlargement
 import tk.glucodata.ui.components.CompactSheetDragHandle
 import tk.glucodata.ui.components.StableModalBottomSheet
 import tk.glucodata.ui.util.AdaptiveWindowWidthClass
@@ -144,7 +145,7 @@ internal fun ScoreTile(
     val tileShape = RoundedCornerShape(topStart = 20.dp, topEnd = 12.dp, bottomStart = 12.dp, bottomEnd = 20.dp)
     val tileColor = tone.copy(alpha = 0.09f)
         .compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
-    val titleStyle = MaterialTheme.typography.titleMedium.copy(lineHeight = 22.sp)
+    val titleStyle = MaterialTheme.typography.titleMediumEmphasized.copy(lineHeight = 22.sp)
     val statusStyle = MaterialTheme.typography.titleSmall.copy(lineHeight = 20.sp)
     val valueStyle = valueStyleOverride ?: scoreTileValueStyle()
     Box(
@@ -201,6 +202,15 @@ internal fun ScoreTile(
                     }
                 }
                 val statusNeedsOwnRow = forceStatusOwnRow ?: autoStatusNeedsOwnRow
+                val statusAutoSize = if (density.fontScale > 1f) {
+                    TextAutoSize.StepBased(
+                        minFontSize = statusStyle.fontSize.withoutEnlargement(density),
+                        maxFontSize = statusStyle.fontSize,
+                        stepSize = 0.5.sp
+                    )
+                } else {
+                    null
+                }
                 val autoTitleNeedsOwnRow = remember(
                     forceTitleOwnRow, title, value, expandable, textMeasurer, density,
                     valueStyle, titleStyle, sharedWidthPx
@@ -237,27 +247,49 @@ internal fun ScoreTile(
                             titleStyle = titleStyle,
                             maxLines = 2
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Bottom
-                        ) {
-                            Text(
-                                text = status,
-                                style = statusStyle,
-                                color = tone,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                        if (statusNeedsOwnRow) {
                             Text(
                                 text = value,
                                 style = valueStyle,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(start = 8.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 maxLines = 1,
                                 softWrap = false,
                                 textAlign = TextAlign.End
                             )
+                            if (hasStatus) {
+                                Text(
+                                    text = status,
+                                    style = statusStyle,
+                                    autoSize = statusAutoSize,
+                                    color = tone,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Bottom
+                            ) {
+                                Text(
+                                    text = status,
+                                    style = statusStyle,
+                                    color = tone,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = value,
+                                    style = valueStyle,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(start = 8.dp),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    textAlign = TextAlign.End
+                                )
+                            }
                         }
                     }
                 } else
@@ -291,6 +323,7 @@ internal fun ScoreTile(
                         Text(
                             text = status,
                             style = statusStyle,
+                            autoSize = statusAutoSize,
                             color = tone,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -377,6 +410,18 @@ private fun TileTitle(
     modifier: Modifier = Modifier,
     maxLines: Int = 1
 ) {
+    val density = LocalDensity.current
+    val singleWordWrapGuard = maxLines > 1 && density.fontScale > 1f && title.none { it.isWhitespace() }
+    val effectiveMaxLines = if (singleWordWrapGuard) 1 else maxLines
+    val titleAutoSize = if (singleWordWrapGuard) {
+        TextAutoSize.StepBased(
+            minFontSize = titleStyle.fontSize.withoutEnlargement(density),
+            maxFontSize = titleStyle.fontSize,
+            stepSize = 0.5.sp
+        )
+    } else {
+        null
+    }
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -385,9 +430,10 @@ private fun TileTitle(
         Text(
             text = title,
             style = titleStyle,
+            autoSize = titleAutoSize,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f, fill = false),
-            maxLines = maxLines,
+            maxLines = effectiveMaxLines,
             overflow = TextOverflow.Ellipsis
         )
         if (expandable) {
@@ -451,7 +497,7 @@ internal fun rememberScoreTileTitleNeedsOwnRow(
 ): Boolean {
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
-    val titleStyle = MaterialTheme.typography.titleMedium.copy(lineHeight = 22.sp)
+    val titleStyle = MaterialTheme.typography.titleMediumEmphasized.copy(lineHeight = 22.sp)
     return remember(contentWidth, title, value, expandable, density, textMeasurer, titleStyle, valueStyle) {
         titleOverflows(
             title = title,
