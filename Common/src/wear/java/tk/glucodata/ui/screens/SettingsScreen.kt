@@ -46,6 +46,7 @@ fun SettingsScreen(
         }
         onDispose(stop)
     }
+    val accent = tk.glucodata.ui.theme.watchAccent()
     ScreenScaffold(timeText = { TimeText() }) {
         ScalingLazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -68,6 +69,13 @@ fun SettingsScreen(
                     stringResource(R.string.restart_app),
                     onClick = { context.findActivity()?.fullRestart() },
                 )
+            }
+            item { WearSectionTitle(stringResource(R.string.watch_accent_title)) }
+            items(tk.glucodata.ui.theme.WatchAccent.entries.size) { index ->
+                val option = tk.glucodata.ui.theme.WatchAccent.entries[index]
+                RadioButton(selected = accent == option,
+                    onSelect = { tk.glucodata.ui.theme.watchAppearance(context).edit().putString("accent", option.name).apply() },
+                    label = { Text(stringResource(option.title)) }, modifier = Modifier.fillMaxWidth())
             }
             item { WearSectionTitle(stringResource(R.string.wear_ongoing_icon_title)) }
             val iconOptions = listOf(

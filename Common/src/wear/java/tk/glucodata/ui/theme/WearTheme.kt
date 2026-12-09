@@ -2,7 +2,8 @@
 
 package tk.glucodata.ui.theme
 
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import tk.glucodata.settings.observeChanges
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -75,10 +76,35 @@ private fun wearTypography(family: FontFamily? = null): Typography {
     )
 }
 
+internal enum class WatchAccent(val title: Int) {
+    BLUE(R.string.watch_accent_blue), MINT(R.string.watch_accent_mint), VIOLET(R.string.watch_accent_violet)
+}
+
+internal fun watchAppearance(context: android.content.Context) =
+    context.getSharedPreferences("watch_appearance", android.content.Context.MODE_PRIVATE)
+
+@Composable
+internal fun watchAccent(): WatchAccent {
+    val prefs = watchAppearance(LocalContext.current)
+    fun read() = WatchAccent.entries.firstOrNull { it.name == prefs.getString("accent", null) } ?: WatchAccent.BLUE
+    var accent by remember(prefs) { mutableStateOf(read()) }
+    DisposableEffect(prefs) {
+        val stop = prefs.observeChanges("accent") { accent = read() }
+        onDispose(stop)
+    }
+    return accent
+}
+
 @Composable
 fun WearJugglucoTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = WearColors,
+        colorScheme = when (watchAccent()) {
+            WatchAccent.BLUE -> WearColors
+            WatchAccent.MINT -> WearColors.copy(primary = Color(0xFFA0EBD1), onPrimary = Color(0xFF00382A),
+                primaryContainer = Color(0xFF145540), onPrimaryContainer = Color(0xFFB7F9E0))
+            WatchAccent.VIOLET -> WearColors.copy(primary = Color(0xFFD8B9FF), onPrimary = Color(0xFF37135C),
+                primaryContainer = Color(0xFF533471), onPrimaryContainer = Color(0xFFEFDAFF))
+        },
         typography = rememberAppFont().let { wearTypography(if (it == FontCatalog.Family.IBM_PLEX) null else it.composeFamily(LocalContext.current)) },
         content = content,
     )

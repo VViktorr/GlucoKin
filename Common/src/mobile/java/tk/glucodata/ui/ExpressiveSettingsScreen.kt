@@ -1180,7 +1180,7 @@ fun ExpressiveSettingsScreen(
     pendingSettingsImportUri?.let { uri ->
         ConfirmActionDialog(
             title = stringResource(R.string.settings_import_confirm_title),
-            message = stringResource(R.string.settings_import_confirm_message),
+            message = backupImportDescription(uri),
             icon = Symbols.SettingsFilled,
             onConfirm = {
                 pendingSettingsImportUri = null
@@ -1216,7 +1216,7 @@ fun ExpressiveSettingsScreen(
     pendingExportPackageImportUri?.let { uri ->
         ConfirmActionDialog(
             title = stringResource(R.string.import_data_settings),
-            message = stringResource(R.string.settings_import_confirm_message),
+            message = backupImportDescription(uri),
             icon = Symbols.FolderOpenFilled,
             onConfirm = {
                 pendingExportPackageImportUri = null

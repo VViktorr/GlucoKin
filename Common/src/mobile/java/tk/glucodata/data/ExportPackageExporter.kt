@@ -92,7 +92,8 @@ object ExportPackageExporter {
         val journalEntries: Int,
         val journalFoods: Int,
         val insulinPresets: Int,
-        val calibrations: Int
+        val calibrations: Int,
+        val createdAtEpochMillis: Long = 0L
     )
 
     enum class ImportFileType {
@@ -176,7 +177,9 @@ object ExportPackageExporter {
                     uri,
                     mapOf(HISTORY_READINGS to readings.sink, HISTORY_DELETED_READINGS to deletedReadings.sink)
                 )
-                validateBackupPayload(payload, readings, deletedReadings)
+                validateBackupPayload(payload, readings, deletedReadings).copy(
+                    createdAtEpochMillis = payload.optLong("createdAtEpochMillis", 0L)
+                )
             }
         }
     }
