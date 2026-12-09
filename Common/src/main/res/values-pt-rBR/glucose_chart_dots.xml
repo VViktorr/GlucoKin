@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_glucose_chart_dots">Mostrar as leituras de glicose como pontos</string>
+    <string name="dashboard_glucose_chart_dot_size">Tamanho dos pontos no gráfico de glicose</string>
+</resources>

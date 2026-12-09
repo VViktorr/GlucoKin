@@ -532,6 +532,7 @@ fun SettingsSlider(
     modifier: Modifier = Modifier,
     searchAnchor: String? = null,
     onValueChangeFinished: (() -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
     Column(
     modifier = modifier
@@ -543,11 +544,12 @@ fun SettingsSlider(
         ),
     verticalArrangement = Arrangement.spacedBy(SliderHeaderGap)
     ) {
-    SliderHeader(label = title, value = valueText)
+    SliderHeader(label = title, value = valueText, enabled = enabled)
         ControlledSlider(
             value = value,
             onValueChange = onValueChange,
             onValueChangeFinished = onValueChangeFinished,
+            enabled = enabled,
             valueRange = range,
             steps = steps,
             colors = SliderDefaults.colors(

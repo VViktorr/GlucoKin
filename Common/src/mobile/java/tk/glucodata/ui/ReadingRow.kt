@@ -2,6 +2,10 @@
 
 package tk.glucodata.ui
 
+import androidx.compose.animation.core.animateIntAsState
+import tk.glucodata.ui.util.ExpressiveMotion
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.ButtonDefaults
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.clickable
@@ -19,7 +23,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -466,12 +469,18 @@ fun ReadingRow(
             @Composable
             fun JournalAddAffordance(modifier: Modifier = Modifier) {
                 if (showLeadingAction && onLeadingActionClick != null) {
+                    val interaction = remember { MutableInteractionSource() }
+                    val pressed by interaction.collectIsPressedAsState()
+                    val corner by animateIntAsState(
+                        if (pressed) 30 else 50, ExpressiveMotion.fastEffects(), label = "journalAddCorner",
+                    )
                     Surface(
                         onClick = onLeadingActionClick,
+                        interactionSource = interaction,
                         modifier = modifier
                             .size(24.dp)
                             .alpha(leadingActionEmphasis.coerceIn(0f, 1f)),
-                        shape = CircleShape,
+                        shape = RoundedCornerShape(percent = corner),
                         color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(
                             alpha = 0.38f + (0.18f * leadingActionEmphasis.coerceIn(0f, 1f))
                         ),

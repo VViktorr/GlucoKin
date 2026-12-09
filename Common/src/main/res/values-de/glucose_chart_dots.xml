@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_glucose_chart_dots">Glukosewerte als Punkte anzeigen</string>
+    <string name="dashboard_glucose_chart_dot_size">Punktgröße im Glukosediagramm</string>
+</resources>

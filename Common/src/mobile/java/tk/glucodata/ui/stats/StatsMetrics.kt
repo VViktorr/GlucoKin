@@ -537,11 +537,8 @@ internal fun metricSpec(
     val swingyWord = stringResource(R.string.gvi_poor)
     val typicalWord = stringResource(R.string.typical)
     val noneWord = stringResource(R.string.stats_metric_none)
-    val rangeWord = stringResource(R.string.range)
     val targetWord = stringResource(R.string.gmi_target)
     val tirWord = stringResource(R.string.tir)
-    val stabilityWord = stringResource(R.string.stability)
-    val trendWord = stringResource(R.string.stats_trend)
 
     fun bandTone(valueMgDl: Float): Color = when {
         valueMgDl < targets.lowMgDl || valueMgDl > targets.highMgDl -> TirVeryHighColor
@@ -573,14 +570,14 @@ internal fun metricSpec(
         StatsMetric.TIME_IN_RANGE -> spec(
             value = String.format(Locale.getDefault(), "%.0f%%", summary.tir.inRangePercent),
             status = if (summary.tir.inRangePercent >= 70f) onTargetWord else belowTargetWord,
-            meta = "$rangeWord $targetRange",
+            meta = targetRange,
             tone = tirHeatColor(summary.tir.inRangePercent)
         )
 
         StatsMetric.AVERAGE -> spec(
             value = formatMgDl(summary.avgMgDl, unit),
             status = bandStatus(summary.avgMgDl),
-            meta = "$rangeWord $targetRange",
+            meta = targetRange,
             tone = bandTone(summary.avgMgDl)
         )
 
@@ -591,7 +588,7 @@ internal fun metricSpec(
             spec(
                 value = String.format(Locale.getDefault(), "%.1f%%", summary.gmiPercent),
                 status = if (band == GmiBand.AT_TARGET) targetWord else highWord,
-                meta = "$targetWord <${formatLocalePercent(GmiBand.TARGET_PERCENT, fractionDigits = 1)}",
+                meta = "<${formatLocalePercent(GmiBand.TARGET_PERCENT, fractionDigits = 1)}",
                 tone = when (band) {
                     GmiBand.AT_TARGET -> TirInRangeColor
                     GmiBand.ABOVE_TARGET -> TirHighColor
@@ -610,7 +607,7 @@ internal fun metricSpec(
             // The consensus threshold, the same way A1c states its own. The tile reserved
             // this line for its neighbour's benefit and then left it blank, which is a
             // hole where a number every CV reading is judged against could sit.
-            meta = "$targetWord ${String.format(Locale.getDefault(), "<%.0f%%", 36f)}",
+            meta = "<${formatLocalePercent(36f, fractionDigits = 0)}",
             tone = when {
                 summary.cvPercent < 32f -> TirInRangeColor
                 summary.cvPercent < 40f -> TirHighColor
@@ -638,7 +635,7 @@ internal fun metricSpec(
         StatsMetric.MEDIAN -> spec(
             value = formatMgDl(summary.medianMgDl, unit),
             status = bandStatus(summary.medianMgDl),
-            meta = "$typicalWord · ${String.format(Locale.getDefault(), "%.0f%% %s", summary.tir.inRangePercent, tirWord)}",
+            meta = "${formatLocalePercent(summary.tir.inRangePercent, fractionDigits = 0)} $tirWord",
             tone = bandTone(summary.medianMgDl)
         )
 
@@ -668,7 +665,7 @@ internal fun metricSpec(
             // One deviation either side of the mean, stated the way IQR states its own
             // bounds. A spread is only meaningful against the level it is a spread around,
             // and the tile was reserving this line and leaving it empty.
-            meta = "${formatMgDl((summary.avgMgDl - summary.stdDevMgDl).coerceAtLeast(0f), unit)}-" +
+            meta = "${formatMgDl((summary.avgMgDl - summary.stdDevMgDl).coerceAtLeast(0f), unit)}–" +
                 formatMgDl(summary.avgMgDl + summary.stdDevMgDl, unit),
             tone = when {
                 summary.cvPercent < 32f -> TirInRangeColor
@@ -716,7 +713,7 @@ internal fun metricSpec(
                     else -> R.string.risk_high
                 }
             ),
-            meta = "$targetWord ${String.format(Locale.getDefault(), "<%.1f", 2.5f)}",
+            meta = String.format(Locale.getDefault(), "<%.1f", 2.5f),
             tone = if (summary.risk.lbgi < 2.5f) TirInRangeColor else TirVeryLowColor,
             infoText = stringResource(R.string.lbgi_description)
         )
@@ -730,7 +727,7 @@ internal fun metricSpec(
                     else -> R.string.risk_high
                 }
             ),
-            meta = "$targetWord ${String.format(Locale.getDefault(), "<%.1f", 4.5f)}",
+            meta = String.format(Locale.getDefault(), "<%.1f", 4.5f),
             tone = if (summary.risk.hbgi < 4.5f) TirInRangeColor else TirVeryHighColor,
             infoText = stringResource(R.string.hbgi_description)
         )
@@ -750,9 +747,7 @@ internal fun metricSpec(
         StatsMetric.GVI -> spec(
             value = String.format(Locale.getDefault(), "%.2f", summary.gvi.value),
             status = stringResource(summary.gvi.labelResId),
-            // Rate of change dropped: it never fitted on one line in any language, and
-            // GVI is already a rate-of-change score.
-            meta = "$stabilityWord ${String.format(Locale.getDefault(), "%.0f%%", summary.gvi.stability)}",
+            meta = String.format(Locale.getDefault(), "<%.2f", 1.55f),
             tone = when {
                 summary.gvi.value < 1.55f -> TirInRangeColor
                 summary.gvi.value < 1.90f -> TirHighColor
@@ -773,7 +768,7 @@ internal fun metricSpec(
                 summary.dawnRiseMgDl < 55f -> middlingWord
                 else -> swingyWord
             },
-            meta = "00:00-09:00",
+            meta = "00:00–09:00",
             tone = when {
                 summary.dawnRiseMgDl < 30f -> TirInRangeColor
                 summary.dawnRiseMgDl < 55f -> TirHighColor
@@ -789,7 +784,7 @@ internal fun metricSpec(
                 summary.mageMgDl < 90f -> middlingWord
                 else -> swingyWord
             },
-            meta = "$targetWord <${formatMgDl(45f, unit)}",
+            meta = "<${formatMgDl(45f, unit)}",
             tone = when {
                 summary.mageMgDl < 45f -> TirInRangeColor
                 summary.mageMgDl < 90f -> TirHighColor
@@ -806,7 +801,7 @@ internal fun metricSpec(
                 summary.moddMgDl < 60f -> middlingWord
                 else -> swingyWord
             },
-            meta = "$targetWord <${formatMgDl(36f, unit)}",
+            meta = "<${formatMgDl(36f, unit)}",
             tone = when {
                 summary.moddMgDl < 36f -> TirInRangeColor
                 summary.moddMgDl < 60f -> TirHighColor
@@ -826,7 +821,7 @@ internal fun metricSpec(
         StatsMetric.PSG -> spec(
             value = formatMgDl(summary.psg.baselineMgDl, unit),
             status = stringResource(summary.psg.labelResId),
-            meta = "${String.format(Locale.getDefault(), "%.0f%%", summary.psg.confidence)} · $trendWord ${if (summary.psg.trend >= 0f) "+" else ""}${String.format(Locale.getDefault(), "%.0f%%", summary.psg.trend * 100f)}",
+            meta = "${formatLocalePercent(summary.psg.confidence, fractionDigits = 0)} · ${if (summary.psg.trend >= 0f) "+" else ""}${formatLocalePercent(summary.psg.trend * 100f, fractionDigits = 0)}",
             tone = when (summary.psg.labelResId) {
                 R.string.psg_stable -> TirInRangeColor
                 R.string.psg_low -> TirLowColor

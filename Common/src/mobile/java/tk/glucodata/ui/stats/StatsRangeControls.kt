@@ -1,6 +1,10 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
 package tk.glucodata.ui.stats
+import androidx.compose.animation.core.animateDpAsState
+import tk.glucodata.ui.util.ExpressiveMotion
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import tk.glucodata.ui.components.rememberExpandedModalSheetState
 
 import tk.glucodata.ui.util.appButtonShapes
@@ -191,10 +195,16 @@ fun StatsRangeSelectorControl(
             modifier = Modifier.fillMaxWidth(),
             stackGap = 12.dp,
             trailing = {
+                val interaction = remember { MutableInteractionSource() }
+                val pressed by interaction.collectIsPressedAsState()
+                val corner by animateDpAsState(
+                    if (pressed) 8.dp else 16.dp, ExpressiveMotion.fastEffects(), label = "statisticsDateCorner",
+                )
                 Surface(
                     modifier = Modifier.heightIn(min = 36.dp),
                     onClick = onCustomRangeClick,
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                    interactionSource = interaction,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(corner),
                     color = if (selectedRange == null) {
                         MaterialTheme.colorScheme.primaryContainer
                     } else {

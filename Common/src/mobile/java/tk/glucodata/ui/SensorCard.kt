@@ -2,6 +2,8 @@
 
 package tk.glucodata.ui
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.draw.shadow
 import tk.glucodata.ui.components.ControlledSlider
 import tk.glucodata.ui.components.rememberExpandedModalSheetState
@@ -320,13 +322,19 @@ private fun SensorIdentityControl(
         }
         if (colorPickable) {
             Spacer(modifier = Modifier.width(2.dp))
+            val colorInteraction = remember { MutableInteractionSource() }
+            val colorPressed by colorInteraction.collectIsPressedAsState()
             Box(
                 modifier = Modifier
                     .width(40.dp)
                     .fillMaxHeight()
-                    .clip(ConnectedButtonShapes.Trailing)
+                    .clip(if (colorPressed) ConnectedButtonShapes.TrailingPressed else ConnectedButtonShapes.Trailing)
                     .background(color.copy(alpha = 0.12f))
-                    .clickable(onClick = onPickColor),
+                    .clickable(
+                        interactionSource = colorInteraction,
+                        indication = LocalIndication.current,
+                        onClick = onPickColor,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
