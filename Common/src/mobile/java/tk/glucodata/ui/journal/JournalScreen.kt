@@ -52,6 +52,7 @@ import tk.glucodata.ui.FontScaleCap
 import tk.glucodata.R
 import tk.glucodata.RemoteIobSnapshot
 import tk.glucodata.UiRefreshBus
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import tk.glucodata.data.journal.JournalEntry
 import tk.glucodata.data.journal.JournalEntryType
@@ -141,6 +142,9 @@ fun JournalScreen(
     val sortedHistory = remember(glucoseHistory) { glucoseHistory.ascendingByTimestamp() }
     val presetsById = remember(journalInsulinPresets) { journalInsulinPresets.associateBy { it.id } }
     val foodsById = remember(journalFoods) { journalFoods.associateBy { it.id } }
+    val listState = rememberLazyListState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var focusTimestamp by rememberSaveable { mutableStateOf<Long?>(null) }
     var selectedChartRange by rememberSaveable { mutableStateOf(TimeRange.H3) }
     var viewportSnapshot by remember { mutableStateOf<ChartViewportSnapshot?>(null) }
     var selectedTypeFilters by rememberSaveable {
@@ -187,7 +191,7 @@ fun JournalScreen(
             .then(if (useStatusBarsPadding) Modifier.statusBarsPadding() else Modifier)
     ) {
         LazyColumn(
-            state = rememberLazyListState().scrollsUnderTopBar(),
+            state = listState.scrollsUnderTopBar(),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 16.dp,
@@ -224,6 +228,8 @@ fun JournalScreen(
                         DashboardChartSection(
                             modifier = Modifier.matchParentSize(),
                             appChartRangeColors = chartRangeColors,
+                            focusTimestamp = focusTimestamp,
+                            onTimestampFocused = { focusTimestamp = null },
                             glucoseHistory = sortedHistory,
                             dataBounds = timelineExtents?.let { ChartDataBounds(it.earliestMs, it.latestMs) },
                             onVisibleRangeChanged = onVisibleRangeChanged,
@@ -339,51 +345,62 @@ fun JournalScreen(
                         items = section.items,
                         key = { index, _ -> section.keys[index] }
                     ) { index, item ->
-                        val point = item.point
-                        if (point != null) {
-                            ReadingRow(
-                                point = point,
-                                unit = unit,
-                                viewMode = viewMode,
-                                index = 0,
-                                totalCount = section.items.size,
-                                history = item.trendHistory,
-                                sensorId = sensorId,
-                                calibrations = calibrations,
-                                journalEntries = item.entries,
-                                journalPresetsById = presetsById,
-                                journalFoodsById = foodsById,
-                                journalChipExpanded = true,
-                                onJournalEntryClick = onJournalEntryClick,
-                                highlightLeadRow = false,
-                                showLeadingAction = false,
-                                onLeadingActionClick = {
-                                    onAddJournalEntry(item.timestamp, selectedTypes.singleOrNull(), point.value, null)
-                                },
-                                isGroupStart = index == 0,
-                                isGroupEnd = index == section.items.lastIndex,
-                                dividerHorizontalInset = 0.dp,
-                                onValueClick = {
-                                    onAddJournalEntry(item.timestamp, selectedTypes.singleOrNull(), point.value, null)
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        } else {
-                            JournalTimelineRow(
-                                timestamp = item.timestamp,
-                                unit = unit,
-                                journalEntries = item.entries,
-                                journalPresetsById = presetsById,
-                                journalFoodsById = foodsById,
-                                onJournalEntryClick = onJournalEntryClick,
-                                onAddJournalEntry = {
-                                    onAddJournalEntry(item.timestamp, selectedTypes.singleOrNull(), null, null)
-                                },
-                                index = index,
-                                totalCount = section.items.size,
-                                dividerHorizontalInset = 0.dp,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) {
+                                val point = item.point
+                                if (point != null) {
+                                    ReadingRow(
+                                        point = point,
+                                        unit = unit,
+                                        viewMode = viewMode,
+                                        index = 0,
+                                        totalCount = section.items.size,
+                                        history = item.trendHistory,
+                                        sensorId = sensorId,
+                                        calibrations = calibrations,
+                                        journalEntries = item.entries,
+                                        journalPresetsById = presetsById,
+                                        journalFoodsById = foodsById,
+                                        journalChipExpanded = true,
+                                        onJournalEntryClick = onJournalEntryClick,
+                                        highlightLeadRow = false,
+                                        showLeadingAction = false,
+                                        onLeadingActionClick = {
+                                            onAddJournalEntry(item.timestamp, selectedTypes.singleOrNull(), point.value, null)
+                                        },
+                                        isGroupStart = index == 0,
+                                        isGroupEnd = index == section.items.lastIndex,
+                                        dividerHorizontalInset = 0.dp,
+                                        onValueClick = {
+                                            onAddJournalEntry(item.timestamp, selectedTypes.singleOrNull(), point.value, null)
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                } else {
+                                    JournalTimelineRow(
+                                        timestamp = item.timestamp,
+                                        unit = unit,
+                                        journalEntries = item.entries,
+                                        journalPresetsById = presetsById,
+                                        journalFoodsById = foodsById,
+                                        onJournalEntryClick = onJournalEntryClick,
+                                        onAddJournalEntry = {
+                                            onAddJournalEntry(item.timestamp, selectedTypes.singleOrNull(), null, null)
+                                        },
+                                        index = index,
+                                        totalCount = section.items.size,
+                                        dividerHorizontalInset = 0.dp,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                            IconButton(onClick = {
+                                clearChartAction()
+                                focusTimestamp = item.timestamp
+                                scope.launch { listState.scrollToItem(if (showTitle) 2 else 1) }
+                            }) {
+                                Icon(Symbols.ShowChartFilled, stringResource(R.string.journal_locate_chart))
+                            }
                         }
                     }
                 }

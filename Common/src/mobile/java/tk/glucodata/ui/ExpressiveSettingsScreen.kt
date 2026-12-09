@@ -316,6 +316,8 @@ fun ExpressiveSettingsScreen(
         ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
         ThemeMode.LIGHT -> stringResource(R.string.theme_light)
         ThemeMode.DARK -> stringResource(R.string.theme_dark)
+        ThemeMode.GLUCOKIN -> "GlucoKin"
+        ThemeMode.HIGH_CONTRAST -> stringResource(R.string.appearance_high_contrast)
         ThemeMode.AMOLED -> stringResource(R.string.theme_amoled)
     }
     val graphSmoothingLabel = if (chartSmoothingMinutes <= 0) {
@@ -1671,6 +1673,8 @@ private fun ThemePickerDialog(current: ThemeMode, onSelect: (ThemeMode) -> Unit,
                 ThemeMode.SYSTEM -> R.string.theme_system
                 ThemeMode.LIGHT -> R.string.theme_light
                 ThemeMode.DARK -> R.string.theme_dark
+                ThemeMode.GLUCOKIN -> R.string.appearance_glucokin
+                ThemeMode.HIGH_CONTRAST -> R.string.appearance_high_contrast
                 ThemeMode.AMOLED -> R.string.theme_amoled
             })
         },

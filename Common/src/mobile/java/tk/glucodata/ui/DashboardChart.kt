@@ -876,6 +876,8 @@ fun DashboardChartSection(
      * A control on the plot's header line, after the IOB pill (the voice readings switch).
      * Told to be compact when the IOB pill shares the line.
      */
+    focusTimestamp: Long? = null,
+    onTimestampFocused: () -> Unit = {},
     headerAccessory: (@Composable (compact: Boolean) -> Unit)? = null
 ) {
     val chartContent: @Composable () -> Unit = {
@@ -932,6 +934,8 @@ fun DashboardChartSection(
                     onViewportSnapshotChanged = onViewportSnapshotChanged,
                     backdropBleed = backdropBleed,
                     backdropContentInset = backdropContentInset,
+                    focusTimestamp = focusTimestamp,
+                    onTimestampFocused = onTimestampFocused,
                     headerAccessory = headerAccessory
                 )
                 }
@@ -1011,6 +1015,8 @@ fun InteractiveGlucoseChart(
     /** See [DashboardChartSection]'s parameters of the same names. */
     backdropBleed: androidx.compose.ui.unit.Dp = 0.dp,
     backdropContentInset: androidx.compose.ui.unit.Dp = 16.dp,
+    focusTimestamp: Long? = null,
+    onTimestampFocused: () -> Unit = {},
     headerAccessory: (@Composable (compact: Boolean) -> Unit)? = null
 ) {
     // --- THEME & PAINTS ---
@@ -1915,6 +1921,14 @@ fun InteractiveGlucoseChart(
     fun markProgrammaticViewportChange(now: Long = System.currentTimeMillis()) {
         lastInteractionTimestamp = now
         suppressDoubleTapUntil = now + 450L
+    }
+
+    LaunchedEffect(focusTimestamp) {
+        val timestamp = focusTimestamp ?: return@LaunchedEffect
+        markProgrammaticViewportChange()
+        cancelAutoScroll()
+        centerTime = timestamp.coerceAtMost(maxAllowedCenterTime(visibleDuration))
+        onTimestampFocused()
     }
 
     // Zooms in on a stretch of time, for a pile of journal chips too crowded to spread apart at
