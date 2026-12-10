@@ -46,6 +46,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import tk.glucodata.ui.restricted.sensorLifeFill
 import androidx.compose.ui.draw.clip
@@ -54,6 +55,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -130,7 +132,7 @@ private val SensorBadgeHeight = 40.dp
 
 /** The name pill and the button beside it are one height, so the header reads as one line. */
 private val SensorHeaderControlSize = DeviceHeaderButtonDefaults.Height
-private val Libre2HeaderControlHeight = 48.dp
+private val CompactSensorHeaderHeight = 48.dp
 
 /**
  * One badge line, sized down until it fits the tile rather than being clipped or ellipsized.
@@ -242,7 +244,7 @@ private fun SensorIdentityControl(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.height(if (compactSerial) Libre2HeaderControlHeight else SensorHeaderControlSize),
+        modifier = modifier.height(if (compactSerial) CompactSensorHeaderHeight else SensorHeaderControlSize),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Alone (no colour segment beside it) the name is a whole pill.
@@ -2317,12 +2319,20 @@ fun SensorCard(
                                 shadowElevation = 2.dp,
                             ) {
                                 Column(
-                                    modifier = Modifier.height(Libre2HeaderControlHeight).padding(horizontal = 8.dp),
+                                    modifier = Modifier
+                                        .widthIn(max = 112.dp)
+                                        .height(CompactSensorHeaderHeight)
+                                        .padding(horizontal = 8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center,
                                 ) {
-                                    Text(badge.inlineText, style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurface)
+                                    Text(
+                                        badge.inlineText,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(
                                             if (isLocallyEnabled) Symbols.PauseFilled else Symbols.PlayArrowFilled,
@@ -2333,6 +2343,8 @@ fun SensorCard(
                                         Text(
                                             stringResource(if (isLocallyEnabled) R.string.sensor_card_pause else R.string.sensor_card_resume),
                                             style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }
