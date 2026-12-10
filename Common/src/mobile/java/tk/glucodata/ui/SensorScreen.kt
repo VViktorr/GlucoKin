@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package tk.glucodata.ui
 
 import androidx.compose.ui.semantics.selected
@@ -816,8 +814,9 @@ private fun SensorHeaderModel(sensor: tk.glucodata.ui.viewmodel.SensorInfo) {
         if (type != null) {
             tk.glucodata.ui.components.SensorArtTile(
                 type = type,
-                containerColor = tk.glucodata.ui.components.sensorBackdropColor(),
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
                 tileSize = 34.dp,
+                frame = false,
                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             )
         }
