@@ -471,6 +471,7 @@ fun SensorScreen(
             ) {
                 Spacer(modifier = Modifier.height(TabScreenDefaults.Gutter))
                 TabScreenHeader(title = stringResource(R.string.sensors_title))
+                if (tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked) SensorDemoPanel()
                 if (!restrictedLocked) {
                     SensorsCgmReadinessBanner(onOpenReadiness = onNavigateToReadiness)
                 }
@@ -516,6 +517,9 @@ fun SensorScreen(
                             }
                         }
                     }
+                }
+                if (tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked) {
+                    item(key = "sensor-demo") { SensorDemoPanel() }
                 }
                 if (!restrictedLocked) {
                     item {

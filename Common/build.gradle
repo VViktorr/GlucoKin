@@ -54,6 +54,21 @@ ext {
     GMSWEAR      = '20.0.1'
 }
 
+// A detached CI checkout identifies its source via GITHUB_REF. Local builds use HEAD.
+def testUiDemoBranch = providers.environmentVariable('GITHUB_REF').map { it == 'refs/heads/testUI' }.orElse(
+    providers.provider {
+        try {
+            return providers.exec {
+                workingDir rootProject.projectDir
+                commandLine 'git', 'symbolic-ref', '--quiet', 'HEAD'
+                ignoreExitValue = true
+            }.standardOutput.asText.get().trim() == 'refs/heads/testUI'
+        } catch (org.gradle.api.GradleException ignored) {
+            return false
+        }
+    }
+)
+
 android {
     buildFeatures.buildConfig = true
     buildFeatures.resValues = true
@@ -88,6 +103,7 @@ android {
     }
 
     defaultConfig {
+        buildConfigField 'boolean', 'SENSOR_DEMO', 'false'
         bloodControlInputs.each { name, value ->
             buildConfigField 'String', name, groovy.json.JsonOutput.toJson(value)
         }
@@ -254,6 +270,7 @@ android {
             }
         }
         debug {
+            buildConfigField 'boolean', 'SENSOR_DEMO', testUiDemoBranch.get().toString()
             manifestPlaceholders["requireWatch"] = "false"
             manifestPlaceholders["debuggable"] = "true"
             applicationIdSuffix = ".debug"
