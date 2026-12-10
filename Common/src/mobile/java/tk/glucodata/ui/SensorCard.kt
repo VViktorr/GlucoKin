@@ -2424,45 +2424,15 @@ fun SensorCard(
                                             val calSubtitle = if (calibrationEnabled) {
                                                 "$baseAlgorithm • ${stringResource(R.string.calibration)}"
                                             } else baseAlgorithm
-                                            Surface(
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(R.string.auto_calibration_mode)) },
                                                 onClick = {
                                                     showSensorSettings = false
                                                     if (sensor.isAidex) showAiDexAlgorithmSheet = true else showSibionicsCalSheet = true
                                                 },
-                                                shape = RoundedCornerShape(12.dp),
-                                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                                modifier = Modifier.fillMaxWidth()
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier.padding(12.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Symbols.TuneFilled,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.primary
-                                                    )
-                                                    Spacer(modifier = Modifier.width(16.dp))
-                                                    Column(modifier = Modifier.weight(1f)) {
-                                                        Text(
-                                                            stringResource(R.string.auto_calibration_mode),
-                                                            style = MaterialTheme.typography.titleMedium)
-                                                        Text(
-                                                            calSubtitle,
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = if (sensor.customCalIndex != 0) MaterialTheme.colorScheme.tertiary
-                                                                   else MaterialTheme.colorScheme.onSurfaceVariant
-                                                        )
-                                                    }
-                                                    Spacer(modifier = Modifier.width(12.dp))
-                                                    Icon(
-                                                        imageVector = Symbols.KeyboardArrowRightFilled,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                            }
-                        //                    Spacer(modifier = Modifier.height(8.dp))
+                                                trailingIcon = { Text(calSubtitle, style = MaterialTheme.typography.labelSmall) },
+                                            )
+//                    Spacer(modifier = Modifier.height(8.dp))
                                         }
 
                                     // Edit 79: Auto-calibration and auto-reset controls moved to Sibionics Calibration bottom sheet.
@@ -2475,34 +2445,15 @@ fun SensorCard(
 
                                         // Full-width Calibrate button — disabled when vendor BLE is not connected
                                         val canCalibrate = sensor.isVendorConnected
-                                        FilledTonalButton(
-                                            onClick = { showSensorSettings = false; showSensorCalibrateDialog = true },
-                                            enabled = canCalibrate,
-                                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                                            colors = ButtonDefaults.filledTonalButtonColors(
-                                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                                            ),
-                                            shapes = ButtonDefaults.shapes(),
-                                            contentPadding = ButtonDefaults.ContentPadding
-                                        ) {
-                                            Icon(
-                                                imageVector = Symbols.BloodtypeFilled,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                text = if (canCalibrate) stringResource(R.string.calibrate_action) else stringResource(R.string.calibrate_connect_first),
+                                        DropdownMenuItem(
+                                            text = { Text(text = if (canCalibrate) stringResource(R.string.calibrate_action) else stringResource(R.string.calibrate_connect_first),
                                                 // The disabled label is a sentence; at larger text it wraps rather than
                                                 // being cut off mid-word.
                                                 maxLines = 2,
-                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                            )
-                                        }
+                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
+                                            onClick = { showSensorSettings = false; showSensorCalibrateDialog = true },
+                                            enabled = canCalibrate,
+                                        )
                                         // Calibration history — show previous calibrations from the sensor
                                         if (sensor.vendorCalibrations.isNotEmpty()) {
                                             val isMmol = tk.glucodata.ui.util.GlucoseFormatter.isMmolApp()
@@ -2622,87 +2573,47 @@ fun SensorCard(
 
                                         // Edit 74: Reset (left, smaller) | Unpair/Pair (right, takes the rest)
                                         // Unpair/Pair is more important — it's the primary action for AiDex sensor management.
-                                        tk.glucodata.ui.components.AdaptiveButtonRow(
-                                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                                            lastFills = true
-                                        ) {
-                                            // Edit 78: Reset button — opens bottom sheet. Shows tertiary tint when
+                                                                                    // Edit 78: Reset button — opens bottom sheet. Shows tertiary tint when
                                             // bias correction is active so the user knows something is going on.
                                             // Firmware 1.8.3+ refuses the reset; the button stays only while a bias
                                             // correction is running, so it can still be switched off.
-                                            if (sensor.supportsHardwareReset || sensor.resetCompensationActive) FilledTonalButton(
-                                                onClick = { showSensorSettings = false; showAiDexClearDialog = true },
-                                                colors = ButtonDefaults.filledTonalButtonColors(
-                                                    containerColor = if (sensor.resetCompensationActive)
-                                                        MaterialTheme.colorScheme.tertiaryContainer
-                                                    else
-                                                        MaterialTheme.colorScheme.secondaryContainer,
-                                                    contentColor = if (sensor.resetCompensationActive)
-                                                        MaterialTheme.colorScheme.onTertiaryContainer
-                                                    else
-                                                        MaterialTheme.colorScheme.onSecondaryContainer
-                                                ),
-                                                shapes = ButtonDefaults.shapes(),
-                                                contentPadding = ButtonDefaults.ContentPadding
-                                            ) {
-                                                Icon(
-                                                    imageVector = Symbols.RestartAltFilled,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Text(
-                                                    if (sensor.resetCompensationActive) stringResource(R.string.correcting) else stringResource(R.string.resettitle),
-                                                    maxLines = 1
-                                                )
-                                            }
+                                            if (sensor.supportsHardwareReset || sensor.resetCompensationActive) DropdownMenuItem(
+                                                                                                                    text = { Text(if (sensor.resetCompensationActive) stringResource(R.string.correcting) else stringResource(R.string.resettitle)) },
+                                                                                                                    onClick = { showSensorSettings = false; showAiDexClearDialog = true },
+                                                                                                                )
                                             // Pair / Unpair split button — right (weight 1f, prominent). Its trailing
                                             // half is the pairing-key backup, coloured by whether a verified key is held.
                                             val hasExportablePairKey = remember(sensor.serial, sensor.isVendorPaired) {
                                                 tk.glucodata.drivers.aidex.native.protocol.AiDexPairKeyVault
                                                     .exportPayload(context, sensor.serial) != null
                                             }
-                                            AiDexPairSplitButton(
-                                                paired = sensor.isVendorPaired,
-                                                keyHeld = hasExportablePairKey,
-                                                onLeadingClick = {
-                                                    if (sensor.isVendorPaired) {
-                                                        showAiDexUnpairDialog = true
-                                                    } else {
-                                                        if (demo == null) viewModel.rePairAiDexSensor(sensor.serial)
-                                                    }
-                                                },
-                                                onKeyClick = {
-                                                    if (hasExportablePairKey) {
-                                                        showAiDexKeyBackupDialog = true
-                                                    } else {
-                                                        aiDexKeyImportLauncher.launch(arrayOf("text/plain", "application/octet-stream"))
-                                                    }
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(if (sensor.isVendorPaired) R.string.unpair else R.string.pair)) },
+                                                onClick = {
+                                                    showSensorSettings = false
+                                                    if (sensor.isVendorPaired) showAiDexUnpairDialog = true
+                                                    else if (demo == null) viewModel.rePairAiDexSensor(sensor.serial)
                                                 },
                                             )
-                                        }
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Text(stringResource(if (hasExportablePairKey) R.string.aidex_pairing_key_backup else R.string.aidex_restore_pairing_key))
+                                                },
+                                                onClick = {
+                                                    showSensorSettings = false
+                                                    if (hasExportablePairKey) showAiDexKeyBackupDialog = true
+                                                    else aiDexKeyImportLauncher.launch(arrayOf("text/plain", "application/octet-stream"))
+                                                },
+                                            )
+
                                     }
 
                                     // Row 1: Unified Reset Button (Sibionics only - full width, styled like "Previous calibrations")
                                     if (sensor.isSibionics) {
-                                        FilledTonalButton(
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.reset_sensor)) },
                                             onClick = { showSensorSettings = false; showUnifiedResetDialog = true },
-                                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                                            colors = ButtonDefaults.filledTonalButtonColors(
-                                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                            ),
-                                            shapes = ButtonDefaults.shapes(),
-                                            contentPadding = ButtonDefaults.ContentPadding
-                                        ) {
-                                            Icon(
-                                                imageVector = Symbols.SettingsBackupRestoreFilled,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(stringResource(R.string.reset_sensor))
-                                        }
+                                        )
 
                                         if (sensor.isSibionics2) {
                                             val isAutoResetEnabled = sensor.autoResetDays in 1..22
@@ -2814,116 +2725,40 @@ fun SensorCard(
                                     }
 
                                     if (sensor.isMq) {
-                                        FilledTonalButton(
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.mq_fetch_calibration_action)) },
                                             onClick = { showSensorSettings = false; showMqRestoreSheet = true },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(bottom = 8.dp),
-                                            colors = ButtonDefaults.filledTonalButtonColors(
-                                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                                            ),
-                                            shapes = ButtonDefaults.shapes(),
-                                            contentPadding = ButtonDefaults.ContentPadding
-                                        ) {
-                                            Icon(
-                                                imageVector = Symbols.SettingsBackupRestoreFilled,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(stringResource(R.string.mq_fetch_calibration_action))
-                                        }
-                                        FilledTonalButton(
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.mq_manual_calibration_title)) },
                                             onClick = { showSensorSettings = false; showMqCalibrationSheet = true },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(bottom = 8.dp),
-                                            colors = ButtonDefaults.filledTonalButtonColors(
-                                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            ),
-                                            shapes = ButtonDefaults.shapes(),
-                                            contentPadding = ButtonDefaults.ContentPadding
-                                        ) {
-                                            Icon(
-                                                imageVector = Symbols.EditFilled,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(stringResource(R.string.mq_manual_calibration_title))
-                                        }
+                                        )
                                     }
 
                                     if (sensor.isMedtrum && sensor.supportsManualCalibration) {
-                                        FilledTonalButton(
-                                            onClick = { showSensorSettings = false; showSensorCalibrateDialog = true },
-                                            enabled = sensor.isVendorConnected,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(bottom = 8.dp),
-                                            colors = ButtonDefaults.filledTonalButtonColors(
-                                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                                            ),
-                                            shapes = ButtonDefaults.shapes(),
-                                            contentPadding = ButtonDefaults.ContentPadding
-                                        ) {
-                                            Icon(
-                                                imageVector = Symbols.BloodtypeFilled,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                text = if (sensor.isVendorConnected) {
+                                        DropdownMenuItem(
+                                            text = { Text(text = if (sensor.isVendorConnected) {
                                                     stringResource(R.string.calibrate_action)
                                                 } else {
                                                     stringResource(R.string.calibrate_connect_first)
-                                                },
-                                                maxLines = 1,
-                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                            )
-                                        }
+                                                }) },
+                                            onClick = { showSensorSettings = false; showSensorCalibrateDialog = true },
+                                            enabled = sensor.isVendorConnected,
+                                        )
                                     }
 
                                     if (sensor.isAnytime && sensor.supportsManualCalibration) {
                                         val warmupComplete = AnytimeCalibrationPolicy.canAcceptManualCalibration(sensor.sensorAgeHours)
                                         val canCalibrate = sensor.isVendorConnected && warmupComplete
-                                        FilledTonalButton(
-                                            onClick = { showSensorSettings = false; showSensorCalibrateDialog = true },
-                                            enabled = canCalibrate,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(bottom = 8.dp),
-                                            colors = ButtonDefaults.filledTonalButtonColors(
-                                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                                            ),
-                                            shapes = ButtonDefaults.shapes(),
-                                            contentPadding = ButtonDefaults.ContentPadding
-                                        ) {
-                                            Icon(
-                                                imageVector = Symbols.BloodtypeFilled,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                text = when {
+                                        DropdownMenuItem(
+                                            text = { Text(text = when {
                                                     !sensor.isVendorConnected -> stringResource(R.string.calibrate_connect_first)
                                                     !warmupComplete -> stringResource(R.string.calibrate_after_24h)
                                                     else -> stringResource(R.string.calibrate_action)
-                                                },
-                                                maxLines = 1,
-                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                            )
-                                        }
+                                                }) },
+                                            onClick = { showSensorSettings = false; showSensorCalibrateDialog = true },
+                                            enabled = canCalibrate,
+                                        )
 
                                         if (sensor.vendorCalibrations.any { it.source == ManagedSensorCalibrationSource.ANYTIME }) {
                                             val isMmol = tk.glucodata.ui.util.GlucoseFormatter.isMmolApp()
@@ -3059,145 +2894,40 @@ fun SensorCard(
                                         }
 
                                         if (sensor.supportsClearCalibration) {
-                                            FilledTonalButton(
+                                            DropdownMenuItem(
+                                                text = { Text(text = stringResource(R.string.clear_calibrations_title)) },
                                                 onClick = { showSensorSettings = false; showAnytimeClearCalibrationDialog = true },
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(bottom = 8.dp),
-                                                colors = ButtonDefaults.filledTonalButtonColors(
-                                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                                ),
-                                                shapes = ButtonDefaults.shapes(),
-                                                contentPadding = ButtonDefaults.ContentPadding
-                                            ) {
-                                                Icon(
-                                                    imageVector = Symbols.DeleteFilled,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Text(
-                                                    text = stringResource(R.string.clear_calibrations_title),
-                                                    maxLines = 1,
-                                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                                )
-                                            }
+                                            )
                                         }
                                     }
 
                                     if (sensor.isAnytime) {
                                         val hasExportableCredentials = tk.glucodata.drivers.anytime.AnytimeRegistry
                                             .exportCt5Credentials(context, sensor.serial) != null
-                                        FlowRow(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(bottom = 8.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            FilledTonalButton(
-                                                onClick = { showSensorSettings = false; showResetDialog = true },
-                                                enabled = sensor.isVendorConnected && sensor.supportsHardwareReset,
-                                                modifier = Modifier
-                                                    .heightIn(min = 48.dp),
-                                                contentPadding = PaddingValues(horizontal = 8.dp),
-                                                colors = ButtonDefaults.filledTonalButtonColors(
-                                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                                                ),
-                                                shapes = ButtonDefaults.shapes(),
-                                            ) {
-                                                Icon(
-                                                    imageVector = Symbols.RestartAltFilled,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(18.dp),
-                                                )
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text(
-                                                    text = stringResource(R.string.anytime_restart_action),
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    maxLines = 1,
-                                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                                )
-                                            }
-                                            FilledTonalButton(
+                                                                                    DropdownMenuItem(
+                                                                                        text = { Text(text = stringResource(R.string.anytime_restart_action)) },
+                                                                                        onClick = { showSensorSettings = false; showResetDialog = true },
+                                                                                        enabled = sensor.isVendorConnected && sensor.supportsHardwareReset,
+                                                                                    )
+                                            DropdownMenuItem(
+                                                text = { Text(text = stringResource(R.string.anytime_history_action)) },
                                                 onClick = { showSensorSettings = false; showAnytimeHistoryDialog = true },
                                                 enabled = sensor.isVendorConnected,
-                                                modifier = Modifier
-                                                    .heightIn(min = 48.dp),
-                                                contentPadding = PaddingValues(horizontal = 8.dp),
-                                                colors = ButtonDefaults.filledTonalButtonColors(
-                                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                ),
-                                                shapes = ButtonDefaults.shapes(),
-                                            ) {
-                                                Icon(
-                                                    imageVector = Symbols.HistoryFilled,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(18.dp),
-                                                )
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text(
-                                                    text = stringResource(R.string.anytime_history_action),
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    maxLines = 1,
-                                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                                )
-                                            }
-                                            FilledTonalButton(
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text(text = stringResource(R.string.export)) },
                                                 onClick = { showSensorSettings = false; showAnytimeCredentialBackupDialog = true },
                                                 enabled = hasExportableCredentials,
-                                                modifier = Modifier
-                                                    .heightIn(min = 48.dp),
-                                                contentPadding = PaddingValues(horizontal = 8.dp),
-                                                colors = ButtonDefaults.filledTonalButtonColors(
-                                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                ),
-                                                shapes = ButtonDefaults.shapes(),
-                                            ) {
-                                                Icon(
-                                                    imageVector = Symbols.KeyFilled,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(18.dp),
-                                                )
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text(
-                                                    text = stringResource(R.string.export),
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    maxLines = 1,
-                                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                                )
-                                            }
-                                        }
+                                            )
+
                                     }
 
                                     if (!sensor.isAnytime && !sensor.isAidex && !sensor.isSibionics && sensor.supportsHardwareReset) {
-                                        FilledTonalButton(
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.reset_sensor)) },
                                             onClick = { showSensorSettings = false; showResetDialog = true },
                                             enabled = sensor.isVendorConnected,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(bottom = 8.dp),
-                                            colors = ButtonDefaults.filledTonalButtonColors(
-                                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                                            ),
-                                            shapes = ButtonDefaults.shapes(),
-                                            contentPadding = ButtonDefaults.ContentPadding
-                                        ) {
-                                            Icon(
-                                                imageVector = Symbols.SettingsBackupRestoreFilled,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(stringResource(R.string.reset_sensor))
-                                        }
+                                        )
                                     }
 
                                     // The slot is this phone's own pairing; a Clone record or a sensor the watch
@@ -3205,33 +2935,13 @@ fun SensorCard(
                                     if (sensor.dexcomBluetoothSlot != 0 && !sensor.isCloneSource &&
                                         sensor.handoffUiState == tk.glucodata.SensorHandoffUiState.NONE
                                     ) {
-                                        FilledTonalButton(
-                                            onClick = { showSensorSettings = false; showDexcomSlotDialog = true },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(bottom = 8.dp),
-                                            colors = ButtonDefaults.filledTonalButtonColors(
-                                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                            ),
-                                            shapes = ButtonDefaults.shapes(),
-                                            contentPadding = ButtonDefaults.ContentPadding
-                                        ) {
-                                            Icon(
-                                                imageVector = Symbols.BluetoothFilled,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                text = stringResource(
+                                        DropdownMenuItem(
+                                            text = { Text(text = stringResource(
                                                     R.string.dexcom_slot_button,
                                                     tk.glucodata.ui.setup.dexcomSlotShortLabel(sensor.dexcomBluetoothSlot)
-                                                ),
-                                                maxLines = 1,
-                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                            )
-                                        }
+                                                )) },
+                                            onClick = { showSensorSettings = false; showDexcomSlotDialog = true },
+                                        )
                                     }
                                 }
                             }
