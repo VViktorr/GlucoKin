@@ -278,6 +278,7 @@ object WidgetConfigStore {
         "showDate", "showWeather", "weatherScale", "weatherIconScale", "temperatureScale",
         "weatherShiftDp", "showWeatherIcon", "showTemperature" -> kind.hasWeather
         "graphHours", "showTargetBand" -> kind.hasGraph
+        "showSensorDays" -> kind == WidgetSettingsKind.CHART || kind == WidgetSettingsKind.CLOCK_WEATHER
         "statsPeriod" -> kind.hasStats
         else -> false
     }
