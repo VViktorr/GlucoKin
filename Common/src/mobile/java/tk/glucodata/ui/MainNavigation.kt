@@ -128,6 +128,14 @@ private fun DashboardRoute(
     navController: androidx.navigation.NavController,
     onTriggerCalibration: (CalibrationSheetState) -> Unit
 ) {
+    val demoRevision by tk.glucodata.UiRefreshBus.revision.collectAsStateWithLifecycle()
+    val demo = remember(demoRevision) { tk.glucodata.DemoGlucoseSource.resolve() }
+    if (demo != null) {
+        DemoDashboard(demo.points, demo.snapshot.isMmol, demo.snapshot.sensorId.orEmpty()) {
+            tk.glucodata.DemoGlucoseSource.select(null)
+        }
+        return
+    }
     val calibrations by tk.glucodata.data.calibration.CalibrationManager.calibrations.collectAsStateWithLifecycle()
 
     DashboardScreen(

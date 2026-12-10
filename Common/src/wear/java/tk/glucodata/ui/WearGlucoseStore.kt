@@ -289,6 +289,14 @@ object WearGlucoseStore {
     }
 
     private fun loadHorizon(horizonMs: Long, owner: Long) {
+        tk.glucodata.DemoGlucoseSource.resolve()?.let { demo ->
+            val points = demo.points.map { GlucosePoint(it.timestamp, it.value) }
+            val snapshot = Snapshot(points = points, readings = points,
+                horizonStartMs = points.first().timestamp, isMmol = demo.snapshot.isMmol,
+                sensorId = demo.snapshot.sensorId, loadedAtMs = demo.snapshot.timeMillis)
+            synchronized(this) { if (owner == generation) _snapshot.value = snapshot }
+            return
+        }
         val now = System.currentTimeMillis()
         val isMmol = runCatching { Applic.unit == 1 }.getOrDefault(false)
         val horizonStart = now - horizonMs

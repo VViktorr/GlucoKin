@@ -118,27 +118,9 @@ internal fun SensorDemoPanel() {
         Dialog(onDismissRequest = { historySensor = null },
             properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(Modifier.fillMaxSize()) {
-                HistoryBrowseScreen(
-                    glucoseHistory = readings,
-                    unit = if (isMmol) "mmol/L" else "mg/dL",
-                    viewMode = 0,
-                    sensorId = "",
-                    graphLow = 40f / scale,
-                    graphHigh = 300f / scale,
-                    targetLow = 70f / scale,
-                    targetHigh = 180f / scale,
-                    graphSmoothingMinutes = 0,
-                    evaluationSmoothingMinutes = 0,
-                    graphCollapseMinutes = 0,
-                    previewWindowMode = 0,
-                    calibrations = emptyList(),
-                    title = "DEMO · " + stringResource(sensorTypeOptions[index].titleRes),
-                    onBack = { historySensor = null },
-                    showTransferActions = false,
-                    timelineExtents = tk.glucodata.data.TimelineExtents(
-                        readings.first().timestamp, readings.last().timestamp, readings.size
-                    )
-                )
+                DemoDashboard(readings, isMmol, stringResource(sensorTypeOptions[index].titleRes)) {
+                    historySensor = null
+                }
             }
         }
         return
@@ -205,3 +187,35 @@ internal fun SensorDemoPanel() {
 
 private fun demoGlucose(sensor: Int, step: Int): Int =
     DemoGlucoseSource.sample(sensor, step.toLong())
+
+
+@Composable
+internal fun DemoDashboard(
+    readings: List<GlucosePoint>,
+    isMmol: Boolean,
+    sensorLabel: String,
+    onBack: () -> Unit
+) {
+    val scale = if (isMmol) 18.0182f else 1f
+    HistoryBrowseScreen(
+        glucoseHistory = readings,
+        unit = if (isMmol) "mmol/L" else "mg/dL",
+        viewMode = 0,
+        sensorId = "",
+        graphLow = 40f / scale,
+        graphHigh = 300f / scale,
+        targetLow = 70f / scale,
+        targetHigh = 180f / scale,
+        graphSmoothingMinutes = 0,
+        evaluationSmoothingMinutes = 0,
+        graphCollapseMinutes = 0,
+        previewWindowMode = 0,
+        calibrations = emptyList(),
+        title = "DEMO · " + sensorLabel,
+        onBack = onBack,
+        showTransferActions = false,
+        timelineExtents = tk.glucodata.data.TimelineExtents(
+            readings.first().timestamp, readings.last().timestamp, readings.size
+        )
+    )
+}

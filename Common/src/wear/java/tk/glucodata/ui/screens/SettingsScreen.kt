@@ -73,6 +73,15 @@ fun SettingsScreen(
             item { WearSectionTitle(stringResource(R.string.watch_accent_title)) }
             item { WatchDisplaySwitch("ambient_large_digits", false, R.string.watch_ambient_digits) }
             item { WatchDisplaySwitch("ambient_age_bar", true, R.string.watch_ambient_age) }
+            if (tk.glucodata.BuildConfig.SENSOR_DEMO) {
+                item {
+                    var demo by remember { mutableIntStateOf(tk.glucodata.DemoGlucoseSource.selectedSensor ?: -1) }
+                    WearNavigationRow(if (demo < 0) "DEMO ▶" else "DEMO ${demo + 1} →", onClick = {
+                        demo = if (demo >= 3) -1 else demo + 1
+                        tk.glucodata.DemoGlucoseSource.select(demo.takeIf { it >= 0 })
+                    })
+                }
+            }
             item { WatchDisplaySwitch("home_chart", true, R.string.watch_home_chart) }
             item { WatchDisplaySwitch("large_digits", false, R.string.watch_large_digits) }
             items(tk.glucodata.ui.theme.WatchAccent.entries.size) { index ->

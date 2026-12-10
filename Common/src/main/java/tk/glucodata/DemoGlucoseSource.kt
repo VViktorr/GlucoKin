@@ -1,5 +1,8 @@
 package tk.glucodata
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -17,12 +20,15 @@ internal object DemoGlucoseSource {
 
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
     private var updates: Job? = null
+    private var alarmBand = 0
     val selectedSensor: Int? get() = session?.sensor
 
     fun select(sensor: Int?) {
         if (!BuildConfig.SENSOR_DEMO) return
         session = sensor?.let { Session(it, System.currentTimeMillis()) }
         updates?.cancel()
+        alarmBand = 0
+        Applic.app.getSystemService(NotificationManager::class.java)?.cancel(DEMO_NOTIFICATION_ID)
         refresh()
         updates = if (sensor == null) null else scope.launch {
             while (true) {
@@ -35,7 +41,40 @@ internal object DemoGlucoseSource {
     private fun refresh() {
         UiRefreshBus.requestImmediateDataRefresh()
         GlucoseWidget.update()
+        updateLocalAlarm()
     }
+
+    private fun updateLocalAlarm() {
+        val reading = resolve()?.snapshot ?: return
+        val band = when {
+            reading.sharedMgdl < 70 -> -1
+            reading.sharedMgdl > 180 -> 1
+            else -> 0
+        }
+        if (alarmBand == band) return
+        alarmBand = band
+        val context = Applic.app
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        if (band == 0) {
+            manager.cancel(DEMO_NOTIFICATION_ID)
+            return
+        }
+        if (!manager.areNotificationsEnabled()) return
+        manager.createNotificationChannel(NotificationChannel(
+            DEMO_CHANNEL, "DEMO", NotificationManager.IMPORTANCE_HIGH
+        ))
+        val title = context.getString(if (band < 0) R.string.low_range else R.string.high_range)
+        val notification = Notification.Builder(context, DEMO_CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setContentTitle("DEMO · $title")
+            .setContentText(reading.primaryStr)
+            .setLocalOnly(true)
+            .build()
+        runCatching { manager.notify(DEMO_NOTIFICATION_ID, notification) }
+    }
+
+    private const val DEMO_CHANNEL = "debug_sensor_demo"
+    private const val DEMO_NOTIFICATION_ID = 806521
 
     fun resolve(): CurrentDisplaySource.ResolvedReading? {
         if (!BuildConfig.SENSOR_DEMO) return null
