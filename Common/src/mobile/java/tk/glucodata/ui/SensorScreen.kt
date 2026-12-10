@@ -711,6 +711,7 @@ fun SensorScreen(
                         androidx.compose.foundation.pager.HorizontalPager(
                             state = pager, key = { pageKeys.getOrNull(it) ?: "pending-page:$it" },
                             verticalAlignment = Alignment.Top,
+                            pageSpacing = 6.dp,
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(end = nextCardPeek)
                         ) { page ->
                             val sensor = sensors.getOrNull(page) ?: return@HorizontalPager
