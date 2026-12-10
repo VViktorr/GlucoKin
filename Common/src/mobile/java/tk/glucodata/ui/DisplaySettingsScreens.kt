@@ -393,12 +393,9 @@ fun DisplayAndColorSettingsScreen(
     ) {
         GlucoseRangeDisplaySettings(viewModel)
 
-        Column(Modifier.padding(horizontal = screenHorizontalPadding)) {
-            PhoneUiSwitch("compact_lists", false, R.string.compact_lists)
-        }
-
         SectionLabel(
             stringResource(R.string.haptics),
+            topPadding = 16.dp,
             modifier = Modifier.padding(horizontal = screenHorizontalPadding)
         )
         Column(

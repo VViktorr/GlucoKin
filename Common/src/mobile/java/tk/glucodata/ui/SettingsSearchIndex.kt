@@ -313,8 +313,6 @@ internal object SettingsSearchIndex {
      */
     val entries: List<SettingsSearchEntry> = listOf(
         // General (first group, no label)
-        SettingsSearchEntry(R.string.compact_lists, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
-            route("settings/display-colors"), anchor = row(R.string.compact_lists)),
         SettingsSearchEntry(R.string.tile_feedback, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
             route("settings/display-colors"), anchor = row(R.string.tile_feedback)),
         SettingsSearchEntry(R.string.navigation_feedback, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
@@ -328,6 +326,8 @@ internal object SettingsSearchIndex {
         SettingsSearchEntry(R.string.languagename, APPEARANCE, Symbols.LanguageFilled, P, route(LANGUAGE_SETTINGS_ROUTE)),
         SettingsSearchEntry(R.string.settings_unit_title, APPEARANCE, Symbols.StraightenFilled, P, action(SettingsSearchAction.UNIT),
             terms = listOf("mg/dL", "mmol/L")),
+        SettingsSearchEntry(R.string.compact_lists, APPEARANCE, Symbols.ListFilled, P,
+            route("settings/category/appearance"), anchor = row(R.string.compact_lists)),
         SettingsSearchEntry(R.string.app_updates_title, APP_CATEGORY, Symbols.SystemUpdateFilled, P, route("settings/app-updates")),
         SettingsSearchEntry(R.string.app_updates_auto_title, APP_UPDATES, Symbols.NotificationsActiveFilled, P,
             route("settings/app-updates"), condition = SettingsSearchCondition.APP_UPDATES_SUPPORTED,
