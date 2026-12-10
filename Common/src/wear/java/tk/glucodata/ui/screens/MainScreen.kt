@@ -204,7 +204,8 @@ fun MainScreen(
                 val headlineReading = currentWearHeadlineReading(newestReading, viewMode, now)
                 // The chart IS the first screen: it takes the entire viewport
                 // and the hero floats over it instead of stacking above.
-                Box(Modifier.fillParentMaxHeight(0.86f).fillMaxWidth()) {
+                val showHomeChart = tk.glucodata.ui.theme.watchDisplayFlag("home_chart", true)
+                Box(Modifier.fillParentMaxHeight(if (showHomeChart) 0.86f else 0.40f).fillMaxWidth()) {
                     val density = androidx.compose.ui.platform.LocalDensity.current
                     // Where the hero actually ends, measured rather than guessed,
                     // so the scrub chip butts straight against it instead of
@@ -218,7 +219,7 @@ fun MainScreen(
                                 (it.height.toDp() - HERO_TOP_OFFSET).coerceAtLeast(0.dp)
                             }
                         }
-                    InteractiveWearChartPanel(
+                    if (showHomeChart) InteractiveWearChartPanel(
                         initialRangeIndex = 0,
                         requestInitialFocus = false,
                         rangeIndexOverride = chartRangeIndex,
@@ -255,7 +256,7 @@ fun MainScreen(
                                 .background(MaterialTheme.colorScheme.background.copy(alpha = 0.60f))
                                 .padding(horizontal = 12.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.displayLarge.copy(
-                                fontSize = 44.sp,
+                                fontSize = if (tk.glucodata.ui.theme.watchDisplayFlag("large_digits", false)) 50.sp else 44.sp,
                                 fontWeight = FontWeight.SemiBold,
                             ),
                         )
@@ -555,6 +556,13 @@ internal fun HeroCard(
             .padding(horizontal = 12.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+    val route = tk.glucodata.WatchReadingRoutes.find(point.sensorSerial ?: sensorId, point.timestamp)
+    if (route != null) {
+        val label = if (route == tk.glucodata.WatchReadingRoutes.Route.LOCAL) R.string.watch_reading_local else R.string.watch_reading_phone
+        val clock = android.text.format.DateFormat.getTimeFormat(androidx.compose.ui.platform.LocalContext.current)
+        Text(stringResource(label) + " · " + clock.format(java.util.Date(point.timestamp)),
+            style = MaterialTheme.typography.labelSmall)
+    }
     Row(
         // Tapping the hero acts on the reading it shows, as tapping a row
         // acts on that row's — the phone's hero behaves the same way.
@@ -572,7 +580,7 @@ internal fun HeroCard(
         Text(
             dvs.primaryStr,
             style = MaterialTheme.typography.displayLarge.copy(
-                fontSize = 44.sp,
+                fontSize = if (tk.glucodata.ui.theme.watchDisplayFlag("large_digits", false)) 50.sp else 44.sp,
                 fontWeight = FontWeight.SemiBold,
             ),
             color = valueColor,

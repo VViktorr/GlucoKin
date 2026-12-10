@@ -84,6 +84,17 @@ internal fun watchAppearance(context: android.content.Context) =
     context.getSharedPreferences("watch_appearance", android.content.Context.MODE_PRIVATE)
 
 @Composable
+internal fun watchDisplayFlag(key: String, default: Boolean): Boolean {
+    val prefs = watchAppearance(LocalContext.current)
+    var value by remember(prefs, key) { mutableStateOf(prefs.getBoolean(key, default)) }
+    DisposableEffect(prefs, key) {
+        val stop = prefs.observeChanges(key) { value = prefs.getBoolean(key, default) }
+        onDispose(stop)
+    }
+    return value
+}
+
+@Composable
 internal fun watchAccent(): WatchAccent {
     val prefs = watchAppearance(LocalContext.current)
     fun read() = WatchAccent.entries.firstOrNull { it.name == prefs.getString("accent", null) } ?: WatchAccent.BLUE

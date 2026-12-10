@@ -558,6 +558,10 @@ fun ExpressiveSettingsScreen(
         }
 
         if (category == "appearance") {
+            item {
+                PhoneUiSwitch("compact_lists", false, R.string.compact_lists)
+                PhoneUiSwitch("tile_feedback", true, R.string.tile_feedback)
+            }
             item(key = "theme_title") {
                 SettingsItem(
                     title = stringResource(R.string.theme_title),

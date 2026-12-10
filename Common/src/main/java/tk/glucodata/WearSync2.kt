@@ -1188,6 +1188,9 @@ object WearSync2 {
                     sourceOrigin,
                     repair,
                 )
+                if (Applic.isWearable && nativeStored == written && !localOwner) {
+                    WatchReadingRoutes.phone(serial, stamps, written)
+                }
                 if (doLog) Log.i(LOG_ID, "native stored $nativeStored/$written for $serial managedWatchImport=$managedWatchImport")
             }
             // The phone reads its history from Room and never looks at native,

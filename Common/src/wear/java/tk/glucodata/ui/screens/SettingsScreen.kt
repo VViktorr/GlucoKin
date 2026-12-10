@@ -71,6 +71,8 @@ fun SettingsScreen(
                 )
             }
             item { WearSectionTitle(stringResource(R.string.watch_accent_title)) }
+            item { WatchDisplaySwitch("home_chart", true, R.string.watch_home_chart) }
+            item { WatchDisplaySwitch("large_digits", false, R.string.watch_large_digits) }
             items(tk.glucodata.ui.theme.WatchAccent.entries.size) { index ->
                 val option = tk.glucodata.ui.theme.WatchAccent.entries[index]
                 RadioButton(selected = accent == option,
@@ -145,4 +147,15 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun WatchDisplaySwitch(key: String, default: Boolean, label: Int) {
+    val prefs = tk.glucodata.ui.theme.watchAppearance(androidx.compose.ui.platform.LocalContext.current)
+    androidx.wear.compose.material3.SwitchButton(
+        checked = tk.glucodata.ui.theme.watchDisplayFlag(key, default),
+        onCheckedChange = { prefs.edit().putBoolean(key, it).apply() },
+        label = { Text(stringResource(label)) },
+        modifier = Modifier.fillMaxWidth()
+    )
 }

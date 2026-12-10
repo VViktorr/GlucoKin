@@ -335,7 +335,7 @@ fun JournalScreen(
                             modifier = Modifier.padding(
                                 start = 16.dp,
                                 top = if (sectionIndex == 0) 12.dp else 16.dp,
-                                bottom = 8.dp
+                                bottom = if (tk.glucodata.ui.LocalCompactLists.current) 2.dp else 8.dp
                             ),
                             style = MaterialTheme.typography.titleSmallEmphasized,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

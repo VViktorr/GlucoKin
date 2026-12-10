@@ -3,4 +3,8 @@
     <string name="watch_accent_blue">Blue</string>
     <string name="watch_accent_mint">Mint</string>
     <string name="watch_accent_violet">Violet</string>
+    <string name="watch_home_chart">Home chart</string>
+    <string name="watch_large_digits">Larger reading</string>
+    <string name="watch_reading_local">Direct sensor</string>
+    <string name="watch_reading_phone">From phone</string>
 </resources>

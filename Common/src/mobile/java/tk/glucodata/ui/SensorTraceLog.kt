@@ -370,6 +370,22 @@ internal fun SensorTraceLog(sensor: SensorInfo, modifier: Modifier = Modifier) {
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
+        if (sensor.isLibre2Gen1) {
+            val milestones = remember(lines) {
+                lines.asReversed().mapNotNull { line ->
+                    val event = when {
+                        "stage=first-live-reading " in line -> R.string.sensor_first_live_reading
+                        "stage=gatt-state " in line && " state=0" in line -> R.string.status_disconnected
+                        "stage=gatt-state " in line && " state=2" in line -> R.string.sensor_connected_waiting
+                        else -> return@mapNotNull null
+                    }
+                    traceLineSeconds(line)?.let { timeFormat.format(Date(it * 1000L)) to event }
+                }.take(3).asReversed()
+            }
+            milestones.forEach { (clock, event) ->
+                Text("$clock  " + stringResource(event), style = MaterialTheme.typography.labelMedium)
+            }
+        }
         SelectionContainer(modifier = Modifier.weight(1f)) {
             Text(
                 text = rendered,

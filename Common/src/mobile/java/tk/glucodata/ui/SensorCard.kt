@@ -2508,6 +2508,8 @@ fun SensorCard(
                         // answers that; the route itself has its own row.
                         sensor.isCloneSource ->
                             stringResource(R.string.clone_transport_connected)
+                        sensor.awaitingSessionReading && !isHandedOff ->
+                            stringResource(R.string.sensor_connected_waiting)
                         sensor.detailedStatus.isNotEmpty() -> sensor.detailedStatus
                         sensor.connectionStatus.isNotEmpty() -> sensor.connectionStatus
                         else -> null

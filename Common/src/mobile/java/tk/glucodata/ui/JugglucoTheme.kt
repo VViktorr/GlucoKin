@@ -129,6 +129,8 @@ fun JugglucoTheme(
             fontScale = currentDensity.fontScale
         )
         CompositionLocalProvider(
+            LocalCompactLists provides phoneUiFlag("compact_lists", false),
+            LocalTileFeedback provides phoneUiFlag("tile_feedback", true),
             LocalDensity provides clampedDensity,
             LocalAppDarkTheme provides darkTheme,
         ) {

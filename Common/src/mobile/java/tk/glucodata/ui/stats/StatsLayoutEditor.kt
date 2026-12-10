@@ -194,6 +194,7 @@ internal fun <T> ReorderableRows(
     row: @Composable (item: T, dragging: Boolean, handle: Modifier) -> Unit
 ) {
     val density = LocalDensity.current
+    val feedback = tk.glucodata.ui.LocalTileFeedback.current
     val view = LocalView.current
     val pitchPx = with(density) { (EditorRowHeight + EditorRowSpacing).toPx() }
     var dragFrom by remember(items) { mutableStateOf<Int?>(null) }
@@ -210,7 +211,7 @@ internal fun <T> ReorderableRows(
     LaunchedEffect(dragTo) {
         if (dragTo != null && dragTo != lastCrossed) {
             lastCrossed = dragTo
-            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            if (feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }
     }
 
@@ -238,7 +239,7 @@ internal fun <T> ReorderableRows(
                     dragFrom = index
                     dragOffset = 0f
                     lastCrossed = index
-                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    if (feedback) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 },
                 onDragStopped = {
                     // Recomputed here from live state. Reading the `dragTo` computed

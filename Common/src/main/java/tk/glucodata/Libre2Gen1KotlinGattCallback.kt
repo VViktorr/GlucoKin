@@ -75,7 +75,8 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
     private var lastResult = "none"
     private var operationStartedAt = 0L
     private var lastConnectionParams = "none"
-    private var firstReadingPending = true
+    @Volatile private var firstReadingPending = true
+    internal val awaitingSessionReading: Boolean get() = hasLocallyConnectedGatt() && firstReadingPending
     private var historyRows = 0L
     private val frameStats = LongArray(2)
     private val disconnectDeadline = deadline<BluetoothGatt> { retryAfterDisconnect(it, "disconnect-timeout-$disconnectReason") }

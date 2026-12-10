@@ -1,0 +1,30 @@
+package tk.glucodata.ui
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import tk.glucodata.settings.observeChanges
+import tk.glucodata.ui.components.SettingsSwitchItem
+
+internal val LocalCompactLists = staticCompositionLocalOf { false }
+internal val LocalTileFeedback = staticCompositionLocalOf { true }
+
+@Composable
+internal fun phoneUiFlag(key: String, default: Boolean): Boolean {
+    val context = LocalContext.current
+    val prefs = context.getSharedPreferences(context.packageName + "_preferences", 0)
+    var state by remember(prefs, key) { mutableStateOf(prefs.getBoolean(key, default)) }
+    DisposableEffect(prefs, key) {
+        val stop = prefs.observeChanges(key) { state = prefs.getBoolean(key, default) }
+        onDispose(stop)
+    }
+    return state
+}
+
+@Composable
+internal fun PhoneUiSwitch(key: String, default: Boolean, label: Int) {
+    val context = LocalContext.current
+    SettingsSwitchItem(title = stringResource(label), checked = phoneUiFlag(key, default),
+        onCheckedChange = { context.getSharedPreferences(context.packageName + "_preferences", 0)
+            .edit().putBoolean(key, it).apply() })
+}
