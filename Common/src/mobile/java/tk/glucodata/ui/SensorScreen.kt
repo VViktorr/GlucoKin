@@ -293,42 +293,12 @@ fun SensorScreen(
     }
     val pageKeys = sensors.map { it.serial }
     val pageCount = pageKeys.size
-    var demoChoice by remember { mutableStateOf<tk.glucodata.ui.components.SensorType?>(null) }
-    val chooseFamily: (tk.glucodata.ui.components.SensorType) -> Unit = { family ->
-        if (tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked) demoChoice = family
-        else openWizard(family)
-    }
-    demoChoice?.takeUnless { restrictedLocked }?.let { family ->
-        val option = tk.glucodata.ui.components.sensorTypeOptions.first { it.type == family }
-        AlertDialog(
-            onDismissRequest = { demoChoice = null },
-            title = { Text(stringResource(option.titleRes)) },
-            text = {
-                Column {
-                    Text(stringResource(R.string.sensor_demo_add))
-                    DemoSensorModels.models.filter { it.family == family }.forEach { model ->
-                        TextButton(onClick = {
-                            demoChoice = null
-                            tk.glucodata.DemoGlucoseSource.addFamily(model.id, model.days)
-                            viewModel.refreshSensors()
-                        }) { Text(stringResource(model.type.labelRes)) }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { demoChoice = null; openWizard(family) }) {
-                    Text(stringResource(R.string.add_sensor))
-                }
-            }
-        )
-    }
     val canAddSensor = allowedSensorTypes == null || allowedSensorTypes.isNotEmpty()
     val requestFullMode = tk.glucodata.ui.restricted.LocalRequestFullMode.current
     val onAddSensor: () -> Unit = {
         // One allowed family: straight to its setup, no picker with a single row.
         val only = allowedSensorTypes?.singleOrNull()
-        if (only != null) chooseFamily(only) else showSensorPicker = true
+        if (only != null) openWizard(only) else showSensorPicker = true
     }
 
     // Sensor Type Picker Bottom Sheet
@@ -337,7 +307,7 @@ fun SensorScreen(
             onDismiss = { showSensorPicker = false },
             onSensorSelected = { type ->
                 showSensorPicker = false
-                chooseFamily(type)
+                openWizard(type)
             },
             allowedTypes = allowedSensorTypes,
         )
@@ -345,148 +315,247 @@ fun SensorScreen(
 
     // Sibionics Setup Wizard (Full Screen)
     if (showSibionicsWizard) {
-        tk.glucodata.ui.setup.SibionicsSetupWizard(
-            onDismiss = { showSibionicsWizard = false },
-            onNavigateToReadiness = onNavigateToReadiness,
-            onComplete = {
+        SensorSetupWithDemo(
+            family = tk.glucodata.ui.components.SensorType.SIBIONICS,
+            demoAvailable = tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked,
+            onAdded = {
                 showSibionicsWizard = false
                 viewModel.refreshSensors()
             }
-        )
+        ) {
+            tk.glucodata.ui.setup.SibionicsSetupWizard(
+                onDismiss = { showSibionicsWizard = false },
+                onNavigateToReadiness = onNavigateToReadiness,
+                onComplete = {
+                    showSibionicsWizard = false
+                    viewModel.refreshSensors()
+                }
+            )
+        }
         return // Exit early to show wizard full screen
     }
     
     // Libre Setup Wizard
     if (showLibreWizard) {
-        tk.glucodata.ui.setup.LibreSetupWizard(
-            onDismiss = { showLibreWizard = false },
-            onNavigateToReadiness = onNavigateToReadiness,
-            onScanNfc = {
+        SensorSetupWithDemo(
+            family = tk.glucodata.ui.components.SensorType.LIBRE,
+            demoAvailable = tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked,
+            onAdded = {
                 showLibreWizard = false
-                tk.glucodata.MainActivity.launchLibreNfcScan()
+                viewModel.refreshSensors()
             }
-        )
+        ) {
+            tk.glucodata.ui.setup.LibreSetupWizard(
+                onDismiss = { showLibreWizard = false },
+                onNavigateToReadiness = onNavigateToReadiness,
+                onScanNfc = {
+                    showLibreWizard = false
+                    tk.glucodata.MainActivity.launchLibreNfcScan()
+                }
+            )
+        }
         return
     }
     
     // Dexcom Setup Wizard
     if (showDexcomWizard) {
-        tk.glucodata.ui.setup.DexcomSetupWizard(
-            onDismiss = {
+        SensorSetupWithDemo(
+            family = tk.glucodata.ui.components.SensorType.DEXCOM,
+            demoAvailable = tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked,
+            onAdded = {
                 showDexcomWizard = false
-            },
-            onNavigateToReadiness = onNavigateToReadiness,
-            onScanResult = { raw ->
-                tk.glucodata.MainActivity.handleInlineQrScan(raw, tk.glucodata.MainActivity.REQUEST_BARCODE)
-                showDexcomWizard = false
+                viewModel.refreshSensors()
             }
-        )
+        ) {
+            tk.glucodata.ui.setup.DexcomSetupWizard(
+                onDismiss = {
+                    showDexcomWizard = false
+                },
+                onNavigateToReadiness = onNavigateToReadiness,
+                onScanResult = { raw ->
+                    tk.glucodata.MainActivity.handleInlineQrScan(raw, tk.glucodata.MainActivity.REQUEST_BARCODE)
+                    showDexcomWizard = false
+                }
+            )
+        }
         return
     }
 
     // Accu-Chek Setup Wizard
     if (showAccuChekWizard) {
-        tk.glucodata.ui.setup.AccuChekSetupWizard(
-            onDismiss = {
+        SensorSetupWithDemo(
+            family = tk.glucodata.ui.components.SensorType.ACCUCHEK,
+            demoAvailable = tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked,
+            onAdded = {
                 showAccuChekWizard = false
-            },
-            onNavigateToReadiness = onNavigateToReadiness,
-            onScanResult = { raw ->
-                tk.glucodata.MainActivity.handleInlineQrScan(raw, tk.glucodata.MainActivity.REQUEST_BARCODE)
-                showAccuChekWizard = false
+                viewModel.refreshSensors()
             }
-        )
+        ) {
+            tk.glucodata.ui.setup.AccuChekSetupWizard(
+                onDismiss = {
+                    showAccuChekWizard = false
+                },
+                onNavigateToReadiness = onNavigateToReadiness,
+                onScanResult = { raw ->
+                    tk.glucodata.MainActivity.handleInlineQrScan(raw, tk.glucodata.MainActivity.REQUEST_BARCODE)
+                    showAccuChekWizard = false
+                }
+            )
+        }
         return
     }
 
     // CareSens Air Setup Wizard
     if (showCareSensAirWizard) {
-        tk.glucodata.ui.setup.CareSensAirSetupWizard(
-            onDismiss = {
+        SensorSetupWithDemo(
+            family = tk.glucodata.ui.components.SensorType.CARESENS_AIR,
+            demoAvailable = tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked,
+            onAdded = {
                 showCareSensAirWizard = false
-            },
-            onNavigateToReadiness = onNavigateToReadiness,
-            onScanResult = { raw ->
-                tk.glucodata.MainActivity.handleInlineQrScan(raw, tk.glucodata.MainActivity.REQUEST_BARCODE)
-                showCareSensAirWizard = false
+                viewModel.refreshSensors()
             }
-        )
+        ) {
+            tk.glucodata.ui.setup.CareSensAirSetupWizard(
+                onDismiss = {
+                    showCareSensAirWizard = false
+                },
+                onNavigateToReadiness = onNavigateToReadiness,
+                onScanResult = { raw ->
+                    tk.glucodata.MainActivity.handleInlineQrScan(raw, tk.glucodata.MainActivity.REQUEST_BARCODE)
+                    showCareSensAirWizard = false
+                }
+            )
+        }
         return
     }
     
     // AiDex Setup Wizard (Edit 48e: was missing — selecting AiDex from SensorTypePicker did nothing)
     if (showAiDexWizard) {
-        tk.glucodata.ui.setup.AiDexSetupWizard(
-            onDismiss = { showAiDexWizard = false },
-            onNavigateToReadiness = onNavigateToReadiness,
-            onComplete = {
+        SensorSetupWithDemo(
+            family = tk.glucodata.ui.components.SensorType.AIDEX,
+            demoAvailable = tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked,
+            onAdded = {
                 showAiDexWizard = false
                 viewModel.refreshSensors()
             }
-        )
+        ) {
+            tk.glucodata.ui.setup.AiDexSetupWizard(
+                onDismiss = { showAiDexWizard = false },
+                onNavigateToReadiness = onNavigateToReadiness,
+                onComplete = {
+                    showAiDexWizard = false
+                    viewModel.refreshSensors()
+                }
+            )
+        }
         return
     }
 
     if (showMedtrumWizard) {
-        tk.glucodata.ui.setup.MedtrumSetupWizard(
-            onDismiss = { showMedtrumWizard = false },
-            onNavigateToReadiness = onNavigateToReadiness,
-            onComplete = {
+        SensorSetupWithDemo(
+            family = tk.glucodata.ui.components.SensorType.MEDTRUM,
+            demoAvailable = tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked,
+            onAdded = {
                 showMedtrumWizard = false
                 viewModel.refreshSensors()
             }
-        )
+        ) {
+            tk.glucodata.ui.setup.MedtrumSetupWizard(
+                onDismiss = { showMedtrumWizard = false },
+                onNavigateToReadiness = onNavigateToReadiness,
+                onComplete = {
+                    showMedtrumWizard = false
+                    viewModel.refreshSensors()
+                }
+            )
+        }
         return
     }
 
     if (showICanHealthWizard) {
-        tk.glucodata.ui.setup.ICanHealthSetupWizard(
-            onDismiss = { showICanHealthWizard = false },
-            onNavigateToReadiness = onNavigateToReadiness,
-            onComplete = {
+        SensorSetupWithDemo(
+            family = tk.glucodata.ui.components.SensorType.ICANHEALTH,
+            demoAvailable = tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked,
+            onAdded = {
                 showICanHealthWizard = false
                 viewModel.refreshSensors()
             }
-        )
+        ) {
+            tk.glucodata.ui.setup.ICanHealthSetupWizard(
+                onDismiss = { showICanHealthWizard = false },
+                onNavigateToReadiness = onNavigateToReadiness,
+                onComplete = {
+                    showICanHealthWizard = false
+                    viewModel.refreshSensors()
+                }
+            )
+        }
         return
     }
 
     // MQ / Glutec Setup Wizard
     if (showMQWizard) {
-        tk.glucodata.ui.setup.MQSetupWizard(
-            onDismiss = { showMQWizard = false },
-            onNavigateToReadiness = onNavigateToReadiness,
-            onComplete = {
+        SensorSetupWithDemo(
+            family = tk.glucodata.ui.components.SensorType.MQ,
+            demoAvailable = tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked,
+            onAdded = {
                 showMQWizard = false
                 viewModel.refreshSensors()
-            },
-        )
+            }
+        ) {
+            tk.glucodata.ui.setup.MQSetupWizard(
+                onDismiss = { showMQWizard = false },
+                onNavigateToReadiness = onNavigateToReadiness,
+                onComplete = {
+                    showMQWizard = false
+                    viewModel.refreshSensors()
+                },
+            )
+        }
         return
     }
 
     // Anytime / Yuwell CT3 Setup Wizard
     if (showAnytimeWizard) {
-        tk.glucodata.ui.setup.AnytimeSetupWizard(
-            onDismiss = { showAnytimeWizard = false },
-            onNavigateToReadiness = onNavigateToReadiness,
-            onComplete = {
+        SensorSetupWithDemo(
+            family = tk.glucodata.ui.components.SensorType.ANYTIME,
+            demoAvailable = tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked,
+            onAdded = {
                 showAnytimeWizard = false
                 viewModel.refreshSensors()
-            },
-        )
+            }
+        ) {
+            tk.glucodata.ui.setup.AnytimeSetupWizard(
+                onDismiss = { showAnytimeWizard = false },
+                onNavigateToReadiness = onNavigateToReadiness,
+                onComplete = {
+                    showAnytimeWizard = false
+                    viewModel.refreshSensors()
+                },
+            )
+        }
         return
     }
 
 
     // Ottai Setup Wizard
     if (showOttaiWizard) {
-        tk.glucodata.ui.setup.OttaiSetupWizard(
-            onDismiss = { showOttaiWizard = false },
-            onComplete = {
+        SensorSetupWithDemo(
+            family = tk.glucodata.ui.components.SensorType.OTTAI,
+            demoAvailable = tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked,
+            onAdded = {
                 showOttaiWizard = false
                 viewModel.refreshSensors()
-            },
-        )
+            }
+        ) {
+            tk.glucodata.ui.setup.OttaiSetupWizard(
+                onDismiss = { showOttaiWizard = false },
+                onComplete = {
+                    showOttaiWizard = false
+                    viewModel.refreshSensors()
+                },
+            )
+        }
         return
     }
 
@@ -509,7 +578,7 @@ fun SensorScreen(
                 Spacer(modifier = Modifier.height(panelPadding))
                 if (canAddSensor) {
                     tk.glucodata.ui.components.SensorsEmptyState(
-                        onSensorSelected = chooseFamily,
+                        onSensorSelected = openWizard,
                         allowedTypes = allowedSensorTypes,
                     )
                 } else {
@@ -635,5 +704,48 @@ fun SensorScreen(
         }
         
 
+    }
+}
+
+
+@Composable
+private fun SensorSetupWithDemo(
+    family: tk.glucodata.ui.components.SensorType,
+    demoAvailable: Boolean,
+    onAdded: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    if (!demoAvailable) {
+        content()
+        return
+    }
+
+    var chooseModel by remember(family) { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) { content() }
+        TextButton(onClick = { chooseModel = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text(stringResource(R.string.sensor_demo_add))
+        }
+    }
+
+    if (chooseModel) {
+        AlertDialog(
+            onDismissRequest = { chooseModel = false },
+            title = { Text(stringResource(R.string.sensor_demo_add)) },
+            text = {
+                Column {
+                    DemoSensorModels.models.filter { it.family == family }.forEach { model ->
+                        TextButton(onClick = {
+                            chooseModel = false
+                            tk.glucodata.DemoGlucoseSource.addFamily(model.id, model.days)
+                            onAdded()
+                        }) { Text(stringResource(model.type.labelRes)) }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { chooseModel = false }) { Text(stringResource(R.string.close)) }
+            }
+        )
     }
 }
