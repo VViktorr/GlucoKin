@@ -3,6 +3,7 @@
 package tk.glucodata.ui
 
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import android.annotation.SuppressLint
@@ -50,6 +51,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -492,17 +494,95 @@ fun SensorScreen(
                 initialPage = sensors.indexOfFirst { it.isActive }.coerceAtLeast(0),
                 pageCount = { sensors.size }
             )
+            val pageCount = sensors.size
+            val carouselScope = rememberCoroutineScope()
+            val carouselSwipe = if (pageCount > 1) {
+                Modifier.pointerInput(pager) {
+                    var distance = 0f
+                    val threshold = 36.dp.toPx()
+                    detectHorizontalDragGestures(
+                        onDragStart = { distance = 0f },
+                        onHorizontalDrag = { _, amount -> distance += amount },
+                        onDragEnd = {
+                            if (kotlin.math.abs(distance) >= threshold && pager.pageCount > 1) {
+                                val direction = if (distance < 0f) 1 else -1
+                                val target = (pager.settledPage + direction).coerceIn(0, pager.pageCount - 1)
+                                carouselScope.launch { pager.animateScrollToPage(target) }
+                            }
+                        },
+                    )
+                }
+            } else Modifier
             var logExpanded by rememberSaveable { mutableStateOf(false) }
             val sensorListState = rememberLazyListState()
             // LazyColumn with header that scrolls
             LazyColumn(
                 state = sensorListState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().then(carouselSwipe),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 contentPadding = TabScreenDefaults.contentPadding()
             ) {
                 item {
-                    TabScreenHeader(title = stringResource(R.string.sensors_title), bottomSpacing = 8.dp) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = TabScreenDefaults.Gutter, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FontScaleCap {
+                            Text(
+                                text = stringResource(if (pageCount == 1) R.string.sensor else R.string.sensors_title),
+                                style = if (compactLayout) MaterialTheme.typography.headlineMedium
+                                    else MaterialTheme.typography.displaySmall,
+                                modifier = Modifier.semantics { heading() },
+                                maxLines = 1,
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            sensors.getOrNull(pager.settledPage)?.let { sensor ->
+                                SensorHeaderModel(sensor, singleSensor = pageCount == 1)
+                            }
+                            if (pageCount > 1) {
+                                val current = pager.settledPage.coerceIn(0, pageCount - 1)
+                                Row(
+                                    modifier = Modifier.widthIn(max = 144.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                        repeat(pageCount) { index ->
+                                            val selected = index == current
+                                            IconButton(
+                                                onClick = {
+                                                    carouselScope.launch {
+                                                        if (index in 0 until pager.pageCount) pager.animateScrollToPage(index)
+                                                    }
+                                                },
+                                                modifier = Modifier.weight(1f).height(24.dp).semantics {
+                                                    contentDescription = "${index + 1} / $pageCount"
+                                                    this.selected = selected
+                                                }
+                                            ) {
+                                                Box(
+                                                    Modifier.size(width = if (selected) 12.dp else 4.dp, height = 4.dp)
+                                                        .background(
+                                                            if (selected) MaterialTheme.colorScheme.primary
+                                                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                                                            CircleShape
+                                                        )
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Text(
+                                        "${current + 1} / $pageCount",
+                                        modifier = Modifier.padding(start = 4.dp),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                }
+                            }
+                        }
                         if (canAddSensor) {
                             val label = stringResource(R.string.add_sensor)
                             IconButtonTooltip(label) {
@@ -532,6 +612,7 @@ fun SensorScreen(
                             state = pager,
                             key = { sensors.getOrNull(it)?.serial ?: it },
                             verticalAlignment = Alignment.Top,
+                            pageSpacing = 6.dp,
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(end = nextCardPeek)
                         ) { page ->
                             val sensor = sensors.getOrNull(page) ?: return@HorizontalPager
@@ -546,40 +627,6 @@ fun SensorScreen(
                                     restricted = restrictedLocked,
                                     allowDisconnect = restricted.config.allowSensorChange,
                                 )
-                            }
-                        }
-                    }
-                    if (sensors.size > 1) {
-                        val scope = rememberCoroutineScope()
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            sensors.indices.forEach { index ->
-                                val selected = index == pager.settledPage
-                                androidx.compose.foundation.layout.Box(
-                                    modifier = Modifier.size(48.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    IconButton(onClick = {
-                                        scope.launch {
-                                            if (index in 0 until pager.pageCount) {
-                                                pager.animateScrollToPage(index)
-                                            }
-                                        }
-                                    }) {
-                                        Text(
-                                            if (selected) "●" else "○",
-                                            color = if (selected) MaterialTheme.colorScheme.primary
-                                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.semantics {
-                                                contentDescription = "${index + 1} / ${sensors.size}"
-                                                this.selected = selected
-                                            }
-                                        )
-                                    }
-                                }
                             }
                         }
                     }
@@ -604,9 +651,60 @@ fun SensorScreen(
                         )
                     }
                 }
+
             }
         }
         
 
+    }
+}
+
+
+@Composable
+private fun SensorHeaderModel(sensor: tk.glucodata.ui.viewmodel.SensorInfo, singleSensor: Boolean) {
+    val type = when (sensor.vendor) {
+        tk.glucodata.SensorVendor.ABBOTT -> tk.glucodata.ui.components.SensorType.LIBRE
+        tk.glucodata.SensorVendor.SIBIONICS -> tk.glucodata.ui.components.SensorType.SIBIONICS
+        tk.glucodata.SensorVendor.DEXCOM -> tk.glucodata.ui.components.SensorType.DEXCOM
+        tk.glucodata.SensorVendor.ROCHE -> tk.glucodata.ui.components.SensorType.ACCUCHEK
+        tk.glucodata.SensorVendor.MICROTECH -> tk.glucodata.ui.components.SensorType.AIDEX
+        tk.glucodata.SensorVendor.SINOCARE -> tk.glucodata.ui.components.SensorType.ICANHEALTH
+        tk.glucodata.SensorVendor.GLUTEC -> tk.glucodata.ui.components.SensorType.MQ
+        tk.glucodata.SensorVendor.YUWELL -> tk.glucodata.ui.components.SensorType.ANYTIME
+        tk.glucodata.SensorVendor.OTTAI -> tk.glucodata.ui.components.SensorType.OTTAI
+        tk.glucodata.SensorVendor.ISENS -> tk.glucodata.ui.components.SensorType.CARESENS_AIR
+        tk.glucodata.SensorVendor.MEDTRUM -> tk.glucodata.ui.components.SensorType.MEDTRUM
+        else -> null
+    }
+    val model = sensor.sensorType
+    val name = when (model) {
+        tk.glucodata.SensorTypeName.LIBRE_2, tk.glucodata.SensorTypeName.LIBRE_3 ->
+            "FreeStyle " + stringResource(model.labelRes)
+        tk.glucodata.SensorTypeName.UNKNOWN -> {
+            val option = tk.glucodata.ui.components.sensorTypeOptions.firstOrNull { it.type == type } ?: return
+            stringResource(option.titleRes)
+        }
+        else -> stringResource(model.labelRes)
+    }
+    Row(
+        modifier = Modifier.widthIn(max = if (singleSensor) 192.dp else 144.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (type != null) {
+            tk.glucodata.ui.components.SensorArtTile(
+                type = type,
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                tileSize = if (singleSensor) 44.dp else 34.dp,
+                frame = false,
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            )
+        }
+        Text(
+            text = name,
+            style = if (singleSensor) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelMedium,
+            maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+        )
     }
 }

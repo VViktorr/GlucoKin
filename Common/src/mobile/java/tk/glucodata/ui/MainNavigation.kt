@@ -424,7 +424,10 @@ private fun JournalRoute(
         )
     }
 
+    val entryToShow by dashboardViewModel.journalEntryToShow.collectAsStateWithLifecycle()
     JournalScreen(
+        entryToShow = entryToShow,
+        onEntryShown = dashboardViewModel::finishShowingJournalEntry,
         glucoseHistory = glucoseHistory,
         unit = unit,
         viewMode = viewMode,
@@ -1034,6 +1037,15 @@ fun MainApp(themeMode: ThemeMode, onThemeChanged: (ThemeMode) -> Unit) {
     // Every deletion's Undo snackbar, from any screen or sheet (see UndoSnackbar).
     val undoSnackbarHostState = remember { androidx.compose.material3.SnackbarHostState() }
     UndoSnackbarEffect(undoSnackbarHostState)
+    val pendingJournalId by dashboardViewModel.journalEntryToShow.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingJournalId) {
+        val id = pendingJournalId ?: return@LaunchedEffect
+        if (!journalEnabled || (restricted.locked && !RestrictedModeRoutes.isOpenWhileLocked("journal", restricted.config))) {
+            dashboardViewModel.finishShowingJournalEntry(id)
+        } else if (currentRoute != "journal") {
+            onNavigate("journal")
+        }
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0), // Child screens apply their own insets.

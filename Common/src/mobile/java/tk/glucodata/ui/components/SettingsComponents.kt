@@ -301,8 +301,8 @@ fun SettingsItem(
     ) {
         AdaptiveTrailingRow(
             modifier = Modifier
-                .heightIn(min = 72.dp) // M3 Two-line item standard
-                .padding(horizontal = 16.dp, vertical = 16.dp), // Coherent spacing
+                .heightIn(min = if (tk.glucodata.ui.LocalCompactLists.current) 56.dp else 72.dp)
+                .padding(horizontal = 16.dp, vertical = if (tk.glucodata.ui.LocalCompactLists.current) 6.dp else 16.dp), // Coherent spacing
             trailingContent = {
                 if (trailingContent != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) { trailingContent() }

@@ -92,7 +92,10 @@ object ExportPackageExporter {
         val journalEntries: Int,
         val journalFoods: Int,
         val insulinPresets: Int,
-        val calibrations: Int
+        val calibrations: Int,
+        val createdAtEpochMillis: Long = 0L,
+        val reconnectProfiles: List<String> = emptyList(),
+        val sensorViewModes: List<Int> = emptyList()
     )
 
     enum class ImportFileType {
@@ -176,7 +179,22 @@ object ExportPackageExporter {
                     uri,
                     mapOf(HISTORY_READINGS to readings.sink, HISTORY_DELETED_READINGS to deletedReadings.sink)
                 )
-                validateBackupPayload(payload, readings, deletedReadings)
+                val settings = if (classifyPayload(payload) == ImportFileType.SETTINGS) payload else payload.optJSONObject("settings")
+                val prefs = settings?.optJSONObject("sharedPreferences")
+                fun savedValues(file: String, prefix: String = ""): List<String> {
+                    val values = prefs?.optJSONObject(file)?.optJSONObject("values") ?: return emptyList()
+                    return values.keys().asSequence().filter { it.startsWith(prefix) }
+                        .mapNotNull { values.optJSONObject(it)?.optString("value") }.distinct().toList()
+                }
+                val profiles = tk.glucodata.drivers.libre2.Libre2Gen1ConnectionPolicy.Profile.entries
+                validateBackupPayload(payload, readings, deletedReadings).copy(
+                    reconnectProfiles = savedValues("libre2_reconnect").mapNotNull { name ->
+                        profiles.find { it.name == name }?.label
+                    },
+                    sensorViewModes = savedValues("managed_sensor_view_modes", "view_mode_")
+                        .mapNotNull(String::toIntOrNull).filter { it in 0..3 }.sorted(),
+                    createdAtEpochMillis = payload.optLong("createdAtEpochMillis", 0L)
+                )
             }
         }
     }

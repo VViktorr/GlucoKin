@@ -306,17 +306,19 @@ override fun render(canvas: Canvas, bounds: Rect, zonedDateTime: ZonedDateTime,s
                     agePaint.setARGB(0xFF, 0xFF, 0, 0xFF)
                 }
 
-            glucosePaint.textSize =canvas.height*.25f
+            val appearance = tk.glucodata.ui.theme.watchAppearance(context)
+            glucosePaint.textSize = canvas.height * if (drawAmbient && appearance.getBoolean("ambient_large_digits", false)) .28f else .25f
             val localtime= zonedDateTime.toLocalTime()
             watchtime(canvas,localtime)
             if(glucose!=null)  {
                 val density=canvas.height/250.0f
                  val getx= canvas.width*0.5f
                  val gety= canvas.height*0.66f
-                 showglucose(canvas,glucosePaint,agePaint,getx,gety,density,unixtime,glucose,drawAmbient)
+                 showglucose(canvas,glucosePaint,agePaint,getx,gety,density,unixtime,glucose,drawAmbient,appearance.getBoolean("ambient_age_bar", true))
                  }
-      else
-            Log.i(LOG_ID,"glucose==null")
+      else {
+            canvas.drawText("—", canvas.width * .5f, canvas.height * .66f, glucosePaint)
+      }
     if(!heartrate.isNaN()) {
          with(canvas) {
              timePaint.textSize= height * .08f
@@ -387,12 +389,12 @@ override fun render(canvas: Canvas, bounds: Rect, zonedDateTime: ZonedDateTime,s
  * Ambient drops the sparkline fill and the colour: on an always-on screen a
  * bright, static block is exactly what burns in.
  */
-private fun   showglucose(canvas:Canvas,glucosePaint:Paint,agePaint:Paint,getxin:Float,gety:Float,density:Float,unixtime:Long,glucose:tk.glucodata.glucosecomplication.GlucoseComplicationData.Reading,ambient:Boolean)  {
+private fun   showglucose(canvas:Canvas,glucosePaint:Paint,agePaint:Paint,getxin:Float,gety:Float,density:Float,unixtime:Long,glucose:tk.glucodata.glucosecomplication.GlucoseComplicationData.Reading,ambient:Boolean,showAmbientAgeBar:Boolean)  {
       var getx=getxin
       var age:Int=(unixtime-(glucose.timeMillis/1000L)).toInt()
       val oldage=tk.glucodata.Notify.glucosetimeoutSEC
       if(age>=oldage) {
-         Log.i(LOG_ID,"age ($age) >= oldage ($oldage)")
+         canvas.drawText("—", getxin, gety, glucosePaint)
          return
          }
       if(age<0) age=0
@@ -468,7 +470,9 @@ private fun   showglucose(canvas:Canvas,glucosePaint:Paint,agePaint:Paint,getxin
           // Staleness bar, in the palette's own out-of-range tone rather than
           // the hard magenta it used to be.
           agePaint.color = if (ambient) GRAY else tk.glucodata.GlucoseRangeColors.high(true)
-          drawRect( xage,yid-hid*1.05f,xage +relage, yid+0.07f*hid,agePaint)
+          if (!ambient || showAmbientAgeBar) {
+              drawRect(xage, yid - hid * 1.05f, xage + relage, yid + 0.07f * hid, agePaint)
+          }
           drawText(sensorid,getx,yid, glucosePaint)
           glucosePaint.textSize = previousSize
           }

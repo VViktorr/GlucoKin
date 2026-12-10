@@ -2216,9 +2216,19 @@ class DashboardViewModel(
         )
     }
 
+    private val pendingJournalEntry = MutableStateFlow<Long?>(null)
+    val journalEntryToShow = pendingJournalEntry.asStateFlow()
+    fun finishShowingJournalEntry(id: Long) { pendingJournalEntry.compareAndSet(id, null) }
+
     fun saveJournalEntry(input: JournalEntryInput) {
         viewModelScope.launch {
-            journalRepository.upsertEntry(input)
+            val id = journalRepository.upsertEntry(input)
+            val context = tk.glucodata.Applic.app
+            val time = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(input.timestamp))
+            tk.glucodata.ui.UndoSnackbar.showAction(
+                context.getString(tk.glucodata.R.string.journal_saved_time, time),
+                context.getString(tk.glucodata.R.string.journal_show_saved)
+            ) { pendingJournalEntry.value = id }
         }
     }
 

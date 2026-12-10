@@ -652,7 +652,7 @@ private fun PreviewWindowNavigator(
 
                 val dots = GlucoseChartDots.enabled
                 val dotScale = if (dots) GlucoseChartDots.scale else 1f
-                val previewStroke = 2.5.dp.toPx()
+                val previewStroke = 2.5.dp.toPx() * GlucoseChartDots.lineWidth
                 val previewPath = Path()
                 var started = false
                 var lastTimestamp = 0L
@@ -876,6 +876,8 @@ fun DashboardChartSection(
      * A control on the plot's header line, after the IOB pill (the voice readings switch).
      * Told to be compact when the IOB pill shares the line.
      */
+    focusTimestamp: Long? = null,
+    onTimestampFocused: () -> Unit = {},
     headerAccessory: (@Composable (compact: Boolean) -> Unit)? = null
 ) {
     val chartContent: @Composable () -> Unit = {
@@ -932,6 +934,8 @@ fun DashboardChartSection(
                     onViewportSnapshotChanged = onViewportSnapshotChanged,
                     backdropBleed = backdropBleed,
                     backdropContentInset = backdropContentInset,
+                    focusTimestamp = focusTimestamp,
+                    onTimestampFocused = onTimestampFocused,
                     headerAccessory = headerAccessory
                 )
                 }
@@ -1011,6 +1015,8 @@ fun InteractiveGlucoseChart(
     /** See [DashboardChartSection]'s parameters of the same names. */
     backdropBleed: androidx.compose.ui.unit.Dp = 0.dp,
     backdropContentInset: androidx.compose.ui.unit.Dp = 16.dp,
+    focusTimestamp: Long? = null,
+    onTimestampFocused: () -> Unit = {},
     headerAccessory: (@Composable (compact: Boolean) -> Unit)? = null
 ) {
     // --- THEME & PAINTS ---
@@ -1024,7 +1030,7 @@ fun InteractiveGlucoseChart(
     val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
     val tertiaryColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f) // Lighter shade for 3rd line
     val pointColor = MaterialTheme.colorScheme.onSurface
-    val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.16f else 0.08f)
+    val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = (if (isDark) 0.16f else 0.08f) * GlucoseChartDots.gridContrast)
     // A dedicated override may replace the in-range hue; without one, the band
     // follows IN_RANGE. The 0.12 alpha restores the original target-band weight.
     val targetBandColor =
@@ -1871,7 +1877,9 @@ fun InteractiveGlucoseChart(
 //        view.performHapticFeedback(feedbackType)
 //    }
 
+    val chartFeedback by androidx.compose.runtime.rememberUpdatedState(phoneUiFlag("chart_feedback", true))
     fun performSubtleTick(isFrequent: Boolean = false) {
+        if (!chartFeedback) return
         val now = System.currentTimeMillis()
 
         // --- SAFEGUARD: DYNAMIC RATE LIMITING ---
@@ -1915,6 +1923,14 @@ fun InteractiveGlucoseChart(
     fun markProgrammaticViewportChange(now: Long = System.currentTimeMillis()) {
         lastInteractionTimestamp = now
         suppressDoubleTapUntil = now + 450L
+    }
+
+    LaunchedEffect(focusTimestamp) {
+        val timestamp = focusTimestamp ?: return@LaunchedEffect
+        markProgrammaticViewportChange()
+        cancelAutoScroll()
+        centerTime = timestamp.coerceAtMost(maxAllowedCenterTime(visibleDuration))
+        onTimestampFocused()
     }
 
     // Zooms in on a stretch of time, for a pile of journal chips too crowded to spread apart at
@@ -2970,8 +2986,8 @@ fun InteractiveGlucoseChart(
                             val isFullHour = m == 0
                             drawLine(
                                 color = when {
-                                    isMidnight -> gridColor.copy(alpha = if (isDark) 0.32f else 0.20f)
-                                    isFullHour -> gridColor.copy(alpha = if (isDark) 0.22f else 0.13f)
+                                    isMidnight -> gridColor.copy(alpha = (if (isDark) 0.32f else 0.20f) * GlucoseChartDots.gridContrast)
+                                    isFullHour -> gridColor.copy(alpha = (if (isDark) 0.22f else 0.13f) * GlucoseChartDots.gridContrast)
                                     else -> gridColor
                                 },
                                 start = Offset(x, 0f), end = Offset(x, chartHeight),
@@ -3099,8 +3115,8 @@ fun InteractiveGlucoseChart(
                 val dotScale = if (dots) GlucoseChartDots.scale else 1f
                 // --- PEER LINES (from the resolved model) ---
                 if (chartModel.peers.isNotEmpty()) {
-                    val peerStroke = 2.dp.toPx()
-                    val mainStroke = 3.dp.toPx()
+                    val peerStroke = 2.dp.toPx() * GlucoseChartDots.lineWidth
+                    val mainStroke = 3.dp.toPx() * GlucoseChartDots.lineWidth
                     val cullMargin = ChartGap.THRESHOLD_MS
                     for (series in chartModel.peers) {
                         val color = Color(series.colorArgb)
@@ -3191,8 +3207,8 @@ fun InteractiveGlucoseChart(
                     val yScale = if (cYRange < 0.001f) 0f else chartHeight / cYRange
                     val cullMargin = ChartGap.THRESHOLD_MS
 
-                    val mainStroke = 3.dp.toPx()
-                    val laneStroke = 2.dp.toPx()
+                    val mainStroke = 3.dp.toPx() * GlucoseChartDots.lineWidth
+                    val laneStroke = 2.dp.toPx() * GlucoseChartDots.lineWidth
                     val doTintMain = true
                     // Lane colours: the other signal beside the main line. The
                     // theme greys when the primary is the only sensor and has no

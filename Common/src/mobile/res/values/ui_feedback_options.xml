@@ -1,0 +1,10 @@
+<resources>
+    <string name="sensor_connected_waiting">Bluetooth connected · waiting for a reading</string>
+    <string name="sensor_first_live_reading">First live reading received</string>
+    <string name="compact_lists">Compact list spacing</string>
+    <string name="tile_feedback">Haptic feedback when moving tiles</string>
+    <string name="journal_saved_time">Entry saved · %1$s</string>
+    <string name="journal_show_saved">Show</string>
+    <string name="navigation_feedback">Navigation haptics</string>
+    <string name="chart_feedback">Chart touch feedback</string>
+</resources>

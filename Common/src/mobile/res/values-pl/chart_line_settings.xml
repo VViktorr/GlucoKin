@@ -1,0 +1,4 @@
+<resources>
+    <string name="chart_line_width">Grubość linii</string>
+    <string name="chart_grid_contrast">Kontrast siatki</string>
+</resources>

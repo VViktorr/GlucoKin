@@ -3716,4 +3716,6 @@
     <string name="notification_trend_falling_fast">Szybki spadek</string>
     <string name="libre2_reconnect_profile">Sposób ponownego łączenia BLE</string>
     <string name="libre2_reconnect_profile_hint">Zmiana sposobu łączenia rozpocznie nową próbę połączenia z tym czujnikiem na tym urządzeniu.</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="sensor_log_latest">Najnowsze wpisy ↓</string>
 </resources>

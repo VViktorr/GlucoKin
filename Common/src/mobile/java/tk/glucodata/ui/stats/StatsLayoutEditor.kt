@@ -194,6 +194,7 @@ internal fun <T> ReorderableRows(
     row: @Composable (item: T, dragging: Boolean, handle: Modifier) -> Unit
 ) {
     val density = LocalDensity.current
+    val feedback = tk.glucodata.ui.LocalTileFeedback.current
     val view = LocalView.current
     val pitchPx = with(density) { (EditorRowHeight + EditorRowSpacing).toPx() }
     var dragFrom by remember(items) { mutableStateOf<Int?>(null) }
@@ -210,7 +211,7 @@ internal fun <T> ReorderableRows(
     LaunchedEffect(dragTo) {
         if (dragTo != null && dragTo != lastCrossed) {
             lastCrossed = dragTo
-            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            if (feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }
     }
 
@@ -238,7 +239,7 @@ internal fun <T> ReorderableRows(
                     dragFrom = index
                     dragOffset = 0f
                     lastCrossed = index
-                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    if (feedback) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 },
                 onDragStopped = {
                     // Recomputed here from live state. Reading the `dragTo` computed
@@ -538,7 +539,10 @@ internal fun Modifier.draggableStatsCard(
  */
 internal class MetricDragState(
     private val orderOf: () -> List<StatsMetric>,
-    private val onReordered: (List<StatsMetric>) -> Unit
+    private val onReordered: (List<StatsMetric>) -> Unit,
+    private val onStart: () -> Unit = {},
+    private val onStop: () -> Unit = {},
+    private val onCross: ((StatsMetric, StatsMetric, List<StatsMetric>) -> Unit)? = null
 ) {
     var dragging by mutableStateOf<StatsMetric?>(null)
         private set
@@ -556,6 +560,7 @@ internal class MetricDragState(
     }
 
     fun start(metric: StatsMetric) {
+        onStart()
         dragging = metric
         offset = Offset.Zero
     }
@@ -598,11 +603,20 @@ internal class MetricDragState(
 @Composable
 internal fun rememberMetricDragState(
     order: List<StatsMetric>,
-    onReordered: (List<StatsMetric>) -> Unit
+    onReordered: (List<StatsMetric>) -> Unit,
+    onStart: () -> Unit = {},
+    onStop: () -> Unit = {},
+    onCross: ((StatsMetric, StatsMetric, List<StatsMetric>) -> Unit)? = null
 ): MetricDragState {
     val latestOrder = rememberUpdatedState(order)
+    val reorder = rememberUpdatedState(onReordered)
+    val start = rememberUpdatedState(onStart)
+    val stop = rememberUpdatedState(onStop)
+    val cross = rememberUpdatedState(onCross)
     return remember {
-        MetricDragState(orderOf = { latestOrder.value }, onReordered = onReordered)
+        MetricDragState({ latestOrder.value }, { reorder.value(it) }, { start.value() }, { stop.value() }) { metric, target, next ->
+            cross.value?.invoke(metric, target, next) ?: reorder.value(next)
+        }
     }
 }
 

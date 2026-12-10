@@ -9,6 +9,7 @@ internal class GattSignalState(private val callback: SuperGattCallback) {
 
     fun markLocalReadingAccepted(sampleTimeMs: Long) {
         val serial = callback.SerialNumber
+        if (Applic.isWearable) WatchReadingRoutes.local(serial, sampleTimeMs)
         WearSensorClaim.onLocalReadingAccepted(serial, sampleTimeMs)
         SensorOwnershipRuntime.noteLocalReading(serial, sampleTimeMs)
         callback.charcha[0] = sampleTimeMs

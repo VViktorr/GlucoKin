@@ -34,6 +34,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import tk.glucodata.ui.journal.journalActionLabel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -307,6 +309,8 @@ private fun hbgiStatusRes(value: Float): Int = when {
 internal fun EpisodesCard(
     lows: EpisodeSummary,
     highs: EpisodeSummary,
+    readings: List<GlucosePoint>,
+    targets: StatsTargets,
     episodes: List<GlucoseEpisode>,
     unit: GlucoseUnit,
     modifier: Modifier = Modifier
@@ -391,7 +395,7 @@ internal fun EpisodesCard(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         episodes.sortedByDescending { it.startMillis }.forEach { episode ->
-                            EpisodeRow(episode = episode, unit = unit)
+                            EpisodeRow(episode, unit, readings, targets)
                         }
                     }
                 }
@@ -490,14 +494,62 @@ private fun EpisodeStatLine(label: String, value: String) {
 }
 
 @Composable
-private fun EpisodeRow(episode: GlucoseEpisode, unit: GlucoseUnit) {
+private fun EpisodeRow(episode: GlucoseEpisode, unit: GlucoseUnit, readings: List<GlucosePoint>, targets: StatsTargets) {
+    var showChart by remember(episode) { mutableStateOf(false) }
     val tone = if (episode.kind == EpisodeKind.LOW) TirVeryLowColor else TirVeryHighColor
     val zone = ZoneId.systemDefault()
     val formatter = remember { DateTimeFormatter.ofPattern("EEE d MMM · HH:mm", Locale.getDefault()) }
     val start = Instant.ofEpochMilli(episode.startMillis).atZone(zone)
+    if (showChart) {
+        val windowStart = episode.startMillis - 15 * 60_000L
+        val windowEnd = episode.endMillis + 15 * 60_000L
+        val points = remember(readings, windowStart, windowEnd) {
+            readings.filter { it.timestamp in windowStart..windowEnd }.sortedBy { it.timestamp }
+                .map { it.timestamp to it.value }
+        }
+        val restricted by tk.glucodata.RestrictedMode.state.collectAsStateWithLifecycle()
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val showEvents = context.getSharedPreferences("tk.glucodata_preferences", android.content.Context.MODE_PRIVATE)
+            .getBoolean("dashboard_journal_enabled", true) && (!restricted.locked ||
+            tk.glucodata.ui.restricted.RestrictedModeRoutes.isOpenWhileLocked("journal", restricted.config))
+        val events by androidx.compose.runtime.produceState(
+            emptyList<tk.glucodata.data.journal.JournalEntry>(), windowStart, windowEnd, showEvents
+        ) {
+            value = if (showEvents) tk.glucodata.data.journal.JournalRepository()
+                .getEntriesBetweenSnapshot(windowStart, windowEnd) else emptyList()
+        }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showChart = false },
+            title = { Text(formatter.format(start)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(if (episode.kind == EpisodeKind.LOW) R.string.episodes_lows else R.string.episodes_highs) +
+                        " · " + durationText(episode.durationMinutes) + " · " + formatMgDl(episode.extremeMgDl, unit))
+                    DayCurveChart(points, targets, windowStart, windowEnd, Modifier.height(180.dp),
+                        highlight = episode.startMillis..episode.endMillis,
+                        eventTimes = if (showEvents) events.map { it.timestamp } else emptyList())
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        val clock = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
+                        Text(clock.format(java.util.Date(windowStart)))
+                        Text(clock.format(java.util.Date(windowEnd)))
+                    }
+                    if (showEvents) events.forEach { entry ->
+                        val time = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(entry.timestamp))
+                        Text("$time · ${entry.type.journalActionLabel()}")
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showChart = false }) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            }
+        )
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable { showChart = true }
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -770,7 +822,7 @@ internal fun DayDetailSheet(
                 )
                 Column(modifier = Modifier.heightIn(max = 260.dp)) {
                     dayEpisodes.forEach { episode ->
-                        EpisodeRow(episode = episode, unit = unit)
+                        EpisodeRow(episode, unit, readings, targets)
                     }
                 }
             }

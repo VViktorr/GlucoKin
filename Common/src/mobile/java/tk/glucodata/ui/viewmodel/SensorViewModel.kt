@@ -59,6 +59,7 @@ data class SensorInfo(
     val deviceAddress: String,
     val connectionStatus: String,
     val connectionStatusAtMs: Long = 0L,
+    val awaitingSessionReading: Boolean = false,
     val starttime: String,
     val streaming: Boolean,
     val paused: Boolean? = null,
@@ -668,6 +669,10 @@ class SensorViewModel : ViewModel() {
                                     " (" + status.removePrefix("Status=") + ")"
                             // Literals written by the GATT callbacks, localized at
                             // display time (they double as state markers in code).
+                            status == "Searching for sensors" -> Applic.app.getString(tk.glucodata.R.string.ottai_searching_sensors)
+                            status == "Connected" -> Applic.app.getString(tk.glucodata.R.string.status_connected)
+                            status == "Reconnecting" -> Applic.app.getString(tk.glucodata.R.string.clone_transport_reconnecting)
+                            status == "Bluetooth off" -> Applic.app.getString(tk.glucodata.R.string.status_bluetooth_off)
                             status == "Loss of signal" -> tk.glucodata.Applic.app.getString(tk.glucodata.R.string.lossofsignal)
                             status == "resetdataptr" -> tk.glucodata.Applic.app.getString(tk.glucodata.R.string.status_disconnected)
                             else -> status
@@ -751,6 +756,7 @@ class SensorViewModel : ViewModel() {
                             displayName = tk.glucodata.SensorDisplayName.fromCallback(gatt, sensorSerial),
                             deviceAddress = gatt.mActiveDeviceAddress ?: "Unknown",
                             connectionStatus = displayedError?.status?.let(::mapBleStatus).orEmpty(),
+                            awaitingSessionReading = (gatt as? tk.glucodata.Libre2Gen1KotlinGattCallback)?.awaitingSessionReading == true,
                             connectionStatusAtMs = displayedError?.atMs ?: 0L,
                             starttime = if (startMs > 0) tk.glucodata.bluediag.datestr(startMs) else "",
                             streaming = warmupStatus == null && isActivelyReceiving,

@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
 import android.content.ClipData
 import android.content.Intent
@@ -230,6 +233,7 @@ internal fun SensorConnectionLogPanel(
     modifier: Modifier = Modifier,
 ) {
     val label = stringResource(R.string.sensor_connection_log)
+    val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "logChevron")
     val name = sensor.serial
     androidx.compose.material3.Card(
         modifier = modifier.fillMaxWidth().padding(top = 12.dp),
@@ -245,11 +249,12 @@ internal fun SensorConnectionLogPanel(
             Text("$label · $name", modifier = Modifier.weight(1f), maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Icon(
-                imageVector = if (expanded) Symbols.ExpandLessFilled else Symbols.ExpandMoreFilled,
+                imageVector = Symbols.ExpandMoreFilled,
+                modifier = Modifier.rotate(rotation),
                 contentDescription = null,
             )
         }
-        if (expanded) {
+        AnimatedVisibility(visible = expanded) {
             androidx.compose.runtime.key(sensor.serial) {
                 androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 12.dp)) {
                     SensorTraceLog(sensor, modifier = Modifier.fillMaxSize())
@@ -279,7 +284,10 @@ internal fun SensorTraceLog(sensor: SensorInfo, modifier: Modifier = Modifier) {
     val driverTags = remember(sensor.vendor) { sensorTraceDriverTags(sensor.vendor) }
     var lines by remember(sensor.serial) { mutableStateOf<List<String>>(emptyList()) }
 
-    LaunchedEffect(context, identifiers, driverTags) {
+    var followLatest by remember(sensor.serial) { mutableStateOf(true) }
+
+    LaunchedEffect(context, identifiers, driverTags, followLatest) {
+        if (!followLatest) return@LaunchedEffect
         val file = File(context.filesDir, "logs/trace.log")
         while (isActive) {
             val fromFile = withContext(Dispatchers.IO) {
@@ -337,6 +345,13 @@ internal fun SensorTraceLog(sensor: SensorInfo, modifier: Modifier = Modifier) {
     val verticalScroll = rememberScrollState()
     val scrollBoundary = remember {
         object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y > 0 && verticalScroll.canScrollBackward) {
+                    followLatest = false
+                }
+                return Offset.Zero
+            }
+
             // Keep leftover drag distance and fling velocity inside the log at either edge.
             override fun onPostScroll(
                 consumed: Offset,
@@ -350,9 +365,27 @@ internal fun SensorTraceLog(sensor: SensorInfo, modifier: Modifier = Modifier) {
     }
     val scrollbarColor = MaterialTheme.colorScheme.onSurfaceVariant
     // Follow the tail, the way a person watching a live log expects.
-    LaunchedEffect(rendered) { verticalScroll.animateScrollTo(verticalScroll.maxValue) }
+    LaunchedEffect(followLatest, verticalScroll.maxValue, rendered) {
+        if (followLatest && verticalScroll.maxValue != Int.MAX_VALUE) verticalScroll.scrollTo(verticalScroll.maxValue)
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
+        if (sensor.isLibre2Gen1) {
+            val milestones = remember(lines) {
+                lines.asReversed().mapNotNull { line ->
+                    val event = when {
+                        "stage=first-live-reading " in line -> R.string.sensor_first_live_reading
+                        "stage=gatt-state " in line && " state=0" in line -> R.string.status_disconnected
+                        "stage=gatt-state " in line && " state=2" in line -> R.string.sensor_connected_waiting
+                        else -> return@mapNotNull null
+                    }
+                    traceLineSeconds(line)?.let { timeFormat.format(Date(it * 1000L)) to event }
+                }.take(3).asReversed()
+            }
+            milestones.forEach { (clock, event) ->
+                Text("$clock  " + stringResource(event), style = MaterialTheme.typography.labelMedium)
+            }
+        }
         SelectionContainer(modifier = Modifier.weight(1f)) {
             Text(
                 text = rendered,
@@ -402,6 +435,11 @@ internal fun SensorTraceLog(sensor: SensorInfo, modifier: Modifier = Modifier) {
         // The log's scrollbar and the header's chevron both end at the card padding. An icon
         // button is a 40dp circle inside a 48dp target, so the row is nudged by that 4dp
         // overhang and the last button's rim lands on the padding, not past it.
+        if (!followLatest) {
+            androidx.compose.material3.TextButton(onClick = { followLatest = true }) {
+                Text(stringResource(R.string.sensor_log_latest))
+            }
+        }
         TraceLogActions(
             onCopy = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(logLabel, rendered))) } },
             onShare = {

@@ -1,0 +1,7 @@
+<resources>
+    <string name="widget_sample_title">Widget preview · sample data</string>
+    <string name="widget_sample_fresh">Fresh reading</string>
+    <string name="widget_sample_stale">No new reading</string>
+    <string name="widget_sample_compact">Compact</string>
+    <string name="widget_sample_wide">Wide</string>
+</resources>

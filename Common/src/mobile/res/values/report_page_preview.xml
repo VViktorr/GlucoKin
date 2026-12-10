@@ -1,0 +1,5 @@
+<resources>
+    <string name="report_page_preview">Preview first PDF page</string>
+    <string name="report_page_hide">Hide preview</string>
+    <string name="report_page_failed">Could not display the preview</string>
+</resources>

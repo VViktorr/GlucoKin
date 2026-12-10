@@ -7,6 +7,7 @@ import androidx.compose.material3.IconButtonDefaults
 import android.view.HapticFeedbackConstants
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,6 +53,7 @@ import tk.glucodata.ui.FontScaleCap
 import tk.glucodata.R
 import tk.glucodata.RemoteIobSnapshot
 import tk.glucodata.UiRefreshBus
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import tk.glucodata.data.journal.JournalEntry
 import tk.glucodata.data.journal.JournalEntryType
@@ -135,12 +137,17 @@ fun JournalScreen(
     glucoseAnchors: Map<Long, JournalGlucoseAnchor>? = null,
     /** The whole store's ends; see HistoryBrowseScreen. */
     timelineExtents: TimelineExtents? = null,
-    onVisibleRangeChanged: ((startMs: Long, endMs: Long) -> Unit)? = null
+    onVisibleRangeChanged: ((startMs: Long, endMs: Long) -> Unit)? = null,
+    entryToShow: Long? = null,
+    onEntryShown: (Long) -> Unit = {}
 ) {
     val view = LocalView.current
     val sortedHistory = remember(glucoseHistory) { glucoseHistory.ascendingByTimestamp() }
     val presetsById = remember(journalInsulinPresets) { journalInsulinPresets.associateBy { it.id } }
     val foodsById = remember(journalFoods) { journalFoods.associateBy { it.id } }
+    val listState = rememberLazyListState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var focusTimestamp by rememberSaveable { mutableStateOf<Long?>(null) }
     var selectedChartRange by rememberSaveable { mutableStateOf(TimeRange.H3) }
     var viewportSnapshot by remember { mutableStateOf<ChartViewportSnapshot?>(null) }
     var selectedTypeFilters by rememberSaveable {
@@ -165,6 +172,33 @@ fun JournalScreen(
     val sections = remember(filteredEntries, sortedHistory, glucoseAnchors) {
         buildJournalSections(filteredEntries, sortedHistory, glucoseAnchors)
     }
+    var highlightedEntry by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(entryToShow, sections) {
+        val id = entryToShow ?: return@LaunchedEffect
+        val entry = journalEntries.firstOrNull { it.id == id } ?: return@LaunchedEffect
+        if (entry.type.name !in selectedTypeFilters) {
+            selectedTypeFilters = selectedTypeFilters + entry.type.name
+            return@LaunchedEffect
+        }
+        var index = if (showTitle) 4 else 3
+        for (section in sections) {
+            index++
+            val offset = section.items.indexOfFirst { item -> item.entries.any { it.id == id } }
+            if (offset >= 0) {
+                listState.scrollToItem(index + offset)
+                highlightedEntry = id
+                onEntryShown(id)
+                break
+            }
+            index += section.items.size
+        }
+    }
+    LaunchedEffect(highlightedEntry) {
+        if (highlightedEntry != null) {
+            kotlinx.coroutines.delay(2400)
+            highlightedEntry = null
+        }
+    }
     // Not keyed on the history: the markers do not depend on it, and keying on
     // it rebuilt them — and so recomposed the chart — on every new reading.
     val markers = remember(filteredEntries, presetsById, foodsById, unit) {
@@ -187,7 +221,7 @@ fun JournalScreen(
             .then(if (useStatusBarsPadding) Modifier.statusBarsPadding() else Modifier)
     ) {
         LazyColumn(
-            state = rememberLazyListState().scrollsUnderTopBar(),
+            state = listState.scrollsUnderTopBar(),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 16.dp,
@@ -224,6 +258,8 @@ fun JournalScreen(
                         DashboardChartSection(
                             modifier = Modifier.matchParentSize(),
                             appChartRangeColors = chartRangeColors,
+                            focusTimestamp = focusTimestamp,
+                            onTimestampFocused = { focusTimestamp = null },
                             glucoseHistory = sortedHistory,
                             dataBounds = timelineExtents?.let { ChartDataBounds(it.earliestMs, it.latestMs) },
                             onVisibleRangeChanged = onVisibleRangeChanged,
@@ -329,7 +365,7 @@ fun JournalScreen(
                             modifier = Modifier.padding(
                                 start = 16.dp,
                                 top = if (sectionIndex == 0) 12.dp else 16.dp,
-                                bottom = 8.dp
+                                bottom = if (tk.glucodata.ui.LocalCompactLists.current) 2.dp else 8.dp
                             ),
                             style = MaterialTheme.typography.titleSmallEmphasized,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -339,51 +375,64 @@ fun JournalScreen(
                         items = section.items,
                         key = { index, _ -> section.keys[index] }
                     ) { index, item ->
-                        val point = item.point
-                        if (point != null) {
-                            ReadingRow(
-                                point = point,
-                                unit = unit,
-                                viewMode = viewMode,
-                                index = 0,
-                                totalCount = section.items.size,
-                                history = item.trendHistory,
-                                sensorId = sensorId,
-                                calibrations = calibrations,
-                                journalEntries = item.entries,
-                                journalPresetsById = presetsById,
-                                journalFoodsById = foodsById,
-                                journalChipExpanded = true,
-                                onJournalEntryClick = onJournalEntryClick,
-                                highlightLeadRow = false,
-                                showLeadingAction = false,
-                                onLeadingActionClick = {
-                                    onAddJournalEntry(item.timestamp, selectedTypes.singleOrNull(), point.value, null)
-                                },
-                                isGroupStart = index == 0,
-                                isGroupEnd = index == section.items.lastIndex,
-                                dividerHorizontalInset = 0.dp,
-                                onValueClick = {
-                                    onAddJournalEntry(item.timestamp, selectedTypes.singleOrNull(), point.value, null)
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        } else {
-                            JournalTimelineRow(
-                                timestamp = item.timestamp,
-                                unit = unit,
-                                journalEntries = item.entries,
-                                journalPresetsById = presetsById,
-                                journalFoodsById = foodsById,
-                                onJournalEntryClick = onJournalEntryClick,
-                                onAddJournalEntry = {
-                                    onAddJournalEntry(item.timestamp, selectedTypes.singleOrNull(), null, null)
-                                },
-                                index = index,
-                                totalCount = section.items.size,
-                                dividerHorizontalInset = 0.dp,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                        val highlighted = item.entries.any { it.id == highlightedEntry }
+                        val outline = if (highlighted) Modifier.border(2.dp, MaterialTheme.colorScheme.primary) else Modifier
+                        Row(modifier = outline, verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) {
+                                val point = item.point
+                                if (point != null) {
+                                    ReadingRow(
+                                        point = point,
+                                        unit = unit,
+                                        viewMode = viewMode,
+                                        index = 0,
+                                        totalCount = section.items.size,
+                                        history = item.trendHistory,
+                                        sensorId = sensorId,
+                                        calibrations = calibrations,
+                                        journalEntries = item.entries,
+                                        journalPresetsById = presetsById,
+                                        journalFoodsById = foodsById,
+                                        journalChipExpanded = true,
+                                        onJournalEntryClick = onJournalEntryClick,
+                                        highlightLeadRow = false,
+                                        showLeadingAction = false,
+                                        onLeadingActionClick = {
+                                            onAddJournalEntry(item.timestamp, selectedTypes.singleOrNull(), point.value, null)
+                                        },
+                                        isGroupStart = index == 0,
+                                        isGroupEnd = index == section.items.lastIndex,
+                                        dividerHorizontalInset = 0.dp,
+                                        onValueClick = {
+                                            onAddJournalEntry(item.timestamp, selectedTypes.singleOrNull(), point.value, null)
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                } else {
+                                    JournalTimelineRow(
+                                        timestamp = item.timestamp,
+                                        unit = unit,
+                                        journalEntries = item.entries,
+                                        journalPresetsById = presetsById,
+                                        journalFoodsById = foodsById,
+                                        onJournalEntryClick = onJournalEntryClick,
+                                        onAddJournalEntry = {
+                                            onAddJournalEntry(item.timestamp, selectedTypes.singleOrNull(), null, null)
+                                        },
+                                        index = index,
+                                        totalCount = section.items.size,
+                                        dividerHorizontalInset = 0.dp,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                            IconButton(onClick = {
+                                clearChartAction()
+                                focusTimestamp = item.timestamp
+                                scope.launch { listState.scrollToItem(if (showTitle) 2 else 1) }
+                            }) {
+                                Icon(Symbols.ShowChartFilled, stringResource(R.string.journal_locate_chart))
+                            }
                         }
                     }
                 }

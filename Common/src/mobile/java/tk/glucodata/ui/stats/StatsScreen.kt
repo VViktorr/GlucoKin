@@ -216,7 +216,8 @@ fun StatsScreen(
     )
     var selectedTirBand by remember(uiState.summary.tir) { mutableStateOf<TirBand?>(null) }
     // Keyed on the window, not on the data: a new reading must not slam the day sheet shut.
-    var selectedDayDate by remember(uiState.activeRange) { mutableStateOf<java.time.LocalDate?>(null) }
+    var selectedDayDate by rememberSaveable { mutableStateOf<java.time.LocalDate?>(null) }
+    var daySheetOpen by rememberSaveable { mutableStateOf(false) }
     val selectedDay = uiState.summary.days.firstOrNull { it.date == selectedDayDate }
     var exportedReportUri by remember { mutableStateOf<Uri?>(null) }
 
@@ -439,7 +440,7 @@ fun StatsScreen(
                             selectedTirBand = selectedTirBand,
                             onBandSelected = { selectedTirBand = it },
                             selectedDayDate = selectedDayDate,
-                            onDaySelected = { selectedDayDate = it.date }
+                            onDaySelected = { selectedDayDate = it.date; daySheetOpen = true }
                         )
                     }
                 }
@@ -484,19 +485,20 @@ fun StatsScreen(
             )
         }
 
-        selectedDay?.let { day ->
+        selectedDay?.takeIf { daySheetOpen }?.let { day ->
             DayDetailSheet(
                 day = day,
                 readings = uiState.readings,
                 episodes = uiState.summary.episodes,
                 targets = uiState.targets,
                 unit = uiState.unit,
-                onDismiss = { selectedDayDate = null }
+                onDismiss = { daySheetOpen = false }
             )
         }
 
         if (showShareSheet) {
             StatsExportSheet(
+                resolvePreview = { request -> resolveReportState(request) },
                 initialDays = initialReportDays,
                 activeCustomRange = uiState.activeRange?.takeIf { uiState.selectedRange == null },
                 initialOptions = remember(showShareSheet) { loadReportOptions() },
@@ -627,6 +629,8 @@ private fun StatsCardContent(
         StatsCard.EPISODES -> EpisodesCard(
             lows = uiState.summary.lowEpisodes,
             highs = uiState.summary.highEpisodes,
+            readings = uiState.readings,
+            targets = uiState.targets,
             episodes = uiState.summary.episodes,
             unit = uiState.unit
         )

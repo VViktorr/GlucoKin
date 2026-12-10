@@ -1005,6 +1005,7 @@ private fun MetricRow(
 @Composable
 private fun Modifier.metricDrag(metric: StatsMetric, dragState: MetricDragState?): Modifier {
     if (dragState == null) return this
+    val feedback = tk.glucodata.ui.LocalTileFeedback.current
     val view = LocalView.current
     val isDragging = dragState.dragging == metric
     val lift by animateFloatAsState(if (isDragging) 1f else 0f, label = "metricLift")
@@ -1025,8 +1026,8 @@ private fun Modifier.metricDrag(metric: StatsMetric, dragState: MetricDragState?
         .draggableMetric(
             metric = metric,
             state = dragState,
-            onLift = { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) },
-            onTick = { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
+            onLift = { if (feedback) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) },
+            onTick = { if (feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
         )
 }
 
@@ -1270,9 +1271,35 @@ internal fun PinnedStatsStrip(
 
     // -1 means the picker is choosing a metric for a new slot.
     var editingSlot by remember { mutableStateOf<Int?>(null) }
+    var detailMetric by remember { mutableStateOf<StatsMetric?>(null) }
+    val layoutMessage = stringResource(R.string.dashboard_tiles_updated)
+    fun offerUndo(previous: StatsLayoutState) {
+        val updated = StatsLayoutStore.state.value
+        if (previous != updated) tk.glucodata.ui.UndoSnackbar.show(layoutMessage) {
+            StatsLayoutStore.restoreDashboard(previous, updated)
+        }
+    }
+    var beforeDrag by remember { mutableStateOf<StatsLayoutState?>(null) }
     val dragState = rememberMetricDragState(
         order = pinned,
-        onReordered = StatsLayoutStore::setDashboardMetrics
+        onReordered = StatsLayoutStore::setDashboardMetrics,
+        onStart = { beforeDrag = StatsLayoutStore.state.value },
+        onStop = {
+            beforeDrag?.let { offerUndo(it) }
+            beforeDrag = null
+        },
+        onCross = { moved, target, next ->
+            val current = StatsLayoutStore.state.value
+            if (current.dashboardRowByMetric.isEmpty()) {
+                StatsLayoutStore.setDashboardMetrics(next)
+            } else {
+                val rowsNow = current.dashboardRows
+                val destination = rowsNow.indexOfFirst { target in it }
+                if (destination >= 0) StatsLayoutStore.setDashboardRows(rowsNow.mapIndexed { index, row ->
+                    next.filter { if (it == moved) index == destination else it in row }
+                })
+            }
+        }
     )
 
     val onCycleWindow: () -> Unit = {
@@ -1282,6 +1309,13 @@ internal fun PinnedStatsStrip(
 
     // Cells in reading order: the window pill, then each pinned metric.
     val windowLabel = stringResource(window.labelResId)
+    val labelMeasurer = rememberTextMeasurer()
+    val windowStyle = pinnedWindowLabelStyle()
+    val windowWidth = with(LocalDensity.current) {
+        PinnedWindow.entries.map { stringResource(it.labelResId) }.maxOf { label ->
+            labelMeasurer.measure(AnnotatedString(label), style = windowStyle, maxLines = 1).size.width
+        }.toDp() + 31.dp
+    }.coerceAtLeast(62.dp)
     val pinnedSpecs = visible.map { metric ->
         metricSpec(metric, pinnedState.summary, pinnedState.targets, pinnedState.unit)
     }
@@ -1295,7 +1329,7 @@ internal fun PinnedStatsStrip(
             PinnedWindowPill(
                 label = windowLabel,
                 onClick = onCycleWindow,
-                modifier = cellModifier,
+                modifier = cellModifier.width(windowWidth * contentScale),
                 contentScale = contentScale
             )
         }
@@ -1322,7 +1356,7 @@ internal fun PinnedStatsStrip(
                     contentScale = contentScale,
                     onClick = {
                         // A long press that became a drag must not also open the picker.
-                        if (dragState.dragging == null) editingSlot = index
+                        if (dragState.dragging == null) detailMetric = metric
                     },
                     onLaidOut = if (settling) {
                         { whole -> fitReports[metric] = whole }
@@ -1352,8 +1386,7 @@ internal fun PinnedStatsStrip(
                         cells.first()(Modifier.fillMaxHeight(), 1f)
                     }
                     metrics.forEach { metric ->
-                        val weight = if (metric == converter && metrics.size > 2) 2f else 1f
-                        cellByMetric.getValue(metric)(Modifier.weight(weight).fillMaxHeight(), 1f)
+                        cellByMetric.getValue(metric)(Modifier.weight(1f).fillMaxHeight(), 1f)
                     }
                 }
             }
@@ -1373,11 +1406,7 @@ internal fun PinnedStatsStrip(
                 ).size.width.toDp()
             }
 
-            val compactWindowCellWidth = (
-                // The window pill's chrome: 2 x 8dp padding, the 1dp gap and the 14dp arrow.
-                // Measured in the style the pill draws its label in.
-                textWidth(windowLabel, pinnedWindowLabelStyle()) + 31.dp
-            ).coerceAtLeast(62.dp)
+            val compactWindowCellWidth = windowWidth
             // What a chip's content takes: 2 x 8dp padding, 2dp for rounding, and time in range's
             // bar with its gap.
             val metricContentWidth = pinnedSpecs.zip(pinned).maxOfOrNull { (spec, metric) ->
@@ -1485,16 +1514,57 @@ internal fun PinnedStatsStrip(
             modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            cells.chunked(perRow).forEach { row ->
+            cells.chunked(perRow).forEachIndexed { rowIndex, row ->
                 Row(
                     modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    row.forEach { cell -> cell(Modifier.weight(1f).fillMaxHeight(), 1f) }
-                    repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+                    row.forEachIndexed { index, cell ->
+                        val size = if (rowIndex == 0 && index == 0) Modifier else Modifier.weight(1f)
+                        cell(size.fillMaxHeight(), 1f)
+                    }
                 }
             }
         }
+    }
+
+    detailMetric?.let { metric ->
+        val spec = metricSpec(metric, pinnedState.summary, pinnedState.targets, pinnedState.unit)
+        AlertDialog(
+            onDismissRequest = { detailMetric = null },
+            title = { Text(spec.title) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(windowLabel)
+                    Text(spec.value, style = MaterialTheme.typography.headlineMedium)
+                    listOfNotNull(spec.status, spec.meta, spec.infoText).filter { it.isNotBlank() }.distinct().forEach { Text(it) }
+                    if (metric == StatsMetric.TIME_IN_RANGE) {
+                        val tir = pinnedState.summary.tir
+                        listOf(
+                            R.string.very_high to tir.veryHighPercent,
+                            R.string.high_range to tir.highPercent,
+                            R.string.in_range to tir.inRangePercent,
+                            R.string.low_range to tir.lowPercent,
+                            R.string.very_low to tir.veryLowPercent
+                        ).forEach { (label, percent) ->
+                            Text("${stringResource(label)} · ${String.format("%.1f%%", percent)}")
+                        }
+                    }
+                    if (metric == StatsMetric.DAWN_RISE) {
+                        pinnedState.summary.dawnRises.toSortedMap(reverseOrder()).forEach { (date, rise) ->
+                            Text("$date · +${formatMgDl(rise, pinnedState.unit)}")
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { detailMetric = null }) { Text(stringResource(R.string.close)) } },
+            dismissButton = {
+                TextButton(onClick = {
+                    editingSlot = pinned.indexOf(metric)
+                    detailMetric = null
+                }) { Text(stringResource(R.string.edit)) }
+            }
+        )
     }
 
     editingSlot?.let { slot ->
@@ -1503,7 +1573,9 @@ internal fun PinnedStatsStrip(
             alreadyPinned = pinned,
             dashboardRows = layout.dashboardRows,
             onRowsChanged = { newRows ->
+                val previous = StatsLayoutStore.state.value
                 StatsLayoutStore.setDashboardRows(newRows)
+                offerUndo(previous)
                 editingSlot = pinned.getOrNull(slot)
                     ?.let { StatsLayoutStore.state.value.dashboardMetrics.indexOf(it) }
                     ?.takeIf { it >= 0 } ?: -1
@@ -1517,7 +1589,9 @@ internal fun PinnedStatsStrip(
             },
             onRemove = if (slot in pinned.indices) {
                 {
+                    val previous = StatsLayoutStore.state.value
                     StatsLayoutStore.replaceDashboardMetric(slot, null)
+                    offerUndo(previous)
                     editingSlot = null
                 }
             } else {
@@ -1529,6 +1603,7 @@ internal fun PinnedStatsStrip(
             onTogglePinned = { metric ->
                 val currentMetric = pinned.getOrNull(slot)
                 val wasPinned = metric in pinned
+                val previous = StatsLayoutStore.state.value
                 val accepted = StatsLayoutStore.setPinnedToDashboard(
                     metric = metric,
                     pinned = !wasPinned
@@ -1536,6 +1611,7 @@ internal fun PinnedStatsStrip(
                 if (!accepted) {
                     view.performHapticFeedback(HapticFeedbackConstants.REJECT)
                 } else if (wasPinned) {
+                    offerUndo(previous)
                     // Keep editing the same card when an earlier pin is removed. If the
                     // selected card itself was unpinned, naturally continue in add mode.
                     editingSlot = currentMetric
@@ -1683,22 +1759,28 @@ private fun PinnedMetricPickerSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (alreadyPinned.isNotEmpty()) {
-                    dashboardRows.forEachIndexed { rowIndex, metrics ->
-                        Text(
-                            text = stringResource(R.string.dashboard_tile_row, rowIndex + 1),
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        ReorderableRows(
-                            items = metrics,
-                            onReordered = { order ->
-                                onRowsChanged(dashboardRows.mapIndexed { index, row ->
-                                    if (index == rowIndex) order else row
-                                })
+                    val slots = dashboardRows.flatMapIndexed { index, metrics ->
+                        listOf(index to null) + metrics.map { index to it }
+                    }
+                    ReorderableRows(items = slots, onReordered = { order ->
+                        val result = List(dashboardRows.size) { mutableListOf<StatsMetric>() }
+                        var destination = 0
+                        order.forEach { (row, metric) ->
+                            if (metric == null) destination = row else result[destination].add(metric)
+                        }
+                        onRowsChanged(result)
+                    }) { (rowIndex, metric), dragging, handle ->
+                        if (metric == null) {
+                            Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+                                Text(stringResource(R.string.dashboard_tile_row, rowIndex + 1),
+                                    style = MaterialTheme.typography.titleSmall)
                             }
-                        ) { metric, _, handle ->
+                        } else {
                             var menuOpen by remember(metric) { mutableStateOf(false) }
                             Row(
-                                modifier = Modifier.fillMaxWidth().height(EditorRowHeight),
+                                modifier = Modifier.fillMaxWidth().height(EditorRowHeight)
+                                    .background(if (dragging) MaterialTheme.colorScheme.secondaryContainer
+                                        else androidx.compose.ui.graphics.Color.Transparent, MaterialTheme.shapes.medium),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(

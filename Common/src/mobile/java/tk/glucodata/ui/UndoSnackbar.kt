@@ -31,6 +31,7 @@ object UndoSnackbar {
         val message: String,
         /** Null for a plain notice; otherwise run, in the app's scope, when Undo is tapped. */
         val onUndo: (suspend () -> Unit)?,
+        val actionLabel: String? = null,
     )
 
     private val requests = MutableSharedFlow<Request>(
@@ -41,6 +42,10 @@ object UndoSnackbar {
     /** Shows [message] with an Undo action that runs [onUndo]. */
     fun show(message: String, onUndo: suspend () -> Unit) {
         requests.tryEmit(Request(message, onUndo))
+    }
+
+    fun showAction(message: String, label: String, action: suspend () -> Unit) {
+        requests.tryEmit(Request(message, action, label))
     }
 
     /** Shows [message] alone, in the same place, replacing any undo still on screen. */
@@ -58,7 +63,7 @@ object UndoSnackbar {
             val undo = request.onUndo
             val result = hostState.showSnackbar(
                 message = request.message,
-                actionLabel = if (undo != null) undoLabel() else null,
+                actionLabel = if (undo != null) request.actionLabel ?: undoLabel() else null,
                 duration = SnackbarDuration.Short,
             )
             if (undo != null && result == SnackbarResult.ActionPerformed) {

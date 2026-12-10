@@ -313,6 +313,12 @@ internal object SettingsSearchIndex {
      */
     val entries: List<SettingsSearchEntry> = listOf(
         // General (first group, no label)
+        SettingsSearchEntry(R.string.tile_feedback, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
+            route("settings/display-colors"), anchor = row(R.string.tile_feedback)),
+        SettingsSearchEntry(R.string.navigation_feedback, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
+            route("settings/display-colors"), anchor = row(R.string.navigation_feedback)),
+        SettingsSearchEntry(R.string.chart_feedback, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
+            route("settings/display-colors"), anchor = row(R.string.chart_feedback)),
         SettingsSearchEntry(R.string.theme_title, APPEARANCE, Symbols.DarkModeFilled, P, action(SettingsSearchAction.THEME),
             keywords = listOf(R.string.theme_light, R.string.theme_dark)),
         SettingsSearchEntry(R.string.app_font_title, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
@@ -320,6 +326,8 @@ internal object SettingsSearchIndex {
         SettingsSearchEntry(R.string.languagename, APPEARANCE, Symbols.LanguageFilled, P, route(LANGUAGE_SETTINGS_ROUTE)),
         SettingsSearchEntry(R.string.settings_unit_title, APPEARANCE, Symbols.StraightenFilled, P, action(SettingsSearchAction.UNIT),
             terms = listOf("mg/dL", "mmol/L")),
+        SettingsSearchEntry(R.string.compact_lists, APPEARANCE, Symbols.ListFilled, P,
+            route("settings/category/appearance"), anchor = row(R.string.compact_lists)),
         SettingsSearchEntry(R.string.app_updates_title, APP_CATEGORY, Symbols.SystemUpdateFilled, P, route("settings/app-updates")),
         SettingsSearchEntry(R.string.app_updates_auto_title, APP_UPDATES, Symbols.NotificationsActiveFilled, P,
             route("settings/app-updates"), condition = SettingsSearchCondition.APP_UPDATES_SUPPORTED,
@@ -517,7 +525,7 @@ internal object SettingsSearchIndex {
         SettingsSearchEntry(R.string.prediction_adaptive_title, PREDICTION + R.string.prediction_analysis_section,
             Symbols.AutoAwesomeFilled, S, route("settings/predictive-simulation"),
             anchor = SettingsSearchAnchors.PREDICTION_ADAPTIVE),
-        SettingsSearchEntry(R.string.widget_settings_title, DISPLAY, Symbols.ClearAllFilled, S,
+        SettingsSearchEntry(R.string.widget_settings_title, DISPLAY, Symbols.SpaceDashboardFilled, S,
             route("settings/widgets"), keywords = listOf(R.string.widget_settings_subtitle, R.string.widget_font_title)),
         SettingsSearchEntry(R.string.system_glucose_live_title, DISPLAY, Symbols.NotificationsActiveFilled, S,
             route("settings/live-update"), keywords = listOf(R.string.system_glucose_live_summary)),

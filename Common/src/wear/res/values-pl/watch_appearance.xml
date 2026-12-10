@@ -1,0 +1,12 @@
+<resources>
+    <string name="watch_accent_title">Akcent zegarka</string>
+    <string name="watch_accent_blue">Niebieski</string>
+    <string name="watch_accent_mint">Miętowy</string>
+    <string name="watch_accent_violet">Fioletowy</string>
+    <string name="watch_home_chart">Wykres na ekranie głównym</string>
+    <string name="watch_large_digits">Większe cyfry odczytu</string>
+    <string name="watch_reading_local">Z czujnika</string>
+    <string name="watch_reading_phone">Z telefonu</string>
+    <string name="watch_ambient_digits">Większy odczyt na wygaszonej tarczy</string>
+    <string name="watch_ambient_age">Pasek wieku odczytu na wygaszonej tarczy</string>
+</resources>

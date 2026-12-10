@@ -314,6 +314,7 @@ interface StatsSummaryParts {
     val psg: PsgScore
     val mageMgDl: Float
     val moddMgDl: Float
+    val dawnRises: Map<LocalDate, Float> get() = emptyMap()
     val dawnRiseMgDl: Float
     val bestStreakDays: Int
     val gri: GlycemiaRiskIndex
@@ -382,6 +383,7 @@ data class StatsSummary(
     val psg: PsgScore get() = parts.psg
     val mageMgDl: Float get() = parts.mageMgDl
     val moddMgDl: Float get() = parts.moddMgDl
+    val dawnRises get() = parts.dawnRises
     val dawnRiseMgDl: Float get() = parts.dawnRiseMgDl
     val bestStreakDays: Int get() = parts.bestStreakDays
     val gri: GlycemiaRiskIndex get() = parts.gri

@@ -158,7 +158,8 @@ internal fun StatsExportSheet(
     isExporting: Boolean,
     onDismiss: () -> Unit,
     onSavePdf: (StatsExportRequest) -> Unit,
-    onSharePdf: (StatsExportRequest) -> Unit
+    onSharePdf: (StatsExportRequest) -> Unit,
+    resolvePreview: suspend (StatsExportRequest) -> StatsUiState
 ) {
     StableModalBottomSheet(
         onDismissRequest = { if (!isExporting) onDismiss() },
@@ -173,6 +174,7 @@ internal fun StatsExportSheet(
             initialPatientInfo = initialPatientInfo,
             isExporting = isExporting,
             onSavePdf = onSavePdf,
+            resolvePreview = resolvePreview,
             onSharePdf = onSharePdf
         )
     }
@@ -187,7 +189,8 @@ internal fun StatsExportSheetContent(
     isExporting: Boolean,
     onSavePdf: (StatsExportRequest) -> Unit,
     onSharePdf: (StatsExportRequest) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    resolvePreview: (suspend (StatsExportRequest) -> StatsUiState)? = null
 ) {
     val presetChoices = remember {
         listOf(
@@ -499,6 +502,9 @@ internal fun StatsExportSheetContent(
                     onStyleSelected = { stylePref = it.prefValue },
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (resolvePreview != null) {
+                    ReportPagePreview(buildRequest(), resolvePreview)
+                }
                 if (isLibreView) {
                     ReportGroupPicker(selected = libreViewGroups, onChange = { groups ->
                         libreViewGroupKeys = groups.joinToString(",") { it.key }

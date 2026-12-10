@@ -394,6 +394,20 @@ fun DisplayAndColorSettingsScreen(
         GlucoseRangeDisplaySettings(viewModel)
 
         SectionLabel(
+            stringResource(R.string.haptics),
+            topPadding = 16.dp,
+            modifier = Modifier.padding(horizontal = screenHorizontalPadding)
+        )
+        Column(
+            modifier = Modifier.padding(horizontal = screenHorizontalPadding),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            PhoneUiSwitch("tile_feedback", true, R.string.tile_feedback)
+            PhoneUiSwitch("navigation_feedback", true, R.string.navigation_feedback)
+            PhoneUiSwitch("chart_feedback", true, R.string.chart_feedback)
+        }
+
+        SectionLabel(
             stringResource(R.string.dashboard_bars_section),
             modifier = Modifier.padding(horizontal = screenHorizontalPadding)
         )
@@ -725,6 +739,32 @@ private fun GlucoseChartDotSettings() {
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                val ink = MaterialTheme.colorScheme.primary
+                val grid = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f * GlucoseChartDots.gridContrast)
+                androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(64.dp)) {
+                    for (i in 1..5) {
+                        val x = size.width * i / 6f
+                        drawLine(grid, androidx.compose.ui.geometry.Offset(x, 0f),
+                            androidx.compose.ui.geometry.Offset(x, size.height))
+                    }
+                    val levels = listOf(.65f, .50f, .58f, .30f, .36f, .44f)
+                    val points = levels.mapIndexed { index, y ->
+                        androidx.compose.ui.geometry.Offset(size.width * (index + .5f) / levels.size, size.height * y)
+                    }
+                    val stroke = 3.dp.toPx() * GlucoseChartDots.lineWidth
+                    if (enabled) points.forEach { drawCircle(ink, stroke * GlucoseChartDots.scale / 2f, it) }
+                    else points.zipWithNext().forEach { (a, b) -> drawLine(ink, a, b, stroke) }
+                }
+                SettingsSlider(title = stringResource(R.string.chart_line_width),
+                    valueText = stringResource(R.string.percentage_format, (GlucoseChartDots.lineWidth * 100).roundToInt()),
+                    value = GlucoseChartDots.lineWidth, onValueChange = GlucoseChartDots::setWidth,
+                    range = GlucoseChartDots.scaleRange, steps = 14)
+                SettingsSlider(title = stringResource(R.string.chart_grid_contrast),
+                    valueText = stringResource(R.string.percentage_format, (GlucoseChartDots.gridContrast * 100).roundToInt()),
+                    value = GlucoseChartDots.gridContrast, onValueChange = GlucoseChartDots::setGrid,
+                    range = GlucoseChartDots.scaleRange, steps = 14)
+            }
             SettingsSwitchItem(
                 title = stringResource(R.string.dashboard_glucose_chart_dots),
                 searchAnchor = SettingsSearchAnchors.forRow(R.string.dashboard_glucose_chart_dots),

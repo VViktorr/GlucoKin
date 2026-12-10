@@ -1,0 +1,10 @@
+<resources>
+    <string name="sensor_connected_waiting">Bluetooth połączony · oczekiwanie na odczyt</string>
+    <string name="sensor_first_live_reading">Pierwszy odczyt po połączeniu</string>
+    <string name="compact_lists">Kompaktowe odstępy na listach</string>
+    <string name="tile_feedback">Wibracja przy przenoszeniu kafelków</string>
+    <string name="journal_saved_time">Zapisano wpis · %1$s</string>
+    <string name="journal_show_saved">Pokaż</string>
+    <string name="navigation_feedback">Wibracje przy nawigacji</string>
+    <string name="chart_feedback">Wibracje podczas przeglądania wykresu</string>
+</resources>

@@ -88,6 +88,7 @@ internal fun SettingsSearchResults(
     query: String,
     results: List<SettingsSearchMatcher.Match<ResolvedSettingsSearchEntry>>,
     onOpen: (ResolvedSettingsSearchEntry) -> Unit,
+    favoriteButton: @Composable (ResolvedSettingsSearchEntry) -> Unit = {},
 ) {
     if (results.isEmpty()) {
         Text(
@@ -100,13 +101,13 @@ internal fun SettingsSearchResults(
     }
     val (direct, nearby) = results.partition { it.direct }
     Column {
-        ResultStack(query, direct, onOpen)
+        ResultStack(query, direct, onOpen, favoriteButton)
         if (nearby.isNotEmpty()) {
             // With nothing above it, a label would only announce a lesser group of one.
             if (direct.isNotEmpty()) {
                 SectionLabel(text = stringResource(R.string.settings_search_related))
             }
-            ResultStack(query, nearby, onOpen)
+            ResultStack(query, nearby, onOpen, favoriteButton)
         }
     }
 }
@@ -116,6 +117,7 @@ private fun ResultStack(
     query: String,
     results: List<SettingsSearchMatcher.Match<ResolvedSettingsSearchEntry>>,
     onOpen: (ResolvedSettingsSearchEntry) -> Unit,
+    favoriteButton: @Composable (ResolvedSettingsSearchEntry) -> Unit = {},
 ) {
     // The matched words take the emphasized weight of their own line's style. In the
     // subtitle only the other name that brought a result in is marked, and by weight alone:
@@ -150,6 +152,7 @@ private fun ResultStack(
                     else -> CardPosition.MIDDLE
                 },
                 onClick = { onOpen(result) },
+                trailingContent = { favoriteButton(result) },
             )
         }
     }

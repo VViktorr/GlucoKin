@@ -474,7 +474,9 @@ internal fun DayCurveChart(
     targets: StatsTargets,
     windowStartMillis: Long,
     windowEndMillis: Long,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    highlight: LongRange? = null,
+    eventTimes: List<Long> = emptyList()
 ) {
     if (points.size < 2) {
         Box(modifier = modifier, contentAlignment = Alignment.Center) {
@@ -506,6 +508,10 @@ internal fun DayCurveChart(
         fun x(timestamp: Long): Float =
             ((timestamp - startMillis).toFloat() / span.toFloat()) * size.width
 
+        highlight?.let { period ->
+            drawRect(lineColor.copy(alpha = 0.12f), Offset(x(period.first), 0f),
+                Size(x(period.last) - x(period.first), size.height))
+        }
         drawRect(
             color = bandColor,
             topLeft = Offset(0f, y(targets.highMgDl)),
@@ -518,6 +524,12 @@ internal fun DayCurveChart(
                 end = Offset(size.width, y(level)),
                 strokeWidth = 1f
             )
+        }
+
+        eventTimes.forEach { timestamp ->
+            drawLine(lineColor.copy(alpha = .55f), Offset(x(timestamp), 0f),
+                Offset(x(timestamp), size.height), strokeWidth = 1.dp.toPx())
+            drawCircle(lineColor, radius = 3.dp.toPx(), center = Offset(x(timestamp), 4.dp.toPx()))
         }
 
         // Break the path where the sensor stopped reporting for over 25 minutes.

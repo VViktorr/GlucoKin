@@ -662,13 +662,13 @@ object StatsAnalytics {
      * morning peak that follows it. Reported as the median across days, so one bad
      * night does not define it.
      */
-    fun dawnRise(history: List<GlucosePoint>): Float {
-        if (history.isEmpty()) return 0f
+    fun dawnRises(history: List<GlucosePoint>): Map<LocalDate, Float> {
+        if (history.isEmpty()) return emptyMap()
         val zone = ZoneId.systemDefault()
         fun hourOf(point: GlucosePoint) = Instant.ofEpochMilli(point.timestamp).atZone(zone).hour
-        val rises = ArrayList<Float>()
+        val rises = linkedMapOf<LocalDate, Float>()
         history.groupBy { Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate() }
-            .forEach { (_, points) ->
+            .forEach { (date, points) ->
                 val nadir = points.filter { hourOf(it) in 0..5 }.minByOrNull { it.value }
                     ?: return@forEach
                 val peak = points
@@ -676,10 +676,16 @@ object StatsAnalytics {
                     .maxByOrNull { it.value }
                     ?: return@forEach
                 val rise = peak.value - nadir.value
-                if (rise > 0f) rises.add(rise)
+                if (rise > 0f) rises[date] = rise
             }
+        return rises
+    }
+
+    fun dawnRise(history: List<GlucosePoint>): Float = medianDawnRise(dawnRises(history))
+
+    fun medianDawnRise(rises: Map<LocalDate, Float>): Float {
         if (rises.isEmpty()) return 0f
-        val sorted = rises.sorted()
+        val sorted = rises.values.sorted()
         return sorted[sorted.size / 2]
     }
 
