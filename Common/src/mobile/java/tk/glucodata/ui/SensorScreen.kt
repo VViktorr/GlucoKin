@@ -3,6 +3,7 @@
 package tk.glucodata.ui
 
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import android.annotation.SuppressLint
@@ -622,8 +623,22 @@ fun SensorScreen(
                 contentPadding = TabScreenDefaults.contentPadding()
             ) {
                 item {
-                    TabScreenHeader(title = stringResource(R.string.sensors_title), bottomSpacing = 8.dp) {
-                        sensors.getOrNull(pager.settledPage)?.let { SensorHeaderModel(it) }
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = TabScreenDefaults.Gutter, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FontScaleCap {
+                            Text(
+                                text = stringResource(if (pageCount == 1) R.string.sensor else R.string.sensors_title),
+                                style = if (compactLayout) MaterialTheme.typography.headlineMedium
+                                    else MaterialTheme.typography.displaySmall,
+                                modifier = Modifier.semantics { heading() },
+                                maxLines = 1,
+                            )
+                        }
+                        Box(Modifier.weight(1f).padding(start = 8.dp), contentAlignment = Alignment.CenterStart) {
+                            sensors.getOrNull(pager.settledPage)?.let { SensorHeaderModel(it) }
+                        }
                         if (canAddSensor) {
                             val label = stringResource(R.string.add_sensor)
                             IconButtonTooltip(label) {
