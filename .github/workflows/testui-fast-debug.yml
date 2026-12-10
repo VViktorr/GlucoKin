@@ -3,7 +3,10 @@ name: GlucoKin — testUI Fast Debug
 on:
   push:
     branches: [testUI]
-    paths: ['.github/workflows/testui-fast-debug.yml']
+    paths:
+      - '.github/workflows/testui-fast-debug.yml'
+      - 'Common/src/**'
+      - 'Common/build.gradle'
 
 permissions:
   contents: read

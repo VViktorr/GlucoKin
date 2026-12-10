@@ -314,7 +314,7 @@ override fun render(canvas: Canvas, bounds: Rect, zonedDateTime: ZonedDateTime,s
                 val density=canvas.height/250.0f
                  val getx= canvas.width*0.5f
                  val gety= canvas.height*0.66f
-                 showglucose(canvas,glucosePaint,agePaint,getx,gety,density,unixtime,glucose,drawAmbient)
+                 showglucose(canvas,glucosePaint,agePaint,getx,gety,density,unixtime,glucose,drawAmbient,appearance.getBoolean("ambient_age_bar", true))
                  }
       else {
             canvas.drawText("—", canvas.width * .5f, canvas.height * .66f, glucosePaint)
@@ -389,7 +389,7 @@ override fun render(canvas: Canvas, bounds: Rect, zonedDateTime: ZonedDateTime,s
  * Ambient drops the sparkline fill and the colour: on an always-on screen a
  * bright, static block is exactly what burns in.
  */
-private fun   showglucose(canvas:Canvas,glucosePaint:Paint,agePaint:Paint,getxin:Float,gety:Float,density:Float,unixtime:Long,glucose:tk.glucodata.glucosecomplication.GlucoseComplicationData.Reading,ambient:Boolean)  {
+private fun   showglucose(canvas:Canvas,glucosePaint:Paint,agePaint:Paint,getxin:Float,gety:Float,density:Float,unixtime:Long,glucose:tk.glucodata.glucosecomplication.GlucoseComplicationData.Reading,ambient:Boolean,showAmbientAgeBar:Boolean)  {
       var getx=getxin
       var age:Int=(unixtime-(glucose.timeMillis/1000L)).toInt()
       val oldage=tk.glucodata.Notify.glucosetimeoutSEC
@@ -470,7 +470,7 @@ private fun   showglucose(canvas:Canvas,glucosePaint:Paint,agePaint:Paint,getxin
           // Staleness bar, in the palette's own out-of-range tone rather than
           // the hard magenta it used to be.
           agePaint.color = if (ambient) GRAY else tk.glucodata.GlucoseRangeColors.high(true)
-          if (!ambient || tk.glucodata.ui.theme.watchAppearance(context).getBoolean("ambient_age_bar", true)) {
+          if (!ambient || showAmbientAgeBar) {
               drawRect(xage, yid - hid * 1.05f, xage + relage, yid + 0.07f * hid, agePaint)
           }
           drawText(sensorid,getx,yid, glucosePaint)

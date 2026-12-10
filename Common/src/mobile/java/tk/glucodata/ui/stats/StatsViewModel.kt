@@ -1665,8 +1665,8 @@ class StatsViewModel : ViewModel() {
         }
         private val mageValue = lazy { StatsAnalytics.mage(chronological) }
         private val moddValue = lazy { StatsAnalytics.modd(chronological) }
-        private val dailyDawn by lazy { StatsAnalytics.dawnRises(chronological) }
-        override val dawnRises get() = dailyDawn
+        private val dailyDawn: Map<java.time.LocalDate, Float> by lazy { StatsAnalytics.dawnRises(chronological) }
+        override val dawnRises: Map<java.time.LocalDate, Float> get() = dailyDawn
         private val dawnValue = lazy { StatsAnalytics.medianDawnRise(dailyDawn) }
         private val streakValue = lazy { StatsAnalytics.bestInRangeStreak(daysValue.value) }
         private val griValue = lazy { StatsAnalytics.glycemiaRiskIndex(values, targets) }

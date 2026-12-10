@@ -13,7 +13,6 @@ import tk.glucodata.alerts.AlertType
 import tk.glucodata.alerts.SnoozeManager
 import tk.glucodata.alerts.StandardGlucoseAlertEvaluator
 import tk.glucodata.ui.DisplayValues
-import tk.glucodata.ui.GlucosePoint
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -96,7 +95,7 @@ internal object DemoGlucoseSource {
         val points = List(288) { index ->
             val age = 287L - index
             val value = sample(selected.sensor, step - age) / scale
-            GlucosePoint(value, "", time - age * 300_000L, rawValue = value)
+            GlucosePoint(time - age * 300_000L, value, value)
         }
         val value = points.last().value
         val rate = (value - points[286].value) * scale / 5f

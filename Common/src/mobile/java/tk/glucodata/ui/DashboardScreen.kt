@@ -293,7 +293,9 @@ fun DashboardScreen(
     val sensorName = demo?.snapshot?.sensorId ?: realSensorName
     val daysRemaining by viewModel.daysRemaining.collectAsStateWithLifecycle()
     val realGlucoseHistory by viewModel.glucoseHistory.collectAsStateWithLifecycle()
-    val glucoseHistory = demo?.points ?: realGlucoseHistory
+    val glucoseHistory = demo?.points?.map {
+        GlucosePoint(it.value, "", it.timestamp, rawValue = it.rawValue, sensorSerial = demo.snapshot.sensorId)
+    } ?: realGlucoseHistory
     if (tk.glucodata.BuildConfig.DEBUG) {
         LaunchedEffect(glucoseHistory) {
             android.util.Log.d("DashboardHistory", "compose count=${glucoseHistory.size} latest=${glucoseHistory.lastOrNull()?.timestamp}")

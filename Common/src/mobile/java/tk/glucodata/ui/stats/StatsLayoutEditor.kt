@@ -466,7 +466,6 @@ internal class StatsCardDragState(
     }
 
     fun stop() {
-        if (dragging != null) onStop()
         dragging = null
         offset = 0f
     }
@@ -489,8 +488,7 @@ internal class StatsCardDragState(
         val from = order.indexOf(card)
         val to = order.indexOf(targetCard)
         if (from < 0 || to < 0 || from == to) return false
-        val next = order.moved(from, to)
-        if (onCross != null) onCross.invoke(metric, target, next) else onReordered(next)
+        onReordered(order.moved(from, to))
         // Keep the held card under the finger now that its slot has changed.
         offset += (held.offset - target.offset).toFloat()
         return true
