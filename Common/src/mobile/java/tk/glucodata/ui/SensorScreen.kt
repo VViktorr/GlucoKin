@@ -636,12 +636,17 @@ fun SensorScreen(
                                 maxLines = 1,
                             )
                         }
-                        Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                            sensors.getOrNull(pager.settledPage)?.let { SensorHeaderModel(it) }
+                        Column(
+                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            sensors.getOrNull(pager.settledPage)?.let { sensor ->
+                                SensorHeaderModel(sensor, singleSensor = pageCount == 1)
+                            }
                             if (pageCount > 1) {
                                 val current = pager.settledPage.coerceIn(0, pageCount - 1)
                                 Row(
-                                    modifier = Modifier.widthIn(max = 144.dp).padding(start = 4.dp),
+                                    modifier = Modifier.widthIn(max = 144.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -797,7 +802,7 @@ private fun SensorSetupWithDemo(
 
 
 @Composable
-private fun SensorHeaderModel(sensor: tk.glucodata.ui.viewmodel.SensorInfo) {
+private fun SensorHeaderModel(sensor: tk.glucodata.ui.viewmodel.SensorInfo, singleSensor: Boolean) {
     val type = when (sensor.vendor) {
         tk.glucodata.SensorVendor.ABBOTT -> tk.glucodata.ui.components.SensorType.LIBRE
         tk.glucodata.SensorVendor.SIBIONICS -> tk.glucodata.ui.components.SensorType.SIBIONICS
@@ -823,7 +828,7 @@ private fun SensorHeaderModel(sensor: tk.glucodata.ui.viewmodel.SensorInfo) {
         else -> stringResource(model.labelRes)
     }
     Row(
-        modifier = Modifier.widthIn(max = 144.dp).padding(horizontal = 4.dp),
+        modifier = Modifier.widthIn(max = if (singleSensor) 192.dp else 144.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -831,14 +836,14 @@ private fun SensorHeaderModel(sensor: tk.glucodata.ui.viewmodel.SensorInfo) {
             tk.glucodata.ui.components.SensorArtTile(
                 type = type,
                 containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                tileSize = 34.dp,
+                tileSize = if (singleSensor) 44.dp else 34.dp,
                 frame = false,
                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             )
         }
         Text(
             text = name,
-            style = MaterialTheme.typography.labelMedium,
+            style = if (singleSensor) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelMedium,
             maxLines = 2,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
