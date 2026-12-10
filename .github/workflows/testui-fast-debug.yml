@@ -1,0 +1,50 @@
+name: GlucoKin — testUI Fast Debug
+
+on:
+  push:
+    branches: [testUI]
+    paths: ['.github/workflows/testui-fast-debug.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: mobile
+            task: assembleMobileDebug
+            device: phone
+          - variant: wear
+            task: assembleWearDebug
+            device: watch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android toolchain
+        run: scripts/dist/install-sdk.sh
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Restore verified native libraries
+        run: scripts/restore-build-inputs.sh
+      - name: Assemble debug APK without tests
+        run: >-
+          ./gradlew :Common:${{ matrix.task }}
+          -PjugglucoAbi=arm64-v8a -PjugglucoCompactDebug=true
+          --build-cache --no-daemon --no-configuration-cache --max-workers=1
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: GlucoKin-testUI-${{ matrix.device }}-arm64-debug
+          path: Common/build/outputs/apk/${{ matrix.variant }}/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
