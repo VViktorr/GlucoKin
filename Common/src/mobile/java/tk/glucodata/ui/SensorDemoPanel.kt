@@ -48,6 +48,19 @@ internal fun SensorDemoPanel() {
             )
         }
         var band by remember(index) { mutableStateOf<tk.glucodata.ui.stats.TirBand?>(null) }
+        val reportEnd = remember(index) { System.currentTimeMillis() }
+        val reportStart = reportEnd - 287 * 300_000L
+        val reportRange = remember(reportEnd) { tk.glucodata.ui.stats.StatsDateRange(reportStart, reportEnd) }
+        val reportRequest = remember(reportRange) {
+            tk.glucodata.ui.stats.StatsExportRequest(
+                reportDays = 1,
+                customDateRange = reportRange,
+                patientInfo = tk.glucodata.ui.stats.StatsReportExporter.PatientInfo(name = "DEMO"),
+                options = tk.glucodata.ui.stats.StatsReportExporter.ReportOptions.forPreset(
+                    tk.glucodata.ui.stats.StatsReportExporter.ReportPreset.AGP_SUMMARY
+                )
+            )
+        }
         AlertDialog(
             onDismissRequest = { statisticsSensor = null },
             title = { Text("DEMO · " + stringResource(sensorTypeOptions[index].titleRes)) },
@@ -61,6 +74,30 @@ internal fun SensorDemoPanel() {
                         selectedBand = band,
                         onBandSelected = { band = it }
                     )
+                    tk.glucodata.ui.stats.ReportPagePreview(reportRequest) {
+                        val readings = List(288) { position ->
+                            GlucosePoint(
+                                value = demoGlucose(index, position - 287).toFloat(),
+                                time = "",
+                                timestamp = reportStart + position * 300_000L
+                            )
+                        }
+                        val values = readings.map { it.value }
+                        tk.glucodata.ui.stats.StatsUiState(
+                            activeRange = reportRange,
+                            targets = targets,
+                            unit = if (isMmol) tk.glucodata.ui.stats.GlucoseUnit.MMOL else tk.glucodata.ui.stats.GlucoseUnit.MGDL,
+                            summary = tk.glucodata.ui.stats.StatsSummary(
+                                readingCount = values.size,
+                                avgMgDl = values.average().toFloat(),
+                                firstTimestamp = reportStart,
+                                lastTimestamp = reportEnd,
+                                tir = tk.glucodata.ui.stats.StatsAnalytics.timeInRange(values, targets)
+                            ),
+                            readings = readings,
+                            isLoading = false
+                        )
+                    }
                 }
             },
             confirmButton = {
