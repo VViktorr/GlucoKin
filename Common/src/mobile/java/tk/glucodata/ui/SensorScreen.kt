@@ -623,6 +623,7 @@ fun SensorScreen(
             ) {
                 item {
                     TabScreenHeader(title = stringResource(R.string.sensors_title), bottomSpacing = 8.dp) {
+                        sensors.getOrNull(pager.settledPage)?.let { SensorHeaderModel(it) }
                         if (canAddSensor) {
                             val label = stringResource(R.string.add_sensor)
                             IconButtonTooltip(label) {
@@ -776,6 +777,55 @@ private fun SensorSetupWithDemo(
             confirmButton = {
                 TextButton(onClick = { chooseModel = false }) { Text(stringResource(R.string.close)) }
             }
+        )
+    }
+}
+
+
+@Composable
+private fun SensorHeaderModel(sensor: tk.glucodata.ui.viewmodel.SensorInfo) {
+    val type = when (sensor.vendor) {
+        tk.glucodata.SensorVendor.ABBOTT -> tk.glucodata.ui.components.SensorType.LIBRE
+        tk.glucodata.SensorVendor.SIBIONICS -> tk.glucodata.ui.components.SensorType.SIBIONICS
+        tk.glucodata.SensorVendor.DEXCOM -> tk.glucodata.ui.components.SensorType.DEXCOM
+        tk.glucodata.SensorVendor.ROCHE -> tk.glucodata.ui.components.SensorType.ACCUCHEK
+        tk.glucodata.SensorVendor.MICROTECH -> tk.glucodata.ui.components.SensorType.AIDEX
+        tk.glucodata.SensorVendor.SINOCARE -> tk.glucodata.ui.components.SensorType.ICANHEALTH
+        tk.glucodata.SensorVendor.GLUTEC -> tk.glucodata.ui.components.SensorType.MQ
+        tk.glucodata.SensorVendor.YUWELL -> tk.glucodata.ui.components.SensorType.ANYTIME
+        tk.glucodata.SensorVendor.OTTAI -> tk.glucodata.ui.components.SensorType.OTTAI
+        tk.glucodata.SensorVendor.ISENS -> tk.glucodata.ui.components.SensorType.CARESENS_AIR
+        tk.glucodata.SensorVendor.MEDTRUM -> tk.glucodata.ui.components.SensorType.MEDTRUM
+        else -> null
+    }
+    val model = sensor.sensorType
+    val name = when (model) {
+        tk.glucodata.SensorTypeName.LIBRE_2, tk.glucodata.SensorTypeName.LIBRE_3 ->
+            "FreeStyle " + stringResource(model.labelRes)
+        tk.glucodata.SensorTypeName.UNKNOWN -> {
+            val option = tk.glucodata.ui.components.sensorTypeOptions.firstOrNull { it.type == type } ?: return
+            stringResource(option.titleRes)
+        }
+        else -> stringResource(model.labelRes)
+    }
+    Row(
+        modifier = Modifier.widthIn(max = 144.dp).padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (type != null) {
+            tk.glucodata.ui.components.SensorArtTile(
+                type = type,
+                containerColor = tk.glucodata.ui.components.sensorBackdropColor(),
+                tileSize = 34.dp,
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            )
+        }
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
     }
 }
