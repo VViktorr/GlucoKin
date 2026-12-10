@@ -612,7 +612,7 @@ fun ExpressiveSettingsScreen(
                 SettingsItem(
                     title = stringResource(R.string.widget_settings_title),
                     subtitle = stringResource(R.string.widget_settings_subtitle),
-                    icon = Symbols.DashboardFilled,
+                    icon = Symbols.SpaceDashboardFilled,
                     iconTint = displayColor,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/widgets") }
