@@ -732,6 +732,13 @@ internal fun tk.glucodata.ui.viewmodel.SensorInfo.lifetimeEndMs(): Long = when {
     else -> startMs + (14L * 24 * 3600 * 1000)
 }
 
+class DemoSensorCardActions(
+    val reading: CurrentDisplaySource.Snapshot?,
+    val makePrimary: () -> Unit,
+    val togglePaused: () -> Unit,
+    val setViewMode: (Int) -> Unit
+)
+
 @Composable
 fun SensorCard(
     sensor: tk.glucodata.ui.viewmodel.SensorInfo,
@@ -745,6 +752,7 @@ fun SensorCard(
      */
     restricted: Boolean = false,
     allowDisconnect: Boolean = false,
+    demo: DemoSensorCardActions? = null,
 ) {
     val context = LocalContext.current
     var showReconnectProfile by rememberSaveable(sensor.serial) { mutableStateOf(false) }
@@ -893,7 +901,7 @@ fun SensorCard(
                     when (tk.glucodata.drivers.aidex.native.protocol.AiDexPairKeyVault.importPayload(context, payload)) {
                         tk.glucodata.drivers.aidex.native.protocol.AiDexPairKeyVault.ImportResult.SAVED,
                         tk.glucodata.drivers.aidex.native.protocol.AiDexPairKeyVault.ImportResult.ALREADY_PRESENT -> {
-                            viewModel.rePairAiDexSensor(sensor.serial)
+                            if (demo == null) viewModel.rePairAiDexSensor(sensor.serial)
                             R.string.aidex_pairing_key_restored
                         }
                         tk.glucodata.drivers.aidex.native.protocol.AiDexPairKeyVault.ImportResult.CONFLICT ->
@@ -959,7 +967,7 @@ fun SensorCard(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewModel.requestAnytimeHistory(sensor.serial)
+                        if (demo == null) viewModel.requestAnytimeHistory(sensor.serial)
                         showAnytimeHistoryDialog = false
                     },
                     shapes = ButtonDefaults.shapes(),
@@ -1024,7 +1032,7 @@ fun SensorCard(
                 },
                 confirmButton = {
                     TextButton(onClick = {
-                        viewModel.disconnectAiDexSensor(sensor.serial, unbindAiDexChecked && sensor.isVendorPaired)
+                        if (demo == null) viewModel.disconnectAiDexSensor(sensor.serial, unbindAiDexChecked && sensor.isVendorPaired)
                         showTerminateDialog = false
                         unbindAiDexChecked = sensor.isVendorPaired
                     },
@@ -1094,9 +1102,9 @@ fun SensorCard(
                 confirmButton = {
                     TextButton(onClick = {
                         val removed = if (sensor.vendor == SensorVendor.OTTAI) {
-                            viewModel.disconnectOttaiSensor(sensor.serial, removeHistoryChecked, forgetOttaiChecked)
+                            if (demo == null) viewModel.disconnectOttaiSensor(sensor.serial, removeHistoryChecked, forgetOttaiChecked)
                         } else {
-                            viewModel.terminateSensor(sensor.serial, removeHistoryChecked)
+                            if (demo == null) viewModel.terminateSensor(sensor.serial, removeHistoryChecked)
                         }
                         showTerminateDialog = false
                         removeHistoryChecked = false
@@ -1158,9 +1166,9 @@ fun SensorCard(
             confirmButton = {
                 TextButton(onClick = {
                     if (sensor.isIcan && rePairChecked) {
-                        viewModel.rePairSensor(sensor.serial)
+                        if (demo == null) viewModel.rePairSensor(sensor.serial)
                     } else {
-                        viewModel.reconnectSensor(sensor.serial, wipeDataChecked)
+                        if (demo == null) viewModel.reconnectSensor(sensor.serial, wipeDataChecked)
                     }
                     showReconnectDialog = false
                     wipeDataChecked = false
@@ -1191,7 +1199,7 @@ fun SensorCard(
                 text = { Text(stringResource(R.string.remove_sensor_desc)) },
                 confirmButton = {
                     TextButton(onClick = {
-                        viewModel.forgetSensor(sensor.serial)
+                        if (demo == null) viewModel.forgetSensor(sensor.serial)
                         showForgetDialog = false
                     },
                     shapes = ButtonDefaults.shapes(),
@@ -1208,7 +1216,7 @@ fun SensorCard(
                 text = { Text(stringResource(R.string.forget_sensor_desc)) },
                 confirmButton = {
                     TextButton(onClick = {
-                        viewModel.forgetSensor(sensor.serial)
+                        if (demo == null) viewModel.forgetSensor(sensor.serial)
                         showForgetDialog = false
                     },
                     shapes = ButtonDefaults.shapes(),
@@ -1227,7 +1235,7 @@ fun SensorCard(
             onDismiss = { showDexcomSlotDialog = false },
             onConfirm = { slot ->
                 showDexcomSlotDialog = false
-                viewModel.setDexcomBluetoothSlot(sensor.serial, slot)
+                if (demo == null) viewModel.setDexcomBluetoothSlot(sensor.serial, slot)
             }
         )
     }
@@ -1256,7 +1264,7 @@ fun SensorCard(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.resetSensor(sensor.serial)
+                    if (demo == null) viewModel.resetSensor(sensor.serial)
                     showResetDialog = false
                 },
                     shapes = ButtonDefaults.shapes(),
@@ -1281,7 +1289,7 @@ fun SensorCard(
             title = { Text(stringResource(R.string.clear_calibrations_title)) },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.clearManagedSensorCalibration(sensor.serial)
+                    if (demo == null) viewModel.clearManagedSensorCalibration(sensor.serial)
                     showAnytimeClearCalibrationDialog = false
                 },
                     shapes = ButtonDefaults.shapes(),
@@ -1326,9 +1334,9 @@ fun SensorCard(
             confirmButton = {
                 TextButton(onClick = {
                     if (sensor.dataptr == 0L || keepAutoCalChecked) {
-                        viewModel.resetSensor(sensor.serial)  // Hardware reset only
+                        if (demo == null) viewModel.resetSensor(sensor.serial)  // Hardware reset only
                     } else {
-                        viewModel.clearAll(sensor.serial)     // Full reset
+                        if (demo == null) viewModel.clearAll(sensor.serial)     // Full reset
                     }
                     showUnifiedResetDialog = false
                     keepAutoCalChecked = false
@@ -1355,7 +1363,7 @@ fun SensorCard(
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.wipeSensorData(sensor.serial)
+                        if (demo == null) viewModel.wipeSensorData(sensor.serial)
                         showWipeDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
@@ -1402,9 +1410,9 @@ fun SensorCard(
                     onClick = {
                         aiDexBiasChecked = !aiDexBiasChecked
                         if (aiDexBiasChecked) {
-                            viewModel.enableAiDexBiasCompensation(sensor.serial)
+                            if (demo == null) viewModel.enableAiDexBiasCompensation(sensor.serial)
                         } else {
-                            viewModel.disableAiDexBiasCompensation(sensor.serial)
+                            if (demo == null) viewModel.disableAiDexBiasCompensation(sensor.serial)
                         }
                     },
                     shape = RoundedCornerShape(12.dp),
@@ -1445,9 +1453,9 @@ fun SensorCard(
                             onCheckedChange = {
                                 aiDexBiasChecked = it
                                 if (it) {
-                                    viewModel.enableAiDexBiasCompensation(sensor.serial)
+                                    if (demo == null) viewModel.enableAiDexBiasCompensation(sensor.serial)
                                 } else {
-                                    viewModel.disableAiDexBiasCompensation(sensor.serial)
+                                    if (demo == null) viewModel.disableAiDexBiasCompensation(sensor.serial)
                                 }
                             }
                         )
@@ -1459,7 +1467,7 @@ fun SensorCard(
                 // --- Hardware Reset action ---
                 if (sensor.supportsHardwareReset) Surface(
                     onClick = {
-                        viewModel.resetAiDexSensor(sensor.serial, enableBiasCompensation = aiDexBiasChecked)
+                        if (demo == null) viewModel.resetAiDexSensor(sensor.serial, enableBiasCompensation = aiDexBiasChecked)
                         showAiDexClearDialog = false
                     },
                     shape = RoundedCornerShape(12.dp),
@@ -1513,14 +1521,14 @@ fun SensorCard(
             onDismiss = { showColorSheet = false },
             onReset = if (pinnedColor != null) {
                 {
-                    viewModel.setSensorColor(sensor.serial, null)
+                    if (demo == null) viewModel.setSensorColor(sensor.serial, null)
                     showColorSheet = false
                 }
             } else {
                 null
             },
             onConfirm = { picked ->
-                viewModel.setSensorColor(sensor.serial, picked or 0xFF000000.toInt())
+                if (demo == null) viewModel.setSensorColor(sensor.serial, picked or 0xFF000000.toInt())
                 showColorSheet = false
             },
         )
@@ -1562,14 +1570,14 @@ fun SensorCard(
                     val updated = if (enabled) algorithmFeatures or 1 else algorithmFeatures and 1.inv()
                     if (algorithmFeatures == updated) return
                     algorithmFeatures = updated
-                    viewModel.setSibionicsAlgorithmMode(sensor.serial, updated)
+                    if (demo == null) viewModel.setSibionicsAlgorithmMode(sensor.serial, updated)
                 }
 
                 fun setAlgorithm(modelBase: Int) {
                     val updated = modelBase or (algorithmFeatures and 1)
                     if (algorithmFeatures == updated) return
                     algorithmFeatures = updated
-                    viewModel.setSibionicsAlgorithmMode(sensor.serial, updated)
+                    if (demo == null) viewModel.setSibionicsAlgorithmMode(sensor.serial, updated)
                 }
 
 
@@ -1682,7 +1690,7 @@ fun SensorCard(
                                 onClick = {
                                     sensitivityDraft = sensor.automaticAlgorithmSensitivity
                                     sensitivityOverridden = false
-                                    viewModel.setSibionicsAlgorithmSensitivity(sensor.serial, null)
+                                    if (demo == null) viewModel.setSibionicsAlgorithmSensitivity(sensor.serial, null)
                                 },
                                 modifier = Modifier.align(Alignment.End),
                                 shapes = ButtonDefaults.shapes(),
@@ -1835,9 +1843,9 @@ fun SensorCard(
                     onClick = {
                         if (glucoseMgDl != null && isValid) {
                             if (sensor.isAidex) {
-                                viewModel.calibrateAiDexSensor(sensor.serial, glucoseMgDl)
+                                if (demo == null) viewModel.calibrateAiDexSensor(sensor.serial, glucoseMgDl)
                             } else {
-                                viewModel.calibrateManagedSensor(sensor.serial, glucoseMgDl)
+                                if (demo == null) viewModel.calibrateManagedSensor(sensor.serial, glucoseMgDl)
                             }
                             showSensorCalibrateDialog = false
                             calibrationInputText = ""
@@ -1916,7 +1924,7 @@ fun SensorCard(
                 Spacer(modifier = Modifier.height(8.dp))
                 Button(
                     onClick = {
-                        viewModel.fetchMqBootstrap(
+                        if (demo == null) viewModel.fetchMqBootstrap(
                             sensor.serial,
                             mqQrInput,
                         )
@@ -2008,7 +2016,7 @@ fun SensorCard(
                 Button(
                     onClick = {
                         if (glucoseMgDl != null && canCalibrate) {
-                            viewModel.calibrateManagedSensor(sensor.serial, glucoseMgDl)
+                            if (demo == null) viewModel.calibrateManagedSensor(sensor.serial, glucoseMgDl)
                             showMqCalibrationSheet = false
                             mqCalibrationInputText = ""
                         }
@@ -2095,7 +2103,7 @@ fun SensorCard(
                 TextButton(
                     onClick = {
                         showAiDexKeyDeleteConfirm = false
-                        viewModel.forgetAiDexPairKey(sensor.serial)
+                        if (demo == null) viewModel.forgetAiDexPairKey(sensor.serial)
                         android.widget.Toast.makeText(
                             context,
                             R.string.aidex_pairing_key_deleted,
@@ -2125,7 +2133,7 @@ fun SensorCard(
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.unpairAiDexSensor(sensor.serial)
+                        if (demo == null) viewModel.unpairAiDexSensor(sensor.serial)
                         showAiDexUnpairDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
@@ -2153,7 +2161,9 @@ fun SensorCard(
         sensor.serial,
         sensor.viewMode,
         latestPersistedReading,
+        demo?.reading,
     ) {
+        if (demo != null) return@remember demo.reading
         val freshSnapshot = CurrentDisplaySource.resolveCurrent(
             maxAgeMillis = Notify.glucosetimeout,
             preferredSensorId = sensor.serial
@@ -2295,7 +2305,8 @@ fun SensorCard(
                             )
                             Surface(
                                 onClick = {
-                                    if (isLocallyEnabled) viewModel.disconnectSensor(sensor.serial)
+                                    if (demo != null) demo.togglePaused()
+                                    else if (isLocallyEnabled) viewModel.disconnectSensor(sensor.serial)
                                     else viewModel.reconnectSensor(sensor.serial, false)
                                 },
                                 shape = RoundedCornerShape(14.dp),
@@ -2337,7 +2348,7 @@ fun SensorCard(
                             selected = sensor.isSelectedForDisplay,
                             selectable = canToggleEnabled && !restricted,
                             color = sensorTint,
-                            onToggle = { viewModel.toggleDisplaySelection(sensor.serial) },
+                            onToggle = { if (demo != null) demo.makePrimary() else viewModel.toggleDisplaySelection(sensor.serial) },
                             onPickColor = { showColorSheet = true },
                             colorPickable = !restricted && !sensor.isLibre2Gen1,
                             primary = sensor.isLibre2Gen1 && sensor.isActive && !restricted,
@@ -2359,7 +2370,7 @@ fun SensorCard(
                                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                     if (!sensor.isActive && sensorCount > 1) DropdownMenuItem(
                                         text = { Text(stringResource(R.string.sensor_card_make_primary)) },
-                                        onClick = { menuOpen = false; viewModel.makePrimary(sensor.serial) }
+                                        onClick = { menuOpen = false; if (demo != null) demo.makePrimary() else viewModel.makePrimary(sensor.serial) }
                                     )
                                     if (!sensor.isCloneSource) DropdownMenuItem(
                                         text = { Text(stringResource(R.string.reconnect)) },
@@ -2430,9 +2441,9 @@ fun SensorCard(
                                 FilledIconButton(
                                     onClick = {
                                         if (sensor.isCloneSource) {
-                                            viewModel.takeOverCloneSensor(sensor.serial)
+                                            if (demo == null) viewModel.takeOverCloneSensor(sensor.serial)
                                         } else {
-                                            viewModel.handBackCloneSensor(sensor.serial)
+                                            if (demo == null) viewModel.handBackCloneSensor(sensor.serial)
                                         }
                                     },
                                     modifier = Modifier.size(DeviceHeaderButtonDefaults.Width, DeviceHeaderButtonDefaults.Height),
@@ -2458,7 +2469,9 @@ fun SensorCard(
                             ) {
                                 FilledIconButton(
                                     onClick = {
-                                        if (isLocallyEnabled) {
+                                        if (demo != null) {
+                                            demo.togglePaused()
+                                        } else if (isLocallyEnabled) {
                                             android.util.Log.d("SensorCard", "Pause button clicked for: ${sensor.serial}")
                                             viewModel.disconnectSensor(sensor.serial)
                                         } else {
@@ -2918,7 +2931,7 @@ fun SensorCard(
                         } else if (sensor.batteryPercent >= 0) {
                             val refreshBattery = if (sensor.isSibionics && sensor.isVendorConnected) {
                                 {
-                                    if (viewModel.refreshSensorBattery(sensor.serial)) {
+                                    if (demo != null || viewModel.refreshSensorBattery(sensor.serial)) {
                                         batteryRefreshAnimation++
                                     }
                                 }
@@ -2992,7 +3005,7 @@ fun SensorCard(
                     onSelect = { index ->
                         showReconnectProfile = false
                         selected = profiles[index]
-                        tk.glucodata.Libre2ReconnectSettings.set(sensor.serial, selected)
+                        if (demo == null) tk.glucodata.Libre2ReconnectSettings.set(sensor.serial, selected)
                     },
                 )
             }
@@ -3029,7 +3042,7 @@ fun SensorCard(
                         onSelect = { index ->
                             showDataModePicker = false
                             if (index != sensor.viewMode) {
-                                viewModel.setCalibrationMode(sensor.serial, index)
+                                if (demo != null) demo.setViewMode(index) else viewModel.setCalibrationMode(sensor.serial, index)
                             }
                         },
                         onDismiss = { showDataModePicker = false },
@@ -3303,7 +3316,7 @@ fun SensorCard(
                             if (sensor.isVendorPaired) {
                                 showAiDexUnpairDialog = true
                             } else {
-                                viewModel.rePairAiDexSensor(sensor.serial)
+                                if (demo == null) viewModel.rePairAiDexSensor(sensor.serial)
                             }
                         },
                         onKeyClick = {
@@ -3344,7 +3357,7 @@ fun SensorCard(
                         mutableIntStateOf(sensor.autoResetDays.takeIf { it in 1..22 } ?: 22)
                     }
                     fun setAutoResetEnabled(enabled: Boolean) {
-                        viewModel.setAutoResetDays(sensor.serial, if (enabled) daysValue else 300)
+                        if (demo == null) viewModel.setAutoResetDays(sensor.serial, if (enabled) daysValue else 300)
                     }
                     BoxWithConstraints(
                         modifier = Modifier
@@ -3391,7 +3404,7 @@ fun SensorCard(
                                                 onClick = {
                                                     if (daysValue > 1) {
                                                         daysValue--
-                                                        viewModel.setAutoResetDays(sensor.serial, daysValue)
+                                                        if (demo == null) viewModel.setAutoResetDays(sensor.serial, daysValue)
                                                     }
                                                 },
                                                 enabled = daysValue > 1,
@@ -3421,7 +3434,7 @@ fun SensorCard(
                                                 onClick = {
                                                     if (daysValue < 22) {
                                                         daysValue++
-                                                        viewModel.setAutoResetDays(sensor.serial, daysValue)
+                                                        if (demo == null) viewModel.setAutoResetDays(sensor.serial, daysValue)
                                                     }
                                                 },
                                                 enabled = daysValue < 22,

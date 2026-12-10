@@ -563,7 +563,7 @@ fun SensorScreen(
                         ) { page ->
                             val sensor = sensors.getOrNull(page)
                             if (sensor == null) {
-                                demoFamilies.getOrNull(page - sensors.size)?.let { DemoSensorCard(it, demoRevision) }
+                                demoFamilies.getOrNull(page - sensors.size)?.let { DemoSensorCard(it, demoRevision, viewModel, pageCount) }
                                 return@HorizontalPager
                             }
                             FontScaleCap {

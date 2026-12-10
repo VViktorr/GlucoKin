@@ -21,19 +21,19 @@ internal object DemoGlucoseSource {
     private data class Session(val sensor: Int, val startedAt: Long)
     @Volatile private var session: Session? = null
 
-    private val families = linkedSetOf<Int>()
+    private val families = linkedMapOf<Int, Long>()
 
-    fun registeredFamilies(): List<Int> = families.toList()
+    fun registeredFamilies(): List<Int> = families.keys.toList()
 
     fun addFamily(family: Int) {
         if (!BuildConfig.SENSOR_DEMO) return
-        families.add(family)
+        families.putIfAbsent(family, System.currentTimeMillis())
         select(family)
     }
 
     fun removeFamily(family: Int) {
         families.remove(family)
-        if (selectedSensor == family) select(families.lastOrNull()) else refresh()
+        if (selectedSensor == family) select(families.keys.lastOrNull()) else refresh()
     }
 
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
@@ -43,7 +43,7 @@ internal object DemoGlucoseSource {
 
     fun select(sensor: Int?) {
         if (!BuildConfig.SENSOR_DEMO) return
-        session = sensor?.let { Session(it, System.currentTimeMillis()) }
+        session = sensor?.let { Session(it, families[it] ?: System.currentTimeMillis()) }
         updates?.cancel()
         alarmType = null
         Applic.app.getSystemService(NotificationManager::class.java)?.cancel(DEMO_NOTIFICATION_ID)
@@ -102,8 +102,8 @@ internal object DemoGlucoseSource {
 
     fun resolve(family: Int? = null, historyDays: Int = 1): CurrentDisplaySource.ResolvedReading? {
         if (!BuildConfig.SENSOR_DEMO) return null
-        val active = session ?: return null
-        val selected = if (family == null) active else active.copy(sensor = family)
+        val selected = if (family == null) session else families[family]?.let { Session(family, it) }
+        selected ?: return null
         val step = (System.currentTimeMillis() - selected.startedAt).coerceAtLeast(0L) / 5_000L
         val time = selected.startedAt + step * 5_000L
         val mmol = Applic.unit == 1
