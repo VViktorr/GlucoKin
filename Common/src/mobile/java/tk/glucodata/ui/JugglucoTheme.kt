@@ -64,18 +64,13 @@ internal fun phoneDarkTheme(themeMode: ThemeMode): Boolean = when (themeMode) {
 @Composable
 internal fun phoneColorScheme(darkTheme: Boolean): androidx.compose.material3.ColorScheme {
     val context = LocalContext.current
-    val appAccent = phoneUiFlag("app_accent", false)
-    val baseColors = when {
+    return when {
         android.os.Build.VERSION.SDK_INT >= 31 -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
         darkTheme -> FallbackDarkColorScheme
         else -> FallbackLightColorScheme
     }
-
-    val accent = if (darkTheme) FallbackDarkColorScheme else FallbackLightColorScheme
-    return if (appAccent) baseColors.copy(primary = accent.primary, onPrimary = accent.onPrimary,
-        primaryContainer = accent.primaryContainer, onPrimaryContainer = accent.onPrimaryContainer) else baseColors
 }
 
 @Composable
@@ -109,7 +104,7 @@ fun JugglucoTheme(
     // mirrors MotionScheme.expressive()).
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
-        motionScheme = if (phoneUiFlag("calmer_motion", false)) MotionScheme.standard() else MotionScheme.expressive(),
+        motionScheme = MotionScheme.expressive(),
         typography = rememberAppTypography(),
     ) {
         // Display size (density) may grow at most 10% past the device's native density, so an

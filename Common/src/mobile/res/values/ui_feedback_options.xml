@@ -7,8 +7,6 @@
     <string name="journal_show_saved">Show</string>
     <string name="navigation_feedback">Navigation haptics</string>
     <string name="chart_feedback">Chart touch feedback</string>
-    <string name="calmer_motion">Calmer transitions and immediate chart zoom</string>
-    <string name="app_accent">Use the GlucoKin blue interface accent</string>
     <string name="sensor_demo_title">Sensor demo</string>
     <string name="sensor_demo_description">Simulated readings update every 5 seconds and appear only in this preview.</string>
     <string name="sensor_demo_remove">Remove sensor</string>

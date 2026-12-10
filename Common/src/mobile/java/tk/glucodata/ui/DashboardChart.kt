@@ -1789,8 +1789,7 @@ fun InteractiveGlucoseChart(
             )
         }
     }
-    val calmerMotion = phoneUiFlag("calmer_motion", false)
-    val yRangeAnimationSpec = if (isYAxisAdjusting || calmerMotion) {
+    val yRangeAnimationSpec = if (isYAxisAdjusting) {
         tween<Float>(durationMillis = 0)
     } else {
         spring(
@@ -2625,7 +2624,7 @@ fun InteractiveGlucoseChart(
             // Smooth zoom animation (DO NOT TOUCH)
             val animatedVisibleDuration by animateFloatAsState(
                 targetValue = visibleDuration.toFloat(),
-                animationSpec = if (calmerMotion) tween<Float>(0) else spring<Float>(stiffness = Spring.StiffnessMedium),
+                animationSpec = spring<Float>(stiffness = Spring.StiffnessMedium),
                 label = "ChartZoomAnimation"
             )
             // The zoom the journal's marks are laid out for. It follows the chart's own 350 ms

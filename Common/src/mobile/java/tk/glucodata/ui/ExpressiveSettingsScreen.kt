@@ -605,15 +605,6 @@ fun ExpressiveSettingsScreen(
                     onClick = { navController.navigate("settings/display-colors") }
                 )
             }
-            item(key = "compact_lists") {
-                PhoneUiSwitch("compact_lists", false, R.string.compact_lists)
-            }
-            item(key = "calmer_motion") {
-                PhoneUiSwitch("calmer_motion", false, R.string.calmer_motion)
-            }
-            item(key = "app_accent") {
-                PhoneUiSwitch("app_accent", false, R.string.app_accent)
-            }
             item(key = "widget_settings_title") {
                 SettingsItem(
                     title = stringResource(R.string.widget_settings_title),
