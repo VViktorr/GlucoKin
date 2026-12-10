@@ -2,6 +2,9 @@ package tk.glucodata.ui
 
 import tk.glucodata.BuildConfig
 import tk.glucodata.DemoGlucoseSource
+import tk.glucodata.Applic
+import tk.glucodata.Natives
+import tk.glucodata.R
 import tk.glucodata.SensorTypeName
 import tk.glucodata.SensorVendor
 import tk.glucodata.ui.components.SensorType
@@ -35,10 +38,22 @@ internal object DemoSensorModels {
     )
 
     fun describe(sensor: SensorInfo): SensorInfo {
-        if (!BuildConfig.SENSOR_DEMO || !sensor.serial.startsWith("DEMO-", ignoreCase = true)) return sensor
-        val model = models.firstOrNull { DemoGlucoseSource.serial(it.id).equals(sensor.serial, true) }
-            ?: return sensor
+        if (!BuildConfig.SENSOR_DEMO) return sensor
+        val serial = sensor.serial
+        val fullName = runCatching { Natives.resolveFullSensorName(serial) }.getOrNull()
+        val model = models.firstOrNull { candidate ->
+            val demoSerial = DemoGlucoseSource.serial(candidate.id)
+            demoSerial.equals(serial, ignoreCase = true) ||
+                demoSerial.equals(fullName, ignoreCase = true) ||
+                (candidate.id in DemoGlucoseSource.registeredFamilies() &&
+                    serial == demoSerial.substringAfterLast('-') &&
+                    runCatching { Natives.str2sensorptr(demoSerial) != 0L }.getOrDefault(false))
+        } ?: return sensor
+        val connected = model.id in DemoGlucoseSource.registeredFamilies()
         return sensor.copy(
+            displayName = DemoGlucoseSource.serial(model.id),
+            streaming = connected || sensor.streaming,
+            detailedStatus = if (connected) Applic.app.getString(R.string.status_connected) else sensor.detailedStatus,
             vendor = model.vendor,
             sensorType = model.type,
             isLibre2Gen1 = model.type == SensorTypeName.LIBRE_2,
