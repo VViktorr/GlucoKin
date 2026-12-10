@@ -394,6 +394,19 @@ fun DisplayAndColorSettingsScreen(
         GlucoseRangeDisplaySettings(viewModel)
 
         SectionLabel(
+            stringResource(R.string.haptics),
+            modifier = Modifier.padding(horizontal = screenHorizontalPadding)
+        )
+        Column(
+            modifier = Modifier.padding(horizontal = screenHorizontalPadding),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            PhoneUiSwitch("tile_feedback", true, R.string.tile_feedback)
+            PhoneUiSwitch("navigation_feedback", true, R.string.navigation_feedback)
+            PhoneUiSwitch("chart_feedback", true, R.string.chart_feedback)
+        }
+
+        SectionLabel(
             stringResource(R.string.dashboard_bars_section),
             modifier = Modifier.padding(horizontal = screenHorizontalPadding)
         )
