@@ -56,4 +56,5 @@
 <string name="widget_apply_failed">Could not save settings. Try again.</string>
 <string name="widget_apply_named_to_others">Apply to other widgets: %1$s</string>
 <string name="widget_apply_all_to_others">Transfer all settings to other widgets</string>
+    <string name="widget_show_sensor_days">Show sensor days remaining</string>
 </resources>
