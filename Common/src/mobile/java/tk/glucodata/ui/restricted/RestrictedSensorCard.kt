@@ -279,13 +279,22 @@ private fun SensorLifeBar(life: SensorLife, modifier: Modifier = Modifier, showR
             bottomStart = SensorStackCorner,
             bottomEnd = SensorStackCorner,
         ),
-        color = fillColor,
+        color = if (showRemainingLabel) elapsedColor else fillColor,
         contentColor = textColor,
+        shadowElevation = if (showRemainingLabel) 2.dp else 0.dp,
     ) {
         // The dates' own side padding, so the bar's two ends sit over the two dates.
         Row(
             modifier = Modifier
-                .sensorElapsedOverlay(life.progress, elapsedColor)
+                .then(
+                    if (showRemainingLabel) Modifier.drawBehind {
+                        val width = size.width * (1f - life.progress.coerceIn(0f, 1f))
+                        if (width > 0f) {
+                            val left = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
+                            drawRect(fillColor, Offset(left, 0f), Size(width, size.height))
+                        }
+                    } else Modifier.sensorElapsedOverlay(life.progress, elapsedColor)
+                )
                 .heightIn(min = if (showRemainingLabel) 48.dp else 40.dp)
                 .padding(horizontal = SensorDatesPadding, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
