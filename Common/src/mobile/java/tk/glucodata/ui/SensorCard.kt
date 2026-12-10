@@ -2276,10 +2276,10 @@ fun SensorCard(
                     // Says what the play button undid, in the same word the drivers use.
                     val pausedText = stringResource(R.string.sensor_status_paused)
 
-                    val libre2Header = sensor.isLibre2Gen1 && !restricted
-                    val pauseInBadge = libre2Header && !isHandedOff &&
+                    val compactHeader = !restricted
+                    val pauseInBadge = compactHeader && !isHandedOff &&
                         !sensor.isCloneSource && !sensor.isCloneTakenOver
-                    val displayName = if (libre2Header) sensor.serial else sensor.displayName.takeUnless {
+                    val displayName = if (compactHeader) sensor.displayName.ifBlank { sensor.serial } else sensor.displayName.takeUnless {
                         it.isBlank() || it == sensor.serial || it.equals(sensor.deviceAddress, true)
                     } ?: "…${sensor.serial.takeLast(4)}"
                     val badge = remember(sensor.vendor, sensor.sensorType, sensor.vendorModel, sensor.vendorBrand) {
@@ -2352,20 +2352,20 @@ fun SensorCard(
                             color = sensorTint,
                             onToggle = { if (demo != null) demo.makePrimary() else viewModel.toggleDisplaySelection(sensor.serial) },
                             onPickColor = { showColorSheet = true },
-                            colorPickable = !restricted && !sensor.isLibre2Gen1,
-                            primary = sensor.isLibre2Gen1 && sensor.isActive && !restricted,
-                            compactSerial = libre2Header,
+                            colorPickable = false,
+                            primary = compactHeader && sensor.isActive,
+                            compactSerial = compactHeader,
                             // Restricted, the pill has the room for the day of wear; with the
                             // colour and pause controls beside it, the wear bar below carries it.
                             life = life?.takeIf { restricted },
                             modifier = Modifier.weight(1f),
                         )
-                        if (!restricted && (!sensor.isCloneSource || (!sensor.isActive && sensorCount > 1))) {
+                        if (!restricted) {
                             var menuOpen by remember(sensor.serial) { mutableStateOf(false) }
                             Box {
                                 IconButton(onClick = { menuOpen = true }) {
                                     Icon(
-                                        if (sensor.isLibre2Gen1) Symbols.SettingsFilled else Symbols.MoreHorizFilled,
+                                        Symbols.SettingsFilled,
                                         stringResource(R.string.sensor_card_actions),
                                     )
                                 }
@@ -2378,16 +2378,16 @@ fun SensorCard(
                                         text = { Text(stringResource(R.string.reconnect)) },
                                         onClick = { menuOpen = false; showReconnectDialog = true }
                                     )
-                                    if (sensor.isLibre2Gen1) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.sensor_color_title)) },
+                                        onClick = { menuOpen = false; showColorSheet = true }
+                                    )
+                                    if (sensor.isLibre2Gen1) DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.libre2_reconnect_profile)) },
+                                        onClick = { menuOpen = false; showReconnectProfile = true }
+                                    )
+                                    if (sensor.hasLibreHistoryLane || sensor.supportsDisplayModes || sensor.isSibionics) {
                                         DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.sensor_color_title)) },
-                                            onClick = { menuOpen = false; showColorSheet = true }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.libre2_reconnect_profile)) },
-                                            onClick = { menuOpen = false; showReconnectProfile = true }
-                                        )
-                                        if (sensor.hasLibreHistoryLane || sensor.supportsDisplayModes) DropdownMenuItem(
                                             text = { Text(stringResource(R.string.data_mode)) },
                                             onClick = { menuOpen = false; showDataModePicker = true }
                                         )
@@ -2532,7 +2532,7 @@ fun SensorCard(
                     // A sensor the phone has not reached for a while turns the whole line into
                     // what to do about it; one that is linked but silent swaps its stale value
                     // for how long it has been waiting.
-                    if (sensor.isActive && !sensor.isLibre2Gen1) Text(stringResource(R.string.sensor_card_primary),
+                    if (sensor.isActive && !compactHeader) Text(stringResource(R.string.sensor_card_primary),
                         style = MaterialTheme.typography.labelMedium, color = sensorTint)
                     val reachState = if (demo == null) rememberSensorReach(sensor.serial, currentSnapshot?.timeMillis ?: 0L)
                     else SensorReachState(lastReadingMs = demo.reading?.timeMillis ?: 0L)
@@ -2667,7 +2667,7 @@ fun SensorCard(
                     RoundedCornerShape(12.dp)
                 },
                 color = detailsColor,
-                shadowElevation = if (sensor.isLibre2Gen1 && !restricted) 2.dp else 0.dp,
+                shadowElevation = if (!restricted) 2.dp else 0.dp,
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -2995,7 +2995,6 @@ fun SensorCard(
 
                 }
             }
-            if (!sensor.isLibre2Gen1) Spacer(modifier = Modifier.height(16.dp))
 
             if (sensor.isLibre2Gen1 && !restricted) {
                 val profiles = tk.glucodata.drivers.libre2.Libre2Gen1ConnectionPolicy.Profile.entries
@@ -3025,18 +3024,6 @@ fun SensorCard(
                     stringResource(R.string.auto_raw),
                     stringResource(R.string.raw_auto),
                 )
-                if (!sensor.isLibre2Gen1) SettingsItem(
-                    title = stringResource(R.string.data_mode),
-                    subtitle = modeLabels.getOrNull(sensor.viewMode),
-                    onClick = { showDataModePicker = true },
-                    trailingContent = {
-                        Icon(
-                            imageVector = Symbols.ExpandMoreFilled,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                )
                 if (showDataModePicker) {
                     ChoicePickerDialog(
                         title = stringResource(R.string.data_mode),
@@ -3054,7 +3041,6 @@ fun SensorCard(
                         } else null,
                     )
                 }
-                if (!sensor.isLibre2Gen1) Spacer(modifier = Modifier.height(12.dp))
 
                 // Both managed algorithms replace the Auto lane; pure Raw hides this entry.
                 if ((sensor.isSibionics || sensor.isAidex) && sensor.viewMode != 1) {
