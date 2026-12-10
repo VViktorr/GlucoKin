@@ -466,6 +466,7 @@ internal class StatsCardDragState(
     }
 
     fun stop() {
+        if (dragging != null) onStop()
         dragging = null
         offset = 0f
     }
@@ -488,7 +489,8 @@ internal class StatsCardDragState(
         val from = order.indexOf(card)
         val to = order.indexOf(targetCard)
         if (from < 0 || to < 0 || from == to) return false
-        onReordered(order.moved(from, to))
+        val next = order.moved(from, to)
+        if (onCross != null) onCross.invoke(metric, target, next) else onReordered(next)
         // Keep the held card under the finger now that its slot has changed.
         offset += (held.offset - target.offset).toFloat()
         return true
@@ -539,7 +541,10 @@ internal fun Modifier.draggableStatsCard(
  */
 internal class MetricDragState(
     private val orderOf: () -> List<StatsMetric>,
-    private val onReordered: (List<StatsMetric>) -> Unit
+    private val onReordered: (List<StatsMetric>) -> Unit,
+    private val onStart: () -> Unit = {},
+    private val onStop: () -> Unit = {},
+    private val onCross: ((StatsMetric, StatsMetric, List<StatsMetric>) -> Unit)? = null
 ) {
     var dragging by mutableStateOf<StatsMetric?>(null)
         private set
@@ -557,6 +562,7 @@ internal class MetricDragState(
     }
 
     fun start(metric: StatsMetric) {
+        onStart()
         dragging = metric
         offset = Offset.Zero
     }
@@ -599,11 +605,20 @@ internal class MetricDragState(
 @Composable
 internal fun rememberMetricDragState(
     order: List<StatsMetric>,
-    onReordered: (List<StatsMetric>) -> Unit
+    onReordered: (List<StatsMetric>) -> Unit,
+    onStart: () -> Unit = {},
+    onStop: () -> Unit = {},
+    onCross: ((StatsMetric, StatsMetric, List<StatsMetric>) -> Unit)? = null
 ): MetricDragState {
     val latestOrder = rememberUpdatedState(order)
+    val reorder = rememberUpdatedState(onReordered)
+    val start = rememberUpdatedState(onStart)
+    val stop = rememberUpdatedState(onStop)
+    val cross = rememberUpdatedState(onCross)
     return remember {
-        MetricDragState(orderOf = { latestOrder.value }, onReordered = onReordered)
+        MetricDragState({ latestOrder.value }, { reorder.value(it) }, { start.value() }, { stop.value() }) { metric, target, next ->
+            cross.value?.invoke(metric, target, next) ?: reorder.value(next)
+        }
     }
 }
 

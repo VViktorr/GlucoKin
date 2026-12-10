@@ -7,6 +7,7 @@ import androidx.compose.material3.IconButtonDefaults
 import android.view.HapticFeedbackConstants
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -136,7 +137,9 @@ fun JournalScreen(
     glucoseAnchors: Map<Long, JournalGlucoseAnchor>? = null,
     /** The whole store's ends; see HistoryBrowseScreen. */
     timelineExtents: TimelineExtents? = null,
-    onVisibleRangeChanged: ((startMs: Long, endMs: Long) -> Unit)? = null
+    onVisibleRangeChanged: ((startMs: Long, endMs: Long) -> Unit)? = null,
+    entryToShow: Long? = null,
+    onEntryShown: (Long) -> Unit = {}
 ) {
     val view = LocalView.current
     val sortedHistory = remember(glucoseHistory) { glucoseHistory.ascendingByTimestamp() }
@@ -168,6 +171,33 @@ fun JournalScreen(
     }
     val sections = remember(filteredEntries, sortedHistory, glucoseAnchors) {
         buildJournalSections(filteredEntries, sortedHistory, glucoseAnchors)
+    }
+    var highlightedEntry by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(entryToShow, sections) {
+        val id = entryToShow ?: return@LaunchedEffect
+        val entry = journalEntries.firstOrNull { it.id == id } ?: return@LaunchedEffect
+        if (entry.type.name !in selectedTypeFilters) {
+            selectedTypeFilters = selectedTypeFilters + entry.type.name
+            return@LaunchedEffect
+        }
+        var index = if (showTitle) 4 else 3
+        for (section in sections) {
+            index++
+            val offset = section.items.indexOfFirst { item -> item.entries.any { it.id == id } }
+            if (offset >= 0) {
+                listState.scrollToItem(index + offset)
+                highlightedEntry = id
+                onEntryShown(id)
+                break
+            }
+            index += section.items.size
+        }
+    }
+    LaunchedEffect(highlightedEntry) {
+        if (highlightedEntry != null) {
+            kotlinx.coroutines.delay(2400)
+            highlightedEntry = null
+        }
     }
     // Not keyed on the history: the markers do not depend on it, and keying on
     // it rebuilt them — and so recomposed the chart — on every new reading.
@@ -345,7 +375,9 @@ fun JournalScreen(
                         items = section.items,
                         key = { index, _ -> section.keys[index] }
                     ) { index, item ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        val highlighted = item.entries.any { it.id == highlightedEntry }
+                        val outline = if (highlighted) Modifier.border(2.dp, MaterialTheme.colorScheme.primary) else Modifier
+                        Row(modifier = outline, verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f)) {
                                 val point = item.point
                                 if (point != null) {
