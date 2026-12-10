@@ -595,9 +595,6 @@ fun ExpressiveSettingsScreen(
                     onClick = { showUnitDialog = true }
                 )
             }
-            item(key = "compact_lists") {
-                PhoneUiSwitch("compact_lists", false, R.string.compact_lists, icon = Symbols.ListFilled)
-            }
             item(key = "settings_dashboard_charts_title") {
                 SettingsItem(
                     title = stringResource(R.string.settings_dashboard_charts_title),
@@ -694,6 +691,9 @@ fun ExpressiveSettingsScreen(
                     iconTint = displayColor,
                     position = CardPosition.SINGLE
                 )
+            }
+            item(key = "compact_lists") {
+                PhoneUiSwitch("compact_lists", false, R.string.compact_lists, icon = Symbols.ListFilled, iconTint = displayColor)
             }
         }
 
