@@ -195,7 +195,7 @@ object OutboundApi {
         if (destinations.isEmpty()) {
             return TEST_NOT_CONFIGURED
         }
-        val current = CurrentDisplaySource.resolveCurrent(Notify.glucosetimeout) ?: return TEST_NO_CURRENT_READING
+        val current = CurrentDisplaySource.resolveCurrentForExchange(Notify.glucosetimeout) ?: return TEST_NO_CURRENT_READING
         val trend = ExchangeTrend.resolve(current.sensorId, current.timeMillis, current.rate)
         enqueueGlucoseInternal(
             context = context,
@@ -302,7 +302,7 @@ object OutboundApi {
         recipient: String = "",
         maxAgeMillis: Long = STALE_READING_LOOKBACK_MS
     ): Reading? {
-        val current = CurrentDisplaySource.resolveCurrent(maxAgeMillis) ?: return null
+        val current = CurrentDisplaySource.resolveCurrentForExchange(maxAgeMillis) ?: return null
         if (current.timeMillis <= 0L || current.sharedMgdl <= 0) return null
         val trend = ExchangeTrend.resolve(current.sensorId, current.timeMillis, current.rate)
         return Reading(

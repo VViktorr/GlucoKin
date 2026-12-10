@@ -246,7 +246,7 @@ private static boolean populateGraphFromDisplayHistory(
 
 private static CurrentDisplaySource.Snapshot resolveCurrentForGraph() {
     try {
-        return CurrentDisplaySource.resolveCurrent(glucosetimeout);
+        return CurrentDisplaySource.resolveCurrentForExchange(glucosetimeout);
     } catch (Throwable th) {
         Log.stack(LOG_ID, "resolveCurrent for graph", th);
         return null;

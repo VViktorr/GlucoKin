@@ -15,8 +15,7 @@ import kotlinx.coroutines.delay
 import tk.glucodata.Applic
 import tk.glucodata.R
 import tk.glucodata.ui.components.sensorTypeOptions
-import kotlin.math.roundToInt
-import kotlin.math.sin
+import tk.glucodata.DemoGlucoseSource
 
 /** Purely visual fixtures. No sensor registration, BLE or reading repository. */
 @Composable
@@ -26,6 +25,7 @@ internal fun SensorDemoPanel() {
     var pick by remember { mutableStateOf(false) }
     var historySensor by rememberSaveable { mutableStateOf<Int?>(null) }
     var step by rememberSaveable { mutableIntStateOf(0) }
+    var activeSensor by remember { mutableStateOf(DemoGlucoseSource.selectedSensor) }
     TextButton(onClick = { open = true }) { Text(stringResource(R.string.sensor_demo_title)) }
     if (!open) return
     LaunchedEffect(selected.isNotEmpty()) {
@@ -164,13 +164,23 @@ internal fun SensorDemoPanel() {
                         Column(Modifier.padding(12.dp)) {
                             Text(stringResource(option.titleRes))
                             Text("$reading  $arrow", style = MaterialTheme.typography.titleLarge)
+                            TextButton(onClick = {
+                                activeSensor = if (activeSensor == index) null else index
+                                DemoGlucoseSource.select(activeSensor)
+                            }) {
+                                Text(if (activeSensor == index) "DEMO ⏹" else "DEMO ▶")
+                            }
                             TextButton(onClick = { statisticsSensor = index }) {
                                 Text(stringResource(R.string.sensor_demo_statistics))
                             }
                             TextButton(onClick = { historySensor = index }) {
                                 Text(stringResource(R.string.sensor_demo_history))
                             }
-                            TextButton(onClick = { selected = selected.filter { it != index }.toIntArray() }) {
+                            TextButton(onClick = { selected = selected.filter { it != index }.toIntArray()
+                                if (activeSensor == index) {
+                                    activeSensor = null
+                                    DemoGlucoseSource.select(null)
+                                } }) {
                                 Text(stringResource(R.string.sensor_demo_remove))
                             }
                         }
@@ -194,4 +204,4 @@ internal fun SensorDemoPanel() {
 }
 
 private fun demoGlucose(sensor: Int, step: Int): Int =
-    (100 + sensor * 8 + 47 * sin(step * .17 + sensor)).roundToInt()
+    DemoGlucoseSource.sample(sensor, step.toLong())
