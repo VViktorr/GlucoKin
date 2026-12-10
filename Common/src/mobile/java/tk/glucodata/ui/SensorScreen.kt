@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package tk.glucodata.ui
 
 import androidx.compose.ui.semantics.selected
