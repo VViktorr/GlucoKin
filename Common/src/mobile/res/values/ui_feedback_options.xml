@@ -13,4 +13,5 @@
     <string name="sensor_demo_description">Simulated readings update every 5 seconds and appear only in this preview.</string>
     <string name="sensor_demo_remove">Remove sensor</string>
     <string name="sensor_demo_history">Show demo chart and history</string>
+    <string name="sensor_demo_statistics">Show demo statistics</string>
 </resources>

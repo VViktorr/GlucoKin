@@ -36,6 +36,39 @@ internal fun SensorDemoPanel() {
     }
     val isMmol = Applic.unit == 1
     val scale = if (isMmol) 18.0182f else 1f
+    var statisticsSensor by rememberSaveable { mutableStateOf<Int?>(null) }
+    statisticsSensor?.let { index ->
+        val targets = tk.glucodata.ui.stats.StatsTargets()
+        val summary = remember(index, step) {
+            val values = List(288) { demoGlucose(index, step - it).toFloat() }
+            tk.glucodata.ui.stats.StatsSummary(
+                readingCount = values.size,
+                avgMgDl = values.average().toFloat(),
+                tir = tk.glucodata.ui.stats.StatsAnalytics.timeInRange(values, targets)
+            )
+        }
+        var band by remember(index) { mutableStateOf<tk.glucodata.ui.stats.TirBand?>(null) }
+        AlertDialog(
+            onDismissRequest = { statisticsSensor = null },
+            title = { Text("DEMO · " + stringResource(sensorTypeOptions[index].titleRes)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    tk.glucodata.ui.stats.GlycemicOverviewCard(
+                        summary = summary,
+                        targets = targets,
+                        unit = if (isMmol) tk.glucodata.ui.stats.GlucoseUnit.MMOL else tk.glucodata.ui.stats.GlucoseUnit.MGDL,
+                        selectedRange = null,
+                        selectedBand = band,
+                        onBandSelected = { band = it }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { statisticsSensor = null }) { Text(stringResource(R.string.close)) }
+            }
+        )
+        return
+    }
     historySensor?.let { index ->
         val readings = remember(index, step, scale) {
             val now = System.currentTimeMillis()
@@ -94,6 +127,9 @@ internal fun SensorDemoPanel() {
                         Column(Modifier.padding(12.dp)) {
                             Text(stringResource(option.titleRes))
                             Text("$reading  $arrow", style = MaterialTheme.typography.titleLarge)
+                            TextButton(onClick = { statisticsSensor = index }) {
+                                Text(stringResource(R.string.sensor_demo_statistics))
+                            }
                             TextButton(onClick = { historySensor = index }) {
                                 Text(stringResource(R.string.sensor_demo_history))
                             }
@@ -121,4 +157,4 @@ internal fun SensorDemoPanel() {
 }
 
 private fun demoGlucose(sensor: Int, step: Int): Int =
-    (94 + sensor * 6 + 23 * sin(step * .17 + sensor)).roundToInt()
+    (100 + sensor * 8 + 47 * sin(step * .17 + sensor)).roundToInt()
