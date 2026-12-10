@@ -1283,6 +1283,7 @@ internal fun PinnedStatsStrip(
     val dragState = rememberMetricDragState(
         order = pinned,
         onReordered = StatsLayoutStore::setDashboardMetrics,
+        reorderOnRelease = true,
         onStart = { beforeDrag = StatsLayoutStore.state.value },
         onStop = {
             beforeDrag?.let { offerUndo(it) }
