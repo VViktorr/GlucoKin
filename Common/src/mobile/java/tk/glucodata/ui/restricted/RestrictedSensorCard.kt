@@ -267,7 +267,10 @@ private fun SensorLifeBar(life: SensorLife, modifier: Modifier = Modifier, showR
         remainingMs == 0L -> stringResource(R.string.expired)
         else -> null
     }
-    val elapsedColor = MaterialTheme.colorScheme.surfaceVariant
+    val scheme = MaterialTheme.colorScheme
+    val elapsedColor = if (showRemainingLabel) scheme.surfaceContainer else scheme.surfaceVariant
+    val fillColor = if (showRemainingLabel) scheme.secondaryContainer else life.containerColor
+    val textColor = if (showRemainingLabel) scheme.onSurface else life.contentColor
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(
@@ -276,9 +279,8 @@ private fun SensorLifeBar(life: SensorLife, modifier: Modifier = Modifier, showR
             bottomStart = SensorStackCorner,
             bottomEnd = SensorStackCorner,
         ),
-        color = life.containerColor,
-        contentColor = life.contentColor,
-        shadowElevation = if (showRemainingLabel) 2.dp else 0.dp,
+        color = fillColor,
+        contentColor = textColor,
     ) {
         // The dates' own side padding, so the bar's two ends sit over the two dates.
         Row(
@@ -311,7 +313,7 @@ private fun SensorLifeBar(life: SensorLife, modifier: Modifier = Modifier, showR
             Spacer(Modifier.width(16.dp))
             // The dashboard's sensor card draws the calendar at this size and strength.
             CustomCalendarIcon(
-                color = life.contentColor.copy(alpha = 0.6f),
+                color = textColor.copy(alpha = 0.75f),
                 modifier = Modifier.size(14.dp),
                 currentDay = life.currentDay,
             )
