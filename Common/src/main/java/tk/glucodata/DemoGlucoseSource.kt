@@ -8,6 +8,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import tk.glucodata.alerts.AlertRepository
+import tk.glucodata.alerts.AlertType
+import tk.glucodata.alerts.SnoozeManager
+import tk.glucodata.alerts.StandardGlucoseAlertEvaluator
 import tk.glucodata.ui.DisplayValues
 import tk.glucodata.ui.GlucosePoint
 import kotlin.math.roundToInt
@@ -20,14 +24,14 @@ internal object DemoGlucoseSource {
 
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
     private var updates: Job? = null
-    private var alarmBand = 0
+    private var alarmType: AlertType? = null
     val selectedSensor: Int? get() = session?.sensor
 
     fun select(sensor: Int?) {
         if (!BuildConfig.SENSOR_DEMO) return
         session = sensor?.let { Session(it, System.currentTimeMillis()) }
         updates?.cancel()
-        alarmBand = 0
+        alarmType = null
         Applic.app.getSystemService(NotificationManager::class.java)?.cancel(DEMO_NOTIFICATION_ID)
         refresh()
         updates = if (sensor == null) null else scope.launch {
@@ -46,16 +50,22 @@ internal object DemoGlucoseSource {
 
     private fun updateLocalAlarm() {
         val reading = resolve()?.snapshot ?: return
-        val band = when {
-            reading.sharedMgdl < 70 -> -1
-            reading.sharedMgdl > 180 -> 1
-            else -> 0
-        }
-        if (alarmBand == band) return
-        alarmBand = band
+        val types = listOf(AlertType.VERY_LOW, AlertType.LOW, AlertType.VERY_HIGH, AlertType.HIGH,
+            AlertType.PRE_LOW, AlertType.PRE_HIGH)
+        val active = StandardGlucoseAlertEvaluator.resolveActive(
+            glucoseValue = reading.primaryValue,
+            rate = reading.rate,
+            configs = types.associateWith { AlertRepository.loadConfig(it) },
+            alertTypes = types,
+            isMmol = reading.isMmol,
+            wasConditionActive = { it == alarmType }
+        )
+        val next = types.firstOrNull { it in active && !SnoozeManager.isSnoozed(it) }
+        if (alarmType == next) return
+        alarmType = next
         val context = Applic.app
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        if (band == 0) {
+        if (next == null) {
             manager.cancel(DEMO_NOTIFICATION_ID)
             return
         }
@@ -63,7 +73,7 @@ internal object DemoGlucoseSource {
         manager.createNotificationChannel(NotificationChannel(
             DEMO_CHANNEL, "DEMO", NotificationManager.IMPORTANCE_HIGH
         ))
-        val title = context.getString(if (band < 0) R.string.low_range else R.string.high_range)
+        val title = context.getString(if (next == AlertType.LOW || next == AlertType.VERY_LOW || next == AlertType.PRE_LOW) R.string.low_range else R.string.high_range)
         val notification = Notification.Builder(context, DEMO_CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setContentTitle("DEMO · $title")

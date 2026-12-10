@@ -282,17 +282,25 @@ fun DashboardScreen(
     LaunchedEffect(timeRange) {
         dashboardPrefs.edit().putString("dashboard_chart_time_range", timeRange.name).apply()
     }
-    val currentGlucose by viewModel.currentGlucose.collectAsStateWithLifecycle()
-    val currentRate by viewModel.currentRate.collectAsStateWithLifecycle()
-    val sensorName by viewModel.sensorName.collectAsStateWithLifecycle()
+    val demoRevision by UiRefreshBus.revision.collectAsStateWithLifecycle()
+    val demo = remember(demoRevision) { tk.glucodata.DemoGlucoseSource.resolve() }
+    val demoActive = demo != null
+    val realCurrentGlucose by viewModel.currentGlucose.collectAsStateWithLifecycle()
+    val currentGlucose = demo?.snapshot?.primaryStr ?: realCurrentGlucose
+    val realCurrentRate by viewModel.currentRate.collectAsStateWithLifecycle()
+    val currentRate = demo?.snapshot?.rate ?: realCurrentRate
+    val realSensorName by viewModel.sensorName.collectAsStateWithLifecycle()
+    val sensorName = demo?.snapshot?.sensorId ?: realSensorName
     val daysRemaining by viewModel.daysRemaining.collectAsStateWithLifecycle()
-    val glucoseHistory by viewModel.glucoseHistory.collectAsStateWithLifecycle()
+    val realGlucoseHistory by viewModel.glucoseHistory.collectAsStateWithLifecycle()
+    val glucoseHistory = demo?.points ?: realGlucoseHistory
     if (tk.glucodata.BuildConfig.DEBUG) {
         LaunchedEffect(glucoseHistory) {
             android.util.Log.d("DashboardHistory", "compose count=${glucoseHistory.size} latest=${glucoseHistory.lastOrNull()?.timestamp}")
         }
     }
-    val timelineExtents by viewModel.timelineExtents.collectAsStateWithLifecycle()
+    val realTimelineExtents by viewModel.timelineExtents.collectAsStateWithLifecycle()
+    val timelineExtents = demo?.points?.let { tk.glucodata.data.TimelineExtents(it.first().timestamp, it.last().timestamp, it.size) } ?: realTimelineExtents
     // Only once there is data to draw: with bounds alone the chart would compose
     // empty and paint its axes over nothing for the frames before the first
     // readings land, where it used to appear complete in one frame. The live
@@ -340,7 +348,8 @@ fun DashboardScreen(
     val visualCollapseMinutes = tk.glucodata.DataSmoothing.graphCollapseMinutes(chartSmoothingMinutes, dataSmoothingTargets)
     val evaluationCollapseMinutes = tk.glucodata.DataSmoothing.localCollapseMinutes(chartSmoothingMinutes, dataSmoothingTargets)
     val previewWindowMode by viewModel.previewWindowMode.collectAsStateWithLifecycle()
-    val journalEnabled by viewModel.journalEnabled.collectAsStateWithLifecycle()
+    val realJournalEnabled by viewModel.journalEnabled.collectAsStateWithLifecycle()
+    val journalEnabled = if (demoActive) false else realJournalEnabled
     val journalEiobDisplayEnabled by viewModel.journalEiobDisplayEnabled.collectAsStateWithLifecycle()
     val journalQuickAddAlwaysNow by viewModel.journalQuickAddAlwaysNow.collectAsStateWithLifecycle()
     val journalDashboardQuickAdd by viewModel.journalDashboardQuickAddButton.collectAsStateWithLifecycle()
@@ -384,7 +393,8 @@ fun DashboardScreen(
     val sensorProgress by viewModel.sensorProgress.collectAsStateWithLifecycle()
     val viewMode by viewModel.viewMode.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
-    val activeSensorList by viewModel.activeSensorList.collectAsStateWithLifecycle()
+    val realActiveSensorList by viewModel.activeSensorList.collectAsStateWithLifecycle()
+    val activeSensorList = demo?.snapshot?.sensorId?.let { listOf(it) } ?: realActiveSensorList
     val sensorSetupSkipped by viewModel.sensorSetupSkipped.collectAsStateWithLifecycle()
     val hasSensorContext = sensorName.isNotBlank() || activeSensorList.isNotEmpty()
     val sensorHoursRemaining by viewModel.sensorHoursRemaining.collectAsStateWithLifecycle()
@@ -1051,7 +1061,7 @@ fun DashboardScreen(
                 latestPoint?.timestamp,
                 viewMode
             ) {
-                CurrentDisplaySource.resolveCurrent(
+                demo?.snapshot ?: CurrentDisplaySource.resolveCurrent(
                     maxAgeMillis = Notify.glucosetimeout,
                     preferredSensorId = sensorName.ifBlank { activeSensorList.firstOrNull() }
                 )
@@ -1655,7 +1665,7 @@ fun DashboardScreen(
                                 currentSnapshot = dashboardCurrentSnapshot,
                                 dataState = dashboardDataState,
                                 peerReadings = peerCurrentReadings,
-                                onPeerReadingClick = { viewModel.promoteSensorToPrimary(it) },
+                                onPeerReadingClick = { if (!demoActive) viewModel.promoteSensorToPrimary(it) },
                                 isMmol = tk.glucodata.ui.util.GlucoseFormatter.isMmol(unit),
                                 targetLow = targetLow,
                                 targetHigh = targetHigh,
@@ -1792,7 +1802,8 @@ fun DashboardScreen(
                                         )
                                     )
                                 },
-                                onSensorValueClick = { reading ->
+                                onSensorValueClick = demoAction@{ reading ->
+                                            if (demoActive) return@demoAction
                                     clearJournalAction()
                                     val readingSensorId = reading.sensorSerial?.takeIf { it.isNotBlank() } ?: sensorName
                                     val readingViewMode = sensorViewModes.entries.firstOrNull { (sensorId, _) ->
@@ -1809,7 +1820,7 @@ fun DashboardScreen(
                                     )
                                 },
                                 // Restricted mode: deleting readings is data clearing, as in History.
-                                onDeleteReading = if (restrictedMode.canClearData) {
+                                onDeleteReading = if (!demoActive && restrictedMode.canClearData) {
                                     { point -> viewModel.deleteHistoryReading(point, sensorName) }
                                 } else {
                                     null
@@ -1874,7 +1885,8 @@ fun DashboardScreen(
                                         expandedProgress = 1f,
                                         expandedUnderlayBottom = 0.dp,
                                         onToggleExpanded = null,
-                                        onPointClick = { point ->
+                                        onPointClick = demoAction@{ point ->
+                                            if (demoActive) return@demoAction
                                             clearJournalAction()
                                             triggerCalibrationIfEnabled(
                                                 CalibrationSheetState.New(
@@ -1885,7 +1897,8 @@ fun DashboardScreen(
                                                 )
                                             )
                                         },
-                                        onCalibrationClick = { cal ->
+                                        onCalibrationClick = demoAction@{ cal ->
+                                            if (demoActive) return@demoAction
                                             clearJournalAction()
                                             triggerCalibrationIfEnabled(CalibrationSheetState.Edit(cal))
                                         },
@@ -1993,7 +2006,7 @@ fun DashboardScreen(
                                 currentSnapshot = dashboardCurrentSnapshot,
                                 dataState = dashboardDataState,
                                 peerReadings = peerCurrentReadings,
-                                onPeerReadingClick = { viewModel.promoteSensorToPrimary(it) },
+                                onPeerReadingClick = { if (!demoActive) viewModel.promoteSensorToPrimary(it) },
                                 isMmol = tk.glucodata.ui.util.GlucoseFormatter.isMmol(unit),
                                 targetLow = targetLow,
                                 targetHigh = targetHigh,
@@ -2151,7 +2164,8 @@ fun DashboardScreen(
                                         // from anywhere the chart can sit; the list clips it.
                                         backdropBleed = viewportHeight,
                                         backdropContentInset = contentHorizontalPadding,
-                                        onPointClick = { point ->
+                                        onPointClick = demoAction@{ point ->
+                                            if (demoActive) return@demoAction
                                             clearJournalAction()
                                             triggerCalibrationIfEnabled(
                                                 CalibrationSheetState.New(
@@ -2162,7 +2176,8 @@ fun DashboardScreen(
                                                 )
                                             )
                                         },
-                                        onCalibrationClick = { cal ->
+                                        onCalibrationClick = demoAction@{ cal ->
+                                            if (demoActive) return@demoAction
                                             clearJournalAction()
                                             triggerCalibrationIfEnabled(CalibrationSheetState.Edit(cal))
                                         },
@@ -2297,7 +2312,8 @@ fun DashboardScreen(
                                         )
                                     )
                                 },
-                                onSensorValueClick = { reading ->
+                                onSensorValueClick = demoAction@{ reading ->
+                                            if (demoActive) return@demoAction
                                     clearJournalAction()
                                     val readingSensorId = reading.sensorSerial?.takeIf { it.isNotBlank() } ?: sensorName
                                     val readingViewMode = sensorViewModes.entries.firstOrNull { (sensorId, _) ->
@@ -2314,7 +2330,7 @@ fun DashboardScreen(
                                     )
                                 },
                                 // Restricted mode: deleting readings is data clearing, as in History.
-                                onDeleteReading = if (restrictedMode.canClearData) {
+                                onDeleteReading = if (!demoActive && restrictedMode.canClearData) {
                                     { point -> viewModel.deleteHistoryReading(point, sensorName) }
                                 } else {
                                     null

@@ -1731,8 +1731,9 @@ fun InteractiveGlucoseChart(
         // equal model, and a write under the old revision is refused.
         renderedInputs.calibrationRevision,
     ) {
-        if (!isResumed || renderData.isEmpty()) return@LaunchedEffect
+        if (!isResumed || renderData.isEmpty() || tk.glucodata.DemoGlucoseSource.selectedSensor != null) return@LaunchedEffect
         kotlinx.coroutines.delay(PresentedMinuteRecorder.SETTLE_MS)
+        if (tk.glucodata.DemoGlucoseSource.selectedSensor != null) return@LaunchedEffect
 
         val viewportStart = centerTime - visibleDuration / 2L
         val viewportEnd = centerTime + visibleDuration / 2L
