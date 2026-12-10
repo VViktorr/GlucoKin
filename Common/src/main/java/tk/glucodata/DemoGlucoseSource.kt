@@ -15,17 +15,17 @@ internal object DemoGlucoseSource {
     fun serial(family: Int) = "DEMO-${family + 1}"
     fun registeredFamilies(): List<Int> = devices.keys.sorted()
 
-    fun addFamily(family: Int) {
+    fun addFamily(family: Int, wearDays: Int = when (family) { 1 -> 14; 2 -> 10; else -> 7 }) {
         if (!BuildConfig.SENSOR_DEMO || family in registeredFamilies()) return
         devices[family] = scope.launch(start = CoroutineStart.LAZY) {
             val name = serial(family)
             val now = System.currentTimeMillis()
-            val duration = when (family) { 1 -> 14; 2 -> 10; else -> 7 }
+            val duration = wearDays
             try {
                 withContext(Dispatchers.IO) {
                     Natives.setSensorRemovedByFullName(name, false)
-                    val history = List((duration - 1) * 288) { index ->
-                        val minutesAgo = ((duration - 1) * 288 - index) * 5L
+                    val history = List((duration.coerceAtMost(14) - 1) * 288) { index ->
+                        val minutesAgo = ((duration.coerceAtMost(14) - 1) * 288 - index) * 5L
                         reading(family, now - minutesAgo * 60_000L)
                     }
                     VirtualGlucoseSensorBridge.importHistory(name, history, "Demo sensor", mirrorToNative = true)
@@ -75,7 +75,7 @@ internal object DemoGlucoseSource {
 
     private fun reading(family: Int, time: Long): VirtualGlucoseSensorBridge.Reading {
         val phase = (time / 60_000L) * .042 + family
-        val value = (105 + family * 7 + 46 * sin(phase)).toFloat()
+        val value = (105 + (family % 12) * 7 + 46 * sin(phase)).toFloat()
         return VirtualGlucoseSensorBridge.Reading(time, value, rawMgdl = value)
     }
 }

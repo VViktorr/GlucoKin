@@ -823,7 +823,7 @@ class SensorViewModel : ViewModel() {
                     )
                 }
             }
-            val deduped = dedupePublishedSensors(sensorList)
+            val deduped = dedupePublishedSensors(sensorList).map(tk.glucodata.ui.DemoSensorModels::describe)
             val selectedOrder = MultiSensorSelection.selectedAvailable(
                 availableSensorIds = deduped.map { it.serial },
                 primarySensorId = activeSensorSerial

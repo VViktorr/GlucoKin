@@ -303,13 +303,19 @@ fun SensorScreen(
         AlertDialog(
             onDismissRequest = { demoChoice = null },
             title = { Text(stringResource(option.titleRes)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    demoChoice = null
-                    tk.glucodata.DemoGlucoseSource.addFamily(family.ordinal)
-                    viewModel.refreshSensors()
-                }) { Text(stringResource(R.string.sensor_demo_add)) }
+            text = {
+                Column {
+                    Text(stringResource(R.string.sensor_demo_add))
+                    DemoSensorModels.models.filter { it.family == family }.forEach { model ->
+                        TextButton(onClick = {
+                            demoChoice = null
+                            tk.glucodata.DemoGlucoseSource.addFamily(model.id, model.days)
+                            viewModel.refreshSensors()
+                        }) { Text(stringResource(model.type.labelRes)) }
+                    }
+                }
             },
+            confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { demoChoice = null; openWizard(family) }) {
                     Text(stringResource(R.string.add_sensor))
