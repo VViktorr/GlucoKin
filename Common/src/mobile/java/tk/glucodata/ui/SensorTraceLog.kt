@@ -304,11 +304,22 @@ internal fun SensorTraceLog(sensor: SensorInfo, modifier: Modifier = Modifier) {
     }
 
     val timeFormat = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
-    val rendered = remember(lines) {
+    val connected = stringResource(R.string.sensor_connected_waiting)
+    val disconnected = stringResource(R.string.status_disconnected)
+    val firstReading = stringResource(R.string.sensor_first_live_reading)
+    val rendered = remember(lines, sensor.isLibre2Gen1, connected, disconnected, firstReading) {
         lines.joinToString("\n") { line ->
-            tk.glucodata.LogPrivacy.sanitizeExportLine(
+            val entry = tk.glucodata.LogPrivacy.sanitizeExportLine(
                 formatSensorTraceLine(line) { millis -> timeFormat.format(Date(millis)) },
             )
+            val event = when {
+                !sensor.isLibre2Gen1 -> null
+                "stage=first-live-reading " in line -> firstReading
+                "stage=gatt-state " in line && " state=0" in line -> disconnected
+                "stage=gatt-state " in line && " state=2" in line -> connected
+                else -> null
+            }
+            if (event == null) entry else "$entry — $event"
         }
     }
 
@@ -370,22 +381,6 @@ internal fun SensorTraceLog(sensor: SensorInfo, modifier: Modifier = Modifier) {
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        if (sensor.isLibre2Gen1) {
-            val milestones = remember(lines) {
-                lines.asReversed().mapNotNull { line ->
-                    val event = when {
-                        "stage=first-live-reading " in line -> R.string.sensor_first_live_reading
-                        "stage=gatt-state " in line && " state=0" in line -> R.string.status_disconnected
-                        "stage=gatt-state " in line && " state=2" in line -> R.string.sensor_connected_waiting
-                        else -> return@mapNotNull null
-                    }
-                    traceLineSeconds(line)?.let { timeFormat.format(Date(it * 1000L)) to event }
-                }.take(3).asReversed()
-            }
-            milestones.forEach { (clock, event) ->
-                Text("$clock  " + stringResource(event), style = MaterialTheme.typography.labelMedium)
-            }
-        }
         SelectionContainer(modifier = Modifier.weight(1f)) {
             Text(
                 text = rendered,
