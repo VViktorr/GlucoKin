@@ -25,6 +25,14 @@ internal fun backupImportDescription(uri: Uri): String {
                     if (backup.createdAtEpochMillis > 0) {
                         add(DateFormat.getDateTimeInstance().format(Date(backup.createdAtEpochMillis)))
                     }
+                    if (backup.reconnectProfiles.isNotEmpty()) {
+                        add("Libre 2 Gen1 · " + backup.reconnectProfiles.joinToString())
+                    }
+                    if (backup.sensorViewModes.isNotEmpty()) {
+                        val labels = listOf(R.string.auto, R.string.raw, R.string.auto_raw, R.string.raw_auto)
+                        add(context.getString(R.string.data_mode) + " · " +
+                            backup.sensorViewModes.joinToString { context.getString(labels[it]) })
+                    }
                     add(context.getString(R.string.scheduled_backup_test_success,
                         backup.historyReadings, backup.journalEntries, backup.journalFoods,
                         backup.insulinPresets, backup.calibrations,
