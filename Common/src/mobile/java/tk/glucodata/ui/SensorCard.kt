@@ -758,6 +758,7 @@ fun SensorCard(
 ) {
     val context = LocalContext.current
     var showReconnectProfile by rememberSaveable(sensor.serial) { mutableStateOf(false) }
+    var showSensorSettings by rememberSaveable(sensor.serial) { mutableStateOf(false) }
     var showDataModePicker by rememberSaveable(sensor.serial) { mutableStateOf(false) }
     var showTerminateDialog by remember { mutableStateOf(false) }
     var unbindAiDexChecked by remember(sensor.serial, sensor.isVendorPaired) {
@@ -2373,42 +2374,8 @@ fun SensorCard(
                             modifier = Modifier.weight(1f),
                         )
                         if (!restricted) {
-                            var menuOpen by remember(sensor.serial) { mutableStateOf(false) }
-                            Box {
-                                IconButton(onClick = { menuOpen = true }) {
-                                    Icon(
-                                        Symbols.SettingsFilled,
-                                        stringResource(R.string.sensor_card_actions),
-                                    )
-                                }
-                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                    if (!sensor.isActive && sensorCount > 1) DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.sensor_card_make_primary)) },
-                                        onClick = { menuOpen = false; if (demo != null) demo.makePrimary() else viewModel.makePrimary(sensor.serial) }
-                                    )
-                                    if (!sensor.isCloneSource) DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.reconnect)) },
-                                        onClick = { menuOpen = false; showReconnectDialog = true }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.sensor_color_title)) },
-                                        onClick = { menuOpen = false; showColorSheet = true }
-                                    )
-                                    if (sensor.isLibre2Gen1) DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.libre2_reconnect_profile)) },
-                                        onClick = { menuOpen = false; showReconnectProfile = true }
-                                    )
-                                    if (sensor.hasLibreHistoryLane || sensor.supportsDisplayModes || sensor.isSibionics) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.data_mode)) },
-                                            onClick = { menuOpen = false; showDataModePicker = true }
-                                        )
-                                    }
-                                    if (!sensor.isCloneSource) DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.disconnect)) },
-                                        onClick = { menuOpen = false; showTerminateDialog = true }
-                                    )
-                                }
+                            IconButton(onClick = { showSensorSettings = true }) {
+                                Icon(Symbols.SettingsFilled, stringResource(R.string.sensor_card_actions))
                             }
                         }
                         val cloneWithoutControl = sensor.isCloneSource && !sensor.canTakeOverClone
@@ -3054,831 +3021,868 @@ fun SensorCard(
                     )
                 }
 
-                // Both managed algorithms replace the Auto lane; pure Raw hides this entry.
-                if ((sensor.isSibionics || sensor.isAidex) && sensor.viewMode != 1) {
-                    val calibrationEnabled = sensor.customCalIndex and 1 != 0
-                    val baseAlgorithm = if (sensor.isAidex) stringResource(
-                        if (sensor.customCalIndex and 8 != 0) R.string.sibionics_adaptive_v2 else R.string.aidex_stock_calibration
-                    ) else stringResource(
-                        when (sensor.customCalIndex and 14) {
-                            2 -> R.string.sibionics_state_algorithm
-                            4 -> R.string.sibionics_balanced_algorithm
-                            6 -> R.string.sibionics_responsive_algorithm
-                            8 -> R.string.sibionics_adaptive_v2
-                            else -> R.string.sibionics_stock_algorithm_desc
-                        }
-                    )
-                    val calSubtitle = if (calibrationEnabled) {
-                        "$baseAlgorithm • ${stringResource(R.string.calibration)}"
-                    } else baseAlgorithm
-                    Surface(
-                        onClick = {
-                            if (sensor.isAidex) showAiDexAlgorithmSheet = true else showSibionicsCalSheet = true
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Symbols.TuneFilled,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    stringResource(R.string.auto_calibration_mode),
-                                    style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    calSubtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (sensor.customCalIndex != 0) MaterialTheme.colorScheme.tertiary
-                                           else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Icon(
-                                imageVector = Symbols.KeyboardArrowRightFilled,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-//                    Spacer(modifier = Modifier.height(8.dp))
-                }
             }
 
-
-            // Edit 79: Auto-calibration and auto-reset controls moved to Sibionics Calibration bottom sheet.
-
-            // --- ACTION BUTTONS (Always Visible) ---
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // AiDex: Calibration history list, then Calibrate button, then Reset | Pair/Unpair row
-            if (sensor.isAidex) {
-
-                // Full-width Calibrate button — disabled when vendor BLE is not connected
-                val canCalibrate = sensor.isVendorConnected
-                FilledTonalButton(
-                    onClick = { showSensorCalibrateDialog = true },
-                    enabled = canCalibrate,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    ),
-                    shapes = ButtonDefaults.shapes(),
-                    contentPadding = ButtonDefaults.ContentPadding
+            if (showSensorSettings && !restricted) {
+                StableModalBottomSheet(
+                    onDismissRequest = { showSensorSettings = false },
+                    sheetState = rememberExpandedModalSheetState(),
+                    dragHandle = { BottomSheetDefaults.DragHandle() },
                 ) {
-                    Icon(
-                        imageVector = Symbols.BloodtypeFilled,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (canCalibrate) stringResource(R.string.calibrate_action) else stringResource(R.string.calibrate_connect_first),
-                        // The disabled label is a sentence; at larger text it wraps rather than
-                        // being cut off mid-word.
-                        maxLines = 2,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                }
-                // Calibration history — show previous calibrations from the sensor
-                if (sensor.vendorCalibrations.isNotEmpty()) {
-                    val isMmol = tk.glucodata.ui.util.GlucoseFormatter.isMmolApp()
-                    val calDateFormat = java.text.SimpleDateFormat("dd MMM HH:mm", java.util.Locale.getDefault())
-                    val calCount = sensor.vendorCalibrations.size
-                    val collapsible = calCount > 3
-                    var calExpanded by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-                    // Newest first — reverse so most recent calibrations appear at the top
-//                    val allCalsReversed = sensor.vendorCalibrations()
-                    val visibleCals = if (collapsible && !calExpanded) {
-                        sensor.vendorCalibrations.take(3)
-                    } else {
-                        sensor.vendorCalibrations
-                    }
-
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        tonalElevation = 1.dp
+                    Column(
+                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Column(
-                            modifier = Modifier.animateContentSize()
-                        ) {
-                            visibleCals.forEachIndexed { idx, cal ->
-                                // Divider between rows, but NOT after the last visible row
-                                if (idx > 0) {
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(horizontal = 12.dp),
-                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                    )
-                                }
-                                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge)
+                        if (!sensor.isActive && sensorCount > 1) SettingsItem(
+                            title = stringResource(R.string.sensor_card_make_primary),
+                            onClick = {
+                                showSensorSettings = false
+                                if (demo != null) demo.makePrimary() else viewModel.makePrimary(sensor.serial)
+                            },
+                        )
+                        SettingsItem(title = stringResource(R.string.sensor_color_title),
+                            onClick = { showSensorSettings = false; showColorSheet = true })
+                        if (sensor.isLibre2Gen1) SettingsItem(title = stringResource(R.string.libre2_reconnect_profile),
+                            onClick = { showSensorSettings = false; showReconnectProfile = true })
+                        if (sensor.isSibionics || sensor.supportsDisplayModes || isLibreStreamHistory) SettingsItem(
+                            title = stringResource(R.string.data_mode),
+                            onClick = { showSensorSettings = false; showDataModePicker = true },
+                        )
+                        if (!sensor.isCloneSource) {
+                            SettingsItem(title = stringResource(R.string.reconnect),
+                                onClick = { showSensorSettings = false; showReconnectDialog = true })
+                            SettingsItem(title = stringResource(R.string.disconnect),
+                                onClick = { showSensorSettings = false; showTerminateDialog = true })
+                        }
+                            // Both managed algorithms replace the Auto lane; pure Raw hides this entry.
+                            if ((sensor.isSibionics || sensor.isAidex) && sensor.viewMode != 1) {
+                                val calibrationEnabled = sensor.customCalIndex and 1 != 0
+                                val baseAlgorithm = if (sensor.isAidex) stringResource(
+                                    if (sensor.customCalIndex and 8 != 0) R.string.sibionics_adaptive_v2 else R.string.aidex_stock_calibration
+                                ) else stringResource(
+                                    when (sensor.customCalIndex and 14) {
+                                        2 -> R.string.sibionics_state_algorithm
+                                        4 -> R.string.sibionics_balanced_algorithm
+                                        6 -> R.string.sibionics_responsive_algorithm
+                                        8 -> R.string.sibionics_adaptive_v2
+                                        else -> R.string.sibionics_stock_algorithm_desc
+                                    }
+                                )
+                                val calSubtitle = if (calibrationEnabled) {
+                                    "$baseAlgorithm • ${stringResource(R.string.calibration)}"
+                                } else baseAlgorithm
+                                Surface(
+                                    onClick = {
+                                        showSensorSettings = false
+                                        if (sensor.isAidex) showAiDexAlgorithmSheet = true else showSibionicsCalSheet = true
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier.padding(12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        val displayGlucose = tk.glucodata.ui.util.GlucoseFormatter.formatFromMgDl(
-                                            cal.referenceGlucoseMgDl.toFloat(),
-                                            isMmol
+                                        Icon(
+                                            imageVector = Symbols.TuneFilled,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary
                                         )
-                                        Text(
-                                            text = displayGlucose,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        val timeText = if (cal.timestampMs > 0) {
-                                            calDateFormat.format(java.util.Date(cal.timestampMs))
-                                        } else {
-                                            "${cal.timeOffsetMinutes}m"
-                                        }
-                                        Text(
-                                            text = timeText,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier.padding(top = 2.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.calibration_cf_value, "%.2f".format(cal.cf)),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.calibration_offset_value, "%.2f".format(cal.offset)),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-                            // Expand/collapse at BOTTOM — no extra padding, rounded bottom corners
-                            if (collapsible) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 12.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                )
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
-                                        .clickable { calExpanded = !calExpanded }
-                                        .heightIn(min = 48.dp),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = if (calExpanded) {
-                                            stringResource(R.string.show_less)
-                                        } else {
-                                            stringResource(R.string.show_all_count, calCount)
-                                        },
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Icon(
-                                        imageVector = if (calExpanded) Symbols.ExpandLessFilled else Symbols.ExpandMoreFilled,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Edit 78: Bias correction toggle moved to the Reset & Correction bottom sheet.
-                // No inline toggle here — it was clipped by the card container and had
-                // touch target issues. Users access it via the Reset button now.
-
-
-                // Edit 74: Reset (left, smaller) | Unpair/Pair (right, takes the rest)
-                // Unpair/Pair is more important — it's the primary action for AiDex sensor management.
-                tk.glucodata.ui.components.AdaptiveButtonRow(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    lastFills = true
-                ) {
-                    // Edit 78: Reset button — opens bottom sheet. Shows tertiary tint when
-                    // bias correction is active so the user knows something is going on.
-                    // Firmware 1.8.3+ refuses the reset; the button stays only while a bias
-                    // correction is running, so it can still be switched off.
-                    if (sensor.supportsHardwareReset || sensor.resetCompensationActive) FilledTonalButton(
-                        onClick = { showAiDexClearDialog = true },
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = if (sensor.resetCompensationActive)
-                                MaterialTheme.colorScheme.tertiaryContainer
-                            else
-                                MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = if (sensor.resetCompensationActive)
-                                MaterialTheme.colorScheme.onTertiaryContainer
-                            else
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                        ),
-                        shapes = ButtonDefaults.shapes(),
-                        contentPadding = ButtonDefaults.ContentPadding
-                    ) {
-                        Icon(
-                            imageVector = Symbols.RestartAltFilled,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            if (sensor.resetCompensationActive) stringResource(R.string.correcting) else stringResource(R.string.resettitle),
-                            maxLines = 1
-                        )
-                    }
-                    // Pair / Unpair split button — right (weight 1f, prominent). Its trailing
-                    // half is the pairing-key backup, coloured by whether a verified key is held.
-                    val hasExportablePairKey = remember(sensor.serial, sensor.isVendorPaired) {
-                        tk.glucodata.drivers.aidex.native.protocol.AiDexPairKeyVault
-                            .exportPayload(context, sensor.serial) != null
-                    }
-                    AiDexPairSplitButton(
-                        paired = sensor.isVendorPaired,
-                        keyHeld = hasExportablePairKey,
-                        onLeadingClick = {
-                            if (sensor.isVendorPaired) {
-                                showAiDexUnpairDialog = true
-                            } else {
-                                if (demo == null) viewModel.rePairAiDexSensor(sensor.serial)
-                            }
-                        },
-                        onKeyClick = {
-                            if (hasExportablePairKey) {
-                                showAiDexKeyBackupDialog = true
-                            } else {
-                                aiDexKeyImportLauncher.launch(arrayOf("text/plain", "application/octet-stream"))
-                            }
-                        },
-                    )
-                }
-            }
-
-            // Row 1: Unified Reset Button (Sibionics only - full width, styled like "Previous calibrations")
-            if (sensor.isSibionics) {
-                FilledTonalButton(
-                    onClick = { showUnifiedResetDialog = true },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    ),
-                    shapes = ButtonDefaults.shapes(),
-                    contentPadding = ButtonDefaults.ContentPadding
-                ) {
-                    Icon(
-                        imageVector = Symbols.SettingsBackupRestoreFilled,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.reset_sensor))
-                }
-
-                if (sensor.isSibionics2) {
-                    val isAutoResetEnabled = sensor.autoResetDays in 1..22
-                    var daysValue by remember(sensor.serial, sensor.autoResetDays) {
-                        mutableIntStateOf(sensor.autoResetDays.takeIf { it in 1..22 } ?: 22)
-                    }
-                    fun setAutoResetEnabled(enabled: Boolean) {
-                        if (demo == null) viewModel.setAutoResetDays(sensor.serial, if (enabled) daysValue else 300)
-                    }
-                    BoxWithConstraints(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 8.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                // The content column starts after the 4 dp sensor rail and has
-                                // another 16 dp inset. Expand asymmetrically through both while
-                                // keeping the row contents on the original 20/16 dp grid.
-                                .requiredWidth(maxWidth + 36.dp)
-                                .offset(x = (-2).dp)
-                                .toggleable(
-                                    value = isAutoResetEnabled,
-                                    role = Role.Switch,
-                                    onValueChange = ::setAutoResetEnabled,
-                                )
-                                .heightIn(min = 56.dp)
-                                .padding(start = 20.dp, end = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            // Long labels (de: "Automatisches Zurücksetzen") wrap to a second
-                            // line instead of pushing the stepper onto its own row.
-                            Text(
-                                text = stringResource(R.string.auto_reset_title),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
-                                modifier = Modifier.weight(1f).padding(end = 8.dp),
-                            )
-                            if (isAutoResetEnabled) {
-                                Surface(
-                                    shape = MaterialTheme.shapes.large,
-                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    modifier = Modifier.padding(end = 8.dp),
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.padding(horizontal = 2.dp),
-                                    ) {
-                                        IconButtonTooltip(stringResource(R.string.outbound_api_decrease_value)) {
-                                            IconButton(
-                                                onClick = {
-                                                    if (daysValue > 1) {
-                                                        daysValue--
-                                                        if (demo == null) viewModel.setAutoResetDays(sensor.serial, daysValue)
-                                                    }
-                                                },
-                                                enabled = daysValue > 1,
-                                                modifier = Modifier.size(40.dp),
-                                                shapes = IconButtonDefaults.shapes(),
-                                            ) {
-                                                Icon(
-                                                    imageVector = Symbols.RemoveFilled,
-                                                    contentDescription = stringResource(R.string.outbound_api_decrease_value),
-                                                    modifier = Modifier.size(18.dp),
-                                                )
-                                            }
-                                        }
-                                        Surface(
-                                            shape = MaterialTheme.shapes.medium,
-                                            color = MaterialTheme.colorScheme.primaryContainer,
-                                        ) {
+                                        Spacer(modifier = Modifier.width(16.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = stringResource(R.string.auto_reset_days, daysValue),
-                                                style = MaterialTheme.typography.labelLargeEmphasized,
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                                stringResource(R.string.auto_calibration_mode),
+                                                style = MaterialTheme.typography.titleMedium)
+                                            Text(
+                                                calSubtitle,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = if (sensor.customCalIndex != 0) MaterialTheme.colorScheme.tertiary
+                                                       else MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
-                                        IconButtonTooltip(stringResource(R.string.outbound_api_increase_value)) {
-                                            IconButton(
-                                                onClick = {
-                                                    if (daysValue < 22) {
-                                                        daysValue++
-                                                        if (demo == null) viewModel.setAutoResetDays(sensor.serial, daysValue)
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Icon(
+                                            imageVector = Symbols.KeyboardArrowRightFilled,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+            //                    Spacer(modifier = Modifier.height(8.dp))
+                            }
+
+                        // Edit 79: Auto-calibration and auto-reset controls moved to Sibionics Calibration bottom sheet.
+
+                        // Model-specific maintenance controls.
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // AiDex: Calibration history list, then Calibrate button, then Reset | Pair/Unpair row
+                        if (sensor.isAidex) {
+
+                            // Full-width Calibrate button — disabled when vendor BLE is not connected
+                            val canCalibrate = sensor.isVendorConnected
+                            FilledTonalButton(
+                                onClick = { showSensorSettings = false; showSensorCalibrateDialog = true },
+                                enabled = canCalibrate,
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                ),
+                                shapes = ButtonDefaults.shapes(),
+                                contentPadding = ButtonDefaults.ContentPadding
+                            ) {
+                                Icon(
+                                    imageVector = Symbols.BloodtypeFilled,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (canCalibrate) stringResource(R.string.calibrate_action) else stringResource(R.string.calibrate_connect_first),
+                                    // The disabled label is a sentence; at larger text it wraps rather than
+                                    // being cut off mid-word.
+                                    maxLines = 2,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
+                            }
+                            // Calibration history — show previous calibrations from the sensor
+                            if (sensor.vendorCalibrations.isNotEmpty()) {
+                                val isMmol = tk.glucodata.ui.util.GlucoseFormatter.isMmolApp()
+                                val calDateFormat = java.text.SimpleDateFormat("dd MMM HH:mm", java.util.Locale.getDefault())
+                                val calCount = sensor.vendorCalibrations.size
+                                val collapsible = calCount > 3
+                                var calExpanded by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                                // Newest first — reverse so most recent calibrations appear at the top
+            //                    val allCalsReversed = sensor.vendorCalibrations()
+                                val visibleCals = if (collapsible && !calExpanded) {
+                                    sensor.vendorCalibrations.take(3)
+                                } else {
+                                    sensor.vendorCalibrations
+                                }
+
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    tonalElevation = 1.dp
+                                ) {
+                                    Column(
+                                        modifier = Modifier.animateContentSize()
+                                    ) {
+                                        visibleCals.forEachIndexed { idx, cal ->
+                                            // Divider between rows, but NOT after the last visible row
+                                            if (idx > 0) {
+                                                HorizontalDivider(
+                                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                                )
+                                            }
+                                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    val displayGlucose = tk.glucodata.ui.util.GlucoseFormatter.formatFromMgDl(
+                                                        cal.referenceGlucoseMgDl.toFloat(),
+                                                        isMmol
+                                                    )
+                                                    Text(
+                                                        text = displayGlucose,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    val timeText = if (cal.timestampMs > 0) {
+                                                        calDateFormat.format(java.util.Date(cal.timestampMs))
+                                                    } else {
+                                                        "${cal.timeOffsetMinutes}m"
                                                     }
-                                                },
-                                                enabled = daysValue < 22,
-                                                modifier = Modifier.size(40.dp),
-                                                shapes = IconButtonDefaults.shapes(),
+                                                    Text(
+                                                        text = timeText,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                                Row(
+                                                    modifier = Modifier.padding(top = 2.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(R.string.calibration_cf_value, "%.2f".format(cal.cf)),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                    Text(
+                                                        text = stringResource(R.string.calibration_offset_value, "%.2f".format(cal.offset)),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        // Expand/collapse at BOTTOM — no extra padding, rounded bottom corners
+                                        if (collapsible) {
+                                            HorizontalDivider(
+                                                modifier = Modifier.padding(horizontal = 12.dp),
+                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                            )
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
+                                                    .clickable { calExpanded = !calExpanded }
+                                                    .heightIn(min = 48.dp),
+                                                horizontalArrangement = Arrangement.Center,
+                                                verticalAlignment = Alignment.CenterVertically
                                             ) {
+                                                Text(
+                                                    text = if (calExpanded) {
+                                                        stringResource(R.string.show_less)
+                                                    } else {
+                                                        stringResource(R.string.show_all_count, calCount)
+                                                    },
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
                                                 Icon(
-                                                    imageVector = Symbols.AddFilled,
-                                                    contentDescription = stringResource(R.string.outbound_api_increase_value),
-                                                    modifier = Modifier.size(18.dp),
+                                                    imageVector = if (calExpanded) Symbols.ExpandLessFilled else Symbols.ExpandMoreFilled,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp)
                                                 )
                                             }
                                         }
                                     }
                                 }
                             }
-                            StyledSwitch(
-                                checked = isAutoResetEnabled,
-                                onCheckedChange = null,
-                            )
-                        }
-                    }
-                }
-            }
 
-            if (sensor.isMq) {
-                FilledTonalButton(
-                    onClick = { showMqRestoreSheet = true },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    ),
-                    shapes = ButtonDefaults.shapes(),
-                    contentPadding = ButtonDefaults.ContentPadding
-                ) {
-                    Icon(
-                        imageVector = Symbols.SettingsBackupRestoreFilled,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.mq_fetch_calibration_action))
-                }
-                FilledTonalButton(
-                    onClick = { showMqCalibrationSheet = true },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    ),
-                    shapes = ButtonDefaults.shapes(),
-                    contentPadding = ButtonDefaults.ContentPadding
-                ) {
-                    Icon(
-                        imageVector = Symbols.EditFilled,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.mq_manual_calibration_title))
-                }
-            }
+                            // Edit 78: Bias correction toggle moved to the Reset & Correction bottom sheet.
+                            // No inline toggle here — it was clipped by the card container and had
+                            // touch target issues. Users access it via the Reset button now.
 
-            if (sensor.isMedtrum && sensor.supportsManualCalibration) {
-                FilledTonalButton(
-                    onClick = { showSensorCalibrateDialog = true },
-                    enabled = sensor.isVendorConnected,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    ),
-                    shapes = ButtonDefaults.shapes(),
-                    contentPadding = ButtonDefaults.ContentPadding
-                ) {
-                    Icon(
-                        imageVector = Symbols.BloodtypeFilled,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (sensor.isVendorConnected) {
-                            stringResource(R.string.calibrate_action)
-                        } else {
-                            stringResource(R.string.calibrate_connect_first)
-                        },
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                }
-            }
 
-            if (sensor.isAnytime && sensor.supportsManualCalibration) {
-                val warmupComplete = AnytimeCalibrationPolicy.canAcceptManualCalibration(sensor.sensorAgeHours)
-                val canCalibrate = sensor.isVendorConnected && warmupComplete
-                FilledTonalButton(
-                    onClick = { showSensorCalibrateDialog = true },
-                    enabled = canCalibrate,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    ),
-                    shapes = ButtonDefaults.shapes(),
-                    contentPadding = ButtonDefaults.ContentPadding
-                ) {
-                    Icon(
-                        imageVector = Symbols.BloodtypeFilled,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = when {
-                            !sensor.isVendorConnected -> stringResource(R.string.calibrate_connect_first)
-                            !warmupComplete -> stringResource(R.string.calibrate_after_24h)
-                            else -> stringResource(R.string.calibrate_action)
-                        },
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                }
-
-                if (sensor.vendorCalibrations.any { it.source == ManagedSensorCalibrationSource.ANYTIME }) {
-                    val isMmol = tk.glucodata.ui.util.GlucoseFormatter.isMmolApp()
-                    val calDateFormat = java.text.SimpleDateFormat("dd MMM HH:mm", java.util.Locale.getDefault())
-                    val anytimeCals = sensor.vendorCalibrations
-                        .filter { it.source == ManagedSensorCalibrationSource.ANYTIME }
-                    val calCount = anytimeCals.size
-                    val collapsible = calCount > 3
-                    var calExpanded by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-                    val visibleCals = if (collapsible && !calExpanded) {
-                        anytimeCals.take(3)
-                    } else {
-                        anytimeCals
-                    }
-
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 12.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        tonalElevation = 1.dp
-                    ) {
-                        Column(modifier = Modifier.animateContentSize()) {
-                            Text(
-                                text = stringResource(R.string.previous_calibrations),
-                                style = MaterialTheme.typography.labelMediumEmphasized,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                            )
-                            visibleCals.forEachIndexed { idx, cal ->
-                                if (idx > 0) {
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(horizontal = 12.dp),
-                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                    )
-                                }
-                                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        val displayGlucose = tk.glucodata.ui.util.GlucoseFormatter.formatFromMgDl(
-                                            cal.referenceGlucoseMgDl.toFloat(),
-                                            isMmol
-                                        )
-                                        Text(
-                                            text = displayGlucose,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        val timeText = if (cal.timestampMs > 0) {
-                                            calDateFormat.format(java.util.Date(cal.timestampMs))
-                                        } else {
-                                            stringResource(R.string.anytime_calibration_target_reading, cal.index)
-                                        }
-                                        Text(
-                                            text = timeText,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier.padding(top = 2.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.anytime_calibration_target_reading, cal.index),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(
-                                            text = if (cal.appliedGlucoseId > 0) {
-                                                stringResource(R.string.anytime_calibration_applied_reading, cal.appliedGlucoseId)
-                                            } else {
-                                                stringResource(R.string.anytime_calibration_pending_record)
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    if (cal.outputGlucoseMgDl > 0) {
-                                        Text(
-                                            text = stringResource(
-                                                R.string.anytime_calibration_algorithm_output,
-                                                tk.glucodata.ui.util.GlucoseFormatter.formatFromMgDl(
-                                                    cal.outputGlucoseMgDl.toFloat(),
-                                                    isMmol
-                                                )
-                                            ),
-                                            modifier = Modifier.padding(top = 2.dp),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-                            if (collapsible) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 12.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                )
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
-                                        .clickable { calExpanded = !calExpanded }
-                                        .heightIn(min = 48.dp),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically
+                            // Edit 74: Reset (left, smaller) | Unpair/Pair (right, takes the rest)
+                            // Unpair/Pair is more important — it's the primary action for AiDex sensor management.
+                            tk.glucodata.ui.components.AdaptiveButtonRow(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                                lastFills = true
+                            ) {
+                                // Edit 78: Reset button — opens bottom sheet. Shows tertiary tint when
+                                // bias correction is active so the user knows something is going on.
+                                // Firmware 1.8.3+ refuses the reset; the button stays only while a bias
+                                // correction is running, so it can still be switched off.
+                                if (sensor.supportsHardwareReset || sensor.resetCompensationActive) FilledTonalButton(
+                                    onClick = { showSensorSettings = false; showAiDexClearDialog = true },
+                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = if (sensor.resetCompensationActive)
+                                            MaterialTheme.colorScheme.tertiaryContainer
+                                        else
+                                            MaterialTheme.colorScheme.secondaryContainer,
+                                        contentColor = if (sensor.resetCompensationActive)
+                                            MaterialTheme.colorScheme.onTertiaryContainer
+                                        else
+                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                    ),
+                                    shapes = ButtonDefaults.shapes(),
+                                    contentPadding = ButtonDefaults.ContentPadding
                                 ) {
-                                    Text(
-                                        text = if (calExpanded) {
-                                            stringResource(R.string.show_less)
-                                        } else {
-                                            stringResource(R.string.show_all_count, calCount)
-                                        },
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
                                     Icon(
-                                        imageVector = if (calExpanded) Symbols.ExpandLessFilled else Symbols.ExpandMoreFilled,
+                                        imageVector = Symbols.RestartAltFilled,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(18.dp)
                                     )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        if (sensor.resetCompensationActive) stringResource(R.string.correcting) else stringResource(R.string.resettitle),
+                                        maxLines = 1
+                                    )
+                                }
+                                // Pair / Unpair split button — right (weight 1f, prominent). Its trailing
+                                // half is the pairing-key backup, coloured by whether a verified key is held.
+                                val hasExportablePairKey = remember(sensor.serial, sensor.isVendorPaired) {
+                                    tk.glucodata.drivers.aidex.native.protocol.AiDexPairKeyVault
+                                        .exportPayload(context, sensor.serial) != null
+                                }
+                                AiDexPairSplitButton(
+                                    paired = sensor.isVendorPaired,
+                                    keyHeld = hasExportablePairKey,
+                                    onLeadingClick = {
+                                        if (sensor.isVendorPaired) {
+                                            showAiDexUnpairDialog = true
+                                        } else {
+                                            if (demo == null) viewModel.rePairAiDexSensor(sensor.serial)
+                                        }
+                                    },
+                                    onKeyClick = {
+                                        if (hasExportablePairKey) {
+                                            showAiDexKeyBackupDialog = true
+                                        } else {
+                                            aiDexKeyImportLauncher.launch(arrayOf("text/plain", "application/octet-stream"))
+                                        }
+                                    },
+                                )
+                            }
+                        }
+
+                        // Row 1: Unified Reset Button (Sibionics only - full width, styled like "Previous calibrations")
+                        if (sensor.isSibionics) {
+                            FilledTonalButton(
+                                onClick = { showSensorSettings = false; showUnifiedResetDialog = true },
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                ),
+                                shapes = ButtonDefaults.shapes(),
+                                contentPadding = ButtonDefaults.ContentPadding
+                            ) {
+                                Icon(
+                                    imageVector = Symbols.SettingsBackupRestoreFilled,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.reset_sensor))
+                            }
+
+                            if (sensor.isSibionics2) {
+                                val isAutoResetEnabled = sensor.autoResetDays in 1..22
+                                var daysValue by remember(sensor.serial, sensor.autoResetDays) {
+                                    mutableIntStateOf(sensor.autoResetDays.takeIf { it in 1..22 } ?: 22)
+                                }
+                                fun setAutoResetEnabled(enabled: Boolean) {
+                                    if (demo == null) viewModel.setAutoResetDays(sensor.serial, if (enabled) daysValue else 300)
+                                }
+                                BoxWithConstraints(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 8.dp),
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            // The content column starts after the 4 dp sensor rail and has
+                                            // another 16 dp inset. Expand asymmetrically through both while
+                                            // keeping the row contents on the original 20/16 dp grid.
+                                            .requiredWidth(maxWidth + 36.dp)
+                                            .offset(x = (-2).dp)
+                                            .toggleable(
+                                                value = isAutoResetEnabled,
+                                                role = Role.Switch,
+                                                onValueChange = ::setAutoResetEnabled,
+                                            )
+                                            .heightIn(min = 56.dp)
+                                            .padding(start = 20.dp, end = 16.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        // Long labels (de: "Automatisches Zurücksetzen") wrap to a second
+                                        // line instead of pushing the stepper onto its own row.
+                                        Text(
+                                            text = stringResource(R.string.auto_reset_title),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 2,
+                                            modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                        )
+                                        if (isAutoResetEnabled) {
+                                            Surface(
+                                                shape = MaterialTheme.shapes.large,
+                                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                                modifier = Modifier.padding(end = 8.dp),
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    modifier = Modifier.padding(horizontal = 2.dp),
+                                                ) {
+                                                    IconButtonTooltip(stringResource(R.string.outbound_api_decrease_value)) {
+                                                        IconButton(
+                                                            onClick = {
+                                                                if (daysValue > 1) {
+                                                                    daysValue--
+                                                                    if (demo == null) viewModel.setAutoResetDays(sensor.serial, daysValue)
+                                                                }
+                                                            },
+                                                            enabled = daysValue > 1,
+                                                            modifier = Modifier.size(40.dp),
+                                                            shapes = IconButtonDefaults.shapes(),
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Symbols.RemoveFilled,
+                                                                contentDescription = stringResource(R.string.outbound_api_decrease_value),
+                                                                modifier = Modifier.size(18.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                    Surface(
+                                                        shape = MaterialTheme.shapes.medium,
+                                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                                    ) {
+                                                        Text(
+                                                            text = stringResource(R.string.auto_reset_days, daysValue),
+                                                            style = MaterialTheme.typography.labelLargeEmphasized,
+                                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                                        )
+                                                    }
+                                                    IconButtonTooltip(stringResource(R.string.outbound_api_increase_value)) {
+                                                        IconButton(
+                                                            onClick = {
+                                                                if (daysValue < 22) {
+                                                                    daysValue++
+                                                                    if (demo == null) viewModel.setAutoResetDays(sensor.serial, daysValue)
+                                                                }
+                                                            },
+                                                            enabled = daysValue < 22,
+                                                            modifier = Modifier.size(40.dp),
+                                                            shapes = IconButtonDefaults.shapes(),
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Symbols.AddFilled,
+                                                                contentDescription = stringResource(R.string.outbound_api_increase_value),
+                                                                modifier = Modifier.size(18.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        StyledSwitch(
+                                            checked = isAutoResetEnabled,
+                                            onCheckedChange = null,
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
-                }
 
-                if (sensor.supportsClearCalibration) {
-                    FilledTonalButton(
-                        onClick = { showAnytimeClearCalibrationDialog = true },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 8.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        ),
-                        shapes = ButtonDefaults.shapes(),
-                        contentPadding = ButtonDefaults.ContentPadding
-                    ) {
-                        Icon(
-                            imageVector = Symbols.DeleteFilled,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.clear_calibrations_title),
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
+                        if (sensor.isMq) {
+                            FilledTonalButton(
+                                onClick = { showSensorSettings = false; showMqRestoreSheet = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                ),
+                                shapes = ButtonDefaults.shapes(),
+                                contentPadding = ButtonDefaults.ContentPadding
+                            ) {
+                                Icon(
+                                    imageVector = Symbols.SettingsBackupRestoreFilled,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.mq_fetch_calibration_action))
+                            }
+                            FilledTonalButton(
+                                onClick = { showSensorSettings = false; showMqCalibrationSheet = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                ),
+                                shapes = ButtonDefaults.shapes(),
+                                contentPadding = ButtonDefaults.ContentPadding
+                            ) {
+                                Icon(
+                                    imageVector = Symbols.EditFilled,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.mq_manual_calibration_title))
+                            }
+                        }
 
-            if (sensor.isAnytime) {
-                val hasExportableCredentials = tk.glucodata.drivers.anytime.AnytimeRegistry
-                    .exportCt5Credentials(context, sensor.serial) != null
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilledTonalButton(
-                        onClick = { showResetDialog = true },
-                        enabled = sensor.isVendorConnected && sensor.supportsHardwareReset,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        ),
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            imageVector = Symbols.RestartAltFilled,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.anytime_restart_action),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        )
-                    }
-                    FilledTonalButton(
-                        onClick = { showAnytimeHistoryDialog = true },
-                        enabled = sensor.isVendorConnected,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        ),
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            imageVector = Symbols.HistoryFilled,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.anytime_history_action),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        )
-                    }
-                    FilledTonalButton(
-                        onClick = { showAnytimeCredentialBackupDialog = true },
-                        enabled = hasExportableCredentials,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        ),
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            imageVector = Symbols.KeyFilled,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.export),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
+                        if (sensor.isMedtrum && sensor.supportsManualCalibration) {
+                            FilledTonalButton(
+                                onClick = { showSensorSettings = false; showSensorCalibrateDialog = true },
+                                enabled = sensor.isVendorConnected,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                ),
+                                shapes = ButtonDefaults.shapes(),
+                                contentPadding = ButtonDefaults.ContentPadding
+                            ) {
+                                Icon(
+                                    imageVector = Symbols.BloodtypeFilled,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (sensor.isVendorConnected) {
+                                        stringResource(R.string.calibrate_action)
+                                    } else {
+                                        stringResource(R.string.calibrate_connect_first)
+                                    },
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
+                            }
+                        }
 
-            if (!sensor.isAnytime && !sensor.isAidex && !sensor.isSibionics && sensor.supportsHardwareReset) {
-                FilledTonalButton(
-                    onClick = { showResetDialog = true },
-                    enabled = sensor.isVendorConnected,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    ),
-                    shapes = ButtonDefaults.shapes(),
-                    contentPadding = ButtonDefaults.ContentPadding
-                ) {
-                    Icon(
-                        imageVector = Symbols.SettingsBackupRestoreFilled,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.reset_sensor))
-                }
-            }
+                        if (sensor.isAnytime && sensor.supportsManualCalibration) {
+                            val warmupComplete = AnytimeCalibrationPolicy.canAcceptManualCalibration(sensor.sensorAgeHours)
+                            val canCalibrate = sensor.isVendorConnected && warmupComplete
+                            FilledTonalButton(
+                                onClick = { showSensorSettings = false; showSensorCalibrateDialog = true },
+                                enabled = canCalibrate,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                ),
+                                shapes = ButtonDefaults.shapes(),
+                                contentPadding = ButtonDefaults.ContentPadding
+                            ) {
+                                Icon(
+                                    imageVector = Symbols.BloodtypeFilled,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = when {
+                                        !sensor.isVendorConnected -> stringResource(R.string.calibrate_connect_first)
+                                        !warmupComplete -> stringResource(R.string.calibrate_after_24h)
+                                        else -> stringResource(R.string.calibrate_action)
+                                    },
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
+                            }
 
-            // The slot is this phone's own pairing; a Clone record or a sensor the watch
-            // is reading has none here to move.
-            if (sensor.dexcomBluetoothSlot != 0 && !sensor.isCloneSource &&
-                sensor.handoffUiState == tk.glucodata.SensorHandoffUiState.NONE
-            ) {
-                FilledTonalButton(
-                    onClick = { showDexcomSlotDialog = true },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    ),
-                    shapes = ButtonDefaults.shapes(),
-                    contentPadding = ButtonDefaults.ContentPadding
-                ) {
-                    Icon(
-                        imageVector = Symbols.BluetoothFilled,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(
-                            R.string.dexcom_slot_button,
-                            tk.glucodata.ui.setup.dexcomSlotShortLabel(sensor.dexcomBluetoothSlot)
-                        ),
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
+                            if (sensor.vendorCalibrations.any { it.source == ManagedSensorCalibrationSource.ANYTIME }) {
+                                val isMmol = tk.glucodata.ui.util.GlucoseFormatter.isMmolApp()
+                                val calDateFormat = java.text.SimpleDateFormat("dd MMM HH:mm", java.util.Locale.getDefault())
+                                val anytimeCals = sensor.vendorCalibrations
+                                    .filter { it.source == ManagedSensorCalibrationSource.ANYTIME }
+                                val calCount = anytimeCals.size
+                                val collapsible = calCount > 3
+                                var calExpanded by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                                val visibleCals = if (collapsible && !calExpanded) {
+                                    anytimeCals.take(3)
+                                } else {
+                                    anytimeCals
+                                }
+
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 12.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    tonalElevation = 1.dp
+                                ) {
+                                    Column(modifier = Modifier.animateContentSize()) {
+                                        Text(
+                                            text = stringResource(R.string.previous_calibrations),
+                                            style = MaterialTheme.typography.labelMediumEmphasized,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                        )
+                                        visibleCals.forEachIndexed { idx, cal ->
+                                            if (idx > 0) {
+                                                HorizontalDivider(
+                                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                                )
+                                            }
+                                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    val displayGlucose = tk.glucodata.ui.util.GlucoseFormatter.formatFromMgDl(
+                                                        cal.referenceGlucoseMgDl.toFloat(),
+                                                        isMmol
+                                                    )
+                                                    Text(
+                                                        text = displayGlucose,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    val timeText = if (cal.timestampMs > 0) {
+                                                        calDateFormat.format(java.util.Date(cal.timestampMs))
+                                                    } else {
+                                                        stringResource(R.string.anytime_calibration_target_reading, cal.index)
+                                                    }
+                                                    Text(
+                                                        text = timeText,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                                Row(
+                                                    modifier = Modifier.padding(top = 2.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(R.string.anytime_calibration_target_reading, cal.index),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                    Text(
+                                                        text = if (cal.appliedGlucoseId > 0) {
+                                                            stringResource(R.string.anytime_calibration_applied_reading, cal.appliedGlucoseId)
+                                                        } else {
+                                                            stringResource(R.string.anytime_calibration_pending_record)
+                                                        },
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                                if (cal.outputGlucoseMgDl > 0) {
+                                                    Text(
+                                                        text = stringResource(
+                                                            R.string.anytime_calibration_algorithm_output,
+                                                            tk.glucodata.ui.util.GlucoseFormatter.formatFromMgDl(
+                                                                cal.outputGlucoseMgDl.toFloat(),
+                                                                isMmol
+                                                            )
+                                                        ),
+                                                        modifier = Modifier.padding(top = 2.dp),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        if (collapsible) {
+                                            HorizontalDivider(
+                                                modifier = Modifier.padding(horizontal = 12.dp),
+                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                            )
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
+                                                    .clickable { calExpanded = !calExpanded }
+                                                    .heightIn(min = 48.dp),
+                                                horizontalArrangement = Arrangement.Center,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = if (calExpanded) {
+                                                        stringResource(R.string.show_less)
+                                                    } else {
+                                                        stringResource(R.string.show_all_count, calCount)
+                                                    },
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Icon(
+                                                    imageVector = if (calExpanded) Symbols.ExpandLessFilled else Symbols.ExpandMoreFilled,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (sensor.supportsClearCalibration) {
+                                FilledTonalButton(
+                                    onClick = { showSensorSettings = false; showAnytimeClearCalibrationDialog = true },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 8.dp),
+                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                    ),
+                                    shapes = ButtonDefaults.shapes(),
+                                    contentPadding = ButtonDefaults.ContentPadding
+                                ) {
+                                    Icon(
+                                        imageVector = Symbols.DeleteFilled,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = stringResource(R.string.clear_calibrations_title),
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+
+                        if (sensor.isAnytime) {
+                            val hasExportableCredentials = tk.glucodata.drivers.anytime.AnytimeRegistry
+                                .exportCt5Credentials(context, sensor.serial) != null
+                            FlowRow(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                FilledTonalButton(
+                                    onClick = { showSensorSettings = false; showResetDialog = true },
+                                    enabled = sensor.isVendorConnected && sensor.supportsHardwareReset,
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp),
+                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    ),
+                                    shapes = ButtonDefaults.shapes(),
+                                ) {
+                                    Icon(
+                                        imageVector = Symbols.RestartAltFilled,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.anytime_restart_action),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    )
+                                }
+                                FilledTonalButton(
+                                    onClick = { showSensorSettings = false; showAnytimeHistoryDialog = true },
+                                    enabled = sensor.isVendorConnected,
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp),
+                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    ),
+                                    shapes = ButtonDefaults.shapes(),
+                                ) {
+                                    Icon(
+                                        imageVector = Symbols.HistoryFilled,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.anytime_history_action),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    )
+                                }
+                                FilledTonalButton(
+                                    onClick = { showSensorSettings = false; showAnytimeCredentialBackupDialog = true },
+                                    enabled = hasExportableCredentials,
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp),
+                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    ),
+                                    shapes = ButtonDefaults.shapes(),
+                                ) {
+                                    Icon(
+                                        imageVector = Symbols.KeyFilled,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.export),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+
+                        if (!sensor.isAnytime && !sensor.isAidex && !sensor.isSibionics && sensor.supportsHardwareReset) {
+                            FilledTonalButton(
+                                onClick = { showSensorSettings = false; showResetDialog = true },
+                                enabled = sensor.isVendorConnected,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                ),
+                                shapes = ButtonDefaults.shapes(),
+                                contentPadding = ButtonDefaults.ContentPadding
+                            ) {
+                                Icon(
+                                    imageVector = Symbols.SettingsBackupRestoreFilled,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.reset_sensor))
+                            }
+                        }
+
+                        // The slot is this phone's own pairing; a Clone record or a sensor the watch
+                        // is reading has none here to move.
+                        if (sensor.dexcomBluetoothSlot != 0 && !sensor.isCloneSource &&
+                            sensor.handoffUiState == tk.glucodata.SensorHandoffUiState.NONE
+                        ) {
+                            FilledTonalButton(
+                                onClick = { showSensorSettings = false; showDexcomSlotDialog = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                ),
+                                shapes = ButtonDefaults.shapes(),
+                                contentPadding = ButtonDefaults.ContentPadding
+                            ) {
+                                Icon(
+                                    imageVector = Symbols.BluetoothFilled,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(
+                                        R.string.dexcom_slot_button,
+                                        tk.glucodata.ui.setup.dexcomSlotShortLabel(sensor.dexcomBluetoothSlot)
+                                    ),
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                    }
                 }
             }
 
