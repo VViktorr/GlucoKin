@@ -489,6 +489,8 @@ internal object SettingsSearchIndex {
             anchor = SettingsSearchAnchors.RANGE_COLORS),
         SettingsSearchEntry(R.string.dashboard_glucose_chart_dots, DISPLAY + R.string.settings_dashboard_charts_title,
             Symbols.ShowChartFilled, S, route("settings/display-colors"), anchor = row(R.string.dashboard_glucose_chart_dots)),
+        SettingsSearchEntry(R.string.dashboard_glucose_chart_history_dots, DISPLAY + R.string.settings_dashboard_charts_title,
+            Symbols.ShowChartFilled, S, route("settings/display-colors"), anchor = row(R.string.dashboard_glucose_chart_history_dots)),
         SettingsSearchEntry(R.string.dashboard_glucose_chart_dot_size, DISPLAY + R.string.settings_dashboard_charts_title,
             Symbols.ShowChartFilled, S, route("settings/display-colors"), condition = SettingsSearchCondition.GLUCOSE_CHART_DOTS,
             anchor = row(R.string.dashboard_glucose_chart_dot_size), otherwise = row(R.string.dashboard_glucose_chart_dots)),

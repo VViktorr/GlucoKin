@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dashboard_glucose_chart_dots">Show glucose readings as dots</string>
+    <string name="dashboard_glucose_chart_dots">Show stream readings as dots</string>
     <string name="dashboard_glucose_chart_dot_size">Glucose chart dot size</string>
+    <string name="dashboard_glucose_chart_history_dots">Show sensor history as dots</string>
 </resources>

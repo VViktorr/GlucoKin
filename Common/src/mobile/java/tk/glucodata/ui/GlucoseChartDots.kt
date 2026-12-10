@@ -13,11 +13,19 @@ internal object GlucoseChartDots {
     private val preferences by lazy {
         Applic.app.getSharedPreferences("tk.glucodata_preferences", Context.MODE_PRIVATE)
     }
-    private val state by lazy { mutableStateOf(preferences.getBoolean(KEY, false)) }
+    private const val STREAM_KEY = "dashboard_glucose_chart_stream_dots"
+    private const val HISTORY_KEY = "dashboard_glucose_chart_history_dots"
+    private val streamState by lazy { mutableStateOf(preferences.getBoolean(STREAM_KEY, preferences.getBoolean(KEY, false))) }
+    private val historyState by lazy { mutableStateOf(preferences.getBoolean(HISTORY_KEY, preferences.getBoolean(KEY, false))) }
     private val scaleState by lazy {
         mutableStateOf(preferences.getFloat(SIZE_KEY, DEFAULT_SCALE).coerceIn(scaleRange))
     }
-    val enabled: Boolean get() = state.value
+    val streamEnabled: Boolean get() = streamState.value
+    val historyEnabled: Boolean get() = historyState.value
+    val enabled: Boolean get() = streamEnabled || historyEnabled
+
+    fun forLane(isSensorHistory: Boolean): Boolean =
+        if (isSensorHistory) historyEnabled else streamEnabled
     val scale: Float get() = scaleState.value
 
     private val widthState by lazy { mutableStateOf(preferences.getFloat("chart_line_width", 1f).coerceIn(scaleRange)) }
@@ -35,9 +43,14 @@ internal object GlucoseChartDots {
         preferences.edit().putFloat("chart_grid_contrast", gridContrast).apply()
     }
 
-    fun set(enabled: Boolean) {
-        preferences.edit().putBoolean(KEY, enabled).apply()
-        state.value = enabled
+    fun setStream(enabled: Boolean) {
+        preferences.edit().putBoolean(STREAM_KEY, enabled).apply()
+        streamState.value = enabled
+    }
+
+    fun setHistory(enabled: Boolean) {
+        preferences.edit().putBoolean(HISTORY_KEY, enabled).apply()
+        historyState.value = enabled
     }
 
     fun setScale(scale: Float) {
