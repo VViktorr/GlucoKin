@@ -525,7 +525,7 @@ internal object SettingsSearchIndex {
         SettingsSearchEntry(R.string.prediction_adaptive_title, PREDICTION + R.string.prediction_analysis_section,
             Symbols.AutoAwesomeFilled, S, route("settings/predictive-simulation"),
             anchor = SettingsSearchAnchors.PREDICTION_ADAPTIVE),
-        SettingsSearchEntry(R.string.widget_settings_title, DISPLAY, Symbols.ClearAllFilled, S,
+        SettingsSearchEntry(R.string.widget_settings_title, DISPLAY, Symbols.DashboardFilled, S,
             route("settings/widgets"), keywords = listOf(R.string.widget_settings_subtitle, R.string.widget_font_title)),
         SettingsSearchEntry(R.string.system_glucose_live_title, DISPLAY, Symbols.NotificationsActiveFilled, S,
             route("settings/live-update"), keywords = listOf(R.string.system_glucose_live_summary)),
