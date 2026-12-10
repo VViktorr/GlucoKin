@@ -1101,10 +1101,11 @@ fun SensorCard(
                 },
                 confirmButton = {
                     TextButton(onClick = {
-                        val removed = if (sensor.vendor == SensorVendor.OTTAI) {
-                            if (demo == null) viewModel.disconnectOttaiSensor(sensor.serial, removeHistoryChecked, forgetOttaiChecked)
-                        } else {
-                            if (demo == null) viewModel.terminateSensor(sensor.serial, removeHistoryChecked)
+                        val removed = when {
+                            demo != null -> true
+                            sensor.vendor == SensorVendor.OTTAI ->
+                                viewModel.disconnectOttaiSensor(sensor.serial, removeHistoryChecked, forgetOttaiChecked)
+                            else -> viewModel.terminateSensor(sensor.serial, removeHistoryChecked)
                         }
                         showTerminateDialog = false
                         removeHistoryChecked = false
