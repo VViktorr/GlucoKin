@@ -21,6 +21,21 @@ internal object DemoGlucoseSource {
     private data class Session(val sensor: Int, val startedAt: Long)
     @Volatile private var session: Session? = null
 
+    private val families = linkedSetOf<Int>()
+
+    fun registeredFamilies(): List<Int> = families.toList()
+
+    fun addFamily(family: Int) {
+        if (!BuildConfig.SENSOR_DEMO) return
+        families.add(family)
+        select(family)
+    }
+
+    fun removeFamily(family: Int) {
+        families.remove(family)
+        if (selectedSensor == family) select(families.lastOrNull()) else refresh()
+    }
+
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
     private var updates: Job? = null
     private var alarmType: AlertType? = null
@@ -85,20 +100,22 @@ internal object DemoGlucoseSource {
     private const val DEMO_CHANNEL = "debug_sensor_demo"
     private const val DEMO_NOTIFICATION_ID = 806521
 
-    fun resolve(): CurrentDisplaySource.ResolvedReading? {
+    fun resolve(family: Int? = null, historyDays: Int = 1): CurrentDisplaySource.ResolvedReading? {
         if (!BuildConfig.SENSOR_DEMO) return null
-        val selected = session ?: return null
+        val active = session ?: return null
+        val selected = if (family == null) active else active.copy(sensor = family)
         val step = (System.currentTimeMillis() - selected.startedAt).coerceAtLeast(0L) / 5_000L
         val time = selected.startedAt + step * 5_000L
         val mmol = Applic.unit == 1
         val scale = if (mmol) 18.0182f else 1f
-        val points = List(288) { index ->
-            val age = 287L - index
+        val sampleCount = historyDays.coerceIn(1, 15) * 288
+        val points = List(sampleCount) { index ->
+            val age = sampleCount - 1L - index
             val value = sample(selected.sensor, step - age) / scale
             GlucosePoint(time - age * 300_000L, value, value)
         }
         val value = points.last().value
-        val rate = (value - points[286].value) * scale / 5f
+        val rate = (value - points[points.lastIndex - 1].value) * scale / 5f
         val number = if (mmol) String.format(Applic.usedlocale, "%.1f", value) else value.roundToInt().toString()
         val label = "$number · DEMO"
         return CurrentDisplaySource.ResolvedReading(

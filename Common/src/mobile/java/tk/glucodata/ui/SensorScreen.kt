@@ -291,12 +291,40 @@ fun SensorScreen(
         if (tk.glucodata.ui.components.SensorType.MEDTRUM !in allowed) showMedtrumWizard = false
         if (allowed.isEmpty()) showSensorPicker = false
     }
+    val demoRevision by tk.glucodata.UiRefreshBus.revision.collectAsStateWithLifecycle()
+    val demoFamilies = remember(demoRevision, restrictedLocked) {
+        if (restrictedLocked) emptyList() else tk.glucodata.DemoGlucoseSource.registeredFamilies()
+    }
+    val pageCount = sensors.size + demoFamilies.size
+    var demoChoice by remember { mutableStateOf<tk.glucodata.ui.components.SensorType?>(null) }
+    val chooseFamily: (tk.glucodata.ui.components.SensorType) -> Unit = { family ->
+        if (tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked) demoChoice = family
+        else openWizard(family)
+    }
+    demoChoice?.takeUnless { restrictedLocked }?.let { family ->
+        val option = tk.glucodata.ui.components.sensorTypeOptions.first { it.type == family }
+        AlertDialog(
+            onDismissRequest = { demoChoice = null },
+            title = { Text(stringResource(option.titleRes)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    demoChoice = null
+                    tk.glucodata.DemoGlucoseSource.addFamily(family.ordinal)
+                }) { Text(stringResource(R.string.sensor_demo_add)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { demoChoice = null; openWizard(family) }) {
+                    Text(stringResource(R.string.add_sensor))
+                }
+            }
+        )
+    }
     val canAddSensor = allowedSensorTypes == null || allowedSensorTypes.isNotEmpty()
     val requestFullMode = tk.glucodata.ui.restricted.LocalRequestFullMode.current
     val onAddSensor: () -> Unit = {
         // One allowed family: straight to its setup, no picker with a single row.
         val only = allowedSensorTypes?.singleOrNull()
-        if (only != null) openWizard(only) else showSensorPicker = true
+        if (only != null) chooseFamily(only) else showSensorPicker = true
     }
 
     // Sensor Type Picker Bottom Sheet
@@ -305,7 +333,7 @@ fun SensorScreen(
             onDismiss = { showSensorPicker = false },
             onSensorSelected = { type ->
                 showSensorPicker = false
-                openWizard(type)
+                chooseFamily(type)
             },
             allowedTypes = allowedSensorTypes,
         )
@@ -460,7 +488,7 @@ fun SensorScreen(
 
     // Use Box instead of Scaffold to avoid double padding from parent nav
     Box(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-        if (sensors.isEmpty()) {
+        if (pageCount == 0) {
             // Show sensor selection cards for empty state
             Column(
                 modifier = Modifier
@@ -471,14 +499,13 @@ fun SensorScreen(
             ) {
                 Spacer(modifier = Modifier.height(TabScreenDefaults.Gutter))
                 TabScreenHeader(title = stringResource(R.string.sensors_title))
-                if (tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked) SensorDemoPanel()
                 if (!restrictedLocked) {
                     SensorsCgmReadinessBanner(onOpenReadiness = onNavigateToReadiness)
                 }
                 Spacer(modifier = Modifier.height(panelPadding))
                 if (canAddSensor) {
                     tk.glucodata.ui.components.SensorsEmptyState(
-                        onSensorSelected = openWizard,
+                        onSensorSelected = chooseFamily,
                         allowedTypes = allowedSensorTypes,
                     )
                 } else {
@@ -491,7 +518,7 @@ fun SensorScreen(
         } else {
             val pager = androidx.compose.foundation.pager.rememberPagerState(
                 initialPage = sensors.indexOfFirst { it.isActive }.coerceAtLeast(0),
-                pageCount = { sensors.size }
+                pageCount = { pageCount }
             )
             var logExpanded by rememberSaveable { mutableStateOf(false) }
             val sensorListState = rememberLazyListState()
@@ -518,9 +545,6 @@ fun SensorScreen(
                         }
                     }
                 }
-                if (tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked) {
-                    item(key = "sensor-demo") { SensorDemoPanel() }
-                }
                 if (!restrictedLocked) {
                     item {
                         SensorsCgmReadinessBanner(
@@ -529,15 +553,19 @@ fun SensorScreen(
                         )
                     }
                 }
-                if (sensors.isNotEmpty()) item {
+                if (pageCount > 0) item {
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        val nextCardPeek = if (sensors.size > 1) (maxWidth * 0.06f).coerceIn(12.dp, 24.dp) else 0.dp
+                        val nextCardPeek = if (pageCount > 1) (maxWidth * 0.06f).coerceIn(12.dp, 24.dp) else 0.dp
                         androidx.compose.foundation.pager.HorizontalPager(
-                            state = pager, key = { sensors[it].serial },
+                            state = pager, key = { sensors.getOrNull(it)?.serial ?: "DEMO-${demoFamilies[it - sensors.size]}" },
                             verticalAlignment = Alignment.Top,
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(end = nextCardPeek)
                         ) { page ->
-                            val sensor = sensors[page]
+                            val sensor = sensors.getOrNull(page)
+                            if (sensor == null) {
+                                demoFamilies.getOrNull(page - sensors.size)?.let { DemoSensorCard(it, demoRevision) }
+                                return@HorizontalPager
+                            }
                             FontScaleCap {
                                 // The same card either way; restricted, it keeps only what describes
                                 // the sensor (see SensorCard's restricted parameter).
@@ -552,14 +580,14 @@ fun SensorScreen(
                             }
                         }
                     }
-                    if (sensors.size > 1) {
+                    if (pageCount > 1) {
                         val scope = rememberCoroutineScope()
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            sensors.indices.forEach { index ->
+                            repeat(pageCount) { index ->
                                 val selected = index == pager.settledPage
                                 androidx.compose.foundation.layout.Box(
                                     modifier = Modifier.size(48.dp),
@@ -573,7 +601,7 @@ fun SensorScreen(
                                             color = if (selected) MaterialTheme.colorScheme.primary
                                             else MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.semantics {
-                                                contentDescription = "${index + 1} / ${sensors.size}"
+                                                contentDescription = "${index + 1} / ${pageCount}"
                                                 this.selected = selected
                                             }
                                         )

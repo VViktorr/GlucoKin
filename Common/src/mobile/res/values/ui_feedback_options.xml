@@ -14,4 +14,6 @@
     <string name="sensor_demo_remove">Remove sensor</string>
     <string name="sensor_demo_history">Show demo chart and history</string>
     <string name="sensor_demo_statistics">Show demo statistics</string>
+    <string name="sensor_demo_add">Add demo sensor</string>
+    <string name="sensor_demo_primary">Make primary</string>
 </resources>

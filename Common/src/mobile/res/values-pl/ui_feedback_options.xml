@@ -14,4 +14,6 @@
     <string name="sensor_demo_remove">Usuń czujnik</string>
     <string name="sensor_demo_history">Pokaż wykres i historię demo</string>
     <string name="sensor_demo_statistics">Pokaż statystyki demo</string>
+    <string name="sensor_demo_add">Dodaj czujnik demo</string>
+    <string name="sensor_demo_primary">Ustaw jako główny</string>
 </resources>
