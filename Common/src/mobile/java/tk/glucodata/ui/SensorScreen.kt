@@ -529,11 +529,12 @@ fun SensorScreen(
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val nextCardPeek = if (sensors.size > 1) (maxWidth * 0.06f).coerceIn(12.dp, 24.dp) else 0.dp
                         androidx.compose.foundation.pager.HorizontalPager(
-                            state = pager, key = { sensors[it].serial },
+                            state = pager,
+                            key = { sensors.getOrNull(it)?.serial ?: it },
                             verticalAlignment = Alignment.Top,
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(end = nextCardPeek)
                         ) { page ->
-                            val sensor = sensors[page]
+                            val sensor = sensors.getOrNull(page) ?: return@HorizontalPager
                             FontScaleCap {
                                 // The same card either way; restricted, it keeps only what describes
                                 // the sensor (see SensorCard's restricted parameter).
@@ -562,7 +563,11 @@ fun SensorScreen(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     IconButton(onClick = {
-                                        scope.launch { pager.animateScrollToPage(index) }
+                                        scope.launch {
+                                            if (index in 0 until pager.pageCount) {
+                                                pager.animateScrollToPage(index)
+                                            }
+                                        }
                                     }) {
                                         Text(
                                             if (selected) "●" else "○",
