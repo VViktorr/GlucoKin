@@ -9,7 +9,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import tk.glucodata.Applic
@@ -26,12 +30,6 @@ internal fun WidgetAppearancePreview(kind: WidgetSettingsKind, config: WidgetCon
     val label = stringResource(R.string.widget_sample_title)
     Text(label, style = MaterialTheme.typography.titleMedium)
     val rendererKind = kind.widgetKind
-    if (rendererKind == null) {
-        val image = if (kind == WidgetSettingsKind.CHART) R.drawable.widget_preview_expressive_static
-                    else R.drawable.widget_preview_basic_static
-        Image(painterResource(image), label, Modifier.fillMaxWidth().height(100.dp))
-        return
-    }
     var fresh by rememberSaveable(kind) { mutableStateOf(true) }
     var wide by rememberSaveable(kind) { mutableStateOf(true) }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -62,10 +60,48 @@ internal fun WidgetAppearancePreview(kind: WidgetSettingsKind, config: WidgetCon
             displayValues = DisplayValues(value, primaryStr = formatted, fullFormatted = formatted)
         ) else null
         WidgetSnapshot(now, current,
-            List(24) { i -> GlucosePoint((100f + i * 2) / scale, "", timestamp - (23 - i) * 60_000L) },
+            List(24) { i -> GlucosePoint(timestamp - (23 - i) * 60_000L, (103f + i) / scale) },
             DisplayDataState.resolve(true, timestamp, timestamp, 5 * 60_000L, now),
             null, 0, false, if (fresh) null else staleLabel, if (fresh) 0f else null,
             WidgetRange(54f / scale, 70f / scale, 180f / scale, 250f / scale), isMmol)
+    }
+    if (rendererKind == null) {
+        val width = if (wide) 288 else 174
+        val palette = MaterialTheme.colorScheme
+        val surface = when (config.background) {
+            WidgetBackground.SURFACE -> palette.surfaceContainerHigh
+            WidgetBackground.RANGE -> if (fresh) palette.secondaryContainer else palette.surfaceContainerHigh
+            WidgetBackground.TRANSPARENT -> Color.Transparent
+        }
+        val radius = when (config.shape) {
+            WidgetShape.SQUARE -> 0
+            WidgetShape.PILL -> 48
+            WidgetShape.ROUND -> 24
+            WidgetShape.SYSTEM -> 16
+        }
+        Column(Modifier.width(width.dp).background(surface.copy(alpha = surface.alpha * config.opacity / 100f),
+            RoundedCornerShape((config.cornerRadiusDp.takeIf { it > 0 } ?: radius).dp)).padding(12.dp)) {
+            val value = buildString {
+                append(snapshot.valueText)
+                if (fresh && config.showArrow) append(" →")
+                if (config.showUnit) append(" ${snapshot.unitText}")
+            }
+            Text(value, fontSize = (30f * config.glucoseScale / 100f).sp)
+            if (config.showTime) {
+                val time = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(snapshot.history.last().timestamp))
+                Text(time, style = MaterialTheme.typography.labelSmall)
+            }
+            if (kind == WidgetSettingsKind.CHART) {
+                val color = palette.primary.toArgb()
+                val graph = remember(context, snapshot, width, color) {
+                    tk.glucodata.widget.WidgetBitmapGenerators.generateChartBitmap(
+                        context, snapshot.history.map { tk.glucodata.ui.GlucosePoint(it.value, "", it.timestamp) },
+                        width, 64, color, snapshot.isMmol)
+                }
+                Image(graph.asImageBitmap(), label, Modifier.fillMaxWidth().height(64.dp))
+            }
+        }
+        return
     }
     val width = if (wide) rendererKind.defaultWidthDp else 200f
     val height = rendererKind.defaultHeightDp
