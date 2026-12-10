@@ -566,6 +566,7 @@ internal class MetricDragState(
     }
 
     fun stop() {
+        if (dragging != null) onStop()
         dragging = null
         offset = Offset.Zero
     }
@@ -593,7 +594,12 @@ internal class MetricDragState(
         val from = order.indexOf(metric)
         val to = order.indexOf(target)
         if (from < 0 || to < 0 || from == to) return false
-        onReordered(order.moved(from, to))
+        val next = order.moved(from, to)
+        if (onCross != null) {
+            onCross.invoke(metric, target, next)
+        } else {
+            onReordered(next)
+        }
         // The tile has taken the target's slot; keep it under the finger.
         offset += held.center - (bounds[target]?.center ?: held.center)
         return true
