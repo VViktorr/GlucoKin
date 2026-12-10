@@ -313,6 +313,18 @@ internal object SettingsSearchIndex {
      */
     val entries: List<SettingsSearchEntry> = listOf(
         // General (first group, no label)
+        SettingsSearchEntry(R.string.compact_lists, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
+            route("settings/category/appearance"), anchor = row(R.string.compact_lists)),
+        SettingsSearchEntry(R.string.tile_feedback, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
+            route("settings/category/appearance"), anchor = row(R.string.tile_feedback)),
+        SettingsSearchEntry(R.string.navigation_feedback, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
+            route("settings/category/appearance"), anchor = row(R.string.navigation_feedback)),
+        SettingsSearchEntry(R.string.chart_feedback, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
+            route("settings/category/appearance"), anchor = row(R.string.chart_feedback)),
+        SettingsSearchEntry(R.string.calmer_motion, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
+            route("settings/category/appearance"), anchor = row(R.string.calmer_motion)),
+        SettingsSearchEntry(R.string.app_accent, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
+            route("settings/category/appearance"), anchor = row(R.string.app_accent)),
         SettingsSearchEntry(R.string.theme_title, APPEARANCE, Symbols.DarkModeFilled, P, action(SettingsSearchAction.THEME),
             keywords = listOf(R.string.theme_light, R.string.theme_dark)),
         SettingsSearchEntry(R.string.app_font_title, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,

@@ -558,12 +558,22 @@ fun ExpressiveSettingsScreen(
         }
 
         if (category == "appearance") {
-            item {
+            item(key = "compact_lists") {
                 PhoneUiSwitch("compact_lists", false, R.string.compact_lists)
+            }
+            item(key = "tile_feedback") {
                 PhoneUiSwitch("tile_feedback", true, R.string.tile_feedback)
+            }
+            item(key = "navigation_feedback") {
                 PhoneUiSwitch("navigation_feedback", true, R.string.navigation_feedback)
+            }
+            item(key = "chart_feedback") {
                 PhoneUiSwitch("chart_feedback", true, R.string.chart_feedback)
+            }
+            item(key = "calmer_motion") {
                 PhoneUiSwitch("calmer_motion", false, R.string.calmer_motion)
+            }
+            item(key = "app_accent") {
                 PhoneUiSwitch("app_accent", false, R.string.app_accent)
             }
             item(key = "theme_title") {

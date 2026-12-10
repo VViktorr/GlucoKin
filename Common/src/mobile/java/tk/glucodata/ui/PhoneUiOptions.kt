@@ -25,6 +25,7 @@ internal fun phoneUiFlag(key: String, default: Boolean): Boolean {
 internal fun PhoneUiSwitch(key: String, default: Boolean, label: Int) {
     val context = LocalContext.current
     SettingsSwitchItem(title = stringResource(label), checked = phoneUiFlag(key, default),
+        searchAnchor = SettingsSearchAnchors.forRow(label),
         onCheckedChange = { context.getSharedPreferences(context.packageName + "_preferences", 0)
             .edit().putBoolean(key, it).apply() })
 }
