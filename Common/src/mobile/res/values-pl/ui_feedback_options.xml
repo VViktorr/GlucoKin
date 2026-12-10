@@ -12,4 +12,5 @@
     <string name="sensor_demo_title">Tryb demo czujników</string>
     <string name="sensor_demo_description">Symulowane odczyty zmieniają się co 5 sekund i są widoczne tylko w tym podglądzie.</string>
     <string name="sensor_demo_remove">Usuń czujnik</string>
+    <string name="sensor_demo_history">Pokaż wykres i historię demo</string>
 </resources>
