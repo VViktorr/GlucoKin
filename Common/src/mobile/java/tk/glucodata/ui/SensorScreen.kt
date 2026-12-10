@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -593,12 +594,30 @@ fun SensorScreen(
                 initialPage = sensors.indexOfFirst { it.isActive }.coerceAtLeast(0),
                 pageCount = { pageCount }
             )
+            val carouselScope = rememberCoroutineScope()
+            val carouselSwipe = if (pageCount > 1) {
+                Modifier.pointerInput(pager) {
+                    var distance = 0f
+                    val threshold = 36.dp.toPx()
+                    detectHorizontalDragGestures(
+                        onDragStart = { distance = 0f },
+                        onHorizontalDrag = { _, amount -> distance += amount },
+                        onDragEnd = {
+                            if (kotlin.math.abs(distance) >= threshold && pager.pageCount > 1) {
+                                val direction = if (distance < 0f) 1 else -1
+                                val target = (pager.settledPage + direction).coerceIn(0, pager.pageCount - 1)
+                                carouselScope.launch { pager.animateScrollToPage(target) }
+                            }
+                        },
+                    )
+                }
+            } else Modifier
             var logExpanded by rememberSaveable { mutableStateOf(false) }
             val sensorListState = rememberLazyListState()
             // LazyColumn with header that scrolls
             LazyColumn(
                 state = sensorListState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().then(carouselSwipe),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 contentPadding = TabScreenDefaults.contentPadding()
             ) {
