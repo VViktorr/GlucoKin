@@ -25,9 +25,9 @@ import androidx.compose.ui.platform.LocalContext
  * It is sent as touch feedback, so the system's touch-vibration setting and intensity
  * still decide whether and how strongly it is felt.
  */
-class NavigationTick internal constructor(context: Context) {
+class NavigationTick internal constructor(context: Context, enabled: Boolean = true) {
     private val vibrator: Vibrator? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) capableVibrator(context) else null
+        if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) capableVibrator(context) else null
 
     fun play() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
@@ -72,5 +72,6 @@ class NavigationTick internal constructor(context: Context) {
 @Composable
 fun rememberNavigationTick(): NavigationTick {
     val context = LocalContext.current
-    return remember(context) { NavigationTick(context.applicationContext) }
+    val enabled = phoneUiFlag("navigation_feedback", true)
+    return remember(context, enabled) { NavigationTick(context.applicationContext, enabled) }
 }

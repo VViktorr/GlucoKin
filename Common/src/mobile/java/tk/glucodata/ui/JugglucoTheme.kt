@@ -64,6 +64,7 @@ internal fun phoneDarkTheme(themeMode: ThemeMode): Boolean = when (themeMode) {
 @Composable
 internal fun phoneColorScheme(themeMode: ThemeMode, darkTheme: Boolean): androidx.compose.material3.ColorScheme {
     val context = LocalContext.current
+    val appAccent = phoneUiFlag("app_accent", false)
     val baseColors = when {
         android.os.Build.VERSION.SDK_INT >= 31 && themeMode != ThemeMode.GLUCOKIN -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -72,13 +73,16 @@ internal fun phoneColorScheme(themeMode: ThemeMode, darkTheme: Boolean): android
         else -> FallbackLightColorScheme
     }
 
+    val accent = if (darkTheme) FallbackDarkColorScheme else FallbackLightColorScheme
+    val colors = if (appAccent) baseColors.copy(primary = accent.primary, onPrimary = accent.onPrimary,
+        primaryContainer = accent.primaryContainer, onPrimaryContainer = accent.onPrimaryContainer) else baseColors
     return if (themeMode == ThemeMode.AMOLED) {
-        baseColors.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black)
+        colors.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black)
     } else if (themeMode == ThemeMode.HIGH_CONTRAST) {
         val foreground = if (darkTheme) Color.White else Color.Black
-        baseColors.copy(onSurface = foreground, onBackground = foreground,
+        colors.copy(onSurface = foreground, onBackground = foreground,
             onSurfaceVariant = foreground, outline = foreground)
-    } else baseColors
+    } else colors
 
 }
 
@@ -113,7 +117,7 @@ fun JugglucoTheme(
     // mirrors MotionScheme.expressive()).
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
-        motionScheme = MotionScheme.expressive(),
+        motionScheme = if (phoneUiFlag("calmer_motion", false)) MotionScheme.standard() else MotionScheme.expressive(),
         typography = rememberAppTypography(),
     ) {
         // Display size (density) may grow at most 10% past the device's native density, so an

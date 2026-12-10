@@ -1309,6 +1309,13 @@ internal fun PinnedStatsStrip(
 
     // Cells in reading order: the window pill, then each pinned metric.
     val windowLabel = stringResource(window.labelResId)
+    val labelMeasurer = rememberTextMeasurer()
+    val windowStyle = pinnedWindowLabelStyle()
+    val windowWidth = with(LocalDensity.current) {
+        PinnedWindow.entries.map { stringResource(it.labelResId) }.maxOf { label ->
+            labelMeasurer.measure(AnnotatedString(label), style = windowStyle, maxLines = 1).size.width
+        }.toDp() + 31.dp
+    }.coerceAtLeast(62.dp)
     val pinnedSpecs = visible.map { metric ->
         metricSpec(metric, pinnedState.summary, pinnedState.targets, pinnedState.unit)
     }
@@ -1322,7 +1329,7 @@ internal fun PinnedStatsStrip(
             PinnedWindowPill(
                 label = windowLabel,
                 onClick = onCycleWindow,
-                modifier = cellModifier,
+                modifier = cellModifier.width(windowWidth * contentScale),
                 contentScale = contentScale
             )
         }
@@ -1399,11 +1406,7 @@ internal fun PinnedStatsStrip(
                 ).size.width.toDp()
             }
 
-            val compactWindowCellWidth = (
-                // The window pill's chrome: 2 x 8dp padding, the 1dp gap and the 14dp arrow.
-                // Measured in the style the pill draws its label in.
-                textWidth(windowLabel, pinnedWindowLabelStyle()) + 31.dp
-            ).coerceAtLeast(62.dp)
+            val compactWindowCellWidth = windowWidth
             // What a chip's content takes: 2 x 8dp padding, 2dp for rounding, and time in range's
             // bar with its gap.
             val metricContentWidth = pinnedSpecs.zip(pinned).maxOfOrNull { (spec, metric) ->
@@ -1511,13 +1514,15 @@ internal fun PinnedStatsStrip(
             modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            cells.chunked(perRow).forEach { row ->
+            cells.chunked(perRow).forEachIndexed { rowIndex, row ->
                 Row(
                     modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    row.forEach { cell -> cell(Modifier.weight(1f).fillMaxHeight(), 1f) }
-                    repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+                    row.forEachIndexed { index, cell ->
+                        val size = if (rowIndex == 0 && index == 0) Modifier else Modifier.weight(1f)
+                        cell(size.fillMaxHeight(), 1f)
+                    }
                 }
             }
         }

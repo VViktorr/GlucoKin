@@ -5,4 +5,8 @@
     <string name="tile_feedback">Haptic feedback when moving tiles</string>
     <string name="journal_saved_time">Entry saved · %1$s</string>
     <string name="journal_show_saved">Show</string>
+    <string name="navigation_feedback">Navigation haptics</string>
+    <string name="chart_feedback">Chart touch feedback</string>
+    <string name="calmer_motion">Calmer transitions and immediate chart zoom</string>
+    <string name="app_accent">Use the GlucoKin blue interface accent</string>
 </resources>

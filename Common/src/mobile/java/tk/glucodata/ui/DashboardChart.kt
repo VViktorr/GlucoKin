@@ -1788,7 +1788,8 @@ fun InteractiveGlucoseChart(
             )
         }
     }
-    val yRangeAnimationSpec = if (isYAxisAdjusting) {
+    val calmerMotion = phoneUiFlag("calmer_motion", false)
+    val yRangeAnimationSpec = if (isYAxisAdjusting || calmerMotion) {
         tween<Float>(durationMillis = 0)
     } else {
         spring(
@@ -1877,7 +1878,9 @@ fun InteractiveGlucoseChart(
 //        view.performHapticFeedback(feedbackType)
 //    }
 
+    val chartFeedback by androidx.compose.runtime.rememberUpdatedState(phoneUiFlag("chart_feedback", true))
     fun performSubtleTick(isFrequent: Boolean = false) {
+        if (!chartFeedback) return
         val now = System.currentTimeMillis()
 
         // --- SAFEGUARD: DYNAMIC RATE LIMITING ---
@@ -2621,7 +2624,7 @@ fun InteractiveGlucoseChart(
             // Smooth zoom animation (DO NOT TOUCH)
             val animatedVisibleDuration by animateFloatAsState(
                 targetValue = visibleDuration.toFloat(),
-                animationSpec = spring<Float>(stiffness = Spring.StiffnessMedium),
+                animationSpec = if (calmerMotion) tween<Float>(0) else spring<Float>(stiffness = Spring.StiffnessMedium),
                 label = "ChartZoomAnimation"
             )
             // The zoom the journal's marks are laid out for. It follows the chart's own 350 ms

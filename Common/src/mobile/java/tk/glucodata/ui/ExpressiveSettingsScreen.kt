@@ -561,6 +561,10 @@ fun ExpressiveSettingsScreen(
             item {
                 PhoneUiSwitch("compact_lists", false, R.string.compact_lists)
                 PhoneUiSwitch("tile_feedback", true, R.string.tile_feedback)
+                PhoneUiSwitch("navigation_feedback", true, R.string.navigation_feedback)
+                PhoneUiSwitch("chart_feedback", true, R.string.chart_feedback)
+                PhoneUiSwitch("calmer_motion", false, R.string.calmer_motion)
+                PhoneUiSwitch("app_accent", false, R.string.app_accent)
             }
             item(key = "theme_title") {
                 SettingsItem(

@@ -5,4 +5,8 @@
     <string name="tile_feedback">Wibracja przy przenoszeniu kafelków</string>
     <string name="journal_saved_time">Zapisano wpis · %1$s</string>
     <string name="journal_show_saved">Pokaż</string>
+    <string name="navigation_feedback">Wibracje przy nawigacji</string>
+    <string name="chart_feedback">Wibracje podczas przeglądania wykresu</string>
+    <string name="calmer_motion">Spokojniejsze przejścia i natychmiastowa zmiana skali wykresu</string>
+    <string name="app_accent">Niebieski akcent GlucoKin w interfejsie</string>
 </resources>
