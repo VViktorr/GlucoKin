@@ -295,7 +295,8 @@ fun SensorScreen(
     val demoFamilies = remember(demoRevision, restrictedLocked) {
         if (restrictedLocked) emptyList() else tk.glucodata.DemoGlucoseSource.registeredFamilies()
     }
-    val pageCount = sensors.size + demoFamilies.size
+    val pageKeys = sensors.map { it.serial } + demoFamilies.map { "demo:$it" }
+    val pageCount = pageKeys.size
     var demoChoice by remember { mutableStateOf<tk.glucodata.ui.components.SensorType?>(null) }
     val chooseFamily: (tk.glucodata.ui.components.SensorType) -> Unit = { family ->
         if (tk.glucodata.BuildConfig.SENSOR_DEMO && !restrictedLocked) demoChoice = family
@@ -557,7 +558,7 @@ fun SensorScreen(
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val nextCardPeek = if (pageCount > 1) (maxWidth * 0.06f).coerceIn(12.dp, 24.dp) else 0.dp
                         androidx.compose.foundation.pager.HorizontalPager(
-                            state = pager, key = { sensors.getOrNull(it)?.serial ?: "DEMO-${demoFamilies[it - sensors.size]}" },
+                            state = pager, key = { pageKeys.getOrNull(it) ?: "pending-page:$it" },
                             verticalAlignment = Alignment.Top,
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(end = nextCardPeek)
                         ) { page ->

@@ -2153,7 +2153,8 @@ fun SensorCard(
     val isHandedOff = sensor.handoffUiState != SensorHandoffUiState.NONE
     val refreshRevision by UiRefreshBus.revision.collectAsStateWithLifecycle(initialValue = 0L)
     val latestPersistedReading by remember(sensor.serial) {
-        HistoryRepository().getLatestReadingFlowForSensor(sensor.serial)
+        if (demo == null) HistoryRepository().getLatestReadingFlowForSensor(sensor.serial)
+        else kotlinx.coroutines.flow.flowOf(null)
     }.collectAsStateWithLifecycle(initialValue = null)
     var expiryRevision by remember(sensor.serial) { mutableIntStateOf(0) }
     val currentSnapshot = remember(
@@ -2533,7 +2534,8 @@ fun SensorCard(
                     // for how long it has been waiting.
                     if (sensor.isActive && !sensor.isLibre2Gen1) Text(stringResource(R.string.sensor_card_primary),
                         style = MaterialTheme.typography.labelMedium, color = sensorTint)
-                    val reachState = rememberSensorReach(sensor.serial, currentSnapshot?.timeMillis ?: 0L)
+                    val reachState = if (demo == null) rememberSensorReach(sensor.serial, currentSnapshot?.timeMillis ?: 0L)
+                    else SensorReachState(lastReadingMs = demo.reading?.timeMillis ?: 0L)
                     val outOfReach = !sensor.isCloneSource && reachState.reach == tk.glucodata.drivers.SensorReach.OUT_OF_REACH
                     val quiet = !sensor.isCloneSource && reachState.reach == tk.glucodata.drivers.SensorReach.QUIET
                     val reachFadeIn = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()

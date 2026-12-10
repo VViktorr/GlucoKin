@@ -28,7 +28,7 @@ internal object DemoGlucoseSource {
     fun addFamily(family: Int) {
         if (!BuildConfig.SENSOR_DEMO) return
         families.putIfAbsent(family, System.currentTimeMillis())
-        select(family)
+        if (selectedSensor == null) select(family) else UiRefreshBus.requestImmediateDataRefresh()
     }
 
     fun removeFamily(family: Int) {
@@ -59,7 +59,7 @@ internal object DemoGlucoseSource {
     private fun refresh() {
         UiRefreshBus.requestImmediateDataRefresh()
         GlucoseWidget.update()
-        updateLocalAlarm()
+        runCatching { updateLocalAlarm() }.onFailure { Log.stack("DemoGlucoseSource", "local alert", it) }
     }
 
     private fun updateLocalAlarm() {
