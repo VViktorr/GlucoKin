@@ -669,6 +669,10 @@ class SensorViewModel : ViewModel() {
                                     " (" + status.removePrefix("Status=") + ")"
                             // Literals written by the GATT callbacks, localized at
                             // display time (they double as state markers in code).
+                            status == "Searching for sensors" -> Applic.app.getString(tk.glucodata.R.string.ottai_searching_sensors)
+                            status == "Connected" -> Applic.app.getString(tk.glucodata.R.string.status_connected)
+                            status == "Reconnecting" -> Applic.app.getString(tk.glucodata.R.string.clone_transport_reconnecting)
+                            status == "Bluetooth off" -> Applic.app.getString(tk.glucodata.R.string.status_bluetooth_off)
                             status == "Loss of signal" -> tk.glucodata.Applic.app.getString(tk.glucodata.R.string.lossofsignal)
                             status == "resetdataptr" -> tk.glucodata.Applic.app.getString(tk.glucodata.R.string.status_disconnected)
                             else -> status
