@@ -291,11 +291,7 @@ fun SensorScreen(
         if (tk.glucodata.ui.components.SensorType.MEDTRUM !in allowed) showMedtrumWizard = false
         if (allowed.isEmpty()) showSensorPicker = false
     }
-    val demoRevision by tk.glucodata.UiRefreshBus.revision.collectAsStateWithLifecycle()
-    val demoFamilies = remember(demoRevision, restrictedLocked) {
-        if (restrictedLocked) emptyList() else tk.glucodata.DemoGlucoseSource.registeredFamilies()
-    }
-    val pageKeys = sensors.map { it.serial } + demoFamilies.map { "demo:$it" }
+    val pageKeys = sensors.map { it.serial }
     val pageCount = pageKeys.size
     var demoChoice by remember { mutableStateOf<tk.glucodata.ui.components.SensorType?>(null) }
     val chooseFamily: (tk.glucodata.ui.components.SensorType) -> Unit = { family ->
@@ -311,6 +307,7 @@ fun SensorScreen(
                 TextButton(onClick = {
                     demoChoice = null
                     tk.glucodata.DemoGlucoseSource.addFamily(family.ordinal)
+                    viewModel.refreshSensors()
                 }) { Text(stringResource(R.string.sensor_demo_add)) }
             },
             dismissButton = {
@@ -562,11 +559,7 @@ fun SensorScreen(
                             verticalAlignment = Alignment.Top,
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(end = nextCardPeek)
                         ) { page ->
-                            val sensor = sensors.getOrNull(page)
-                            if (sensor == null) {
-                                demoFamilies.getOrNull(page - sensors.size)?.let { DemoSensorCard(it, demoRevision, viewModel, pageCount) }
-                                return@HorizontalPager
-                            }
+                            val sensor = sensors.getOrNull(page) ?: return@HorizontalPager
                             FontScaleCap {
                                 // The same card either way; restricted, it keeps only what describes
                                 // the sensor (see SensorCard's restricted parameter).

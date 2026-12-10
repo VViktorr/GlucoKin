@@ -67,9 +67,7 @@ object CurrentDisplaySource {
         maxAgeMillis: Long = Notify.glucosetimeout,
         preferredSensorId: String? = null,
         historyWindowMs: Long = DEFAULT_HISTORY_WINDOW_MS
-    ): ResolvedReading? = DemoGlucoseSource.resolve()?.takeIf {
-        preferredSensorId == null || preferredSensorId == it.snapshot.sensorId
-    } ?: resolveCurrentInternal(
+    ): ResolvedReading? = resolveCurrentInternal(
         maxAgeMillis, preferredSensorId, historyWindowMs, localSmoothingMode()
     )
 

@@ -65,7 +65,7 @@ private const val TICK_MS = 30_000L
 // with two sensors syncing the latter changed with every chunk.
 private fun currentSnapshot(): CurrentDisplaySource.Snapshot? =
     runCatching {
-        tk.glucodata.DemoGlucoseSource.resolve()?.snapshot ?: CurrentDisplaySource.resolveCurrent(
+        CurrentDisplaySource.resolveCurrent(
             preferredSensorId = tk.glucodata.ui.WearSensorSelection.resolve(),
         )
     }.getOrNull()

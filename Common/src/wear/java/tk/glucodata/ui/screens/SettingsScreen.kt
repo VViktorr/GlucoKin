@@ -78,7 +78,9 @@ fun SettingsScreen(
                     var demo by remember { mutableIntStateOf(tk.glucodata.DemoGlucoseSource.selectedSensor ?: -1) }
                     WearNavigationRow(if (demo < 0) "DEMO ▶" else "DEMO ${demo + 1} →", onClick = {
                         demo = if (demo >= 3) -1 else demo + 1
-                        tk.glucodata.DemoGlucoseSource.select(demo.takeIf { it >= 0 })
+                        if (demo < 0) tk.glucodata.DemoGlucoseSource.registeredFamilies()
+                            .forEach(tk.glucodata.DemoGlucoseSource::removeFamily)
+                        else tk.glucodata.DemoGlucoseSource.select(demo)
                     })
                 }
             }
