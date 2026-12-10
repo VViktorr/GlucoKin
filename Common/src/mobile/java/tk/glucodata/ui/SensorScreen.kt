@@ -636,8 +636,47 @@ fun SensorScreen(
                                 maxLines = 1,
                             )
                         }
-                        Box(Modifier.weight(1f).padding(start = 8.dp), contentAlignment = Alignment.CenterStart) {
+                        Column(Modifier.weight(1f).padding(start = 8.dp)) {
                             sensors.getOrNull(pager.settledPage)?.let { SensorHeaderModel(it) }
+                            if (pageCount > 1) {
+                                val current = pager.settledPage.coerceIn(0, pageCount - 1)
+                                Row(
+                                    modifier = Modifier.widthIn(max = 144.dp).padding(start = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                        repeat(pageCount) { index ->
+                                            val selected = index == current
+                                            IconButton(
+                                                onClick = {
+                                                    carouselScope.launch {
+                                                        if (index in 0 until pager.pageCount) pager.animateScrollToPage(index)
+                                                    }
+                                                },
+                                                modifier = Modifier.weight(1f).height(24.dp).semantics {
+                                                    contentDescription = "${index + 1} / $pageCount"
+                                                    this.selected = selected
+                                                }
+                                            ) {
+                                                Box(
+                                                    Modifier.size(width = if (selected) 12.dp else 4.dp, height = 4.dp)
+                                                        .background(
+                                                            if (selected) MaterialTheme.colorScheme.primary
+                                                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                                                            CircleShape
+                                                        )
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Text(
+                                        "${current + 1} / $pageCount",
+                                        modifier = Modifier.padding(start = 4.dp),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                }
+                            }
                         }
                         if (canAddSensor) {
                             val label = stringResource(R.string.add_sensor)
@@ -687,12 +726,11 @@ fun SensorScreen(
                 }
                 if (!restrictedLocked && sensors.isNotEmpty()) item(key = "sensor-connection-log") {
                     val density = LocalDensity.current
-                    val remainingHeight by remember(sensorListState, density, pageCount) {
+                    val remainingHeight by remember(sensorListState, density) {
                         derivedStateOf {
                             val layout = sensorListState.layoutInfo
                             val panel = layout.visibleItemsInfo.firstOrNull { it.key == "sensor-connection-log" }
-                            val indicatorHeight = if (pageCount > 1) with(density) { 48.dp.roundToPx() } else 0
-                            val bottom = layout.viewportEndOffset - layout.afterContentPadding - indicatorHeight
+                            val bottom = layout.viewportEndOffset - layout.afterContentPadding
                             val top = maxOf(panel?.offset ?: bottom, layout.viewportStartOffset)
                             with(density) { (bottom - top).coerceAtLeast(0).toDp() }
                         }
@@ -706,46 +744,7 @@ fun SensorScreen(
                         )
                     }
                 }
-                if (pageCount > 1) item(key = "sensor-carousel-pagination") {
-                    val scope = rememberCoroutineScope()
-                    val current = pager.settledPage.coerceIn(0, pageCount - 1)
-                    Box(Modifier.fillMaxWidth().height(48.dp)) {
-                        Row(
-                            modifier = Modifier.align(Alignment.Center),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            repeat(pageCount) { index ->
-                                val selected = index == current
-                                IconButton(
-                                    onClick = {
-                                        scope.launch {
-                                            if (index in 0 until pager.pageCount) pager.animateScrollToPage(index)
-                                        }
-                                    },
-                                    modifier = Modifier.width(32.dp).semantics {
-                                        contentDescription = "${index + 1} / $pageCount"
-                                        this.selected = selected
-                                    }
-                                ) {
-                                    Box(
-                                        Modifier.size(width = if (selected) 18.dp else 6.dp, height = 6.dp)
-                                            .background(
-                                                if (selected) MaterialTheme.colorScheme.primary
-                                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
-                                                CircleShape
-                                            )
-                                    )
-                                }
-                            }
-                        }
-                        Text(
-                            "${current + 1} / $pageCount",
-                            modifier = Modifier.align(Alignment.CenterEnd),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                    }
-                }
+
             }
         }
         
