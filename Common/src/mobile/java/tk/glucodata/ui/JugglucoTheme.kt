@@ -51,22 +51,22 @@ private val LocalAppDarkTheme = staticCompositionLocalOf<Boolean?> { null }
 fun isAppInDarkTheme(): Boolean = LocalAppDarkTheme.current ?: isSystemInDarkTheme()
 
 enum class ThemeMode {
-    SYSTEM, LIGHT, DARK, AMOLED, GLUCOKIN, HIGH_CONTRAST
+    SYSTEM, LIGHT, DARK
 }
 
 @Composable
 internal fun phoneDarkTheme(themeMode: ThemeMode): Boolean = when (themeMode) {
-        ThemeMode.SYSTEM, ThemeMode.GLUCOKIN, ThemeMode.HIGH_CONTRAST -> isSystemInDarkTheme()
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
-        ThemeMode.DARK, ThemeMode.AMOLED -> true
+        ThemeMode.DARK -> true
     }
 
 @Composable
-internal fun phoneColorScheme(themeMode: ThemeMode, darkTheme: Boolean): androidx.compose.material3.ColorScheme {
+internal fun phoneColorScheme(darkTheme: Boolean): androidx.compose.material3.ColorScheme {
     val context = LocalContext.current
     val appAccent = phoneUiFlag("app_accent", false)
     val baseColors = when {
-        android.os.Build.VERSION.SDK_INT >= 31 && themeMode != ThemeMode.GLUCOKIN -> {
+        android.os.Build.VERSION.SDK_INT >= 31 -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
         darkTheme -> FallbackDarkColorScheme
@@ -74,16 +74,8 @@ internal fun phoneColorScheme(themeMode: ThemeMode, darkTheme: Boolean): android
     }
 
     val accent = if (darkTheme) FallbackDarkColorScheme else FallbackLightColorScheme
-    val colors = if (appAccent) baseColors.copy(primary = accent.primary, onPrimary = accent.onPrimary,
+    return if (appAccent) baseColors.copy(primary = accent.primary, onPrimary = accent.onPrimary,
         primaryContainer = accent.primaryContainer, onPrimaryContainer = accent.onPrimaryContainer) else baseColors
-    return if (themeMode == ThemeMode.AMOLED) {
-        colors.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black)
-    } else if (themeMode == ThemeMode.HIGH_CONTRAST) {
-        val foreground = if (darkTheme) Color.White else Color.Black
-        colors.copy(onSurface = foreground, onBackground = foreground,
-            onSurfaceVariant = foreground, outline = foreground)
-    } else colors
-
 }
 
 @Composable
@@ -93,7 +85,7 @@ fun JugglucoTheme(
 ) {
     val context = LocalContext.current
     val darkTheme = phoneDarkTheme(themeMode)
-    val colorScheme = phoneColorScheme(themeMode, darkTheme)
+    val colorScheme = phoneColorScheme(darkTheme)
     val view = LocalView.current
     SideEffect {
         DashboardChartColors.update(

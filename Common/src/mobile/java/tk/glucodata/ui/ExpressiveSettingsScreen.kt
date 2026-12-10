@@ -319,9 +319,6 @@ fun ExpressiveSettingsScreen(
         ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
         ThemeMode.LIGHT -> stringResource(R.string.theme_light)
         ThemeMode.DARK -> stringResource(R.string.theme_dark)
-        ThemeMode.GLUCOKIN -> "GlucoKin"
-        ThemeMode.HIGH_CONTRAST -> stringResource(R.string.appearance_high_contrast)
-        ThemeMode.AMOLED -> stringResource(R.string.theme_amoled)
     }
     val graphSmoothingLabel = if (chartSmoothingMinutes <= 0) {
         stringResource(R.string.settings_smoothing_off_desc)
@@ -1687,7 +1684,7 @@ private fun UnitPickerDialog(isMmol: Boolean, onSelect: (Int) -> Unit, onDismiss
 @Composable
 private fun ThemePickerDialog(current: ThemeMode, onSelect: (ThemeMode) -> Unit, onDismiss: () -> Unit) {
     var choice by rememberSaveable(current) { mutableStateOf(current) }
-    val palette = phoneColorScheme(choice, phoneDarkTheme(choice))
+    val palette = phoneColorScheme(phoneDarkTheme(choice))
     val layout by tk.glucodata.ui.stats.StatsLayoutStore.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(context) { tk.glucodata.ui.stats.StatsLayoutStore.ensureLoaded(context) }
@@ -1716,9 +1713,6 @@ private fun ThemePickerDialog(current: ThemeMode, onSelect: (ThemeMode) -> Unit,
                         ThemeMode.SYSTEM -> R.string.theme_system
                         ThemeMode.LIGHT -> R.string.theme_light
                         ThemeMode.DARK -> R.string.theme_dark
-                        ThemeMode.GLUCOKIN -> R.string.appearance_glucokin
-                        ThemeMode.HIGH_CONTRAST -> R.string.appearance_high_contrast
-                        ThemeMode.AMOLED -> R.string.theme_amoled
                     }
                     Row(Modifier.fillMaxWidth().clickable { choice = mode }.padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
