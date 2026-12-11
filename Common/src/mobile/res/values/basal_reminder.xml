@@ -11,4 +11,5 @@
     <string name="basal_daily">Daily</string>
     <string name="basal_weekly">Weekly</string>
     <string name="demo_wave_period">Demo glucose wave · %1$d min per cycle</string>
+    <string name="basal_test">Test alarm</string>
 </resources>

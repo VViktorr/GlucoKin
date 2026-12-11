@@ -101,6 +101,9 @@ internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked:
                 OutlinedButton(onClick = {
                     TimePickerDialog(context,{ _,h,m -> minute = h*60+m },minute/60,minute%60,true).show()
                 }) { Text(if (hours == 12) clock(minute) + " / " + clock((minute+720)%1440) else clock(minute)) }
+                TextButton(onClick = { BasalReminder.test(context,BasalPlan(preset.id,preset.displayName,minute,if (hours == 12) "" else dose)) }) {
+                    Text(stringResource(R.string.basal_test))
+                }
                 if (hours != 12) OutlinedTextField(dose,{ dose = it },singleLine = true,label = { Text(stringResource(R.string.basal_dose)) })
             }
         },confirmButton = {
@@ -115,11 +118,18 @@ internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked:
 }
 
 class BasalReminderActivity : ComponentActivity() {
+    override fun onDestroy() {
+        if (isFinishing && intent.action == BasalReminder.TEST)
+            getSystemService(android.app.NotificationManager::class.java)?.cancel(BasalReminder.TEST,1)
+        super.onDestroy()
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val p = BasalReminder.plan(this,intent.getLongExtra("id",-1))
-        val date = intent.getStringExtra("day")
-        if (p == null || date == null || date != BasalReminder.pending(this,p.id)) { finish(); return }
+        val testing = intent.action == BasalReminder.TEST
+        val p = if (testing) BasalPlan(-1,intent.getStringExtra("name").orEmpty(),intent.getIntExtra("minute",0),intent.getStringExtra("dose").orEmpty())
+            else BasalReminder.plan(this,intent.getLongExtra("id",-1))
+        val date = if (testing) LocalDate.now().toString() else intent.getStringExtra("day")
+        if (p == null || date == null || (!testing && date != BasalReminder.pending(this,p.id))) { finish(); return }
         setContent {
             MaterialExpressiveTheme(colorScheme = severityColorScheme(AlarmSeverity.NEUTRAL),
                 typography = rememberAppTypography(),motionScheme = MotionScheme.expressive()) {
@@ -130,7 +140,7 @@ class BasalReminderActivity : ComponentActivity() {
                 var takenTime by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
                 var timeEdited by rememberSaveable { mutableStateOf(false) }
                 val time = Instant.ofEpochMilli(takenTime).atZone(ZoneId.systemDefault())
-                LaunchedEffect(p.id,date) {
+                if (!testing) LaunchedEffect(p.id,date) {
                     while (BasalReminder.pending(this@BasalReminderActivity,p.id) == date) kotlinx.coroutines.delay(750)
                     finish()
                 }
@@ -139,7 +149,7 @@ class BasalReminderActivity : ComponentActivity() {
                     MaterialTheme.colorScheme.surfaceContainerHigh,MaterialTheme.colorScheme.surface))).systemBarsPadding().padding(20.dp)) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AlarmHeader(stringResource(R.string.basal_title),clock(date.substringAfter('@',"").toIntOrNull() ?: p.minute),compact)
+                        AlarmHeader(stringResource(if (testing) R.string.basal_test else R.string.basal_title),clock(date.substringAfter('@',"").toIntOrNull() ?: p.minute),compact)
                         PenIllustration()
                         Text(p.name,style = MaterialTheme.typography.headlineLarge)
                         OutlinedTextField(dose,{ dose = it },singleLine = true,label = { Text(stringResource(R.string.basal_taken)) })
@@ -153,7 +163,7 @@ class BasalReminderActivity : ComponentActivity() {
                     }
                     ActionDock(compact,onSnooze = {
                         if (!busy) {
-                            sendBroadcast(android.content.Intent(this@BasalReminderActivity,BasalReminderReceiver::class.java)
+                            if (!testing) sendBroadcast(android.content.Intent(this@BasalReminderActivity,BasalReminderReceiver::class.java)
                                 .setAction(BasalReminder.LATER).putExtra("id",p.id).putExtra("day",date))
                             finish()
                         }
@@ -161,12 +171,12 @@ class BasalReminderActivity : ComponentActivity() {
                         if (!busy) scope.launch {
                             busy = true
                             try {
-                                BasalReminder.confirm(this@BasalReminderActivity,p,date,dose,if (timeEdited) takenTime else System.currentTimeMillis())
+                                if (!testing) BasalReminder.confirm(this@BasalReminderActivity,p,date,dose,if (timeEdited) takenTime else System.currentTimeMillis())
                                 finish()
                             } catch (e: Exception) { error = true } finally { busy = false }
                         }
                     },primaryLabel = stringResource(R.string.basal_confirm),secondaryLabel = stringResource(R.string.basal_later),
-                        primaryEnabled = validDose(dose) && !busy && tk.glucodata.RestrictedMode.current().canEditJournal && (!timeEdited || takenTime <= System.currentTimeMillis()))
+                        primaryEnabled = testing || validDose(dose) && !busy && tk.glucodata.RestrictedMode.current().canEditJournal && (!timeEdited || takenTime <= System.currentTimeMillis()))
                 }
             }
         }

@@ -84,14 +84,30 @@ internal object BasalReminder {
         prefs(c).edit().remove("pending$id").remove("repeat$id").apply()
         requireNotNull(c.getSystemService(NotificationManager::class.java)).cancel("basal$id",1)
     }
-    fun notify(c: Context,p: BasalPlan,date: String) {
-        prefs(c).edit().putString("pending${p.id}",date).apply()
+    private fun notificationManager(c: Context): NotificationManager {
         val nm = requireNotNull(c.getSystemService(NotificationManager::class.java))
         val channel = NotificationChannel(CHANNEL,c.getString(R.string.basal_title),NotificationManager.IMPORTANCE_HIGH)
         channel.setSound(Settings.System.DEFAULT_ALARM_ALERT_URI,android.media.AudioAttributes.Builder()
             .setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
         channel.enableVibration(true)
         nm.createNotificationChannel(channel)
+        return nm
+    }
+    const val TEST = "basal.test"
+    fun test(c: Context, plan: BasalPlan) {
+        val screen = Intent(c,BasalReminderActivity::class.java).setAction(TEST)
+            .putExtra("name",plan.name).putExtra("minute",plan.minute).putExtra("dose",plan.dose)
+        val open = PendingIntent.getActivity(c,0,screen,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val notification = NotificationCompat.Builder(c,CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setContentTitle(c.getString(R.string.basal_test)).setContentText(plan.name)
+            .setContentIntent(open).setTimeoutAfter(60_000).setAutoCancel(true).build()
+        notificationManager(c).notify(TEST,1,notification)
+        c.startActivity(screen)
+    }
+    fun notify(c: Context,p: BasalPlan,date: String) {
+        prefs(c).edit().putString("pending${p.id}",date).apply()
+        val nm = notificationManager(c)
         val open = intent(c,OPEN,p.id,date)
         val glucoseAlarmActive = listOf(AlertType.LOW, AlertType.VERY_LOW, AlertType.HIGH, AlertType.VERY_HIGH).any {
             AlertStateTracker.isEpisodeActive(it) && !AlertStateTracker.isDismissed(it)
