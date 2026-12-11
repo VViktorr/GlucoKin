@@ -7,6 +7,7 @@ on:
       - '.github/workflows/testui-fast-debug.yml'
       - 'Common/src/**'
       - 'Common/build.gradle'
+      - 'settings.gradle'
 
 permissions:
   contents: read
