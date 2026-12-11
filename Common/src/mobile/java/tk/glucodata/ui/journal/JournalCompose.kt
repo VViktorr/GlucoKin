@@ -443,12 +443,12 @@ fun JournalEntrySheet(
     var showTimePicker by remember(existingEntry?.id, initialType, selectedTimestamp) { mutableStateOf(false) }
     var noteFieldFocused by remember(existingEntry?.id) { mutableStateOf(false) }
     val selectedInsulinPreset = draft.insulinPresetId?.let(presetsById::get)
-    var linkBasal by remember(draft.insulinPresetId, draft.timestamp) { mutableStateOf(false) }
+    var linkBasal by remember(draft.insulinPresetId, draft.timestamp) { mutableStateOf<String?>(null) }
     val saveInputs = draft.toInputs(unit, sensorSerialProvider(), presetsById, foodMacrosEnabled)
         .map { input ->
-            if (linkBasal && input.id == null && input.type == JournalEntryType.INSULIN && input.insulinPresetId != null &&
+            if (linkBasal != null && input.id == null && input.type == JournalEntryType.INSULIN && input.insulinPresetId != null &&
                 BasalReminder.plan(context, input.insulinPresetId) != null)
-                input.copy(sourceRecordId = BasalReminder.key(input.insulinPresetId, BasalReminder.day(input.timestamp)))
+                input.copy(sourceRecordId = BasalReminder.key(input.insulinPresetId, requireNotNull(linkBasal)))
             else input
         }
     val canSave = saveInputs.isNotEmpty()

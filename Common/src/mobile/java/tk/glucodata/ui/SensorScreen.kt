@@ -705,6 +705,10 @@ fun SensorScreen(
                         )
                     }
                 }
+                if (!restrictedLocked && tk.glucodata.BuildConfig.SENSOR_DEMO &&
+                    sensors.getOrNull(pager.settledPage)?.displayName?.startsWith("DEMO-") == true) {
+                    item { DemoWaveSpeed() }
+                }
                 if (pageCount > 0) item {
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val nextCardPeek = if (pageCount > 1) (maxWidth * 0.06f).coerceIn(12.dp, 24.dp) else 0.dp
@@ -785,6 +789,7 @@ private fun SensorSetupWithDemo(
             title = { Text(stringResource(R.string.sensor_demo_add)) },
             text = {
                 Column {
+                    DemoWaveSpeed()
                     DemoSensorModels.models.filter { it.family == family }.forEach { model ->
                         TextButton(onClick = {
                             chooseModel = false
@@ -801,6 +806,19 @@ private fun SensorSetupWithDemo(
     }
 }
 
+
+@Composable
+private fun DemoWaveSpeed() {
+    val source = tk.glucodata.DemoGlucoseSource
+    val options = source.cycleOptions
+    var index by remember { mutableStateOf(options.indexOf(source.cycleMinutes)) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Text(stringResource(R.string.demo_wave_period, options[index]),style = MaterialTheme.typography.bodyMedium)
+        Slider(value = index.toFloat(), onValueChange = { index = Math.round(it) },
+            valueRange = 0f..options.lastIndex.toFloat(), steps = options.size - 2,
+            onValueChangeFinished = { source.setCycleMinutes(options[index]) })
+    }
+}
 
 @Composable
 private fun SensorHeaderModel(sensor: tk.glucodata.ui.viewmodel.SensorInfo, singleSensor: Boolean) {

@@ -13,7 +13,15 @@ import tk.glucodata.R
 import tk.glucodata.data.journal.*
 import java.time.*
 
-internal data class BasalPlan(val id: Long, val name: String, val minute: Int, val dose: String)
+internal data class BasalPlan(val id: Long, val name: String, val minute: Int, val dose: String,
+    val hours: Int = 24, val weekday: Int = 1) {
+    fun slots(day: LocalDate): List<Int> = when {
+        hours == 168 && day.dayOfWeek.value != weekday -> emptyList()
+        hours == 12 -> listOf(minute, (minute + 720) % 1440).sorted()
+        else -> listOf(minute)
+    }
+    fun occurrence(day: LocalDate, slot: Int) = if (hours == 12) "$day@$slot" else day.toString()
+}
 
 internal object BasalReminder {
     const val FIRE = "basal.fire"
@@ -25,7 +33,7 @@ internal object BasalReminder {
     fun plan(c: Context, id: Long): BasalPlan? {
         val p = prefs(c)
         val name = p.getString("name$id", null) ?: return null
-        return BasalPlan(id, name, p.getInt("minute$id", 1260), p.getString("dose$id", "").orEmpty())
+        return BasalPlan(id, name, p.getInt("minute$id", 1260), p.getString("dose$id", "").orEmpty(), p.getInt("hours$id",24), p.getInt("weekday$id",1))
     }
     fun plans(c: Context) = prefs(c).all.keys.filter { it.startsWith("name") }
         .mapNotNull { it.removePrefix("name").toLongOrNull()?.let { id -> plan(c,id) } }
@@ -46,6 +54,7 @@ internal object BasalReminder {
         clear(c,p.id)
         val edit = prefs(c).edit()
         if (enabled) edit.putString("name${p.id}",p.name).putInt("minute${p.id}",p.minute).putString("dose${p.id}",p.dose)
+            .putInt("hours${p.id}",p.hours).putInt("weekday${p.id}",p.weekday)
         else edit.remove("name${p.id}")
         edit.apply()
         val alarm = requireNotNull(c.getSystemService(AlarmManager::class.java))
@@ -53,10 +62,16 @@ internal object BasalReminder {
     }
     fun schedule(c: Context,p: BasalPlan) {
         val now = ZonedDateTime.now()
-        val time = LocalTime.of(p.minute / 60,p.minute % 60)
-        var at = now.toLocalDate().atTime(time).atZone(now.zone)
-        if (!at.isAfter(now)) at = at.toLocalDate().plusDays(1).atTime(time).atZone(now.zone)
-        set(c,p.id,at.toLocalDate().toString(),at.toInstant().toEpochMilli(),FIRE)
+        for (offset in 0L..7L) {
+            val day = now.toLocalDate().plusDays(offset)
+            for (slot in p.slots(day)) {
+                val at = day.atStartOfDay().plusMinutes(slot.toLong()).atZone(now.zone)
+                if (at.isAfter(now)) {
+                    set(c,p.id,p.occurrence(day,slot),at.toInstant().toEpochMilli(),FIRE)
+                    return
+                }
+            }
+        }
     }
     private fun set(c: Context,id: Long,day: String,at: Long,action: String) {
         requireNotNull(c.getSystemService(AlarmManager::class.java)).setExactAndAllowWhileIdle(
@@ -83,7 +98,7 @@ internal object BasalReminder {
         }
         val n = NotificationCompat.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setCategory(NotificationCompat.CATEGORY_ALARM).setContentTitle(p.name)
-            .setContentText(c.getString(R.string.basal_title) + " · " + date + " " + p.dose)
+            .setContentText(c.getString(R.string.basal_title) + " · " + date.substringBefore('@') + " " + LocalTime.MIN.plusMinutes((date.substringAfter('@',"").toIntOrNull() ?: p.minute).toLong()) + " " + p.dose)
             .setContentIntent(open)
             .addAction(0,c.getString(R.string.basal_later),intent(c,LATER,p.id,date))
         if (!glucoseAlarmActive) n.setFullScreenIntent(open,true)
@@ -98,7 +113,7 @@ internal object BasalReminder {
                 schedule(c,p)
                 val old = pending(c,p.id) ?: continue
                 val at = prefs(c).getLong("repeat${p.id}",0)
-                if (old != LocalDate.now().toString() || JournalRepository().hasEntryWithSourceRecordId(key(p.id,old))) clear(c,p.id)
+                if (old.substringBefore('@') != LocalDate.now().toString() || JournalRepository().hasEntryWithSourceRecordId(key(p.id,old))) clear(c,p.id)
                 else if (at > System.currentTimeMillis()) set(c,p.id,old,at,"basal.repeat")
                 else notify(c,p,old)
             }

@@ -34,46 +34,78 @@ import java.time.*
 import java.util.Locale
 
 internal fun isDailyBasal(p: JournalInsulinPreset) = p.curveProfileId in setOf(
-    "long_basal_generic","ultra_long_basal","glargine_u100","glargine_u300","detemir","degludec"
+    "long_basal_generic","ultra_long_basal","glargine_u100","glargine_u300","detemir","degludec","icodec","nph"
 )
+
+private fun intervalLabel(hours: Int) = when(hours) {
+    12 -> R.string.basal_twice
+    168 -> R.string.basal_weekly
+    else -> R.string.basal_daily
+}
+private fun dayLabel(day: Int) = DayOfWeek.of(day).getDisplayName(java.time.format.TextStyle.FULL,Locale.getDefault())
 
 private fun clock(minute: Int) = String.format(Locale.getDefault(), "%02d:%02d", minute / 60, minute % 60)
 private fun validDose(text: String) = text.replace(',','.').toFloatOrNull()?.let { it.isFinite() && it > 0 } == true
 
 @Composable
-internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked: Boolean, onLink: (Boolean)->Unit) {
+internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked: String?, onLink: (String?)->Unit) {
     val context = LocalContext.current
     var plan by remember(preset.id) { mutableStateOf(BasalReminder.plan(context,preset.id)) }
     var editing by rememberSaveable(preset.id) { mutableStateOf(false) }
     val label = stringResource(R.string.basal_plan)
     Column {
-        ListItem(headlineContent = { Text(label) }, supportingContent = { plan?.let { Text(preset.displayName + " · " + clock(it.minute)) } },
+        ListItem(headlineContent = { Text(label) }, supportingContent = { plan?.let { Text(preset.displayName + " · " + stringResource(intervalLabel(it.hours)) + " · " + it.slots(if (it.hours == 168) LocalDate.now().with(java.time.DayOfWeek.of(it.weekday)) else LocalDate.now()).joinToString(" / ") { slot -> clock(slot) } + if (it.hours == 168) " · " + dayLabel(it.weekday) else "") } },
             modifier = Modifier.clickable { editing = true }, trailingContent = {
                 Switch(checked = plan != null, onCheckedChange = { enable ->
                     if (enable) editing = true else plan?.let {
                         BasalReminder.configure(context,it,false)
                         plan = null
-                        onLink(false)
+                        onLink(null)
                     }
                 })
             })
-        if (manual && plan != null) ListItem(headlineContent = { Text(stringResource(R.string.basal_link)) },
-            trailingContent = { Checkbox(linked,onLink) }, modifier = Modifier.clickable { onLink(!linked) })
+        val today = LocalDate.now()
+        val active = plan
+        if (manual && active != null) for (slot in active.slots(today)) {
+            val occurrence = active.occurrence(today,slot)
+            ListItem(headlineContent = { Text(stringResource(R.string.basal_link) + " · " + clock(slot)) },
+            trailingContent = { Checkbox(linked == occurrence,{ onLink(if (it) occurrence else null) }) }, modifier = Modifier.clickable { onLink(if (linked == occurrence) null else occurrence) })
+        }
     }
     if (editing) {
         var minute by rememberSaveable { mutableIntStateOf(plan?.minute ?: 1260) }
         var dose by rememberSaveable { mutableStateOf(plan?.dose.orEmpty()) }
+        val choices = when (preset.curveProfileId) {
+            "icodec" -> listOf(168)
+            "detemir","nph","long_basal_generic","ultra_long_basal" -> listOf(24,12)
+            else -> listOf(24)
+        }
+        var hours by rememberSaveable { mutableIntStateOf(plan?.hours ?: choices.singleOrNull() ?: 0) }
+        var weekday by rememberSaveable { mutableIntStateOf(plan?.weekday ?: LocalDate.now().dayOfWeek.value) }
         AlertDialog(onDismissRequest = { editing = false },title = { Text(label) },text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(preset.displayName)
+                for (choice in choices) {
+                    FilterChip(selected = hours == choice,onClick = { hours = choice },
+                        label = { Text(stringResource(intervalLabel(choice))) })
+                }
+                if (hours == 168) {
+                    var expanded by remember { mutableStateOf(false) }
+                    Box {
+                        OutlinedButton(onClick = { expanded = true }) { Text(dayLabel(weekday)) }
+                        DropdownMenu(expanded,{ expanded = false }) {
+                            for (day in 1..7) DropdownMenuItem(text = { Text(dayLabel(day)) },onClick = { weekday = day; expanded = false })
+                        }
+                    }
+                }
                 OutlinedButton(onClick = {
                     TimePickerDialog(context,{ _,h,m -> minute = h*60+m },minute/60,minute%60,true).show()
-                }) { Text(clock(minute)) }
-                OutlinedTextField(dose,{ dose = it },singleLine = true,label = { Text(stringResource(R.string.basal_dose)) })
+                }) { Text(if (hours == 12) clock(minute) + " / " + clock((minute+720)%1440) else clock(minute)) }
+                if (hours != 12) OutlinedTextField(dose,{ dose = it },singleLine = true,label = { Text(stringResource(R.string.basal_dose)) })
             }
         },confirmButton = {
-            TextButton(enabled = dose.isBlank() || validDose(dose),onClick = {
-                val new = BasalPlan(preset.id,preset.displayName,minute,dose.trim())
+            TextButton(enabled = hours in choices && (dose.isBlank() || validDose(dose)),onClick = {
+                val new = BasalPlan(preset.id,preset.displayName,minute,if (hours == 12) "" else dose.trim(),hours,weekday)
                 BasalReminder.configure(context,new,true)
                 plan = new
                 editing = false
@@ -107,13 +139,13 @@ class BasalReminderActivity : ComponentActivity() {
                     MaterialTheme.colorScheme.surfaceContainerHigh,MaterialTheme.colorScheme.surface))).systemBarsPadding().padding(20.dp)) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AlarmHeader(stringResource(R.string.basal_title),clock(p.minute),compact)
+                        AlarmHeader(stringResource(R.string.basal_title),clock(date.substringAfter('@',"").toIntOrNull() ?: p.minute),compact)
                         PenIllustration()
                         Text(p.name,style = MaterialTheme.typography.headlineLarge)
                         OutlinedTextField(dose,{ dose = it },singleLine = true,label = { Text(stringResource(R.string.basal_taken)) })
                         TextButton(onClick = {
                             TimePickerDialog(this@BasalReminderActivity,{ _,h,m ->
-                                takenTime = LocalDate.parse(date).atTime(h,m).atZone(time.zone).toInstant().toEpochMilli()
+                                takenTime = LocalDate.parse(date.substringBefore('@')).atTime(h,m).atZone(time.zone).toInstant().toEpochMilli()
                                 timeEdited = true
                             },time.hour,time.minute,true).show()
                         }) { Text(clock(time.hour * 60 + time.minute)) }
@@ -170,7 +202,7 @@ internal fun ActiveBasalPlans() {
     Column {
         for (plan in plans) {
             presets.find { it.id == plan.id }?.let { preset ->
-                key(preset.id) { BasalPlanRow(preset,false,false) {} }
+                key(preset.id) { BasalPlanRow(preset,false,null) {} }
             }
         }
     }

@@ -73,9 +73,29 @@ internal object DemoGlucoseSource {
         }
     }
 
+    val cycleOptions = listOf(10, 30, 60, 150, 300)
+    private data class Wave(val minutes: Int, val anchor: Long, val phase: Double) {
+        fun phaseAt(time: Long) = phase + 2.0 * Math.PI * (time - anchor) / (minutes * 60_000.0)
+    }
+    private val preferences by lazy { Applic.app.getSharedPreferences("demo_wave", 0) }
+    @Volatile private var waveState: Wave? = null
+    @Synchronized private fun wave(): Wave = waveState ?: Wave(
+        preferences.getInt("minutes",150).takeIf { it in cycleOptions } ?: 150,
+        preferences.getLong("anchor",0L),
+        Double.fromBits(preferences.getLong("phase",0L))
+    ).also { waveState = it }
+    val cycleMinutes: Int get() = wave().minutes
+    @Synchronized fun setCycleMinutes(minutes: Int) {
+        require(minutes in cycleOptions)
+        val now = System.currentTimeMillis()
+        val updated = Wave(minutes, now, wave().phaseAt(now) % (2.0 * Math.PI))
+        preferences.edit().putInt("minutes",minutes).putLong("anchor",now)
+            .putLong("phase",updated.phase.toBits()).apply()
+        waveState = updated
+    }
     private fun reading(family: Int, time: Long): VirtualGlucoseSensorBridge.Reading {
-        val phase = (time / 60_000L) * .042 + family
-        val value = (105 + (family % 12) * 7 + 46 * sin(phase)).toFloat()
+        val phase = wave().phaseAt(time) + family
+        val value = (175.0 + 125.0 * sin(phase)).toFloat()
         return VirtualGlucoseSensorBridge.Reading(time, value, rawMgdl = value)
     }
 }

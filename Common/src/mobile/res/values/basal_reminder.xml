@@ -2,9 +2,13 @@
     <string name="basal_title">Long-acting insulin</string>
     <string name="basal_later">Snooze 15 min</string>
     <string name="basal_confirm">Confirm dose taken</string>
-    <string name="basal_plan">Daily reminder</string>
+    <string name="basal_plan">Insulin reminder</string>
     <string name="basal_dose">Usual dose (optional)</string>
     <string name="basal_taken">Dose taken (U)</string>
     <string name="basal_link">Count toward today’s plan</string>
     <string name="basal_error">Could not save. Try again.</string>
+    <string name="basal_twice">Every 12 hours</string>
+    <string name="basal_daily">Daily</string>
+    <string name="basal_weekly">Weekly</string>
+    <string name="demo_wave_period">Demo glucose wave · %1$d min per cycle</string>
 </resources>
