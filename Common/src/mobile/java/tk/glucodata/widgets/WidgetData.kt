@@ -74,8 +74,9 @@ data class WidgetSnapshot(
     }
 }
 
-data class WidgetSensorDays(val total: Int, val remaining: Float) {
-    fun fillForDay(index: Int): Float = (remaining - index).coerceIn(0f, 1f)
+data class WidgetSensorDays(val total: Int, val endMs: Long) {
+    fun remainingAt(nowMs: Long): Float =
+        ((endMs - nowMs) / 86_400_000.0).coerceIn(0.0, total.toDouble()).toFloat()
 }
 
 object WidgetDataSource {
@@ -116,11 +117,11 @@ object WidgetDataSource {
             delta = delta(display, history),
             range = thresholds(),
             isMmol = Applic.unit == 1,
-            sensorDays = sensorDays(context, serial, now)
+            sensorDays = sensorDays(context, serial)
         )
     }
 
-    private fun sensorDays(context: Context, serial: String?, now: Long): WidgetSensorDays? {
+    private fun sensorDays(context: Context, serial: String?): WidgetSensorDays? {
         val sensor = tk.glucodata.SensorIdentity.resolveNativeHistorySensorNames(serial)
             .firstNotNullOfOrNull { name -> runCatching { Natives.getSensorUiSnapshot(name) }.getOrNull() }
             ?: return null
@@ -136,9 +137,7 @@ object WidgetDataSource {
         fun days(milliseconds: Long): Int =
             if (milliseconds > 0L) (1L + (milliseconds - 1L) / 86_400_000L).toInt() else 0
 
-        val total = days(end - start)
-        val remaining = ((end - now) / 86_400_000.0).coerceIn(0.0, total.toDouble()).toFloat()
-        return WidgetSensorDays(total, remaining)
+        return WidgetSensorDays(days(end - start), end)
     }
 
     private fun delta(current: CurrentDisplaySource.Snapshot?, history: List<GlucosePoint>): Float? {

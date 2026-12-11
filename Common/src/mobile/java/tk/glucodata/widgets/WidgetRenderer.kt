@@ -106,10 +106,12 @@ class WidgetRenderer(private val context: Context) {
             val glyphBottom = if (bounds.height() > 0) bounds.bottom.toFloat() else b
             canvas.drawText(value, x, (top + bottom - glyphTop - glyphBottom) / 2f, p)
         }
+        val now = java.util.Date()
         val sensorDays = snapshot.sensorDays?.takeIf { config.showSensorDays }
         val detailTop = if (sensorDays != null) h * .62f else h * .5f
         if (sensorDays != null) {
             val dayCount = sensorDays.total
+            val remaining = sensorDays.remainingAt(now.time)
             val start = min(12f * pxPerDp, w * .08f)
             val availableWidth = w - start * 2f
             val gap = min(3f * pxPerDp, availableWidth / dayCount * .28f)
@@ -119,7 +121,7 @@ class WidgetRenderer(private val context: Context) {
             val thickness = min(2f * pxPerDp, h * .04f)
             val markerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
             for (day in 0 until dayCount) {
-                val fill = sensorDays.fillForDay(day)
+                val fill = (remaining - day).coerceIn(0f, 1f)
                 val x = start + day * pitch
                 val radius = thickness / 2f
                 markerPaint.color = if (fill == 1f) Color.WHITE else 0x407F7F7F
@@ -133,7 +135,6 @@ class WidgetRenderer(private val context: Context) {
                 }
             }
         }
-        val now = java.util.Date()
         val clock = android.text.format.DateFormat.getTimeFormat(context).format(now)
         val date = android.text.format.DateFormat.format("EEEE, d MMMM", now).toString()
         text(clock, 12f * pxPerDp, w * (if (hasWeather) .30f else .48f), 0f, h / 2f, mainSize, true, false)
