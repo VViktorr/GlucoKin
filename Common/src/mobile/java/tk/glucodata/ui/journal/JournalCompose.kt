@@ -255,7 +255,7 @@ fun buildJournalChartMarkers(
             },
             accentColor = preset?.accentColor ?: food?.accentColor ?: journalTypeColor(entry.type).toArgb(),
             badgeText = journalMarkerBadge(entry.type),
-            detailText = journalMarkerDetail(entry, preset, unit),
+            detailText = if (entry.type == JournalEntryType.CARBS) chartMealLabel(entry) else journalMarkerDetail(entry, preset, unit),
             amount = entry.amount,
             chartGlucoseValue = chartValue,
             chartYFraction = chartYFraction,
@@ -3186,6 +3186,19 @@ private fun journalMarkerBadge(type: JournalEntryType): String {
         JournalEntryType.NOTE -> "N"
         JournalEntryType.TEMP_BASAL -> "T"
     }
+}
+
+private fun chartMealLabel(entry: JournalEntry): String {
+    val context = Applic.app
+    return buildList {
+        entry.amount?.let { journalMarkerAmountText(JournalEntryType.CARBS, it) }?.let(::add)
+        entry.proteinGrams?.takeIf { it.isFinite() && it > 0f }?.let {
+            add(context.getString(R.string.chart_meal_protein, formatFloatForEditor(it)))
+        }
+        entry.fatGrams?.takeIf { it.isFinite() && it > 0f }?.let {
+            add(context.getString(R.string.chart_meal_fat, formatFloatForEditor(it)))
+        }
+    }.joinToString(" ")
 }
 
 private fun journalMarkerDetail(
