@@ -1,0 +1,10 @@
+<resources>
+    <string name="basal_title">Long-acting insulin</string>
+    <string name="basal_later">Snooze 15 min</string>
+    <string name="basal_confirm">Confirm dose taken</string>
+    <string name="basal_plan">Daily reminder</string>
+    <string name="basal_dose">Usual dose (optional)</string>
+    <string name="basal_taken">Dose taken (U)</string>
+    <string name="basal_link">Count toward today’s plan</string>
+    <string name="basal_error">Could not save. Try again.</string>
+</resources>

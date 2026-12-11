@@ -443,7 +443,14 @@ fun JournalEntrySheet(
     var showTimePicker by remember(existingEntry?.id, initialType, selectedTimestamp) { mutableStateOf(false) }
     var noteFieldFocused by remember(existingEntry?.id) { mutableStateOf(false) }
     val selectedInsulinPreset = draft.insulinPresetId?.let(presetsById::get)
+    var linkBasal by remember(draft.insulinPresetId, draft.timestamp) { mutableStateOf(false) }
     val saveInputs = draft.toInputs(unit, sensorSerialProvider(), presetsById, foodMacrosEnabled)
+        .map { input ->
+            if (linkBasal && input.id == null && input.type == JournalEntryType.INSULIN && input.insulinPresetId != null &&
+                BasalReminder.plan(context, input.insulinPresetId) != null)
+                input.copy(sourceRecordId = BasalReminder.key(input.insulinPresetId, BasalReminder.day(input.timestamp)))
+            else input
+        }
     val canSave = saveInputs.isNotEmpty()
     val calculatorProfile = remember(doseProfile, draft.timestamp) {
         doseProfile?.at(draft.timestamp)?.takeIf {
@@ -702,6 +709,13 @@ fun JournalEntrySheet(
                                 )
                             }
                         )
+                    }
+                    if (selectedInsulinPreset != null && isDailyBasal(selectedInsulinPreset)) {
+                        journalSheetItem(formFocus, key = "basal_reminder") {
+                            BasalPlanRow(selectedInsulinPreset, existingEntry == null &&
+                                BasalReminder.day(draft.timestamp) == BasalReminder.day(System.currentTimeMillis()),
+                                linkBasal) { linkBasal = it }
+                        }
                     }
                     val windowPresets = when {
                         // Two pills: both windows stay visible, each under its own pill.

@@ -101,6 +101,9 @@ class JournalRepository {
             val idMatch = input.id?.let { dao.getEntryById(it) }
             val recoveryMatch = recoveryId?.let { dao.getEntryByRecoveryId(it) }
             val sourceMatch = sourceRecordId?.let { dao.getEntryBySourceRecordId(it) }
+            if (input.id == null && sourceMatch != null && sourceRecordId?.startsWith("basal-reminder/") == true) {
+                return@withTransaction Triple(sourceMatch.id, sourceMatch, sourceMatch)
+            }
             val remoteMatches = nsRemoteId?.let {
                 dao.getEntriesByNightscoutRemoteIdAndType(it, input.type.storageValue)
             }.orEmpty()
@@ -243,6 +246,13 @@ class JournalRepository {
             // redundant local copy. This must never create a remote delete tombstone.
             redundantOverlap.forEach { dao.deleteEntryById(it.id) }
             Triple(rowId, entity, existing)
+        }
+        if (input.sourceRecordId?.startsWith("basal-reminder/") == true && input.insulinPresetId != null) {
+            val reminder = tk.glucodata.ui.journal.BasalReminder
+            val pending = reminder.pending(Applic.app, input.insulinPresetId)
+            if (pending != null && input.sourceRecordId == reminder.key(input.insulinPresetId, pending)) {
+                reminder.clear(Applic.app, input.insulinPresetId)
+            }
         }
         val mirroredWrite = isExternalJournalMirrorSource(JournalEntrySource.fromStorage(entity.source))
         if (affectsIob(entity.entryType) || affectsIob(existing?.entryType)) {

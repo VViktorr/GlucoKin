@@ -1,0 +1,10 @@
+<resources>
+    <string name="basal_title">Insulina długodziałająca</string>
+    <string name="basal_later">Odłóż 15 min</string>
+    <string name="basal_confirm">Potwierdź podanie</string>
+    <string name="basal_plan">Codzienne przypomnienie</string>
+    <string name="basal_dose">Zwykła dawka (opcjonalna)</string>
+    <string name="basal_taken">Podana dawka (j.)</string>
+    <string name="basal_link">Zalicz do dzisiejszego planu</string>
+    <string name="basal_error">Nie udało się zapisać. Spróbuj ponownie.</string>
+</resources>

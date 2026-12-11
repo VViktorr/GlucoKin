@@ -271,7 +271,7 @@ private fun PixelAlarmContent(
 }
 
 @Composable
-private fun AlarmHeader(
+internal fun AlarmHeader(
     alarmLabel: String,
     supportingText: String,
     compact: Boolean,
@@ -478,11 +478,14 @@ private fun HeroRow(
 }
 
 @Composable
-private fun ActionDock(
+internal fun ActionDock(
     compact: Boolean,
     onSnooze: () -> Unit,
     onDismiss: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    primaryLabel: String? = null,
+    secondaryLabel: String? = null,
+    primaryEnabled: Boolean = true
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -516,7 +519,7 @@ private fun ActionDock(
                         )
                     ) {
                         Text(
-                            text = stringResource(R.string.snooze),
+                            text = secondaryLabel ?: stringResource(R.string.snooze),
                             style = MaterialTheme.typography.titleMedium
                         )
                     }
@@ -527,6 +530,7 @@ private fun ActionDock(
             // snoozes, with the same weight, so the alarm is still answered in one tap.
             Button(
                 onClick = onDismiss ?: onSnooze,
+                enabled = primaryEnabled,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = if (compact) 82.dp else 90.dp),
@@ -538,7 +542,7 @@ private fun ActionDock(
                 )
             ) {
                 Text(
-                    text = stringResource(if (onDismiss != null) R.string.stop else R.string.snooze),
+                    text = primaryLabel ?: stringResource(if (onDismiss != null) R.string.stop else R.string.snooze),
                     style = MaterialTheme.typography.headlineSmall.copy(
                         letterSpacing = (-0.1).sp
                     )
@@ -548,7 +552,7 @@ private fun ActionDock(
     }
 }
 
-private fun severityColorScheme(severity: AlarmSeverity) = when (severity) {
+internal fun severityColorScheme(severity: AlarmSeverity) = when (severity) {
     AlarmSeverity.LOW -> darkColorScheme(
         primary = Color(0xFFFFB4A8),
         onPrimary = Color(0xFF561E10),

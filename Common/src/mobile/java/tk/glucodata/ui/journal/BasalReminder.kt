@@ -1,0 +1,140 @@
+package tk.glucodata.ui.journal
+
+import android.app.*
+import android.content.*
+import android.net.Uri
+import android.provider.Settings
+import androidx.core.app.NotificationCompat
+import kotlinx.coroutines.*
+import tk.glucodata.alerts.AlertStateTracker
+import tk.glucodata.alerts.AlertType
+import tk.glucodata.RestrictedMode
+import tk.glucodata.R
+import tk.glucodata.data.journal.*
+import java.time.*
+
+internal data class BasalPlan(val id: Long, val name: String, val minute: Int, val dose: String)
+
+internal object BasalReminder {
+    const val FIRE = "basal.fire"
+    const val LATER = "basal.later"
+    const val CONFIRM = "basal.confirm"
+    const val OPEN = "basal.open"
+    private const val CHANNEL = "daily_basal_reminder"
+    private fun prefs(c: Context) = c.getSharedPreferences("daily_basal_reminders", Context.MODE_PRIVATE)
+    fun plan(c: Context, id: Long): BasalPlan? {
+        val p = prefs(c)
+        val name = p.getString("name$id", null) ?: return null
+        return BasalPlan(id, name, p.getInt("minute$id", 1260), p.getString("dose$id", "").orEmpty())
+    }
+    fun plans(c: Context) = prefs(c).all.keys.filter { it.startsWith("name") }
+        .mapNotNull { it.removePrefix("name").toLongOrNull()?.let { id -> plan(c,id) } }
+    fun pending(c: Context,id: Long) = prefs(c).getString("pending$id", null)
+    fun key(id: Long, day: String) = "basal-reminder/$id/$day"
+    fun day(time: Long) = Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).toLocalDate().toString()
+    private fun intent(c: Context, action: String, id: Long, day: String): PendingIntent {
+        val activity = action == OPEN
+        val i = Intent(c, if (activity) BasalReminderActivity::class.java else BasalReminderReceiver::class.java)
+            .setAction(action).setData(Uri.parse("glucokin://basal/$id/$action"))
+            .putExtra("id", id).putExtra("day",day)
+        // User actions retain their original occurrence even when the next reminder opens.
+        if (action != FIRE) i.data = Uri.parse("glucokin://basal/$id/$action/$day")
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        return if (activity) PendingIntent.getActivity(c,0,i,flags) else PendingIntent.getBroadcast(c,0,i,flags)
+    }
+    fun configure(c: Context, p: BasalPlan, enabled: Boolean) {
+        clear(c,p.id)
+        val edit = prefs(c).edit()
+        if (enabled) edit.putString("name${p.id}",p.name).putInt("minute${p.id}",p.minute).putString("dose${p.id}",p.dose)
+        else edit.remove("name${p.id}")
+        edit.apply()
+        val alarm = requireNotNull(c.getSystemService(AlarmManager::class.java))
+        if (enabled) schedule(c,p) else alarm.cancel(intent(c,FIRE,p.id,""))
+    }
+    fun schedule(c: Context,p: BasalPlan) {
+        val now = ZonedDateTime.now()
+        val time = LocalTime.of(p.minute / 60,p.minute % 60)
+        var at = now.toLocalDate().atTime(time).atZone(now.zone)
+        if (!at.isAfter(now)) at = at.toLocalDate().plusDays(1).atTime(time).atZone(now.zone)
+        set(c,p.id,at.toLocalDate().toString(),at.toInstant().toEpochMilli(),FIRE)
+    }
+    private fun set(c: Context,id: Long,day: String,at: Long,action: String) {
+        requireNotNull(c.getSystemService(AlarmManager::class.java)).setExactAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,at,intent(c,action,id,day))
+    }
+    fun clear(c: Context,id: Long) {
+        pending(c,id)?.let { date ->
+            requireNotNull(c.getSystemService(AlarmManager::class.java)).cancel(intent(c,"basal.repeat",id,date))
+        }
+        prefs(c).edit().remove("pending$id").remove("repeat$id").apply()
+        requireNotNull(c.getSystemService(NotificationManager::class.java)).cancel("basal$id",1)
+    }
+    fun notify(c: Context,p: BasalPlan,date: String) {
+        prefs(c).edit().putString("pending${p.id}",date).apply()
+        val nm = requireNotNull(c.getSystemService(NotificationManager::class.java))
+        val channel = NotificationChannel(CHANNEL,c.getString(R.string.basal_title),NotificationManager.IMPORTANCE_HIGH)
+        channel.setSound(Settings.System.DEFAULT_ALARM_ALERT_URI,android.media.AudioAttributes.Builder()
+            .setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
+        channel.enableVibration(true)
+        nm.createNotificationChannel(channel)
+        val open = intent(c,OPEN,p.id,date)
+        val glucoseAlarmActive = listOf(AlertType.LOW, AlertType.VERY_LOW, AlertType.HIGH, AlertType.VERY_HIGH).any {
+            AlertStateTracker.isEpisodeActive(it) && !AlertStateTracker.isDismissed(it)
+        }
+        val n = NotificationCompat.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setCategory(NotificationCompat.CATEGORY_ALARM).setContentTitle(p.name)
+            .setContentText(c.getString(R.string.basal_title) + " · " + date + " " + p.dose)
+            .setContentIntent(open)
+            .addAction(0,c.getString(R.string.basal_later),intent(c,LATER,p.id,date))
+        if (!glucoseAlarmActive) n.setFullScreenIntent(open,true)
+        if (p.dose.isNotBlank() && RestrictedMode.current().canEditJournal) n.addAction(0,c.getString(R.string.basal_confirm),intent(c,CONFIRM,p.id,date))
+        nm.notify("basal${p.id}",1,n.build())
+    }
+    suspend fun handle(c: Context,i: Intent) {
+        val id = i.getLongExtra("id",-1)
+        val date = i.getStringExtra("day").orEmpty()
+        if (i.action in setOf(Intent.ACTION_BOOT_COMPLETED,Intent.ACTION_TIME_CHANGED,Intent.ACTION_TIMEZONE_CHANGED,Intent.ACTION_MY_PACKAGE_REPLACED)) {
+            for (p in plans(c)) {
+                schedule(c,p)
+                val old = pending(c,p.id) ?: continue
+                val at = prefs(c).getLong("repeat${p.id}",0)
+                if (old != LocalDate.now().toString() || JournalRepository().hasEntryWithSourceRecordId(key(p.id,old))) clear(c,p.id)
+                else if (at > System.currentTimeMillis()) set(c,p.id,old,at,"basal.repeat")
+                else notify(c,p,old)
+            }
+            return
+        }
+        val p = plan(c,id) ?: return
+        if (i.action == FIRE) schedule(c,p)
+        else if (pending(c,id) != date) return
+        if (JournalRepository().hasEntryWithSourceRecordId(key(id,date))) { clear(c,id); return }
+        when (i.action) {
+            FIRE, "basal.repeat" -> notify(c,p,date)
+            LATER -> {
+                val at = System.currentTimeMillis() + 15 * 60_000
+                set(c,id,date,at,"basal.repeat")
+                prefs(c).edit().putLong("repeat$id",at).apply()
+                requireNotNull(c.getSystemService(NotificationManager::class.java)).cancel("basal$id",1)
+            }
+            CONFIRM -> confirm(c,p,date,p.dose,System.currentTimeMillis())
+        }
+    }
+    suspend fun confirm(c: Context,p: BasalPlan,date: String,dose: String,time: Long) {
+        if (!RestrictedMode.current().canEditJournal || pending(c,p.id) != date || plan(c,p.id) != p) return
+        val units = dose.replace(',','.').toFloatOrNull()?.takeIf { it.isFinite() && it > 0 } ?: return
+        val repo = JournalRepository()
+        val key = key(p.id,date)
+        if (!repo.hasEntryWithSourceRecordId(key)) repo.upsertEntry(JournalEntryInput(timestamp=time,type=JournalEntryType.INSULIN,
+            title=p.name,amount=units,insulinPresetId=p.id,sourceRecordId=key))
+        clear(c,p.id)
+    }
+}
+class BasalReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context,intent: Intent) {
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try { BasalReminder.handle(context,intent) }
+            finally { pending.finish() }
+        }
+    }
+}
