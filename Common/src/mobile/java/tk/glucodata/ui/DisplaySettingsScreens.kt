@@ -748,13 +748,19 @@ private fun GlucoseChartDotSettings() {
                         drawLine(grid, androidx.compose.ui.geometry.Offset(x, 0f),
                             androidx.compose.ui.geometry.Offset(x, size.height))
                     }
-                    val levels = listOf(.65f, .50f, .58f, .30f, .36f, .44f)
-                    val points = levels.mapIndexed { index, y ->
-                        androidx.compose.ui.geometry.Offset(size.width * (index + .5f) / levels.size, size.height * y)
-                    }
                     val stroke = 3.dp.toPx() * GlucoseChartDots.lineWidth
-                    if (enabled) points.forEach { drawCircle(ink, stroke * GlucoseChartDots.scale / 2f, it) }
-                    else points.zipWithNext().forEach { (a, b) -> drawLine(ink, a, b, stroke) }
+                    fun drawSample(values: List<Float>, color: Color, dots: Boolean) {
+                        val points = values.mapIndexed { index, y ->
+                            androidx.compose.ui.geometry.Offset(size.width * (index + .5f) / values.size, size.height * y)
+                        }
+                        if (dots) {
+                            points.forEach { drawCircle(color, stroke * GlucoseChartDots.scale / 2f, it) }
+                        } else {
+                            points.zipWithNext().forEach { (a, b) -> drawLine(color, a, b, stroke) }
+                        }
+                    }
+                    drawSample(listOf(.76f, .61f, .68f, .51f), ink.copy(alpha = .55f), GlucoseChartDots.historyEnabled)
+                    drawSample(listOf(.46f, .31f, .39f, .20f, .24f, .32f), ink, GlucoseChartDots.streamEnabled)
                 }
                 SettingsSlider(title = stringResource(R.string.chart_line_width),
                     valueText = stringResource(R.string.percentage_format, (GlucoseChartDots.lineWidth * 100).roundToInt()),
@@ -768,8 +774,16 @@ private fun GlucoseChartDotSettings() {
             SettingsSwitchItem(
                 title = stringResource(R.string.dashboard_glucose_chart_dots),
                 searchAnchor = SettingsSearchAnchors.forRow(R.string.dashboard_glucose_chart_dots),
-                checked = enabled,
-                onCheckedChange = GlucoseChartDots::set,
+                checked = GlucoseChartDots.streamEnabled,
+                onCheckedChange = GlucoseChartDots::setStream,
+                position = CardPosition.MIDDLE,
+                containerColor = Color.Transparent,
+            )
+            SettingsSwitchItem(
+                title = stringResource(R.string.dashboard_glucose_chart_history_dots),
+                searchAnchor = SettingsSearchAnchors.forRow(R.string.dashboard_glucose_chart_history_dots),
+                checked = GlucoseChartDots.historyEnabled,
+                onCheckedChange = GlucoseChartDots::setHistory,
                 position = CardPosition.MIDDLE,
                 containerColor = Color.Transparent,
             )

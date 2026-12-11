@@ -521,6 +521,7 @@ private fun PreviewWindowNavigator(
     chartModel: tk.glucodata.chart.HistoryChartModel,
     previewCenterTime: Long,
     viewMode: Int,
+    drawsSensorHistory: Boolean,
     rangeThresholds: ChartRangeThresholds,
     rangePalette: ChartRangePalette,
     isMmol: Boolean,
@@ -650,7 +651,7 @@ private fun PreviewWindowNavigator(
                     cornerRadius = CornerRadius(10f, 10f)
                 )
 
-                val dots = GlucoseChartDots.enabled
+                val dots = GlucoseChartDots.forLane(drawsSensorHistory)
                 val dotScale = if (dots) GlucoseChartDots.scale else 1f
                 val previewStroke = 2.5.dp.toPx() * GlucoseChartDots.lineWidth
                 val previewPath = Path()
@@ -1215,6 +1216,16 @@ fun InteractiveGlucoseChart(
     val renderData = resolution.renderData
     val peerChartSeries = resolution.peerChartSeries
     val chartModel = resolution.chartModel
+    val sensorIds = remember(chartModel) { chartModel.series.map { it.sensorId } }
+    val sensorsWithHistory = remember(sensorIds) {
+        sensorIds.filterTo(mutableSetOf()) { sensorId ->
+            val snapshot = tk.glucodata.Natives.getSensorUiSnapshot(sensorId)
+            // Native Libre 1/2 share kind 2. Managed driver shells have a
+            // separate family code and their raw lane is not Libre history.
+            snapshot?.getOrNull(0) == 2L && snapshot.getOrNull(5) == 0L &&
+                !SensorIdentity.usesNativeDirectStreamShell(sensorId)
+        }
+    }
     val renderedInputs = resolution.inputs ?: resolutionInputs
     val primarySerial = renderedInputs.primarySerial
     val primaryIdentityColor = Color(renderedInputs.primaryColorArgb)
@@ -3112,8 +3123,7 @@ fun InteractiveGlucoseChart(
                     }
                 }
 
-                val dots = GlucoseChartDots.enabled
-                val dotScale = if (dots) GlucoseChartDots.scale else 1f
+                val dotScale = GlucoseChartDots.scale
                 // --- PEER LINES (from the resolved model) ---
                 if (chartModel.peers.isNotEmpty()) {
                     val peerStroke = 2.dp.toPx() * GlucoseChartDots.lineWidth
@@ -3122,11 +3132,13 @@ fun InteractiveGlucoseChart(
                     for (series in chartModel.peers) {
                         val color = Color(series.colorArgb)
                         val brush = peerBrushes[series.sensorId]
+                        val hasHistory = series.sensorId in sensorsWithHistory
                         // The peer's other lane first, under its main run: the
                         // same subtle treatment, a touch fainter and thinner so
                         // the two lanes of one sensor still read as one sensor.
                         for (lane in series.secondaryLanes) {
                             if (lane.kind == tk.glucodata.chart.ChartLaneKind.CALIBRATION_PREVIEW) continue
+                            val dots = GlucoseChartDots.forLane(hasHistory && lane.kind == tk.glucodata.chart.ChartLaneKind.RAW)
                             for (run in lane.runs) {
                                 reusablePeerPath.rewind()
                                 var first = true
@@ -3156,6 +3168,7 @@ fun InteractiveGlucoseChart(
                                 }
                             }
                         }
+                        val dots = GlucoseChartDots.forLane(hasHistory && (series.viewMode == 1 || series.viewMode == 3))
                         for (run in series.runs) {
                             val width = if (run.look == tk.glucodata.chart.ChartLook.MAIN) mainStroke else peerStroke
                             val dotDiameter = width * dotScale
@@ -3204,6 +3217,8 @@ fun InteractiveGlucoseChart(
                 run {
                     val primarySeries = chartModel.primary ?: return@run
                     if (primarySeries.isEmpty) return@run
+                    val hasHistory = primarySeries.sensorId in sensorsWithHistory
+                    val dots = GlucoseChartDots.forLane(hasHistory && (renderViewMode == 1 || renderViewMode == 3))
                     val timeScale = dataWidth / animDur
                     val yScale = if (cYRange < 0.001f) 0f else chartHeight / cYRange
                     val cullMargin = ChartGap.THRESHOLD_MS
@@ -3240,7 +3255,7 @@ fun InteractiveGlucoseChart(
                         0.46f
                     ).copy(alpha = 0.44f)
 
-                    fun addRun(path: Path, run: tk.glucodata.chart.ChartRun, lineRun: ChartLineRun, width: Float) {
+                    fun addRun(path: Path, run: tk.glucodata.chart.ChartRun, lineRun: ChartLineRun, width: Float, dots: Boolean) {
                         var first = true
                         var lastX = -10000f
                         var lastY = -10000f
@@ -3270,12 +3285,14 @@ fun InteractiveGlucoseChart(
                             lastX = px; lastY = py
                         }
                     }
-                    fun drawIsolated(run: ChartLineRun, color: Color, strokeWidth: Float) {
+                    fun drawIsolated(run: ChartLineRun, color: Color, strokeWidth: Float, dots: Boolean) {
                         if (!dots) run.isolatedPoints.forEach { point -> drawCircle(color = color, radius = strokeWidth / 2f, center = point) }
                     }
 
                     // Secondary lanes first, under everything.
                     for (lane in primarySeries.secondaryLanes) {
+                        val laneDots = if (lane.kind == tk.glucodata.chart.ChartLaneKind.CALIBRATION_PREVIEW) dots
+                            else GlucoseChartDots.forLane(hasHistory && lane.kind == tk.glucodata.chart.ChartLaneKind.RAW)
                         val path = when (lane.kind) {
                             tk.glucodata.chart.ChartLaneKind.RAW -> reusableRawPath
                             tk.glucodata.chart.ChartLaneKind.AUTO -> reusableAutoPath
@@ -3284,7 +3301,7 @@ fun InteractiveGlucoseChart(
                         path.rewind()
                         val lineRun = ChartLineRun()
                         val width = if (lane.kind == tk.glucodata.chart.ChartLaneKind.CALIBRATION_PREVIEW) 1.dp.toPx() else laneStroke
-                        lane.runs.forEach { addRun(path, it, lineRun, width) }
+                        lane.runs.forEach { addRun(path, it, lineRun, width, laneDots) }
                         lineRun.flush()
                         when (lane.kind) {
                             tk.glucodata.chart.ChartLaneKind.CALIBRATION_PREVIEW -> {
@@ -3292,13 +3309,13 @@ fun InteractiveGlucoseChart(
                                 // it can never read as the value.
                                 val previewColor = primaryColor.copy(alpha = 0.45f)
                                 val previewStroke = 1.dp.toPx()
-                                drawPath(path, previewColor, style = glucoseSampleStyle(dots, previewStroke))
-                                drawIsolated(lineRun, previewColor, previewStroke)
+                                drawPath(path, previewColor, style = glucoseSampleStyle(laneDots, previewStroke))
+                                drawIsolated(lineRun, previewColor, previewStroke, laneDots)
                             }
                             else -> {
                                 val color = if (lane.kind == tk.glucodata.chart.ChartLaneKind.RAW) rawLaneColor else autoLaneColor
-                                drawPath(path, color, style = glucoseSampleStyle(dots, laneStroke))
-                                drawIsolated(lineRun, color, laneStroke)
+                                drawPath(path, color, style = glucoseSampleStyle(laneDots, laneStroke))
+                                drawIsolated(lineRun, color, laneStroke, laneDots)
                             }
                         }
                     }
@@ -3309,19 +3326,19 @@ fun InteractiveGlucoseChart(
                     val demotedRun = ChartLineRun()
                     val mainRun = ChartLineRun()
                     for (run in primarySeries.runs) {
-                        if (run.look == tk.glucodata.chart.ChartLook.MAIN) addRun(reusablePath, run, mainRun, mainStroke)
-                        else addRun(reusableDemotedPath, run, demotedRun, laneStroke)
+                        if (run.look == tk.glucodata.chart.ChartLook.MAIN) addRun(reusablePath, run, mainRun, mainStroke, dots)
+                        else addRun(reusableDemotedPath, run, demotedRun, laneStroke, dots)
                     }
                     demotedRun.flush()
                     mainRun.flush()
                     drawPath(reusableDemotedPath, demotedColor, style = glucoseSampleStyle(dots, laneStroke))
-                    drawIsolated(demotedRun, demotedColor, laneStroke)
+                    drawIsolated(demotedRun, demotedColor, laneStroke, dots)
                     if (doTintMain) {
                         drawPath(reusablePath, brush = gradientBrush, style = glucoseSampleStyle(dots, mainStroke))
                     } else {
                         drawPath(reusablePath, primaryColor, style = glucoseSampleStyle(dots, mainStroke))
                     }
-                    drawIsolated(mainRun, primaryColor, mainStroke)
+                    drawIsolated(mainRun, primaryColor, mainStroke, dots)
                 }
 
                 fun addSmoothedPredictionOffsets(path: Path, samples: List<Offset>, moveToFirst: Boolean) {
@@ -5495,6 +5512,8 @@ fun InteractiveGlucoseChart(
                     chartModel = chartModel,
                     previewCenterTime = previewCenterTime,
                     viewMode = renderViewMode,
+                    drawsSensorHistory = chartModel.primary?.sensorId in sensorsWithHistory &&
+                        (renderViewMode == 1 || renderViewMode == 3),
                     rangeThresholds = rangeThresholds,
                     rangePalette = primaryTracePalette,
                     isMmol = isMmol,

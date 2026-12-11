@@ -39,7 +39,8 @@ data class WidgetSnapshot(
     val statusText: String?,
     val delta: Float?,
     val range: WidgetRange,
-    val isMmol: Boolean
+    val isMmol: Boolean,
+    val sensorDays: WidgetSensorDays? = null
 ) {
     val hasFreshReading: Boolean get() = current != null && dataState.isFresh
     val valueText: String get() = current?.primaryStr ?: "—"
@@ -72,6 +73,8 @@ data class WidgetSnapshot(
         return WidgetRangeStats(veryLow/n, low/n, inRange/n, high/n, veryHigh/n, (sum/points.size).toFloat())
     }
 }
+
+data class WidgetSensorDays(val total: Int, val remaining: Int)
 
 object WidgetDataSource {
     private fun thresholds(): WidgetRange {
@@ -110,8 +113,30 @@ object WidgetDataSource {
             statusText = status,
             delta = delta(display, history),
             range = thresholds(),
-            isMmol = Applic.unit == 1
+            isMmol = Applic.unit == 1,
+            sensorDays = sensorDays(serial, now)
         )
+    }
+
+    private fun sensorDays(serial: String?, now: Long): WidgetSensorDays? {
+        val sensor = tk.glucodata.SensorIdentity.resolveNativeHistorySensorNames(serial)
+            .firstNotNullOfOrNull { name -> runCatching { Natives.getSensorUiSnapshot(name) }.getOrNull() }
+            ?: return null
+        val start = sensor.getOrNull(2)?.takeIf { it > 0L } ?: return null
+        val expectedEnd = sensor.getOrNull(3) ?: 0L
+        val officialEnd = sensor.getOrNull(4) ?: 0L
+        val end = if (sensor.getOrNull(0) == 0x30L) {
+            officialEnd.takeIf { it > 0L } ?: expectedEnd
+        } else {
+            expectedEnd.takeIf { it > 0L } ?: officialEnd
+        }
+        if (end <= start) return null
+        fun days(milliseconds: Long): Int =
+            if (milliseconds > 0L) (1L + (milliseconds - 1L) / 86_400_000L).toInt() else 0
+
+        val total = days(end - start)
+        val remaining = days(end - now).coerceIn(0, total)
+        return WidgetSensorDays(total, remaining)
     }
 
     private fun delta(current: CurrentDisplaySource.Snapshot?, history: List<GlucosePoint>): Float? {

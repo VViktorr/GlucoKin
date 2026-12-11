@@ -542,6 +542,7 @@ internal class MetricDragState(
     private val onReordered: (List<StatsMetric>) -> Unit,
     private val onStart: () -> Unit = {},
     private val onStop: () -> Unit = {},
+    private val reorderOnRelease: Boolean = false,
     private val onCross: ((StatsMetric, StatsMetric, List<StatsMetric>) -> Unit)? = null
 ) {
     var dragging by mutableStateOf<StatsMetric?>(null)
@@ -565,15 +566,24 @@ internal class MetricDragState(
         offset = Offset.Zero
     }
 
-    fun stop() {
+    fun stop(commit: Boolean = true) {
+        if (dragging != null) {
+            if (commit && reorderOnRelease) moveToNearestSlot()
+            onStop()
+        }
         dragging = null
         offset = Offset.Zero
     }
 
     /** Returns true when the tile crossed into another tile's slot. */
     fun onDrag(delta: Offset): Boolean {
-        val metric = dragging ?: return false
+        if (dragging == null) return false
         offset += delta
+        return !reorderOnRelease && moveToNearestSlot()
+    }
+
+    private fun moveToNearestSlot(): Boolean {
+        val metric = dragging ?: return false
         val held = bounds[metric] ?: return false
         val centre = held.center + offset
         // Whichever slot the tile is now nearest to, and only once it is nearer to that
@@ -593,9 +603,14 @@ internal class MetricDragState(
         val from = order.indexOf(metric)
         val to = order.indexOf(target)
         if (from < 0 || to < 0 || from == to) return false
-        onReordered(order.moved(from, to))
+        val next = order.moved(from, to)
+        if (onCross != null) {
+            onCross.invoke(metric, target, next)
+        } else {
+            onReordered(next)
+        }
         // The tile has taken the target's slot; keep it under the finger.
-        offset += held.center - (bounds[target]?.center ?: held.center)
+        if (!reorderOnRelease) offset += held.center - nearest.value.center
         return true
     }
 }
@@ -606,6 +621,7 @@ internal fun rememberMetricDragState(
     onReordered: (List<StatsMetric>) -> Unit,
     onStart: () -> Unit = {},
     onStop: () -> Unit = {},
+    reorderOnRelease: Boolean = false,
     onCross: ((StatsMetric, StatsMetric, List<StatsMetric>) -> Unit)? = null
 ): MetricDragState {
     val latestOrder = rememberUpdatedState(order)
@@ -613,8 +629,8 @@ internal fun rememberMetricDragState(
     val start = rememberUpdatedState(onStart)
     val stop = rememberUpdatedState(onStop)
     val cross = rememberUpdatedState(onCross)
-    return remember {
-        MetricDragState({ latestOrder.value }, { reorder.value(it) }, { start.value() }, { stop.value() }) { metric, target, next ->
+    return remember(reorderOnRelease) {
+        MetricDragState({ latestOrder.value }, { reorder.value(it) }, { start.value() }, { stop.value() }, reorderOnRelease) { metric, target, next ->
             cross.value?.invoke(metric, target, next) ?: reorder.value(next)
         }
     }
@@ -651,7 +667,7 @@ internal fun Modifier.draggableMetric(
                 onLift()
             },
             onDragEnd = { state.stop() },
-            onDragCancel = { state.stop() }
+            onDragCancel = { state.stop(commit = false) }
         ) { change, amount ->
             change.consume()
             if (state.onDrag(amount)) onTick()

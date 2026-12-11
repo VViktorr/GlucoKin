@@ -311,6 +311,12 @@ private fun WidgetDetailSettings(
 
         }
 
+        if (kind == WidgetSettingsKind.CHART || kind == WidgetSettingsKind.CLOCK_WEATHER) {
+            WidgetSwitch(stringResource(R.string.widget_show_sensor_days), config.showSensorDays) {
+                onChange(config.copy(showSensorDays = it))
+            }
+        }
+
         if (kind.hasWeather) {
             HorizontalDivider()
             Text(stringResource(R.string.widget_section_components), style = MaterialTheme.typography.titleMedium)

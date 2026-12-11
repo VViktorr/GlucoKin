@@ -56,4 +56,5 @@
 <string name="widget_apply_failed">Nie udało się zapisać ustawień. Spróbuj ponownie.</string>
 <string name="widget_apply_named_to_others">Zastosuj do pozostałych: %1$s</string>
 <string name="widget_apply_all_to_others">Przenieś wszystkie ustawienia do pozostałych widżetów</string>
+    <string name="widget_show_sensor_days">Pokazuj kreski dni pracy czujnika</string>
 </resources>

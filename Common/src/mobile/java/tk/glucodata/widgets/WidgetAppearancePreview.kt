@@ -63,7 +63,7 @@ internal fun WidgetAppearancePreview(kind: WidgetSettingsKind, config: WidgetCon
             List(24) { i -> GlucosePoint(timestamp - (23 - i) * 60_000L, (103f + i) / scale) },
             DisplayDataState.resolve(true, timestamp, timestamp, 5 * 60_000L, now),
             null, 0, false, if (fresh) null else staleLabel, if (fresh) 0f else null,
-            WidgetRange(54f / scale, 70f / scale, 180f / scale, 250f / scale), isMmol)
+            WidgetRange(54f / scale, 70f / scale, 180f / scale, 250f / scale), isMmol, sensorDays = WidgetSensorDays(total = 14, remaining = 4))
     }
     if (rendererKind == null) {
         val width = if (wide) 288 else 174
@@ -92,6 +92,16 @@ internal fun WidgetAppearancePreview(kind: WidgetSettingsKind, config: WidgetCon
                 Text(time, style = MaterialTheme.typography.labelSmall)
             }
             if (kind == WidgetSettingsKind.CHART) {
+                if (config.showSensorDays) {
+                    snapshot.sensorDays?.let { days ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                            repeat(days.total) { day ->
+                                Text("━", style = MaterialTheme.typography.labelSmall,
+                                    color = if (day < days.total - days.remaining) Color(0x407F7F7F) else Color.White)
+                            }
+                        }
+                    }
+                }
                 val color = palette.primary.toArgb()
                 val graph = remember(context, snapshot, width, color) {
                     tk.glucodata.widget.WidgetBitmapGenerators.generateChartBitmap(

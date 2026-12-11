@@ -106,6 +106,24 @@ class WidgetRenderer(private val context: Context) {
             val glyphBottom = if (bounds.height() > 0) bounds.bottom.toFloat() else b
             canvas.drawText(value, x, (top + bottom - glyphTop - glyphBottom) / 2f, p)
         }
+        val sensorDays = snapshot.sensorDays?.takeIf { config.showSensorDays }
+        val detailTop = if (sensorDays != null) h * .62f else h * .5f
+        if (sensorDays != null) {
+            val dayCount = sensorDays.total
+            val elapsed = dayCount - sensorDays.remaining
+            val pitch = min(9f * pxPerDp, w * .78f / dayCount)
+            val dash = pitch * .64f
+            val start = (w - pitch * (dayCount - 1) - dash) / 2f
+            val y = h * .55f
+            val thickness = min(2f * pxPerDp, h * .04f)
+            val markerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            for (day in 0 until dayCount) {
+                markerPaint.color = if (day < elapsed) 0x407F7F7F else Color.WHITE
+                val x = start + day * pitch
+                canvas.drawRoundRect(x, y, x + dash, y + thickness,
+                    thickness / 2f, thickness / 2f, markerPaint)
+            }
+        }
         val now = java.util.Date()
         val clock = android.text.format.DateFormat.getTimeFormat(context).format(now)
         val date = android.text.format.DateFormat.format("EEEE, d MMMM", now).toString()
@@ -135,11 +153,11 @@ class WidgetRenderer(private val context: Context) {
             repeat(2) {
                 val (width, height) = measure()
                 p.textSize *= min(1f, min((right - left - gap - 2f).coerceAtLeast(1f) / width.coerceAtLeast(1f),
-                    (h * .5f - 2f).coerceAtLeast(1f) / height.coerceAtLeast(1f)))
+                    (h - detailTop - 2f).coerceAtLeast(1f) / height.coerceAtLeast(1f)))
             }
             measure()
             val fm = p.fontMetrics
-            val baseline = h * .75f - (fm.top + fm.bottom) / 2f
+            val baseline = (detailTop + h - fm.top - fm.bottom) / 2f
             p.textAlign = Paint.Align.LEFT
             if (dateLabel.isNotBlank()) canvas.drawText(dateLabel,
                 left - min(0f, dateBounds.left.toFloat()), baseline, p)

@@ -1,6 +1,7 @@
 package tk.glucodata.ui
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -23,10 +24,11 @@ internal fun phoneUiFlag(key: String, default: Boolean): Boolean {
 }
 
 @Composable
-internal fun PhoneUiSwitch(key: String, default: Boolean, label: Int, icon: ImageVector? = null) {
+internal fun PhoneUiSwitch(key: String, default: Boolean, label: Int, icon: ImageVector? = null, iconTint: Color? = null) {
     val context = LocalContext.current
     SettingsSwitchItem(title = stringResource(label), checked = phoneUiFlag(key, default),
         icon = icon,
+        iconTint = iconTint,
         searchAnchor = SettingsSearchAnchors.forRow(label),
         onCheckedChange = { context.getSharedPreferences(context.packageName + "_preferences", 0)
             .edit().putBoolean(key, it).apply() })

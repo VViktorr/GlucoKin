@@ -78,7 +78,8 @@ data class WidgetConfig(
     val showDate: Boolean = true,
     val showWeather: Boolean = true,
     val showWeatherIcon: Boolean = true,
-    val showTemperature: Boolean = true
+    val showTemperature: Boolean = true,
+    val showSensorDays: Boolean = false
 ) {
     fun toJson() = JSONObject()
         .put("background", background.name)
@@ -110,6 +111,7 @@ data class WidgetConfig(
         .put("showWeather", showWeather)
         .put("showWeatherIcon", showWeatherIcon)
         .put("showTemperature", showTemperature)
+        .put("showSensorDays", showSensorDays)
 
     companion object {
         private inline fun <reified T : Enum<T>> enum(raw: String?, fallback: T): T =
@@ -155,7 +157,8 @@ data class WidgetConfig(
                     showDate = json.optBoolean("showDate", fallback.showDate),
                     showWeather = json.optBoolean("showWeather", fallback.showWeather),
                     showWeatherIcon = json.optBoolean("showWeatherIcon", fallback.showWeatherIcon),
-                    showTemperature = json.optBoolean("showTemperature", fallback.showTemperature)
+                    showTemperature = json.optBoolean("showTemperature", fallback.showTemperature),
+                    showSensorDays = json.optBoolean("showSensorDays", fallback.showSensorDays)
                 )
             } catch (_: Throwable) {
                 fallback
@@ -275,6 +278,7 @@ object WidgetConfigStore {
         "showDate", "showWeather", "weatherScale", "weatherIconScale", "temperatureScale",
         "weatherShiftDp", "showWeatherIcon", "showTemperature" -> kind.hasWeather
         "graphHours", "showTargetBand" -> kind.hasGraph
+        "showSensorDays" -> kind == WidgetSettingsKind.CHART || kind == WidgetSettingsKind.CLOCK_WEATHER
         "statsPeriod" -> kind.hasStats
         else -> false
     }

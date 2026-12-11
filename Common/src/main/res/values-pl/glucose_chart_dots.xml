@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dashboard_glucose_chart_dots">Wyświetlaj odczyty glukozy jako punkty</string>
+    <string name="dashboard_glucose_chart_dots">Pokazuj strumień jako punkty</string>
     <string name="dashboard_glucose_chart_dot_size">Rozmiar punktów na wykresie glukozy</string>
+    <string name="dashboard_glucose_chart_history_dots">Pokazuj historię czujnika jako punkty</string>
 </resources>
