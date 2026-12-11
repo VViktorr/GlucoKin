@@ -26,6 +26,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import tk.glucodata.ui.alerts.CommonAlertSettings
+import tk.glucodata.ui.alerts.SoundPicker
 import tk.glucodata.R
 import tk.glucodata.data.journal.JournalInsulinPreset
 import tk.glucodata.ui.*
@@ -82,8 +84,17 @@ internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked:
         }
         var hours by rememberSaveable { mutableIntStateOf(plan?.hours ?: choices.singleOrNull() ?: 0) }
         var weekday by rememberSaveable { mutableIntStateOf(plan?.weekday ?: LocalDate.now().dayOfWeek.value) }
+        var options by remember(preset.id) { mutableStateOf(BasalAlertOptions.read(context,preset.id)) }
+        var pickSound by rememberSaveable { mutableStateOf(false) }
+        if (pickSound) SoundPicker(currentUri = options.customSoundUri,alertTypeId = options.type.id,
+            soundVolumePercent = options.soundVolumePercent,intensityProfile = options.hapticProfile.name,
+            onSoundSelected = { uri ->
+                options = options.copy(customSoundUri = uri)
+                BasalAlertOptions.save(context,preset.id,options)
+                pickSound = false
+            },onDismiss = { pickSound = false })
         AlertDialog(onDismissRequest = { editing = false },title = { Text(label) },text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(preset.displayName)
                 for (choice in choices) {
                     FilterChip(selected = hours == choice,onClick = { hours = choice },
@@ -101,10 +112,16 @@ internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked:
                 OutlinedButton(onClick = {
                     TimePickerDialog(context,{ _,h,m -> minute = h*60+m },minute/60,minute%60,true).show()
                 }) { Text(if (hours == 12) clock(minute) + " / " + clock((minute+720)%1440) else clock(minute)) }
-                TextButton(onClick = { BasalReminder.test(context,BasalPlan(preset.id,preset.displayName,minute,if (hours == 12) "" else dose)) }) {
-                    Text(stringResource(R.string.basal_test))
-                }
                 if (hours != 12) OutlinedTextField(dose,{ dose = it },singleLine = true,label = { Text(stringResource(R.string.basal_dose)) })
+                CommonAlertSettings(config = options,onConfigChange = { updated ->
+                    options = updated
+                    BasalAlertOptions.save(context,preset.id,updated)
+                },onPickSound = { pickSound = true },
+                    onTest = { BasalReminder.test(context,BasalPlan(preset.id,preset.displayName,minute,if (hours == 12) "" else dose)) },
+                    onReset = {
+                        options = BasalAlertOptions.defaults
+                        BasalAlertOptions.save(context,preset.id,options)
+                    },isModified = options != BasalAlertOptions.defaults)
             }
         },confirmButton = {
             TextButton(enabled = hours in choices && (dose.isBlank() || validDose(dose)),onClick = {
@@ -119,8 +136,10 @@ internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked:
 
 class BasalReminderActivity : ComponentActivity() {
     override fun onDestroy() {
-        if (isFinishing && intent.action == BasalReminder.TEST)
+        if (isFinishing && intent.action == BasalReminder.TEST) {
+            tk.glucodata.BasalAlarmEffects.stop(BasalReminder.TEST)
             getSystemService(android.app.NotificationManager::class.java)?.cancel(BasalReminder.TEST,1)
+        }
         super.onDestroy()
     }
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -175,7 +194,7 @@ class BasalReminderActivity : ComponentActivity() {
                                 finish()
                             } catch (e: Exception) { error = true } finally { busy = false }
                         }
-                    },primaryLabel = stringResource(R.string.basal_confirm),secondaryLabel = stringResource(R.string.basal_later),
+                    },primaryLabel = stringResource(R.string.basal_confirm),secondaryLabel = stringResource(R.string.basal_snooze_minutes,BasalAlertOptions.read(this@BasalReminderActivity,intent.getLongExtra("id",p.id)).defaultSnoozeMinutes),
                         primaryEnabled = testing || validDose(dose) && !busy && tk.glucodata.RestrictedMode.current().canEditJournal && (!timeEdited || takenTime <= System.currentTimeMillis()))
                 }
             }

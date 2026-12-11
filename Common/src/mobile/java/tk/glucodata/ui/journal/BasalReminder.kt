@@ -8,6 +8,8 @@ import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.*
 import tk.glucodata.alerts.AlertStateTracker
 import tk.glucodata.alerts.AlertType
+import tk.glucodata.BasalAlarmEffects
+import tk.glucodata.alerts.AlertDeliveryMode
 import tk.glucodata.RestrictedMode
 import tk.glucodata.R
 import tk.glucodata.data.journal.*
@@ -28,7 +30,7 @@ internal object BasalReminder {
     const val LATER = "basal.later"
     const val CONFIRM = "basal.confirm"
     const val OPEN = "basal.open"
-    private const val CHANNEL = "daily_basal_reminder"
+    private const val CHANNEL = "basal_reminder_visual_v2"
     private fun prefs(c: Context) = c.getSharedPreferences("daily_basal_reminders", Context.MODE_PRIVATE)
     fun plan(c: Context, id: Long): BasalPlan? {
         val p = prefs(c)
@@ -78,6 +80,7 @@ internal object BasalReminder {
             AlarmManager.RTC_WAKEUP,at,intent(c,action,id,day))
     }
     fun clear(c: Context,id: Long) {
+        BasalAlarmEffects.stop("basal$id")
         pending(c,id)?.let { date ->
             requireNotNull(c.getSystemService(AlarmManager::class.java)).cancel(intent(c,"basal.repeat",id,date))
         }
@@ -87,15 +90,15 @@ internal object BasalReminder {
     private fun notificationManager(c: Context): NotificationManager {
         val nm = requireNotNull(c.getSystemService(NotificationManager::class.java))
         val channel = NotificationChannel(CHANNEL,c.getString(R.string.basal_title),NotificationManager.IMPORTANCE_HIGH)
-        channel.setSound(Settings.System.DEFAULT_ALARM_ALERT_URI,android.media.AudioAttributes.Builder()
-            .setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
-        channel.enableVibration(true)
+        channel.setSound(null,null)
+        channel.enableVibration(false)
         nm.createNotificationChannel(channel)
         return nm
     }
     const val TEST = "basal.test"
     fun test(c: Context, plan: BasalPlan) {
-        val screen = Intent(c,BasalReminderActivity::class.java).setAction(TEST)
+        val config = BasalAlertOptions.read(c,plan.id)
+        val screen = Intent(c,BasalReminderActivity::class.java).setAction(TEST).putExtra("id",plan.id)
             .putExtra("name",plan.name).putExtra("minute",plan.minute).putExtra("dose",plan.dose)
         val open = PendingIntent.getActivity(c,0,screen,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(c,CHANNEL)
@@ -103,9 +106,12 @@ internal object BasalReminder {
             .setContentTitle(c.getString(R.string.basal_test)).setContentText(plan.name)
             .setContentIntent(open).setTimeoutAfter(60_000).setAutoCancel(true).build()
         notificationManager(c).notify(TEST,1,notification)
-        c.startActivity(screen)
+        BasalAlarmEffects.play(c,TEST,config)
+        if (config.deliveryMode != AlertDeliveryMode.NOTIFICATION_ONLY && !BasalAlarmEffects.glucoseAlertActive()) c.startActivity(screen)
     }
     fun notify(c: Context,p: BasalPlan,date: String) {
+        val config = BasalAlertOptions.read(c,p.id)
+        if (!config.isActiveNow()) return
         prefs(c).edit().putString("pending${p.id}",date).apply()
         val nm = notificationManager(c)
         val open = intent(c,OPEN,p.id,date)
@@ -116,9 +122,10 @@ internal object BasalReminder {
             .setCategory(NotificationCompat.CATEGORY_ALARM).setContentTitle(p.name)
             .setContentText(c.getString(R.string.basal_title) + " · " + date.substringBefore('@') + " " + LocalTime.MIN.plusMinutes((date.substringAfter('@',"").toIntOrNull() ?: p.minute).toLong()) + " " + p.dose)
             .setContentIntent(open)
-            .addAction(0,c.getString(R.string.basal_later),intent(c,LATER,p.id,date))
-        if (!glucoseAlarmActive) n.setFullScreenIntent(open,true)
+            .addAction(0,c.getString(R.string.basal_snooze_minutes,config.defaultSnoozeMinutes),intent(c,LATER,p.id,date))
+        if (!glucoseAlarmActive && config.deliveryMode != AlertDeliveryMode.NOTIFICATION_ONLY) n.setFullScreenIntent(open,true)
         if (p.dose.isNotBlank() && RestrictedMode.current().canEditJournal) n.addAction(0,c.getString(R.string.basal_confirm),intent(c,CONFIRM,p.id,date))
+        BasalAlarmEffects.play(c,"basal${p.id}",config)
         nm.notify("basal${p.id}",1,n.build())
     }
     suspend fun handle(c: Context,i: Intent) {
@@ -136,13 +143,26 @@ internal object BasalReminder {
             return
         }
         val p = plan(c,id) ?: return
-        if (i.action == FIRE) schedule(c,p)
+        if (i.action == FIRE) {
+            schedule(c,p)
+            prefs(c).edit().remove("attempt$id").apply()
+        }
         else if (pending(c,id) != date) return
         if (JournalRepository().hasEntryWithSourceRecordId(key(id,date))) { clear(c,id); return }
         when (i.action) {
-            FIRE, "basal.repeat" -> notify(c,p,date)
+            FIRE, "basal.repeat" -> {
+                val config = BasalAlertOptions.read(c,id)
+                notify(c,p,date)
+                val count = prefs(c).getInt("attempt$id",0)
+                if (config.isActiveNow() && config.retryEnabled && (config.retryCount == 0 || count < config.retryCount)) {
+                    val at = System.currentTimeMillis() + config.retryIntervalMinutes.coerceAtLeast(1)*60_000L
+                    prefs(c).edit().putInt("attempt$id",count+1).putLong("repeat$id",at).apply()
+                    set(c,id,date,at,"basal.repeat")
+                }
+            }
             LATER -> {
-                val at = System.currentTimeMillis() + 15 * 60_000
+                BasalAlarmEffects.stop("basal$id")
+                val at = System.currentTimeMillis() + BasalAlertOptions.read(c,id).defaultSnoozeMinutes.coerceAtLeast(1) * 60_000L
                 set(c,id,date,at,"basal.repeat")
                 prefs(c).edit().putLong("repeat$id",at).apply()
                 requireNotNull(c.getSystemService(NotificationManager::class.java)).cancel("basal$id",1)
