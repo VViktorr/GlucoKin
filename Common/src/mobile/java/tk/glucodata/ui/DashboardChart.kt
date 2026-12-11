@@ -4072,7 +4072,6 @@ fun InteractiveGlucoseChart(
             val journalChipPillInsetYPx = ((journalChipTouchPx - journalChipPillHeightPx) / 2f).coerceAtLeast(0f)
             val journalChipChromePx = with(LocalDensity.current) { (8.dp + 14.dp + 6.dp + 8.dp).toPx() }
             val journalChipMaxTextPx = with(LocalDensity.current) { 88.dp.toPx() }
-            val mealChipMaxTextPx = with(LocalDensity.current) { MealChipTextWidth.toPx() }
             val journalChipGapPx = with(LocalDensity.current) { 4.dp.toPx() }
             val journalChipNudgePx = with(LocalDensity.current) { 12.dp.toPx() }
             val journalChipDotClearPx = with(LocalDensity.current) { 5.dp.toPx() }
@@ -4092,7 +4091,7 @@ fun InteractiveGlucoseChart(
 
             // Entries just past either edge keep their chips, so a chip glides off the screen
             // with the chart instead of vanishing the moment its entry's time leaves the view.
-            val journalChipReachPx = journalChipSideOffsetPx + journalChipChromePx + mealChipMaxTextPx +
+            val journalChipReachPx = journalChipSideOffsetPx + journalChipChromePx + journalChipMaxTextPx +
                 journalChipLayoutSpec.maxNudge * journalChipNudgePx
             val journalChipReachMillis = (journalChipReachPx * overlayDuration / overlayDataWidthPx).toLong()
             // Temp basal is drawn only as its icicle: AAPS sets one every few minutes, and a
@@ -4132,10 +4131,9 @@ fun InteractiveGlucoseChart(
             // How wide each pile front's total was last frame, so it is laid out with room for it.
             val journalChipLastTotalWidths = remember(journalChipLayoutZoom) { HashMap<Long, Float>() }
             val chipLabels = chipMarkers.map { marker -> marker.detailText.ifBlank { marker.title.take(10) } }
-            val chipWidths = chipLabels.mapIndexed { index, label ->
+            val chipWidths = chipLabels.map { label ->
                 // A pixel of slack so a chip laid out at its measured width never ellipsizes.
-                val limit = if (chipMarkers[index].type == JournalEntryType.CARBS) mealChipMaxTextPx else journalChipMaxTextPx
-                journalChipChromePx + journalChipTextWidth(label).coerceAtMost(limit) + 1f
+                journalChipChromePx + journalChipTextWidth(label).coerceAtMost(journalChipMaxTextPx) + 1f
             }
             // Compact overlapping preferred label rectangles before the solver spreads them
             // across the curve. Keep the ordinary icon chips and their existing totals,
@@ -4157,9 +4155,7 @@ fun InteractiveGlucoseChart(
                         }
                         JournalChipDensity.Entry(
                             marker.timestamp,
-                            journalChipChromePx + journalChipTextWidth(label).coerceAtMost(
-                                if (marker.type == JournalEntryType.CARBS) mealChipMaxTextPx else journalChipMaxTextPx
-                            ) + 1f,
+                            journalChipChromePx + journalChipTextWidth(label).coerceAtMost(journalChipMaxTextPx) + 1f,
                             mergeKey,
                             journalChipBaseTop(marker) + journalChipPillInsetYPx
                         )
@@ -4391,15 +4387,8 @@ fun InteractiveGlucoseChart(
             // moves it with the chart at once.
             val chipTargets = chipMarkers.indices.map { index ->
                 val peek = chipPeeks[index]?.takeIf { openChipGroup?.contains(index) != true }
-                val anchorX = chipAnchorXs[index]
-                val target = Offset(chipShownLefts[index] - anchorX, chipBoxes[index].top) + chipSpreads[index] +
+                Offset(chipShownLefts[index] - chipAnchorXs[index], chipBoxes[index].top) + chipSpreads[index] +
                     (peek?.let { Offset(it[0], it[1]) } ?: Offset.Zero)
-                if (chipMarkers[index].type == JournalEntryType.CARBS && openChipGroup?.contains(index) == true) {
-                    val left = (anchorX + target.x).coerceIn(0f, (overlayDataWidthPx - chipShownWidths[index]).coerceAtLeast(0f))
-                    Offset(left - anchorX, target.y.coerceIn(journalChipMinTopPx, journalChipMaxTopPx))
-                } else {
-                    target
-                }
             }
             // A chip springs only when it is given a new spot: another slot or layer, or another
             // way to peek or spread. The chart rescaling under it, or a pan's rounding, moves
@@ -5901,8 +5890,6 @@ private class JournalChipMotion(private var spot: JournalChipSpot, private var t
     }
 }
 
-private val MealChipTextWidth = 144.dp
-
 @Composable
 internal fun JournalMarkerChip(
     marker: JournalChartMarker,
@@ -5982,7 +5969,7 @@ internal fun JournalMarkerChip(
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = if (marker.type == JournalEntryType.CARBS) MealChipTextWidth else 88.dp)
+                    modifier = Modifier.widthIn(max = 88.dp)
                 )
             }
         }
