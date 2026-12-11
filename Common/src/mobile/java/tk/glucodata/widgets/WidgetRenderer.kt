@@ -110,15 +110,16 @@ class WidgetRenderer(private val context: Context) {
         val detailTop = if (sensorDays != null) h * .62f else h * .5f
         if (sensorDays != null) {
             val dayCount = sensorDays.total
-            val elapsed = dayCount - sensorDays.remaining
-            val pitch = min(9f * pxPerDp, w * .78f / dayCount)
-            val dash = pitch * .64f
-            val start = (w - pitch * (dayCount - 1) - dash) / 2f
+            val start = min(12f * pxPerDp, w * .08f)
+            val availableWidth = w - start * 2f
+            val gap = min(3f * pxPerDp, availableWidth / dayCount * .28f)
+            val dash = (availableWidth - gap * (dayCount - 1)) / dayCount
+            val pitch = dash + gap
             val y = h * .55f
             val thickness = min(2f * pxPerDp, h * .04f)
             val markerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
             for (day in 0 until dayCount) {
-                markerPaint.color = if (day < elapsed) 0x407F7F7F else Color.WHITE
+                markerPaint.color = if (day < sensorDays.remaining) Color.WHITE else 0x407F7F7F
                 val x = start + day * pitch
                 canvas.drawRoundRect(x, y, x + dash, y + thickness,
                     thickness / 2f, thickness / 2f, markerPaint)

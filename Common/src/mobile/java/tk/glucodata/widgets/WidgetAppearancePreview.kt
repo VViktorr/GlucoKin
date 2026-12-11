@@ -94,10 +94,10 @@ internal fun WidgetAppearancePreview(kind: WidgetSettingsKind, config: WidgetCon
             if (kind == WidgetSettingsKind.CHART) {
                 if (config.showSensorDays) {
                     snapshot.sensorDays?.let { days ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             repeat(days.total) { day ->
-                                Text("━", style = MaterialTheme.typography.labelSmall,
-                                    color = if (day < days.total - days.remaining) Color(0x407F7F7F) else Color.White)
+                                val color = if (day < days.remaining) Color.White else Color(0x407F7F7F)
+                                Spacer(Modifier.weight(1f).height(2.dp).background(color, RoundedCornerShape(1.dp)))
                             }
                         }
                     }
