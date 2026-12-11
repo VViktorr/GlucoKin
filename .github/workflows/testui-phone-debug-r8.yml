@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: a7c326793c72f02c128d071f8820fcb13ec8f0e2
+          ref: baa3a2efdb27e1289e7be3f36324aff1714e64f7
           submodules: recursive
           persist-credentials: false
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
@@ -38,7 +38,7 @@ jobs:
           --build-cache --no-daemon --no-configuration-cache --max-workers=1
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: GlucoKin-testUI-phone-arm64-fast-debug-meal-labels
+          name: GlucoKin-testUI-phone-arm64-fast-debug
           path: Common/build/outputs/apk/mobile/debug/*.apk
           if-no-files-found: error
           retention-days: 14
