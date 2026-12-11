@@ -1279,29 +1279,6 @@ internal fun PinnedStatsStrip(
             StatsLayoutStore.restoreDashboard(previous, updated)
         }
     }
-    var beforeDrag by remember { mutableStateOf<StatsLayoutState?>(null) }
-    val dragState = rememberMetricDragState(
-        order = pinned,
-        onReordered = StatsLayoutStore::setDashboardMetrics,
-        reorderOnRelease = true,
-        onStart = { beforeDrag = StatsLayoutStore.state.value },
-        onStop = {
-            beforeDrag?.let { offerUndo(it) }
-            beforeDrag = null
-        },
-        onCross = { moved, target, next ->
-            val current = StatsLayoutStore.state.value
-            if (current.dashboardRowByMetric.isEmpty()) {
-                StatsLayoutStore.setDashboardMetrics(next)
-            } else {
-                val rowsNow = current.dashboardRows
-                val destination = rowsNow.indexOfFirst { target in it }
-                if (destination >= 0) StatsLayoutStore.setDashboardRows(rowsNow.mapIndexed { index, row ->
-                    next.filter { if (it == moved) index == destination else it in row }
-                })
-            }
-        }
-    )
 
     val onCycleWindow: () -> Unit = {
         val entries = PinnedWindow.entries
@@ -1343,9 +1320,9 @@ internal fun PinnedStatsStrip(
                     ) { openConverter ->
                         PinnedMetricChip(
                             spec = spec,
-                            modifier = cellModifier.metricDrag(metric, dragState),
+                            modifier = cellModifier,
                             contentScale = contentScale,
-                            onClick = { if (dragState.dragging == null) openConverter() }
+                            onClick = { openConverter() }
                         )
                     }
                 }
@@ -1353,12 +1330,9 @@ internal fun PinnedStatsStrip(
                 PinnedMetricChip(
                     spec = spec,
                     tir = pinnedState.summary.tir.takeIf { metric == StatsMetric.TIME_IN_RANGE },
-                    modifier = cellModifier.metricDrag(metric, dragState),
+                    modifier = cellModifier,
                     contentScale = contentScale,
-                    onClick = {
-                        // A long press that became a drag must not also open the picker.
-                        if (dragState.dragging == null) detailMetric = metric
-                    },
+                    onClick = { detailMetric = metric },
                     onLaidOut = if (settling) {
                         { whole -> fitReports[metric] = whole }
                     } else {
