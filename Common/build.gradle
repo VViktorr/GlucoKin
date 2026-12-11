@@ -286,7 +286,7 @@ android {
             shrinkResources = compactDebug
             if (compactDebug) {
                 // Preserve the JNI rules used by release, but keep debug logging.
-                proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'proguard-rules.my'
+                proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'proguard-rules.my', 'proguard-rules-debug.pro'
             }
 
             signingConfig = signingConfigs.alg
