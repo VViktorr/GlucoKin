@@ -32,7 +32,7 @@ jobs:
       - name: Select upstream R8 and verify the loaded compiler
         run: |
           sed -i '/^dependencyResolutionManagement/i buildscript { repositories { google(); mavenCentral() }; dependencies { classpath "com.android.tools:r8:9.3.16" } }' settings.gradle
-          sed -i 's|https://repo1.maven.org/maven2|https://repo.maven.apache.org/maven2|g' settings.gradle
+          sed -i '/includeModule.*com.google.guava.*listenablefuture/d' settings.gradle
           cat >> Common/build.gradle <<'GRADLE'
 
           def loadedR8 = com.android.tools.r8.Version.getVersionString()
