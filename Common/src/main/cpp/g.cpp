@@ -1511,21 +1511,28 @@ fromjava(getSensorStatusByName)(JNIEnv *envin, jclass cl, jstring jsensor) {
 }
 // A display estimate only. The NFC start and native wear boundaries remain
 // the source for stored timestamps and sensor lifecycle decisions.
-static jlong gen1BlePredictedEndMs(const SensorGlucoseData &sensor) {
-  if (!sensor.isNfcLibre2() || sensor.getsensorgen() != 1)
-    return 0;
-  const std::lock_guard lock(SensorGlucoseData::pollWriteMutex());
-  if (!sensor.lastpoll() || !sensor.validPollIndex(sensor.pollcount() - 1))
-    return 0;
-  const auto *reading = sensor.lastValidStream();
-  if (!reading || !reading->t)
-    return 0;
+struct Gen1UiBleTiming {
+  jlong endMs = 0;
+  // A negative timestamp marks records outside the local NFC Gen1 path.
+  jlong readingMs = -1;
+};
 
-  const auto remainingSeconds =
-      static_cast<int64_t>(sensor.expectedWearDuration()) - 60LL * reading->id;
-  if (remainingSeconds < 0 || remainingSeconds > sensor.expectedWearDuration())
-    return 0;
-  return (static_cast<jlong>(reading->t) + remainingSeconds) * 1000LL;
+static Gen1UiBleTiming gen1UiBleTiming(const SensorGlucoseData &sensor) {
+  if (!sensor.isNfcLibre2() || sensor.getsensorgen() != 1)
+    return {};
+  const std::lock_guard lock(SensorGlucoseData::pollWriteMutex());
+  if (!sensor.validPollIndex(sensor.pollcount() - 1))
+    return {0, 0};
+  const auto *reading = sensor.lastpoll();
+  if (!reading || !reading->t || !reading->valid())
+    return {0, 0};
+
+  const auto duration = sensor.expectedWearDuration();
+  const auto remainingSeconds = static_cast<int64_t>(duration) - 60LL * reading->id;
+  if (remainingSeconds < 0 || remainingSeconds > duration)
+    return {0, 0};
+  const auto readingMs = static_cast<jlong>(reading->t) * 1000LL;
+  return {readingMs + remainingSeconds * 1000LL, readingMs};
 }
 
 extern "C" JNIEXPORT jlongArray JNICALL
@@ -1538,19 +1545,21 @@ fromjava(getSensorUiSnapshot)(JNIEnv *env, jclass cl, jstring jsensor) {
   // [5] is the managed driver family: the kind in [0] is Libre 2 by
   // elimination for every shell a Kotlin driver writes into.
   // [6] is the Gen1 UI estimate from recorded BLE time and sensor age.
-  const jlong values[7]{
+  // [7] identifies the BLE observation used to compute [6].
+  const auto timing = gen1UiBleTiming(*sens);
+  const jlong values[8]{
       static_cast<jlong>(sensorKindForUi(sens)),
       static_cast<jlong>(info ? info->viewMode : 0),
       static_cast<jlong>(sens->getstarttime()) * 1000LL,
       static_cast<jlong>(sens->expectedEndTime()) * 1000LL,
       static_cast<jlong>(sens->officialendtime()) * 1000LL,
       static_cast<jlong>(info ? info->managedFamilyCode() : 0),
-      gen1BlePredictedEndMs(*sens)};
-  jlongArray result = env->NewLongArray(7);
+      timing.endMs, timing.readingMs};
+  jlongArray result = env->NewLongArray(8);
   if (!result) {
     return nullptr;
   }
-  env->SetLongArrayRegion(result, 0, 7, values);
+  env->SetLongArrayRegion(result, 0, 8, values);
   return result;
 }
 

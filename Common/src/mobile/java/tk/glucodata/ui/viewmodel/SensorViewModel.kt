@@ -720,10 +720,14 @@ class SensorViewModel : ViewModel() {
                         val sensorSerial = SensorIdentity.resolveAppSensorId(gatt.SerialNumber)
                             ?: gatt.SerialNumber
                             ?: "Unknown"
-                        val blePredictedEndMs = if (gatt is tk.glucodata.Libre2Gen1KotlinGattCallback) {
-                            Natives.getSensorUiSnapshot(sensorSerial)?.getOrNull(6)?.takeIf { it > 0L }
+                        val observedPredictedEndMs = if (gatt is tk.glucodata.Libre2Gen1KotlinGattCallback) {
+                            Natives.getSensorUiSnapshot(sensorSerial)?.let {
+                                tk.glucodata.drivers.libre2.Libre2WearEstimates.latestPredictedEnd(
+                                    tk.glucodata.Applic.app, sensorSerial, it,
+                                )
+                            }
                         } else null
-                        val expectedEndMs = blePredictedEndMs ?: Natives.getSensorEndTime(gatt.dataptr, false)
+                        val expectedEndMs = observedPredictedEndMs ?: Natives.getSensorEndTime(gatt.dataptr, false)
                         val isGattFailure = bleStatus.startsWith("Status=") &&
                             bleStatus.removePrefix("Status=").toIntOrNull()?.let { it != 0 } != false
                         val liveError = when {

@@ -1052,7 +1052,7 @@ class DashboardViewModel(
                 val sensorKind = snapshot[0].toInt()
                 val vm = snapshot[1].toInt()
                 val startMsec = snapshot[2]
-                val blePredictedEndMs = snapshot.getOrNull(6)?.takeIf { it > 0L }
+                val observedPredictedEndMs = Libre2WearEstimates.latestPredictedEnd(Applic.app, sName, snapshot)
                 val expectedEnd = snapshot[3]
                 val officialEnd = snapshot[4]
                 _sensorStatus.value = resolveDashboardSensorStatus(sName, sensorKind, startMsec, nativeStatus)
@@ -1060,7 +1060,7 @@ class DashboardViewModel(
                 _viewMode.value = managedSnapshot?.viewMode ?: vm
 
                 // Only Gen1 writes a confirmed start into this store. Use its short NFC serial.
-                val adjustedWear = if (blePredictedEndMs == null && sensorKind == 2 && managedSnapshot == null) {
+                val adjustedWear = if (observedPredictedEndMs == null && sensorKind == 2 && managedSnapshot == null) {
                     Libre2WearEstimates.adjustedDates(
                         Applic.app, sName.takeLast(11), Libre2WearDates(startMsec, officialEnd, expectedEnd),
                     )
@@ -1068,7 +1068,7 @@ class DashboardViewModel(
                 val lifecycleOfficialEndMs = adjustedWear?.officialEndMs
                     ?: managedSnapshot?.officialEndMs?.takeIf { it > 0L }
                     ?: if (managedSnapshot == null) officialEnd else 0L
-                val lifecycleExpectedEndMs = blePredictedEndMs ?: adjustedWear?.expectedEndMs
+                val lifecycleExpectedEndMs = observedPredictedEndMs ?: adjustedWear?.expectedEndMs
                     ?: managedSnapshot?.expectedEndMs?.takeIf { it > 0L }
                     ?: if (managedSnapshot == null) expectedEnd else 0L
                 val lifecycle = ManagedSensorStatusPolicy.resolveLifecycleSummary(
@@ -1083,7 +1083,7 @@ class DashboardViewModel(
                         !managedSnapshot.isSensorExpired,
                     nowMs = System.currentTimeMillis()
                 )
-                _sensorEndTimeMs.value = blePredictedEndMs ?: adjustedWear?.expectedEndMs?.takeIf { it > 0L }
+                _sensorEndTimeMs.value = observedPredictedEndMs ?: adjustedWear?.expectedEndMs?.takeIf { it > 0L }
                     ?: adjustedWear?.officialEndMs?.takeIf { it > 0L }
                     ?: calendarEndMs
                     ?: lifecycleOfficialEndMs.takeIf { it > 0L }

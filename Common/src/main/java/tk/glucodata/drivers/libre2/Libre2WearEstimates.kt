@@ -42,6 +42,24 @@ internal object Libre2WearEstimates {
         return dates.withConfirmedStart(prefs.getLong("$serial.start", 0L), sample)
     }
 
+    @Synchronized
+    fun latestPredictedEnd(context: Context, serial: String, snapshot: LongArray): Long? {
+        val bleEnd = snapshot.getOrNull(6)?.takeIf { it > 0L }
+        val bleAt = snapshot.getOrNull(7)?.takeIf { it >= 0L } ?: return bleEnd
+        val prefs = preferences(context)
+        val shortSerial = serial.takeLast(11)
+        val scanAt = prefs.getLong("$shortSerial.scan", 0L)
+        if (scanAt <= bleAt) return bleEnd
+
+        val start = snapshot[2]
+        val duration = snapshot[3] - start
+        val age = prefs.getInt("$shortSerial.age", 0)
+        val elapsed = age * 60_000L
+        if (start <= 0L || scanAt < start || age <= 0 || elapsed > duration) return bleEnd
+
+        return scanAt + duration - elapsed
+    }
+
     private fun preferences(context: Context): SharedPreferences =
         context.getSharedPreferences("libre2_wear_estimates", Context.MODE_PRIVATE)
 }

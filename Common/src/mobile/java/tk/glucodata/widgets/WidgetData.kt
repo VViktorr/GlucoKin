@@ -114,16 +114,19 @@ object WidgetDataSource {
             delta = delta(display, history),
             range = thresholds(),
             isMmol = Applic.unit == 1,
-            sensorDays = sensorDays(serial, now)
+            sensorDays = sensorDays(context, serial, now)
         )
     }
 
-    private fun sensorDays(serial: String?, now: Long): WidgetSensorDays? {
+    private fun sensorDays(context: Context, serial: String?, now: Long): WidgetSensorDays? {
         val sensor = tk.glucodata.SensorIdentity.resolveNativeHistorySensorNames(serial)
             .firstNotNullOfOrNull { name -> runCatching { Natives.getSensorUiSnapshot(name) }.getOrNull() }
             ?: return null
         val start = sensor.getOrNull(2)?.takeIf { it > 0L } ?: return null
-        val expectedEnd = sensor.getOrNull(6)?.takeIf { it > start } ?: sensor.getOrNull(3) ?: 0L
+        val observedEnd = serial?.let {
+            tk.glucodata.drivers.libre2.Libre2WearEstimates.latestPredictedEnd(context, it, sensor)
+        }
+        val expectedEnd = observedEnd?.takeIf { it > start } ?: sensor.getOrNull(3) ?: 0L
         val officialEnd = sensor.getOrNull(4) ?: 0L
         // The expected end includes any extra wear time reported by the sensor backend.
         val end = expectedEnd.takeIf { it > start } ?: officialEnd
