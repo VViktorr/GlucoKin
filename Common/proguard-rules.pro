@@ -62,3 +62,9 @@
 -keep class tk.glucodata.drivers.libre2.Libre2Gen1UserCalibration {
     public static int cloneAcknowledgedCursor(int, long, int, int, long, boolean);
 }
+
+# ART rejects optimized bytecode in InteractiveGlucoseChart on some devices.
+# Retain shrinking and obfuscation while disabling optimization of the chart code.
+-keep,allowshrinking,allowobfuscation class tk.glucodata.ui.DashboardChartKt {
+    <methods>;
+}
