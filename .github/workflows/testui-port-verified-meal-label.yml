@@ -1,0 +1,31 @@
+name: Port verified meal labels
+on:
+  push:
+    branches: [testUI]
+    paths:
+      - '.github/workflows/testui-port-verified-meal-label.yml'
+permissions:
+  contents: write
+jobs:
+  port:
+    if: github.actor == github.repository_owner && github.repository == 'VViktorr/GlucoKin' && github.event.before == 'b7d86f85a3b7a7852014e32a8ba5fb8f634aec01'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          test "$(git rev-parse origin/main)" = 'f4eaaca59322ec29ac756e846c95d03dac199870'
+          git switch --detach 'f4eaaca59322ec29ac756e846c95d03dac199870'
+          git diff d6665e8 'b7d86f85a3b7a7852014e32a8ba5fb8f634aec01' -- Common/src/mobile/java/tk/glucodata/ui/journal/JournalCompose.kt Common/src/mobile/res/values/chart_meal_strings.xml Common/src/mobile/res/values-pl/chart_meal_strings.xml | git apply --index
+          git diff --cached --check
+          test "$(git write-tree)" = '0e8eb9b5002f9612ad99cf9c4070ed17e2dd2c96'
+          git commit -m 'Show concise protein and fat values on meal chart labels' -m '[skip ci]'
+          git push origin HEAD:refs/heads/main
+          git switch --detach "$GITHUB_SHA"
+          git rm '.github/workflows/testui-port-verified-meal-label.yml'
+          git commit -m 'Remove the one-time meal label port workflow' -m '[skip ci]'
+          git push origin HEAD:refs/heads/testUI
