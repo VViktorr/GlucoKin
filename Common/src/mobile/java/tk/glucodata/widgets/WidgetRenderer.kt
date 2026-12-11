@@ -119,10 +119,18 @@ class WidgetRenderer(private val context: Context) {
             val thickness = min(2f * pxPerDp, h * .04f)
             val markerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
             for (day in 0 until dayCount) {
-                markerPaint.color = if (day < sensorDays.remaining) Color.WHITE else 0x407F7F7F
+                val fill = sensorDays.fillForDay(day)
                 val x = start + day * pitch
-                canvas.drawRoundRect(x, y, x + dash, y + thickness,
-                    thickness / 2f, thickness / 2f, markerPaint)
+                val radius = thickness / 2f
+                markerPaint.color = if (fill == 1f) Color.WHITE else 0x407F7F7F
+                canvas.drawRoundRect(x, y, x + dash, y + thickness, radius, radius, markerPaint)
+                if (fill > 0f && fill < 1f) {
+                    val saved = canvas.save()
+                    canvas.clipRect(x, y, x + dash * fill, y + thickness)
+                    markerPaint.color = Color.WHITE
+                    canvas.drawRoundRect(x, y, x + dash, y + thickness, radius, radius, markerPaint)
+                    canvas.restoreToCount(saved)
+                }
             }
         }
         val now = java.util.Date()
