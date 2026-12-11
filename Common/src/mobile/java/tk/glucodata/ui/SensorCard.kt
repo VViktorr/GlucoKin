@@ -247,10 +247,13 @@ private fun SensorIdentityControl(
         modifier = modifier.height(if (compactSerial) CompactSensorHeaderHeight else SensorHeaderControlSize),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Alone (no colour segment beside it) the name is a whole pill.
+        val nameInteraction = remember { MutableInteractionSource() }
+        val namePressed by nameInteraction.collectIsPressedAsState()
         val leadShape = when {
-            compactSerial -> RoundedCornerShape(14.dp)
+            compactSerial -> RoundedCornerShape(if (namePressed) 8.dp else 14.dp)
+            colorPickable && namePressed -> ConnectedButtonShapes.LeadingPressed
             colorPickable -> ConnectedButtonShapes.Leading
+            namePressed -> RoundedCornerShape(8.dp)
             else -> RoundedCornerShape(percent = 50)
         }
         Row(
@@ -276,6 +279,8 @@ private fun SensorIdentityControl(
                     if (selectable) {
                         Modifier.toggleable(
                             value = selected,
+                            interactionSource = nameInteraction,
+                            indication = LocalIndication.current,
                             role = Role.Checkbox,
                             onValueChange = { onToggle() },
                         )
@@ -324,27 +329,22 @@ private fun SensorIdentityControl(
         }
         if (colorPickable) {
             Spacer(modifier = Modifier.width(2.dp))
-            val colorInteraction = remember { MutableInteractionSource() }
-            val colorPressed by colorInteraction.collectIsPressedAsState()
-            Box(
-                modifier = Modifier
-                    .width(40.dp)
-                    .fillMaxHeight()
-                    .clip(if (colorPressed) ConnectedButtonShapes.TrailingPressed else ConnectedButtonShapes.Trailing)
-                    .background(color.copy(alpha = 0.12f))
-                    .clickable(
-                        interactionSource = colorInteraction,
-                        indication = LocalIndication.current,
-                        onClick = onPickColor,
+            val colorLabel = stringResource(R.string.sensor_color_title)
+            IconButtonTooltip(colorLabel) {
+                FilledIconButton(
+                    onClick = onPickColor,
+                    modifier = Modifier.width(40.dp).fillMaxHeight(),
+                    shapes = IconButtonDefaults.shapes(
+                        shape = ConnectedButtonShapes.Trailing,
+                        pressedShape = ConnectedButtonShapes.TrailingPressed,
                     ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Symbols.ShowChartFilled,
-                    contentDescription = stringResource(R.string.sensor_color_title),
-                    tint = color,
-                    modifier = Modifier.size(18.dp),
-                )
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = color.copy(alpha = 0.12f),
+                        contentColor = color,
+                    ),
+                ) {
+                    Icon(Symbols.ShowChartFilled, colorLabel, Modifier.size(18.dp))
+                }
             }
         }
     }
@@ -369,7 +369,7 @@ private fun SensorNameText(
     else if (compact) listOf(typography.labelLarge, typography.labelMedium, typography.labelSmall)
     else listOf(typography.titleLarge, typography.titleMediumEmphasized)
     val density = LocalDensity.current
-    BoxWithConstraints(modifier = modifier) {
+    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.CenterStart) {
         val availablePx = with(density) { maxWidth.roundToPx() }
         val style = remember(name, availablePx, candidates) {
             candidates.firstOrNull { candidate ->

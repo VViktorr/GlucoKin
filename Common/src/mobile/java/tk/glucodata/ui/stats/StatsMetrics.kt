@@ -67,6 +67,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import android.util.DisplayMetrics
 import android.view.HapticFeedbackConstants
@@ -88,6 +89,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tk.glucodata.R
+import tk.glucodata.ui.withoutEnlargement
 import tk.glucodata.ui.components.CompactSheetDragHandle
 import tk.glucodata.ui.components.StableModalBottomSheet
 import tk.glucodata.ui.util.AdaptiveWindowWidthClass
@@ -117,6 +119,7 @@ internal data class MetricSpec(
  * think a title fits beside its value when it does not, and the title ellipsizes to "…".
  */
 private val ScoreTileHorizontalPadding = 16.dp
+private val ScoreTileShape = RoundedCornerShape(topStart = 20.dp, topEnd = 12.dp, bottomStart = 12.dp, bottomEnd = 20.dp)
 
 @Composable
 internal fun ScoreTile(
@@ -141,22 +144,21 @@ internal fun ScoreTile(
     val expandable = !infoText.isNullOrBlank()
     val hasStatus = status.isNotBlank() || reserveStatus
     val hasMeta = meta.isNotBlank() || reserveMeta
-    val tileShape = RoundedCornerShape(topStart = 20.dp, topEnd = 12.dp, bottomStart = 12.dp, bottomEnd = 20.dp)
     val tileColor = tone.copy(alpha = 0.09f)
         .compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
-    val titleStyle = MaterialTheme.typography.titleMedium.copy(lineHeight = 22.sp)
+    val titleStyle = MaterialTheme.typography.titleMediumEmphasized.copy(lineHeight = 22.sp)
     val statusStyle = MaterialTheme.typography.titleSmall.copy(lineHeight = 20.sp)
     val valueStyle = valueStyleOverride ?: scoreTileValueStyle()
     Box(
         modifier = modifier
             .animateContentSize()
             .graphicsLayer {
-                shape = tileShape
+                shape = ScoreTileShape
                 clip = true
             }
             .background(
                 color = tileColor,
-                shape = tileShape
+                shape = ScoreTileShape
             )
             .then(
                 if (expandable) Modifier.clickable(onClick = onToggleExpanded) else Modifier
@@ -201,6 +203,15 @@ internal fun ScoreTile(
                     }
                 }
                 val statusNeedsOwnRow = forceStatusOwnRow ?: autoStatusNeedsOwnRow
+                val statusAutoSize = if (density.fontScale > 1f) {
+                    TextAutoSize.StepBased(
+                        minFontSize = statusStyle.fontSize.withoutEnlargement(density),
+                        maxFontSize = statusStyle.fontSize,
+                        stepSize = 0.5.sp
+                    )
+                } else {
+                    null
+                }
                 val autoTitleNeedsOwnRow = remember(
                     forceTitleOwnRow, title, value, expandable, textMeasurer, density,
                     valueStyle, titleStyle, sharedWidthPx
@@ -237,27 +248,49 @@ internal fun ScoreTile(
                             titleStyle = titleStyle,
                             maxLines = 2
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Bottom
-                        ) {
-                            Text(
-                                text = status,
-                                style = statusStyle,
-                                color = tone,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                        if (statusNeedsOwnRow) {
                             Text(
                                 text = value,
                                 style = valueStyle,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(start = 8.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 maxLines = 1,
                                 softWrap = false,
                                 textAlign = TextAlign.End
                             )
+                            if (hasStatus) {
+                                Text(
+                                    text = status,
+                                    style = statusStyle,
+                                    autoSize = statusAutoSize,
+                                    color = tone,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Bottom
+                            ) {
+                                Text(
+                                    text = status,
+                                    style = statusStyle,
+                                    color = tone,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = value,
+                                    style = valueStyle,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(start = 8.dp),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    textAlign = TextAlign.End
+                                )
+                            }
                         }
                     }
                 } else
@@ -291,6 +324,7 @@ internal fun ScoreTile(
                         Text(
                             text = status,
                             style = statusStyle,
+                            autoSize = statusAutoSize,
                             color = tone,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -377,6 +411,18 @@ private fun TileTitle(
     modifier: Modifier = Modifier,
     maxLines: Int = 1
 ) {
+    val density = LocalDensity.current
+    val singleWordWrapGuard = maxLines > 1 && density.fontScale > 1f && title.none { it.isWhitespace() }
+    val effectiveMaxLines = if (singleWordWrapGuard) 1 else maxLines
+    val titleAutoSize = if (singleWordWrapGuard) {
+        TextAutoSize.StepBased(
+            minFontSize = titleStyle.fontSize.withoutEnlargement(density),
+            maxFontSize = titleStyle.fontSize,
+            stepSize = 0.5.sp
+        )
+    } else {
+        null
+    }
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -385,9 +431,10 @@ private fun TileTitle(
         Text(
             text = title,
             style = titleStyle,
+            autoSize = titleAutoSize,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f, fill = false),
-            maxLines = maxLines,
+            maxLines = effectiveMaxLines,
             overflow = TextOverflow.Ellipsis
         )
         if (expandable) {
@@ -451,7 +498,7 @@ internal fun rememberScoreTileTitleNeedsOwnRow(
 ): Boolean {
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
-    val titleStyle = MaterialTheme.typography.titleMedium.copy(lineHeight = 22.sp)
+    val titleStyle = MaterialTheme.typography.titleMediumEmphasized.copy(lineHeight = 22.sp)
     return remember(contentWidth, title, value, expandable, density, textMeasurer, titleStyle, valueStyle) {
         titleOverflows(
             title = title,
@@ -972,7 +1019,7 @@ private fun MetricRow(
                 valueStyleOverride = valueStyle,
                 modifier = Modifier
                     .weight(1f)
-                    .metricDrag(leftSpec.metric, dragState)
+                    .metricDrag(leftSpec.metric, dragState, ScoreTileShape)
             )
             if (rightSpec != null) {
                 ScoreTile(
@@ -991,7 +1038,7 @@ private fun MetricRow(
                     valueStyleOverride = valueStyle,
                     modifier = Modifier
                         .weight(1f)
-                        .metricDrag(rightSpec.metric, dragState)
+                        .metricDrag(rightSpec.metric, dragState, ScoreTileShape)
                 )
             }
         }
@@ -999,16 +1046,23 @@ private fun MetricRow(
 }
 
 /**
- * Lift-and-drop for one tile. Nothing is applied when no drag state is supplied, so the
- * dashboard chips and any other reuse stay inert.
+ * Lift-and-drop for one tile. Use the visible tile outline for the lift shadow.
  */
 @Composable
-private fun Modifier.metricDrag(metric: StatsMetric, dragState: MetricDragState?): Modifier {
+private fun Modifier.metricDrag(
+    metric: StatsMetric,
+    dragState: MetricDragState?,
+    tileShape: Shape,
+): Modifier {
     if (dragState == null) return this
     val feedback = tk.glucodata.ui.LocalTileFeedback.current
     val view = LocalView.current
     val isDragging = dragState.dragging == metric
-    val lift by animateFloatAsState(if (isDragging) 1f else 0f, label = "metricLift")
+    val lift by animateFloatAsState(
+        targetValue = if (isDragging) 1f else 0f,
+        animationSpec = ExpressiveMotion.fastEffects(),
+        label = "metricLift",
+    )
     // A tile that has been hidden must stop offering itself as a drop target.
     DisposableEffect(metric, dragState) {
         onDispose { dragState.forget(metric) }
@@ -1021,7 +1075,8 @@ private fun Modifier.metricDrag(metric: StatsMetric, dragState: MetricDragState?
             translationY = if (isDragging) dragState.offset.y else 0f
             scaleX = 1f + 0.03f * lift
             scaleY = 1f + 0.03f * lift
-            shadowElevation = 10.dp.toPx() * lift
+            shape = tileShape
+            shadowElevation = 4.dp.toPx() * lift
         }
         .draggableMetric(
             metric = metric,
@@ -1051,7 +1106,7 @@ internal fun PinnedMetricChip(
      * ellipsised, value not clipped. The strip settles its default on this. Null when
      * nobody is asking.
      */
-    onLaidOut: ((whole: Boolean) -> Unit)? = null
+    onLaidOut: ((whole: Boolean) -> Unit)? = null,
 ) {
     var titleWhole by remember { mutableStateOf<Boolean?>(null) }
     var valueWhole by remember { mutableStateOf<Boolean?>(null) }
@@ -1279,29 +1334,6 @@ internal fun PinnedStatsStrip(
             StatsLayoutStore.restoreDashboard(previous, updated)
         }
     }
-    var beforeDrag by remember { mutableStateOf<StatsLayoutState?>(null) }
-    val dragState = rememberMetricDragState(
-        order = pinned,
-        onReordered = StatsLayoutStore::setDashboardMetrics,
-        reorderOnRelease = true,
-        onStart = { beforeDrag = StatsLayoutStore.state.value },
-        onStop = {
-            beforeDrag?.let { offerUndo(it) }
-            beforeDrag = null
-        },
-        onCross = { moved, target, next ->
-            val current = StatsLayoutStore.state.value
-            if (current.dashboardRowByMetric.isEmpty()) {
-                StatsLayoutStore.setDashboardMetrics(next)
-            } else {
-                val rowsNow = current.dashboardRows
-                val destination = rowsNow.indexOfFirst { target in it }
-                if (destination >= 0) StatsLayoutStore.setDashboardRows(rowsNow.mapIndexed { index, row ->
-                    next.filter { if (it == moved) index == destination else it in row }
-                })
-            }
-        }
-    )
 
     val onCycleWindow: () -> Unit = {
         val entries = PinnedWindow.entries
@@ -1343,9 +1375,9 @@ internal fun PinnedStatsStrip(
                     ) { openConverter ->
                         PinnedMetricChip(
                             spec = spec,
-                            modifier = cellModifier.metricDrag(metric, dragState),
+                            modifier = cellModifier,
                             contentScale = contentScale,
-                            onClick = { if (dragState.dragging == null) openConverter() }
+                            onClick = { openConverter() }
                         )
                     }
                 }
@@ -1353,12 +1385,9 @@ internal fun PinnedStatsStrip(
                 PinnedMetricChip(
                     spec = spec,
                     tir = pinnedState.summary.tir.takeIf { metric == StatsMetric.TIME_IN_RANGE },
-                    modifier = cellModifier.metricDrag(metric, dragState),
+                    modifier = cellModifier,
                     contentScale = contentScale,
-                    onClick = {
-                        // A long press that became a drag must not also open the picker.
-                        if (dragState.dragging == null) detailMetric = metric
-                    },
+                    onClick = { detailMetric = metric },
                     onLaidOut = if (settling) {
                         { whole -> fitReports[metric] = whole }
                     } else {

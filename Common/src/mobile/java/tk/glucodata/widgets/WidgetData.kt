@@ -125,11 +125,8 @@ object WidgetDataSource {
         val start = sensor.getOrNull(2)?.takeIf { it > 0L } ?: return null
         val expectedEnd = sensor.getOrNull(3) ?: 0L
         val officialEnd = sensor.getOrNull(4) ?: 0L
-        val end = if (sensor.getOrNull(0) == 0x30L) {
-            officialEnd.takeIf { it > 0L } ?: expectedEnd
-        } else {
-            expectedEnd.takeIf { it > 0L } ?: officialEnd
-        }
+        // The expected end includes any extra wear time reported by the sensor backend.
+        val end = expectedEnd.takeIf { it > start } ?: officialEnd
         if (end <= start) return null
         fun days(milliseconds: Long): Int =
             if (milliseconds > 0L) (1L + (milliseconds - 1L) / 86_400_000L).toInt() else 0
