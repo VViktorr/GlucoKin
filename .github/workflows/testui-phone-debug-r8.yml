@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: 38f4b82dbbf14f9b67cfdd902d9a8bdd0b02dc74
+          ref: fc898de522e7482424f86d4dfd724661b15a4031
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -30,9 +30,107 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: Restore verified native libraries
         run: scripts/restore-build-inputs.sh
-      - name: Revert meal chart changes and restore full R8 for this build
+      - name: Apply chart refactor and restore full R8 for this build
         run: |
-          git revert --no-commit cf357f508
+          git apply <<'CHART_PATCH'
+          diff --git a/Common/src/mobile/java/tk/glucodata/ui/DashboardChart.kt b/Common/src/mobile/java/tk/glucodata/ui/DashboardChart.kt
+          index 43cac9437..88607d052 100644
+          --- a/Common/src/mobile/java/tk/glucodata/ui/DashboardChart.kt
+          +++ b/Common/src/mobile/java/tk/glucodata/ui/DashboardChart.kt
+          @@ -414,6 +414,32 @@ private fun primaryTracePalette(
+               )
+           }
+           
+          +private fun journalMarkerOverlayY(
+          +    marker: JournalChartMarker,
+          +    chartHeight: Float,
+          +    fallback: Float,
+          +    valueToY: (Float) -> Float,
+          +): Float {
+          +    val glucose = marker.chartGlucoseValue
+          +    if (glucose != null) {
+          +        val y = valueToY(glucose)
+          +        if (y.isFinite()) return y
+          +    }
+          +    val fraction = marker.chartYFraction ?: return fallback
+          +    val y = chartHeight - fraction.coerceIn(0f, 1f) * chartHeight
+          +    return if (y.isFinite()) y.coerceIn(0f, chartHeight) else fallback
+          +}
+          +
+          +private fun fingerstickConnectorY(
+          +    marker: JournalChartMarker,
+          +    fallback: Float,
+          +    valueToY: (Float) -> Float,
+          +): Float {
+          +    val glucose = marker.chartGlucoseValue ?: return fallback
+          +    val y = valueToY(glucose)
+          +    return if (y.isFinite()) y else fallback
+          +}
+          +
+           internal fun coerceChartYToDrawableRange(
+               value: Float,
+               chartHeight: Float,
+          @@ -4025,15 +4051,6 @@ fun InteractiveGlucoseChart(
+                           val range = (renderedYMax - renderedYMin).takeIf { it > 0.001f } ?: 1f
+                           (chartHeightPx - ((value - renderedYMin) / range) * chartHeightPx).coerceIn(0f, chartHeightPx)
+                       }
+          -            fun markerOverlayY(marker: JournalChartMarker): Float? {
+          -                return marker.chartGlucoseValue
+          -                    ?.let(overlayValueToY)
+          -                    ?.takeIf { it.isFinite() }
+          -                    ?: marker.chartYFraction
+          -                        ?.let { fraction -> chartHeightPx - (fraction.coerceIn(0f, 1f) * chartHeightPx) }
+          -                        ?.takeIf { it.isFinite() }
+          -                        ?.coerceIn(0f, chartHeightPx)
+          -            }
+                       val fingerstickLiftPx = with(LocalDensity.current) { 48.dp.toPx() }
+                       val journalChipSideOffsetPx = with(LocalDensity.current) { 10.dp.toPx() }
+                       val eventBaseTopPx = (chartHeightPx - with(LocalDensity.current) { 44.dp.toPx() }).coerceAtLeast(journalChipMinTopPx)
+          @@ -4139,7 +4156,7 @@ fun InteractiveGlucoseChart(
+                                   insulinBandHeightPx
+                               }).coerceAtLeast(journalChipMinTopPx)
+                           else ->
+          -                    ((markerOverlayY(marker) ?: eventBaseTopPx) - fingerstickLiftPx)
+          +                    ((journalMarkerOverlayY(marker, chartHeightPx, eventBaseTopPx, overlayValueToY)) - fingerstickLiftPx)
+                                   .coerceIn(journalChipMinTopPx, journalChipMaxTopPx)
+                       }
+           
+          @@ -4241,7 +4258,7 @@ fun InteractiveGlucoseChart(
+                           obstacles = chipMarkers.indices.mapNotNull { index ->
+                               val marker = chipMarkers[index]
+                               if (marker.type == JournalEntryType.INSULIN) return@mapNotNull null
+          -                    val dotY = markerOverlayY(marker) ?: eventRailOverlayY
+          +                    val dotY = journalMarkerOverlayY(marker, chartHeightPx, eventRailOverlayY, overlayValueToY)
+                               val x = chipAnchorXs[index]
+                               JournalChipBox(x - journalChipDotClearPx, dotY - journalChipDotClearPx, x + journalChipDotClearPx, dotY + journalChipDotClearPx)
+                           }
+          @@ -4407,8 +4424,8 @@ fun InteractiveGlucoseChart(
+           
+                       // Every chip rests in the chart's own frame: x relative to its entry, so panning
+                       // moves it with the chart at once.
+          -            val chipShownHeights = chipShownMacros.map {
+          -                journalChipPillHeightPx + if (it != null) journalChipMacroHeightPx else 0f
+          +            val chipShownHeights = FloatArray(chipShownMacros.size) { index ->
+          +                journalChipPillHeightPx + if (chipShownMacros[index] != null) journalChipMacroHeightPx else 0f
+                       }
+                       val chipTargets = chipMarkers.indices.map { index ->
+                           val peek = chipPeeks[index]?.takeIf { openChipGroup?.contains(index) != true }
+          @@ -4478,12 +4495,9 @@ fun InteractiveGlucoseChart(
+                               val chipLeft = chipAnchorXs[targetIndex] + position.x
+                               val chipRight = chipLeft + chipShownWidths[targetIndex]
+                               val sourceY = when (marker.type) {
+          -                        JournalEntryType.FINGERSTICK -> marker.chartGlucoseValue
+          -                            ?.let(overlayValueToY)
+          -                            ?.takeIf { it.isFinite() }
+          -                            ?: eventRailOverlayY
+          +                        JournalEntryType.FINGERSTICK -> fingerstickConnectorY(marker, eventRailOverlayY, overlayValueToY)
+                                   JournalEntryType.INSULIN -> insulinConnectorY
+          -                        else -> markerOverlayY(marker) ?: eventRailOverlayY
+          +                        else -> journalMarkerOverlayY(marker, chartHeightPx, eventRailOverlayY, overlayValueToY)
+                               }
+                               val anchorY = sourceY.coerceIn(0f, chartHeightPx)
+                               val anchors = drawnPileAnchors.getOrPut(targetIndex) { ArrayList() }
+          CHART_PATCH
           git restore --source=e393f49 -- Common/build.gradle
       - name: Assemble debug APK without tests
         run: >-
@@ -41,7 +139,7 @@ jobs:
           --build-cache --no-daemon --no-configuration-cache --max-workers=1
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: GlucoKin-testUI-phone-arm64-debug-r8-without-1108
+          name: GlucoKin-testUI-phone-arm64-debug-r8-chart-refactor
           path: Common/build/outputs/apk/mobile/debug/*.apk
           if-no-files-found: error
           retention-days: 14
