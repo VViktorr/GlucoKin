@@ -579,7 +579,6 @@ class SensorViewModel : ViewModel() {
                     } else {
                         // LEGACY NATIVE SENSOR LOGIC
                         val officialEndMs = Natives.getSensorEndTime(gatt.dataptr, true)
-                        val expectedEndMs = Natives.getSensorEndTime(gatt.dataptr, false)
                         val startMs = Natives.getSensorStartmsec(gatt.dataptr)
                         val nativeViewMode = Natives.getViewMode(gatt.dataptr)
                         var autoResetDays = Natives.getAutoResetDays(gatt.dataptr)
@@ -721,6 +720,10 @@ class SensorViewModel : ViewModel() {
                         val sensorSerial = SensorIdentity.resolveAppSensorId(gatt.SerialNumber)
                             ?: gatt.SerialNumber
                             ?: "Unknown"
+                        val blePredictedEndMs = if (gatt is tk.glucodata.Libre2Gen1KotlinGattCallback) {
+                            Natives.getSensorUiSnapshot(sensorSerial)?.getOrNull(6)?.takeIf { it > 0L }
+                        } else null
+                        val expectedEndMs = blePredictedEndMs ?: Natives.getSensorEndTime(gatt.dataptr, false)
                         val isGattFailure = bleStatus.startsWith("Status=") &&
                             bleStatus.removePrefix("Status=").toIntOrNull()?.let { it != 0 } != false
                         val liveError = when {

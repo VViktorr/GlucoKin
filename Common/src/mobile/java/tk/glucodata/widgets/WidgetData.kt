@@ -123,7 +123,7 @@ object WidgetDataSource {
             .firstNotNullOfOrNull { name -> runCatching { Natives.getSensorUiSnapshot(name) }.getOrNull() }
             ?: return null
         val start = sensor.getOrNull(2)?.takeIf { it > 0L } ?: return null
-        val expectedEnd = sensor.getOrNull(3) ?: 0L
+        val expectedEnd = sensor.getOrNull(6)?.takeIf { it > start } ?: sensor.getOrNull(3) ?: 0L
         val officialEnd = sensor.getOrNull(4) ?: 0L
         // The expected end includes any extra wear time reported by the sensor backend.
         val end = expectedEnd.takeIf { it > start } ?: officialEnd

@@ -1509,6 +1509,25 @@ fromjava(getSensorStatusByName)(JNIEnv *envin, jclass cl, jstring jsensor) {
     return envin->NewStringUTF("");
   return envin->NewStringUTF(getsensortext(usedhist).data());
 }
+// A display estimate only. The NFC start and native wear boundaries remain
+// the source for stored timestamps and sensor lifecycle decisions.
+static jlong gen1BlePredictedEndMs(const SensorGlucoseData &sensor) {
+  if (!sensor.isNfcLibre2() || sensor.getsensorgen() != 1)
+    return 0;
+  const std::lock_guard lock(SensorGlucoseData::pollWriteMutex());
+  if (!sensor.lastpoll() || !sensor.validPollIndex(sensor.pollcount() - 1))
+    return 0;
+  const auto *reading = sensor.lastValidStream();
+  if (!reading || !reading->t)
+    return 0;
+
+  const auto remainingSeconds =
+      static_cast<int64_t>(sensor.expectedWearDuration()) - 60LL * reading->id;
+  if (remainingSeconds < 0 || remainingSeconds > sensor.expectedWearDuration())
+    return 0;
+  return (static_cast<jlong>(reading->t) + remainingSeconds) * 1000LL;
+}
+
 extern "C" JNIEXPORT jlongArray JNICALL
 fromjava(getSensorUiSnapshot)(JNIEnv *env, jclass cl, jstring jsensor) {
   const SensorGlucoseData *sens = findSensorByName(env, jsensor);
@@ -1518,18 +1537,20 @@ fromjava(getSensorUiSnapshot)(JNIEnv *env, jclass cl, jstring jsensor) {
   const auto *info = sens->getinfo();
   // [5] is the managed driver family: the kind in [0] is Libre 2 by
   // elimination for every shell a Kotlin driver writes into.
-  const jlong values[6]{
+  // [6] is the Gen1 UI estimate from recorded BLE time and sensor age.
+  const jlong values[7]{
       static_cast<jlong>(sensorKindForUi(sens)),
       static_cast<jlong>(info ? info->viewMode : 0),
       static_cast<jlong>(sens->getstarttime()) * 1000LL,
       static_cast<jlong>(sens->expectedEndTime()) * 1000LL,
       static_cast<jlong>(sens->officialendtime()) * 1000LL,
-      static_cast<jlong>(info ? info->managedFamilyCode() : 0)};
-  jlongArray result = env->NewLongArray(6);
+      static_cast<jlong>(info ? info->managedFamilyCode() : 0),
+      gen1BlePredictedEndMs(*sens)};
+  jlongArray result = env->NewLongArray(7);
   if (!result) {
     return nullptr;
   }
-  env->SetLongArrayRegion(result, 0, 6, values);
+  env->SetLongArrayRegion(result, 0, 7, values);
   return result;
 }
 
