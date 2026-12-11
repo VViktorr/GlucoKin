@@ -1,0 +1,52 @@
+name: GlucoKin — testUI Phone PR 1108 with R8 9.3.16
+
+on:
+  push:
+    branches: [testUI]
+    paths:
+      - '.github/workflows/testui-phone-upstream-r8.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  debug:
+    name: Debug APK (phone, R8 9.3.16)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: e393f49ece31de807d7d224626c626b0c98d7599
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android toolchain
+        run: scripts/dist/install-sdk.sh
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Restore verified native libraries
+        run: scripts/restore-build-inputs.sh
+      - name: Select upstream R8 and verify the loaded compiler
+        run: |
+          sed -i '/^dependencyResolutionManagement/i buildscript { repositories { google(); mavenCentral() }; dependencies { classpath "com.android.tools:r8:9.3.16" } }' settings.gradle
+          cat >> Common/build.gradle <<'GRADLE'
+
+          def loadedR8 = com.android.tools.r8.Version.getVersionString()
+          println("Loaded R8: " + loadedR8)
+          if (loadedR8.tokenize(' ')[0] != '9.3.16') throw new GradleException("Unexpected R8: " + loadedR8)
+          GRADLE
+      - name: Assemble debug APK without tests
+        run: >-
+          ./gradlew :Common:assembleMobileDebug
+          -PjugglucoAbi=arm64-v8a -PjugglucoCompactDebug=true
+          --no-build-cache --no-daemon --no-configuration-cache --max-workers=1
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: GlucoKin-testUI-phone-arm64-pr1108-r8-9.3.16
+          path: Common/build/outputs/apk/mobile/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
