@@ -29,7 +29,6 @@ import java.util.Locale
 internal fun WidgetAppearancePreview(kind: WidgetSettingsKind, config: WidgetConfig) {
     val label = stringResource(R.string.widget_sample_title)
     Text(label, style = MaterialTheme.typography.titleMedium)
-    val rendererKind = kind.widgetKind
     var fresh by rememberSaveable(kind) { mutableStateOf(true) }
     var wide by rememberSaveable(kind) { mutableStateOf(true) }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -44,7 +43,6 @@ internal fun WidgetAppearancePreview(kind: WidgetSettingsKind, config: WidgetCon
                 label = { Text(stringResource(if (size) R.string.widget_sample_wide else R.string.widget_sample_compact)) })
         }
     }
-    val context = LocalContext.current
     val isMmol = Applic.unit == 1
     val staleLabel = stringResource(R.string.widget_sample_stale)
     val snapshot = remember(isMmol, fresh, staleLabel) {
@@ -65,8 +63,25 @@ internal fun WidgetAppearancePreview(kind: WidgetSettingsKind, config: WidgetCon
             null, 0, false, if (fresh) null else staleLabel, if (fresh) 0f else null,
             WidgetRange(54f / scale, 70f / scale, 180f / scale, 250f / scale), isMmol, sensorDays = WidgetSensorDays(total = 14, remaining = 4))
     }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val maxPreviewWidth = (if (wide) 400.dp else if (kind.widgetKind == null) 174.dp else 200.dp)
+        val width = maxWidth.coerceAtMost(maxPreviewWidth).value.coerceAtLeast(1f)
+        WidgetPreviewContent(kind, config, snapshot, label, width, fresh)
+    }
+}
+
+@Composable
+private fun WidgetPreviewContent(
+    kind: WidgetSettingsKind,
+    config: WidgetConfig,
+    snapshot: WidgetSnapshot,
+    label: String,
+    width: Float,
+    fresh: Boolean,
+) {
+    val context = LocalContext.current
+    val rendererKind = kind.widgetKind
     if (rendererKind == null) {
-        val width = if (wide) 288 else 174
         val palette = MaterialTheme.colorScheme
         val surface = when (config.background) {
             WidgetBackground.SURFACE -> palette.surfaceContainerHigh
@@ -106,14 +121,13 @@ internal fun WidgetAppearancePreview(kind: WidgetSettingsKind, config: WidgetCon
                 val graph = remember(context, snapshot, width, color) {
                     tk.glucodata.widget.WidgetBitmapGenerators.generateChartBitmap(
                         context, snapshot.history.map { tk.glucodata.ui.GlucosePoint(it.value, "", it.timestamp) },
-                        width, 64, color, snapshot.isMmol)
+                        width.toInt(), 64, color, snapshot.isMmol)
                 }
                 Image(graph.asImageBitmap(), label, Modifier.fillMaxWidth().height(64.dp))
             }
         }
         return
     }
-    val width = if (wide) rendererKind.defaultWidthDp else 200f
     val height = rendererKind.defaultHeightDp
     val bitmap = remember(rendererKind, context, config, snapshot, width) {
         val renderer = WidgetRenderer(context)
