@@ -10,6 +10,16 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        // These two modules hit repeated HTTP 429s on the default Central host in CI.
+        exclusiveContent {
+            forRepository {
+                maven { url = uri('https://repo1.maven.org/maven2') }
+            }
+            filter {
+                includeModule('sh.calvin.reorderable', 'reorderable-android-debug')
+                includeModule('com.google.guava', 'listenablefuture')
+            }
+        }
         mavenCentral()
         maven { url = 'https://jitpack.io' }
     }
