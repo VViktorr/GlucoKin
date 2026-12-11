@@ -227,7 +227,6 @@ private fun WidgetDetailSettings(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(stringResource(kind.descriptionRes), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        WidgetAppearancePreview(kind, config)
         ApplyOtherWidgets(kind, config)
 
         Text(stringResource(R.string.widget_section_appearance), style = MaterialTheme.typography.titleMedium)
