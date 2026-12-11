@@ -3198,7 +3198,7 @@ private fun chartMealLabel(entry: JournalEntry): String {
         entry.fatGrams?.takeIf { it.isFinite() && it > 0f }?.let {
             add(context.getString(R.string.chart_meal_fat, formatFloatForEditor(it)))
         }
-    }.joinToString(" · ")
+    }.joinToString(" ")
 }
 
 private fun journalMarkerDetail(
