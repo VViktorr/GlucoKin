@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: 8b35b47af106e0b5e13c517527e342de1db810be
+          ref: f31d984ec1e55789e9cfe595a8466b72d6221d3d
           submodules: recursive
           persist-credentials: false
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
@@ -36,7 +36,7 @@ jobs:
           --build-cache --no-daemon --no-configuration-cache --max-workers=1
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: GlucoKin-testUI-phone-arm64-debug-r8
+          name: GlucoKin-testUI-phone-arm64-debug-r8-dontoptimize
           path: Common/build/outputs/apk/mobile/debug/*.apk
           if-no-files-found: error
           retention-days: 14
