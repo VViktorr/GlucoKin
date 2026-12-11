@@ -1,0 +1,4 @@
+<resources>
+    <string name="chart_meal_protein">P %1$s g</string>
+    <string name="chart_meal_fat">F %1$s g</string>
+</resources>
