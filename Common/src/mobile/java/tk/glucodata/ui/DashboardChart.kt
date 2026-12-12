@@ -862,6 +862,150 @@ fun DashboardChartSection(
 /** Marks the chart's plot area, which is composed whether or not there are readings. */
 internal const val GLUCOSE_CHART_PLOT_TAG = "glucose_chart_plot"
 
+// Keep drawing resources together so the plot and Canvas lambdas capture one reference.
+// Each chart owns its mutable paths and formatters.
+private class PlotDrawingTools {
+    val cal = java.util.Calendar.getInstance()
+    val formatDate = java.text.SimpleDateFormat("EEE dd", java.util.Locale.getDefault())
+
+    val uncertaintyRibbonPaths = GlucoseUncertaintyRibbon.Paths()
+    val reusablePath = Path()
+    val reusableDemotedPath = Path()
+    val reusablePeerPath = Path()
+    val reusableRawPath = Path()
+    val reusableAutoPath = Path()
+    val reusableDate = java.util.Date()
+
+    // Hoist intervals array to avoid allocation in Canvas loop
+    val gridIntervals =
+        longArrayOf(
+            5 * 60 * 1000L,      // 5m
+            15 * 60 * 1000L,     // 15m
+            30 * 60 * 1000L,     // 30m
+            60 * 60 * 1000L,     // 1h
+            2 * 60 * 60 * 1000L, // 2h
+            4 * 60 * 60 * 1000L, // 4h
+            8 * 60 * 60 * 1000L, // 8h
+            12 * 60 * 60 * 1000L,// 12h
+            24 * 60 * 60 * 1000L // 24h
+        )
+
+    // Hoisted PathEffect for dashed lines (Zero-Allocation)
+    val dashEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+
+    // Label Cache to avoid SimpleDateFormat overhead during scroll
+    // Maps Timestamp -> Formatted String
+    val labelCache = mutableMapOf<Long, String>()
+}
+
+private class PlotBrushes(val primary: Brush, val peers: Map<String, Brush>)
+
+@Composable
+private fun rememberPlotBrushes(
+    chartHeightPx: Float,
+    renderedYMin: Float,
+    renderedYMax: Float,
+    rangeThresholds: ChartRangeThresholds,
+    primaryTracePalette: ChartRangePalette,
+    peerChartSeries: List<PeerSensorChartSeries>,
+    highOutOfRangeTintBase: Color,
+    lowOutOfRangeTintBase: Color,
+    peerNeutralBase: Color,
+    isDark: Boolean,
+    glucosePaletteRevision: Int
+): PlotBrushes {
+    val ySpanForGradient = renderedYMax - renderedYMin
+    fun thresholdY(value: Float): Float {
+        return if (ySpanForGradient > 0.001f) {
+            (chartHeightPx * (1f - (value - renderedYMin) / ySpanForGradient)).coerceIn(-2000f, chartHeightPx + 2000f)
+        } else {
+            0f
+        }
+    }
+
+    val limitYVeryHigh = thresholdY(rangeThresholds.veryHigh)
+    val limitYHigh = thresholdY(rangeThresholds.high)
+    val limitYLow = thresholdY(rangeThresholds.low)
+    val limitYVeryLow = thresholdY(rangeThresholds.veryLow)
+
+    val gradientBrush = remember(
+        limitYVeryHigh,
+        limitYHigh,
+        limitYLow,
+        limitYVeryLow,
+        chartHeightPx,
+        primaryTracePalette,
+    ) {
+        if (chartHeightPx <= 0f) {
+            Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+        } else {
+            // Stop geometry lives in GlucoseChartBands so the watch's
+            // curve bands on the same lines this one does.
+            val stops = GlucoseChartBands.verticalStops(
+                veryHigh = primaryTracePalette.veryHigh,
+                high = primaryTracePalette.high,
+                inRange = primaryTracePalette.inRange,
+                low = primaryTracePalette.low,
+                veryLow = primaryTracePalette.veryLow,
+                yVeryHigh = limitYVeryHigh,
+                yHigh = limitYHigh,
+                yLow = limitYLow,
+                yVeryLow = limitYVeryLow,
+                chartHeightPx = chartHeightPx
+            )
+
+            Brush.verticalGradient(
+                *stops.toTypedArray(),
+                startY = 0f,
+                endY = chartHeightPx
+            )
+        }
+    }
+    val peerBrushes = remember(
+        peerChartSeries,
+        limitYVeryHigh,
+        limitYHigh,
+        limitYLow,
+        limitYVeryLow,
+        chartHeightPx,
+        highOutOfRangeTintBase,
+        lowOutOfRangeTintBase,
+        peerNeutralBase,
+        isDark,
+        glucosePaletteRevision
+    ) {
+        if (chartHeightPx <= 0f) {
+            emptyMap()
+        } else {
+            val veryHighTint = Color(GlucoseRangeColors.veryHigh(isDark))
+            val veryLowTint = Color(GlucoseRangeColors.veryLow(isDark))
+            val fadePx = 18f
+            peerChartSeries.associate { series ->
+                // Tone down the coloring (desaturate toward the neutral
+                // theme token) while keeping the trace clearly visible.
+                val base = androidx.compose.ui.graphics.lerp(series.color, peerNeutralBase, 0.46f)
+                val normal = base.copy(alpha = 0.76f)
+                val high = androidx.compose.ui.graphics.lerp(base, highOutOfRangeTintBase, 0.48f).copy(alpha = 0.72f)
+                val veryHigh = androidx.compose.ui.graphics.lerp(base, veryHighTint, 0.58f).copy(alpha = 0.74f)
+                val low = androidx.compose.ui.graphics.lerp(base, lowOutOfRangeTintBase, 0.48f).copy(alpha = 0.72f)
+                val veryLow = androidx.compose.ui.graphics.lerp(base, veryLowTint, 0.58f).copy(alpha = 0.74f)
+                // Clip off-screen thresholds exactly like the main trace.
+                val stops = GlucoseChartBands.verticalStops(
+                    veryHigh, high, normal, low, veryLow,
+                    limitYVeryHigh, limitYHigh, limitYLow, limitYVeryLow,
+                    chartHeightPx, fadePx
+                )
+                series.sensorId to Brush.verticalGradient(
+                    *stops.toTypedArray(),
+                    startY = 0f,
+                    endY = chartHeightPx
+                )
+            }
+        }
+    }
+    return remember(gradientBrush, peerBrushes) { PlotBrushes(gradientBrush, peerBrushes) }
+}
+
 @Composable
 fun InteractiveGlucoseChart(
     fullData: List<GlucosePoint>,
@@ -932,23 +1076,7 @@ fun InteractiveGlucoseChart(
     // User requested stronger dark mode lines ("oddly pale").
     // Standard M3 dark primary is pastel. We use a more saturated blue for data.
     val primaryColor = MaterialTheme.colorScheme.primary
-    val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
-    val tertiaryColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f) // Lighter shade for 3rd line
     val pointColor = MaterialTheme.colorScheme.onSurface
-    val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = (if (isDark) 0.16f else 0.08f) * GlucoseChartDots.gridContrast)
-    // A dedicated override may replace the in-range hue; without one, the band
-    // follows IN_RANGE. The 0.12 alpha restores the original target-band weight.
-    val targetBandColor =
-        Color(GlucoseRangeColors.targetBackground(isDark)).copy(alpha = 0.12f)
-//    val targetBandColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
-    val hoverLineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-    val minMaxLineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-    // Axis labels were android.graphics.Color.GRAY and the min/max labels DKGRAY, which is
-    // near-invisible on a dark surface. Theme roles instead: quiet for the axis, full
-    // contrast for the min/max values that are actually being called out.
-    val axisTextColorArgb = (if (isDark) MaterialTheme.colorScheme.onSurface
-        else MaterialTheme.colorScheme.onSurfaceVariant).toArgb()
-    val indicatorTextColorArgb = MaterialTheme.colorScheme.onSurface.toArgb()
     val safeExpandedProgress = expandedProgress.coerceIn(0f, 1f)
     val chartUnderlayBottomDp = expandedUnderlayBottom * safeExpandedProgress
     val chartUnderlayBottomPx = with(LocalDensity.current) { chartUnderlayBottomDp.toPx() }
@@ -973,8 +1101,6 @@ fun InteractiveGlucoseChart(
     // read only while drawing, so a picker that changes height costs a redraw, not a
     // recomposition.
     val pickerOverhangPx = remember { mutableFloatStateOf(0f) }
-    val axisLabelBackgroundColor =
-        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f)
 
     val TirLowColor = Color(GlucoseRangeColors.low(isDark))
     val TirHighColor = Color(GlucoseRangeColors.high(isDark))
@@ -1183,10 +1309,6 @@ fun InteractiveGlucoseChart(
         )
     }
 
-    // --- FORMATTERS & TOOLS (Hoisted for Performance) ---
-    val cal = remember { java.util.Calendar.getInstance() }
-    val formatDate = remember { java.text.SimpleDateFormat("EEE dd", java.util.Locale.getDefault()) }
-
     // Reusable objects to avoid allocation on every frame
     // The ribbon is a display preference, and it is also gated on the data
     // actually carrying intervals: after switching away from Adaptive V2 the
@@ -1195,7 +1317,6 @@ fun InteractiveGlucoseChart(
     // does not need a data refresh to update the chart and its details.
     val uncertaintyRibbonEnabled = rememberUncertaintyRibbonEnabled()
 
-    val uncertaintyRibbonPaths = remember { GlucoseUncertaintyRibbon.Paths() }
     val uncertaintyRuns = remember(chartModel, uncertaintyRibbonEnabled) {
         if (!uncertaintyRibbonEnabled) emptyList() else chartModel.series.flatMap { series ->
             (series.runs + series.secondaryLanes
@@ -1203,35 +1324,6 @@ fun InteractiveGlucoseChart(
                 .map { run -> series to run }
         }
     }
-    val reusablePath = remember { Path() }
-    val reusableDemotedPath = remember { Path() }
-    val reusablePeerPath = remember { Path() }
-    val reusableRawPath = remember { Path() }
-    val reusableAutoPath = remember { Path() }
-    val reusableDate = remember { java.util.Date() }
-
-    // Hoist intervals array to avoid allocation in Canvas loop
-    val gridIntervals = remember {
-        longArrayOf(
-            5 * 60 * 1000L,      // 5m
-            15 * 60 * 1000L,     // 15m
-            30 * 60 * 1000L,     // 30m
-            60 * 60 * 1000L,     // 1h
-            2 * 60 * 60 * 1000L, // 2h
-            4 * 60 * 60 * 1000L, // 4h
-            8 * 60 * 60 * 1000L, // 8h
-            12 * 60 * 60 * 1000L,// 12h
-            24 * 60 * 60 * 1000L // 24h
-        )
-    }
-
-    // Hoisted PathEffect for dashed lines (Zero-Allocation)
-    val dashEffect = remember { androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f) }
-
-    // Label Cache to avoid SimpleDateFormat overhead during scroll
-    // Maps Timestamp -> Formatted String
-    val labelCache = remember { mutableMapOf<Long, String>() }
-
     // --- VIEWPORT STATE ---
     val now = System.currentTimeMillis()
     // The whole timeline's ends. From the bounds when the list is a window of
@@ -2571,94 +2663,29 @@ fun InteractiveGlucoseChart(
             val heightPx = constraints.maxHeight.toFloat()
             val chartHeightPx = (heightPx - chartUnderlayBottomPx - previewWindowReservedPx - bottomAxisHeightPx - chartPlotBottomGapPx).coerceAtLeast(1f)
             
-            val ySpanForGradient = renderedYMax - renderedYMin
-            fun thresholdY(value: Float): Float {
-                return if (ySpanForGradient > 0.001f) {
-                    (chartHeightPx * (1f - (value - renderedYMin) / ySpanForGradient)).coerceIn(-2000f, chartHeightPx + 2000f)
-                } else {
-                    0f
-                }
-            }
-
-            val limitYVeryHigh = thresholdY(rangeThresholds.veryHigh)
-            val limitYHigh = thresholdY(rangeThresholds.high)
-            val limitYLow = thresholdY(rangeThresholds.low)
-            val limitYVeryLow = thresholdY(rangeThresholds.veryLow)
-
-            val gradientBrush = remember(
-                limitYVeryHigh,
-                limitYHigh,
-                limitYLow,
-                limitYVeryLow,
-                chartHeightPx,
-                primaryTracePalette,
-            ) {
-                if (chartHeightPx <= 0f) {
-                    Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
-                } else {
-                    // Stop geometry lives in GlucoseChartBands so the watch's
-                    // curve bands on the same lines this one does.
-                    val stops = GlucoseChartBands.verticalStops(
-                        veryHigh = primaryTracePalette.veryHigh,
-                        high = primaryTracePalette.high,
-                        inRange = primaryTracePalette.inRange,
-                        low = primaryTracePalette.low,
-                        veryLow = primaryTracePalette.veryLow,
-                        yVeryHigh = limitYVeryHigh,
-                        yHigh = limitYHigh,
-                        yLow = limitYLow,
-                        yVeryLow = limitYVeryLow,
-                        chartHeightPx = chartHeightPx
-                    )
-
-                    Brush.verticalGradient(
-                        *stops.toTypedArray(),
-                        startY = 0f,
-                        endY = chartHeightPx
-                    )
-                }
-            }
-            val peerBrushes = remember(
-                peerChartSeries,
-                limitYVeryHigh,
-                limitYHigh,
-                limitYLow,
-                limitYVeryLow,
-                chartHeightPx,
-                highOutOfRangeTintBase,
-                lowOutOfRangeTintBase,
-                peerNeutralBase,
-                glucosePaletteRevision
-            ) {
-                if (chartHeightPx <= 0f) {
-                    emptyMap()
-                } else {
-                    val veryHighTint = Color(GlucoseRangeColors.veryHigh(isDark))
-                    val veryLowTint = Color(GlucoseRangeColors.veryLow(isDark))
-                    val fadePx = 18f
-                    peerChartSeries.associate { series ->
-                        // Tone down the coloring (desaturate toward the neutral
-                        // theme token) while keeping the trace clearly visible.
-                        val base = androidx.compose.ui.graphics.lerp(series.color, peerNeutralBase, 0.46f)
-                        val normal = base.copy(alpha = 0.76f)
-                        val high = androidx.compose.ui.graphics.lerp(base, highOutOfRangeTintBase, 0.48f).copy(alpha = 0.72f)
-                        val veryHigh = androidx.compose.ui.graphics.lerp(base, veryHighTint, 0.58f).copy(alpha = 0.74f)
-                        val low = androidx.compose.ui.graphics.lerp(base, lowOutOfRangeTintBase, 0.48f).copy(alpha = 0.72f)
-                        val veryLow = androidx.compose.ui.graphics.lerp(base, veryLowTint, 0.58f).copy(alpha = 0.74f)
-                        // Clip off-screen thresholds exactly like the main trace.
-                        val stops = GlucoseChartBands.verticalStops(
-                            veryHigh, high, normal, low, veryLow,
-                            limitYVeryHigh, limitYHigh, limitYLow, limitYVeryLow,
-                            chartHeightPx, fadePx
-                        )
-                        series.sensorId to Brush.verticalGradient(
-                            *stops.toTypedArray(),
-                            startY = 0f,
-                            endY = chartHeightPx
-                        )
-                    }
-                }
-            }
+            val brushes = rememberPlotBrushes(
+                chartHeightPx, renderedYMin, renderedYMax, rangeThresholds, primaryTracePalette,
+                peerChartSeries, highOutOfRangeTintBase, lowOutOfRangeTintBase, peerNeutralBase,
+                isDark, glucosePaletteRevision
+            )
+            val drawingTools = remember { PlotDrawingTools() }
+            val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+            val tertiaryColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f) // Lighter shade for 3rd line
+            val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = (if (isDark) 0.16f else 0.08f) * GlucoseChartDots.gridContrast)
+            // A dedicated override may replace the in-range hue; without one, the band
+            // follows IN_RANGE. The 0.12 alpha restores the original target-band weight.
+            val targetBandColor =
+                Color(GlucoseRangeColors.targetBackground(isDark)).copy(alpha = 0.12f)
+            val hoverLineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+            val minMaxLineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            // Axis labels were android.graphics.Color.GRAY and the min/max labels DKGRAY, which is
+            // near-invisible on a dark surface. Theme roles instead: quiet for the axis, full
+            // contrast for the min/max values that are actually being called out.
+            val axisTextColorArgb = (if (isDark) MaterialTheme.colorScheme.onSurface
+                else MaterialTheme.colorScheme.onSurfaceVariant).toArgb()
+            val indicatorTextColorArgb = MaterialTheme.colorScheme.onSurface.toArgb()
+            val axisLabelBackgroundColor =
+                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f)
 
             Canvas(
                 modifier = Modifier
@@ -2670,6 +2697,20 @@ fun InteractiveGlucoseChart(
             ) {
                 android.os.Trace.beginSection("DashboardPlot.draw")
                 try {
+                val cal = drawingTools.cal
+                val formatDate = drawingTools.formatDate
+                val uncertaintyRibbonPaths = drawingTools.uncertaintyRibbonPaths
+                val reusablePath = drawingTools.reusablePath
+                val reusableDemotedPath = drawingTools.reusableDemotedPath
+                val reusablePeerPath = drawingTools.reusablePeerPath
+                val reusableRawPath = drawingTools.reusableRawPath
+                val reusableAutoPath = drawingTools.reusableAutoPath
+                val reusableDate = drawingTools.reusableDate
+                val gridIntervals = drawingTools.gridIntervals
+                val dashEffect = drawingTools.dashEffect
+                val labelCache = drawingTools.labelCache
+                val gradientBrush = brushes.primary
+                val peerBrushes = brushes.peers
                 val width = size.width
                 val rightPaddingPx = if (hasPredictionOverlay) 0f else (16.dp.toPx() * safeExpandedProgress)
                 val dataWidth = (width - rightPaddingPx).coerceAtLeast(1f)
