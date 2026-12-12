@@ -130,7 +130,16 @@ class ExpressiveAppWidget : GlanceAppWidget() {
         )
         val chartHeightDp = ChartWidgetSizing.chartHeightDp(size.height.value, headerHeightDp)
         val showChart = snapshot.history.size >= 2 && chartHeightDp >= 60f
-        val headerViews = remember(snapshot, state.weather, config, size.width, headerHeightDp, clockRevision) {
+        val darkSurface = (context.resources.configuration.uiMode and 0x30) == 0x20
+        val amoled = config.background == WidgetBackground.SURFACE && config.renderSkin == "AMOLED"
+        val chartContext = remember(context, amoled, darkSurface) {
+            if (!amoled || darkSurface) context else {
+                val night = android.content.res.Configuration(context.resources.configuration)
+                night.uiMode = (night.uiMode and 0x30.inv()) or 0x20
+                context.createConfigurationContext(night)
+            }
+        }
+        val headerViews = remember(darkSurface, snapshot, state.weather, config, size.width, headerHeightDp, clockRevision) {
             ClockWeatherWidgetViews.create(
                 context, config, snapshot, size.width.value, headerHeightDp, density,
                 state.weather, includeBackground = false,
@@ -139,10 +148,10 @@ class ExpressiveAppWidget : GlanceAppWidget() {
             )
         }
         val chartBitmap = remember(
-            snapshot, showChart, size.width, chartHeightDp, config.graphHours, config.showTargetBand, config.fontFamily
+            chartContext, darkSurface, snapshot, showChart, size.width, chartHeightDp, config.graphHours, config.showTargetBand, config.fontFamily
         ) {
             if (!showChart) null else NotificationChartDrawer.drawWidgetChart(
-                context,
+                chartContext,
                 snapshot.history,
                 (size.width.value.coerceAtLeast(1f) * density).roundToInt().coerceAtLeast(1),
                 (chartHeightDp * density).roundToInt().coerceAtLeast(1),
@@ -155,11 +164,10 @@ class ExpressiveAppWidget : GlanceAppWidget() {
             )
         }
 
-        val darkSurface = (context.resources.configuration.uiMode and 0x30) == 0x20
         val bgRgb = when (config.background) {
             WidgetBackground.TRANSPARENT -> null
             WidgetBackground.SURFACE ->
-                if (darkSurface) 0xFF1C1B1F.toInt() else 0xFFF7F2FA.toInt()
+                tk.glucodata.WidgetAppearance.surface(config.renderSkin, darkSurface)
             WidgetBackground.RANGE -> NotificationChartDrawer.getGlucoseColor(
                 context, snapshot.current?.primaryValue ?: 0f, snapshot.isMmol
             )

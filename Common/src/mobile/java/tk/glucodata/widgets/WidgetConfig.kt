@@ -79,7 +79,9 @@ data class WidgetConfig(
     val showWeather: Boolean = true,
     val showWeatherIcon: Boolean = true,
     val showTemperature: Boolean = true,
-    val showSensorDays: Boolean = false
+    val showSensorDays: Boolean = false,
+    // Render-only. Do not copy theme selection into per-widget preferences.
+    val renderSkin: String = "CLASSIC"
 ) {
     fun toJson() = JSONObject()
         .put("background", background.name)

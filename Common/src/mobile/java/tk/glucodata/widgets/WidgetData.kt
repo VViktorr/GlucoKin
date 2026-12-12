@@ -74,7 +74,7 @@ data class WidgetSnapshot(
     }
 }
 
-data class WidgetSensorDays(val total: Int, val remaining: Int)
+data class WidgetSensorDays(val total: Int, val remaining: Float)
 
 object WidgetDataSource {
     private fun thresholds(): WidgetRange {
@@ -132,7 +132,7 @@ object WidgetDataSource {
             if (milliseconds > 0L) (1L + (milliseconds - 1L) / 86_400_000L).toInt() else 0
 
         val total = days(end - start)
-        val remaining = days(end - now).coerceIn(0, total)
+        val remaining = ((end - now) / 86_400_000.0).coerceIn(0.0, total.toDouble()).toFloat()
         return WidgetSensorDays(total, remaining)
     }
 

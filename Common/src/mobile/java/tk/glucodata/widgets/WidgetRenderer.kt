@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.core.content.res.ResourcesCompat
 import tk.glucodata.NotificationChartDrawer
 import tk.glucodata.R
+import tk.glucodata.WidgetAppearance
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -68,8 +69,7 @@ class WidgetRenderer(private val context: Context) {
         val canvas = Canvas(bitmap)
         val w = bitmap.width.toFloat()
         val h = bitmap.height.toFloat()
-        val color = if ((context.resources.configuration.uiMode and 0x30) == 0x20 ||
-            config.background == WidgetBackground.RANGE) Color.WHITE else 0xFF1D1B20.toInt()
+        val color = if (config.background == WidgetBackground.RANGE) Color.WHITE else foreground(config)
         val fontScale = context.resources.configuration.fontScale
         val mainSize = min(widthDp * .145f, heightDp * .46f) * config.glucoseScale / 100f * pxPerDp * fontScale
         val detailSize = min(widthDp * .050f, heightDp * .23f) * config.detailScale / 100f * pxPerDp * fontScale
@@ -119,10 +119,16 @@ class WidgetRenderer(private val context: Context) {
             val thickness = min(2f * pxPerDp, h * .04f)
             val markerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
             for (day in 0 until dayCount) {
-                markerPaint.color = if (day < sensorDays.remaining) Color.WHITE else 0x407F7F7F
+                val fraction = (sensorDays.remaining - day).coerceIn(0f, 1f)
                 val x = start + day * pitch
+                markerPaint.color = 0x807F7F7F.toInt()
                 canvas.drawRoundRect(x, y, x + dash, y + thickness,
                     thickness / 2f, thickness / 2f, markerPaint)
+                if (fraction > 0f) {
+                    markerPaint.color = color
+                    canvas.drawRoundRect(x, y, x + dash * fraction, y + thickness,
+                        thickness / 2f, thickness / 2f, markerPaint)
+                }
             }
         }
         val now = java.util.Date()
@@ -199,13 +205,23 @@ class WidgetRenderer(private val context: Context) {
             }
         }
 
-    private fun palette(snapshot: WidgetSnapshot): Pair<Int, Int> {
-        val dark = (context.resources.configuration.uiMode and 0x30) == 0x20
-        return if (dark) {
-            0xFF1C1B1F.toInt() to Color.WHITE
-        } else {
-            0xFFF7F2FA.toInt() to 0xFF1D1B20.toInt()
+    private val night get() = (context.resources.configuration.uiMode and 0x30) == 0x20
+
+    private fun foreground(config: WidgetConfig): Int {
+        val original = if (night) Color.WHITE else 0xFF1D1B20.toInt()
+        return if (config.background == WidgetBackground.SURFACE)
+            WidgetAppearance.foreground(config.renderSkin, night, original) else original
+    }
+
+    private fun accent(config: WidgetConfig, color: Int): Int {
+        if (config.background != WidgetBackground.SURFACE) return color
+        if (config.renderSkin == "AMOLED" || config.renderSkin == "CONTRAST" && night) {
+            return androidx.core.graphics.ColorUtils.blendARGB(color, Color.WHITE, .42f)
         }
+        if (config.renderSkin == "CONTRAST") {
+            return androidx.core.graphics.ColorUtils.blendARGB(color, Color.BLACK, .32f)
+        }
+        return color
     }
 
     private fun rangeColor(value: Float, snapshot: WidgetSnapshot): Int = when {
@@ -224,7 +240,7 @@ class WidgetRenderer(private val context: Context) {
         snapshot: WidgetSnapshot
     ) {
         if (config.background == WidgetBackground.TRANSPARENT || config.opacity <= 0) return
-        val (surface, _) = palette(snapshot)
+        val surface = WidgetAppearance.surface(config.renderSkin, night)
         val base =
             if (config.background == WidgetBackground.RANGE && snapshot.current != null) {
                 rangeColor(snapshot.current.primaryValue, snapshot)
@@ -254,9 +270,9 @@ class WidgetRenderer(private val context: Context) {
     fun glucoseTextColor(snapshot: WidgetSnapshot, config: WidgetConfig): Int = contentColor(snapshot, config)
 
     private fun contentColor(snapshot: WidgetSnapshot, config: WidgetConfig): Int {
-        val (_, fg) = palette(snapshot)
+        val fg = foreground(config)
         val value = snapshot.current?.primaryValue ?: return fg
-        return if (config.rangeColors) rangeColor(value, snapshot) else fg
+        return if (config.rangeColors) accent(config, rangeColor(value, snapshot)) else fg
     }
 
     private fun configuredTypeface(config: WidgetConfig, bold: Boolean): Typeface {
@@ -320,8 +336,7 @@ class WidgetRenderer(private val context: Context) {
         text: String,
         config: WidgetConfig
     ) {
-        val dark = (context.resources.configuration.uiMode and 0x30) == 0x20
-        val fg = if (dark) Color.WHITE else 0xFF1D1B20.toInt()
+        val fg = foreground(config)
         val p = fitText(text, w * 0.9f, h * 0.5f, fg, config.detailScale, config, false)
         val lines = if (p.measureText(text) <= w * 0.9f) listOf(text) else splitStatus(text)
         val lineH = p.textSize * 1.15f
@@ -407,9 +422,7 @@ class WidgetRenderer(private val context: Context) {
         weather: WidgetWeather?,
         pxPerDp: Float
     ) {
-        val dark = (context.resources.configuration.uiMode and 0x30) == 0x20
-        val foreground =
-            if (dark || c.background == WidgetBackground.RANGE) Color.WHITE else 0xFF1D1B20.toInt()
+        val foreground = if (c.background == WidgetBackground.RANGE) Color.WHITE else foreground(c)
 
         fun componentScale(component: Int): Int =
             component.coerceIn(50, 260)
@@ -517,7 +530,7 @@ class WidgetRenderer(private val context: Context) {
                 details,
                 split * 0.86f,
                 h * 0.15f,
-                palette(s).second,
+                foreground(c),
                 c.detailScale.coerceIn(50, 260),
                 c,
                 false
@@ -540,7 +553,7 @@ class WidgetRenderer(private val context: Context) {
             title,
             w - split - 14 * density,
             h * 0.16f,
-            palette(s).second,
+            foreground(c),
             c.detailScale.coerceIn(50, 260),
             c,
             false
@@ -553,7 +566,7 @@ class WidgetRenderer(private val context: Context) {
             tirText,
             (w - split) * 0.82f,
             h * 0.46f,
-            0xFF2E7D32.toInt(),
+            accent(c, 0xFF2E7D32.toInt()),
             c.glucoseScale.coerceIn(50, 260),
             c,
             true
@@ -568,7 +581,7 @@ class WidgetRenderer(private val context: Context) {
                 avgText,
                 w - split - 14 * density,
                 h * 0.15f,
-                palette(s).second,
+                foreground(c),
                 c.detailScale.coerceIn(50, 260),
                 c,
                 false

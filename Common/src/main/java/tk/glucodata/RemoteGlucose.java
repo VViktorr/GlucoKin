@@ -160,7 +160,7 @@ class RemoteGlucose {
          boolean night = (Applic.app.getResources().getConfiguration().uiMode
                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-         baseColor = night ? 0xFF1C1B1F : 0xFFF7F2FA;
+         baseColor = WidgetAppearance.surface(WidgetAppearance.skin(Applic.app), night);
       } else if ("RANGE".equals(mode)) {
          baseColor = baseForegroundColor;
       }
@@ -189,9 +189,7 @@ class RemoteGlucose {
       try {
          var json = basicWidgetConfig();
          int saved = json == null ? fallback : json.optInt(key, fallback);
-         var design = Applic.app.getSharedPreferences("glucokin_design", Context.MODE_PRIVATE);
-         String skin = design.getString("WIDGETS", design.getString("APP", "CLASSIC"));
-         return WidgetAppearance.resolve(skin, key, saved);
+         return WidgetAppearance.resolve(WidgetAppearance.skin(Applic.app), key, saved);
       } catch (Throwable t) {
          return fallback;
       }
@@ -243,9 +241,13 @@ class RemoteGlucose {
       }
 
       final boolean isMmol = snapshot.isMmol();
-      // Keep the legacy widget on its fixed legacy foreground instead of
-      // following notification/system light-dark theme flips.
-      final int glucoseColor = baseForegroundColor;
+      // Only a solid surface owns its foreground. Preserve user colours on wallpaper.
+      boolean night = (Applic.app.getResources().getConfiguration().uiMode
+            & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+            == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+      final int glucoseColor = "SURFACE".equals(basicWidgetString("background", "TRANSPARENT"))
+            ? WidgetAppearance.foreground(WidgetAppearance.skin(Applic.app), night, baseForegroundColor)
+            : baseForegroundColor;
       final float useglsize = glucosesize * basicWidgetInt("glucoseScale", 100) / 100.0f;
       final float detailScale = basicWidgetInt("detailScale", 100) / 100.0f;
       final float usedensity = density;

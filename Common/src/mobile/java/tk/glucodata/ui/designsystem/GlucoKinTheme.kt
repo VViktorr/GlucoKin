@@ -148,6 +148,7 @@ internal fun widgetStyle(saved: tk.glucodata.widgets.WidgetConfig): tk.glucodata
     if (skin == Skin.CLASSIC) return saved
     fun resolve(key: String, original: Int) = tk.glucodata.WidgetAppearance.resolve(skin.name,key,original)
     return saved.copy(
+        renderSkin = skin.name,
         cornerRadiusDp = resolve("cornerRadiusDp",saved.cornerRadiusDp),
         opacity = resolve("opacity",saved.opacity),
         primaryFontWeight = resolve("primaryFontWeight",saved.primaryFontWeight),
