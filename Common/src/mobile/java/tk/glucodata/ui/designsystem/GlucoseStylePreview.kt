@@ -65,7 +65,7 @@ internal fun GlucoseStylePreview(skin: Skin, model: DashboardViewModel, options:
                 topEnd = skin.trendRadius(options, tk.glucodata.ui.trendRightCornerRadius(rate, true)),
                 bottomEnd = skin.trendRadius(options, tk.glucodata.ui.trendRightCornerRadius(rate, false))
             )) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = skin.spacing, vertical = 4.dp),
+                Row(Modifier.fillMaxWidth().padding(horizontal = skin.spacingFor(options), vertical = 4.dp),
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     Text(String.format(Locale.getDefault(), if (mmol) "%.1f" else "%.0f", value),
                         color = ink, style = MaterialTheme.typography.titleLarge)

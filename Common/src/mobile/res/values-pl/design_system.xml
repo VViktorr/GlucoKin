@@ -43,4 +43,15 @@
     <string name="design_custom_radius">Własne zaokrąglenie belki</string>
     <string name="design_base_radius">Promień bazowy</string>
     <string name="design_trend">Przy spadku glukozy zaokrągla się prawy górny róg, a przy wzroście prawy dolny. Zmiana promienia bazowego zachowuje tę animację.</string>
+    <string name="design_text_layout">Tekst i odstępy</string>
+    <string name="design_text_size">Wielkość tekstu</string>
+    <string name="design_heading_size">Wielkość nagłówków</string>
+    <string name="design_bold">Pogrubione nagłówki</string>
+    <string name="design_padding">Odstępy poziome w kartach i listach</string>
+    <string name="design_example">Tak wygląda tekst w wybranej czcionce.</string>
+    <string name="design_off_mark">Symbol × na wyłączonych przełącznikach</string>
+    <string name="design_motion">Animacje kontrolek</string>
+    <string name="design_motion_skin">Zgodne ze stylem</string>
+    <string name="design_motion_standard">Standardowe</string>
+    <string name="design_motion_expressive">Expressive</string>
 </resources>

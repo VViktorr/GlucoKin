@@ -33,7 +33,13 @@ internal object Design {
         private set
     var controls by mutableStateOf(Controls(prefs.getInt("corners", 100), prefs.getInt("buttons", 50),
         prefs.getBoolean("checkmark", true), prefs.getBoolean("amoled", prefs.getString("APP", null) == "AMOLED"),
-        prefs.getInt("glucoseRadius", -1), prefs.getInt("sensorRadius", -1)))
+        prefs.getInt("glucoseRadius", -1), prefs.getInt("sensorRadius", -1),
+        prefs.getInt("textPercent", 100),
+        prefs.getInt("headingPercent", 100),
+        prefs.getInt("paddingPercent", 100),
+        prefs.getBoolean("boldHeadings", false),
+        prefs.getBoolean("offMark", false),
+        prefs.getInt("motion", 0)))
         private set
     var styles by mutableStateOf(read())
         private set
@@ -44,7 +50,13 @@ internal object Design {
         editor.putString("accent", color.name).putInt("corners", options.corners)
             .putInt("buttons", options.buttons).putBoolean("checkmark", options.checkmark)
             .putBoolean("amoled", options.amoled).putInt("glucoseRadius", options.glucoseRadius)
-            .putInt("sensorRadius", options.sensorRadius).apply()
+            .putInt("sensorRadius", options.sensorRadius)
+            .putInt("textPercent", options.textPercent)
+            .putInt("headingPercent", options.headingPercent)
+            .putInt("paddingPercent", options.paddingPercent)
+            .putBoolean("boldHeadings", options.boldHeadings)
+            .putBoolean("offMark", options.offMark)
+            .putInt("motion", options.motion).apply()
         controls = options
         accent = color
         styles = values.toMap()
@@ -54,10 +66,11 @@ internal object Design {
 }
 
 @Composable
-internal fun Skin.typography(font: tk.glucodata.FontCatalog.Family = tk.glucodata.rememberAppFont()): androidx.compose.material3.Typography {
+internal fun Skin.typography(font: tk.glucodata.FontCatalog.Family = tk.glucodata.rememberAppFont(),
+    options: Controls = Design.controls): androidx.compose.material3.Typography {
     val base = rememberAppTypography(font)
-    return remember(this, base) {
-        when (this) {
+    return remember(this, base, options.textPercent, options.headingPercent, options.boldHeadings) {
+        val styled = when (this) {
             Skin.CONTRAST -> base.copy(
                 titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Bold),
                 bodyLarge = base.bodyLarge.copy(fontWeight = FontWeight.Medium),
@@ -70,6 +83,7 @@ internal fun Skin.typography(font: tk.glucodata.FontCatalog.Family = tk.glucodat
             )
             else -> base
         }
+        styled.withTextOptions(options)
     }
 }
 
@@ -97,11 +111,16 @@ internal fun Skin.palette(base: ColorScheme, dark: Boolean): ColorScheme {
     }
 }
 
-internal val Skin.spacing get() = when (this) {
+internal val Skin.spacing get() = spacingFor(Design.controls)
+internal fun Skin.spacingFor(options: Controls) = (when (this) {
     Skin.MINIMAL -> 12.dp
     Skin.EXPRESSIVE -> 20.dp
     else -> 16.dp
-}
+}) * (options.paddingPercent / 100f)
+
+internal fun Skin.controlMotion(options: Controls = Design.controls): MotionScheme =
+    if (options.motion == 1 || (options.motion == 0 && this == Skin.MINIMAL)) MotionScheme.standard()
+    else MotionScheme.expressive()
 
 internal fun Skin.shapes() = when(this) {
     Skin.MINIMAL -> Shapes(small=RoundedCornerShape(4.dp),medium=RoundedCornerShape(6.dp),large=RoundedCornerShape(8.dp))
@@ -125,7 +144,7 @@ internal fun StyledArea(area: Area, content: @Composable () -> Unit) {
     val colors = areaPalette(area)
     CompositionLocalProvider(LocalSkin provides skin,LocalAppDarkTheme provides dark, LocalContentColor provides colors.onSurface) {
         MaterialTheme(colorScheme=colors,shapes=skin.shapes(),typography=skin.typography(),
-            motionScheme=if (skin == Skin.MINIMAL) MotionScheme.standard() else MotionScheme.expressive(),
+            motionScheme=skin.controlMotion(),
             content=content)
     }
 }
@@ -172,7 +191,7 @@ internal fun AlarmTheme(severity: AlarmSeverity, content: @Composable () -> Unit
         MaterialExpressiveTheme(
             colorScheme = alarmPalette(severity),
             shapes = skin.shapes(),
-            typography = skin.typography(),
+            typography = skin.typography(options = Controls()),
             motionScheme = if (skin == Skin.MINIMAL) MotionScheme.standard() else MotionScheme.expressive(),
             content = content
         )

@@ -39,7 +39,7 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
         val sample = if (area == Area.BARS) Modifier.fillMaxWidth().sensorElapsedOverlay(
             1f - 6.25f / 14f, colors.sensorElapsedColor(background, ink, skin)
         ) else Modifier
-        Column(sample.padding(skin.spacing), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(sample.padding(skin.spacingFor(options)), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (area != Area.HERO && !widget) Text(stringResource(R.string.design_sample), style = MaterialTheme.typography.labelMedium)
             when (area) {
                 Area.SETTINGS -> SettingsItem(

@@ -121,7 +121,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         val preview = if (selected == Area.ALARMS)
                             alarmColors(skin, tk.glucodata.ui.severityColorScheme(alarm.severity))
                         else areaPalette(selected, skin, accent, options.amoled)
-                        MaterialTheme(colorScheme = preview, shapes = skin.shapes(), typography = skin.typography(profile.font)) {
+                        MaterialTheme(colorScheme = preview, shapes = skin.shapes(), typography = skin.typography(profile.font, if (selected == Area.ALARMS) Controls() else options)) {
                             StylePreview(selected, skin, model, alarm, options)
                         }
                     }
@@ -147,16 +147,25 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     if (selected == Area.APP) {
                         if (skin == Skin.CONTRAST) Text(stringResource(R.string.design_contrast_accent))
                         else AccentPicker(accent, dark) { profile = profile.copy(accent = it); message = 0 }
-                        ShapeOptions(options) { profile = profile.copy(controls = it); message = 0 }
-                        Text(stringResource(R.string.haptics), style = MaterialTheme.typography.titleMedium)
-                        ProfileToggle(R.string.tile_feedback, profile.tileFeedback, options.checkmark) {
-                            profile = profile.copy(tileFeedback = it)
+                        OptionsGroup(R.string.design_text_layout) {
+                            TextAndLayout(profile, skin) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        ProfileToggle(R.string.navigation_feedback, profile.navigationFeedback, options.checkmark) {
-                            profile = profile.copy(navigationFeedback = it)
+                        OptionsGroup(R.string.design_geometry) {
+                            ShapeOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        ProfileToggle(R.string.chart_feedback, profile.chartFeedback, options.checkmark) {
-                            profile = profile.copy(chartFeedback = it)
+                        OptionsGroup(R.string.design_motion) {
+                            MotionOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                        }
+                        OptionsGroup(R.string.haptics) {
+                            ProfileToggle(R.string.tile_feedback, profile.tileFeedback, options.checkmark) {
+                                profile = profile.copy(tileFeedback = it)
+                            }
+                            ProfileToggle(R.string.navigation_feedback, profile.navigationFeedback, options.checkmark) {
+                                profile = profile.copy(navigationFeedback = it)
+                            }
+                            ProfileToggle(R.string.chart_feedback, profile.chartFeedback, options.checkmark) {
+                                profile = profile.copy(chartFeedback = it)
+                            }
                         }
                     }
                     if (selected == Area.HERO || selected == Area.BARS) {
@@ -170,7 +179,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         ProfileToggle(R.string.design_custom_radius, radius >= 0, options.checkmark) {
                             setRadius(if (it) skin.barRadius(options, glucose).value.toInt().coerceIn(0, 32) else -1)
                         }
-                        if (radius >= 0) ProfileSlider(R.string.design_base_radius, radius, 32, " dp", ::setRadius)
+                        if (radius >= 0) ProfileSlider(R.string.design_base_radius, radius, 32, " dp", change = ::setRadius)
                         if (glucose) Text(stringResource(R.string.design_trend), style = MaterialTheme.typography.bodySmall)
                     }
                     HorizontalDivider()

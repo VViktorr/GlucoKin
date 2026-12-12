@@ -43,4 +43,15 @@
     <string name="design_custom_radius">Custom bar rounding</string>
     <string name="design_base_radius">Base radius</string>
     <string name="design_trend">Falling glucose rounds the top right corner, rising glucose rounds the bottom right corner. Changing the base radius preserves this animation.</string>
+    <string name="design_text_layout">Text and spacing</string>
+    <string name="design_text_size">Text size</string>
+    <string name="design_heading_size">Heading size</string>
+    <string name="design_bold">Bold headings</string>
+    <string name="design_padding">Horizontal padding in cards and lists</string>
+    <string name="design_example">This is how text looks in the selected font.</string>
+    <string name="design_off_mark">Show × on switches in the off position</string>
+    <string name="design_motion">Control animations</string>
+    <string name="design_motion_skin">Follow style</string>
+    <string name="design_motion_standard">Standard</string>
+    <string name="design_motion_expressive">Expressive</string>
 </resources>

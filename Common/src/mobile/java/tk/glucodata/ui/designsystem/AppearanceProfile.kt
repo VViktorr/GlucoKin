@@ -10,9 +10,17 @@ internal data class Controls(
     val checkmark: Boolean = true,
     val amoled: Boolean = false,
     val glucoseRadius: Int = -1,
-    val sensorRadius: Int = -1
+    val sensorRadius: Int = -1,
+    val textPercent: Int = 100,
+    val headingPercent: Int = 100,
+    val paddingPercent: Int = 100,
+    val boldHeadings: Boolean = false,
+    val offMark: Boolean = false,
+    val motion: Int = 0
 ) {
     init {
+        require(textPercent in 90..120 && headingPercent in 90..120)
+        require(paddingPercent in 75..125 && motion in 0..2)
         require(corners in 0..150 && buttons in 0..50)
         require(glucoseRadius in -1..32 && sensorRadius in -1..32)
     }
@@ -44,6 +52,12 @@ internal data class AppearanceProfile(
         put("amoled", controls.amoled)
         put("glucoseRadius", controls.glucoseRadius)
         put("sensorRadius", controls.sensorRadius)
+        put("textPercent", controls.textPercent)
+        put("headingPercent", controls.headingPercent)
+        put("paddingPercent", controls.paddingPercent)
+        put("boldHeadings", controls.boldHeadings)
+        put("offMark", controls.offMark)
+        put("motion", controls.motion)
         put("areas", JSONObject().apply {
             styles.forEach { (area, skin) -> put(area.name, skin.name) }
         })
@@ -68,7 +82,13 @@ internal data class AppearanceProfile(
             ThemeMode.valueOf(json.getString("mode")), FontCatalog.Family.valueOf(json.getString("font")),
             json.getBoolean("compact"), mapped, color,
             Controls(json.getInt("corners"), json.getInt("buttons"), json.getBoolean("checkmark"),
-                json.getBoolean("amoled"), json.getInt("glucoseRadius"), json.getInt("sensorRadius")),
+                json.getBoolean("amoled"), json.getInt("glucoseRadius"), json.getInt("sensorRadius"),
+                json.optInt("textPercent", 100),
+                json.optInt("headingPercent", 100),
+                json.optInt("paddingPercent", 100),
+                json.optBoolean("boldHeadings", false),
+                json.optBoolean("offMark", false),
+                json.optInt("motion", 0)),
             json.getBoolean("tile_feedback"), json.getBoolean("navigation_feedback"), json.getBoolean("chart_feedback")
         )
     }
