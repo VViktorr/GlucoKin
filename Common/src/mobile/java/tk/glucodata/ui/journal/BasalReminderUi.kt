@@ -169,7 +169,8 @@ class BasalReminderActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         AlarmHeader(stringResource(if (testing) R.string.basal_test else R.string.basal_title),clock(date.substringAfter('@',"").toIntOrNull() ?: p.minute),compact)
                         PenIllustration(dose)
-                        Text(p.name,style = MaterialTheme.typography.headlineSmall)
+                        Text(p.name, style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface)
                         Surface(shape = RoundedCornerShape(32.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = .7f)) {
                             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
