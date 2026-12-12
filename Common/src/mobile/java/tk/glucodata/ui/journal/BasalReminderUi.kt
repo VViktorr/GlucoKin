@@ -262,6 +262,11 @@ private fun PenIllustration(dose: String) {
     val body = remember(palette) { android.graphics.LinearGradient(0f,-11f,0f,11f,
         intArrayOf(palette.onPrimaryContainer.toArgb(), palette.primary.toArgb(),
             lerp(palette.primary, palette.primaryContainer, .24f).toArgb()),null,android.graphics.Shader.TileMode.CLAMP) }
+    val glint = remember {
+        android.graphics.RadialGradient(0f, 0f, 1f,
+            intArrayOf(0xFFFFFFFF.toInt(), 0xD9FFFFFF.toInt(), 0x00FFFFFF),
+            floatArrayOf(0f, .32f, 1f), android.graphics.Shader.TileMode.CLAMP)
+    }
     Canvas(Modifier.fillMaxWidth().height(160.dp).clickable(onClickLabel = stringResource(R.string.basal_replay)) { replay++ }) {
         val canvas = drawContext.canvas.nativeCanvas
         val scale = minOf(size.width / 260f,size.height / 118f)
@@ -329,15 +334,25 @@ private fun PenIllustration(dose: String) {
             canvas.rotate(16f)
             canvas.translate(0f,14*fall)
             canvas.scale(radius,radius)
+            val opacity = 255f * (1f - fall)
             color(palette.primary)
-            paint.alpha = (255*(1-fall)).toInt()
+            paint.alpha = opacity.toInt()
             canvas.drawPath(bead,paint)
-            paint.color = palette.onSurface.toArgb()
-            paint.alpha = (255*(1-fall)).toInt()
-            val ray = 3f + 2f*kotlin.math.sin(phase*15f)
-            rect(-2.3f,9f-ray,1f,2*ray,.5f)
-            rect(-1.8f-ray,8.5f,2*ray,1f,.5f)
-            canvas.drawCircle(2.2f,12.5f,.9f,paint)
+
+            // A single soft reflection travels along the curved face before release.
+            val sweep = ((phase - .18f) / .36f).coerceIn(0f, 1f)
+            val flash = 4f * sweep * (1f - sweep)
+            canvas.save()
+            canvas.clipPath(bead)
+            canvas.translate(-3.2f + 1.8f * sweep, 9.6f - 3.2f * sweep)
+            canvas.rotate(24f)
+            canvas.scale(1.1f + .8f * flash, 2.2f + 1.4f * flash)
+            paint.shader = glint
+            paint.alpha = (opacity * (.42f + .58f * flash)).toInt()
+            canvas.drawCircle(0f, 0f, 1f, paint)
+            canvas.restore()
+            paint.shader = null
+            paint.alpha = 255
         }
         canvas.restore()
     }
