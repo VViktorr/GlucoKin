@@ -39,7 +39,8 @@ internal object Design {
         prefs.getInt("paddingPercent", 100),
         prefs.getBoolean("boldHeadings", false),
         prefs.getBoolean("offMark", false),
-        prefs.getInt("motion", 0)))
+        prefs.getInt("motion", 0),
+        prefs.getInt("customAccent", 0xFF00897B.toInt()), prefs.getBoolean("navLabels", true)))
         private set
     var styles by mutableStateOf(read())
         private set
@@ -56,7 +57,8 @@ internal object Design {
             .putInt("paddingPercent", options.paddingPercent)
             .putBoolean("boldHeadings", options.boldHeadings)
             .putBoolean("offMark", options.offMark)
-            .putInt("motion", options.motion).apply()
+            .putInt("motion", options.motion).putInt("customAccent", options.customAccent)
+            .putBoolean("navLabels", options.navLabels).apply()
         controls = options
         accent = color
         styles = values.toMap()
@@ -129,9 +131,9 @@ internal fun Skin.shapes() = when(this) {
 }
 
 @Composable
-internal fun areaPalette(area: Area, skin: Skin = Design.skin(area), accent: Accent = Design.accent, amoled: Boolean = Design.controls.amoled): ColorScheme {
+internal fun areaPalette(area: Area, skin: Skin = Design.skin(area), accent: Accent = Design.accent, options: Controls = Design.controls): ColorScheme {
     val dark = LocalBaseDark.current
-    val colors = skin.appPalette(dark, phoneColorScheme(dark), accent, amoled)
+    val colors = skin.appPalette(dark, phoneColorScheme(dark), accent, options)
     if (area != Area.NAV || skin == Skin.CLASSIC) return colors
     return colors.copy(surfaceContainer = colors.surfaceContainerHigh,
         secondaryContainer = colors.primaryContainer, onSecondaryContainer = colors.onPrimaryContainer)

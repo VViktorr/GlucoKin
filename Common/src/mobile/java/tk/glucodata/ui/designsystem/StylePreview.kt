@@ -56,12 +56,24 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
                     type = JournalEntryType.CARBS,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Area.NAV -> Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
-                    listOf("▥","≡","↗","◉","⚙").forEachIndexed { index, symbol ->
-                        Surface(shape=RoundedCornerShape(50),
-                            color=if (index==2) colors.secondaryContainer else background,
-                            contentColor=if (index==2) colors.onSecondaryContainer else colors.onSurface) {
-                            Text(symbol,Modifier.padding(horizontal=7.dp,vertical=3.dp))
+                Area.NAV -> Row(Modifier.fillMaxWidth()) {
+                    val tabs = listOf(
+                        Symbols.BarChart to R.string.statistics_title,
+                        Symbols.EditNote to R.string.journal_title,
+                        Symbols.LegendToggleFilled to R.string.dashboard,
+                        Symbols.Sensors to R.string.sensors_title,
+                        Symbols.Settings to R.string.settings
+                    )
+                    tabs.forEachIndexed { index, (icon, label) ->
+                        Column(Modifier.weight(1f), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                            Surface(shape = RoundedCornerShape(50),
+                                color = if (index == 2) colors.secondaryContainer else background,
+                                contentColor = if (index == 2) colors.onSecondaryContainer else colors.onSurface) {
+                                Icon(icon, stringResource(label), Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                            }
+                            if (options.navLabels) Text(stringResource(label), maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }

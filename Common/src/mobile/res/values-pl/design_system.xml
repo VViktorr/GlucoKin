@@ -31,6 +31,7 @@
         <item>Niebieski</item>
         <item>Fioletowy</item>
         <item>Różowy</item>
+        <item>@string/design_custom_accent</item>
     </string-array>
     <string name="design_title">Wygląd i personalizacja</string>
     <string name="design_reset">Przywróć domyślny wygląd</string>
@@ -54,4 +55,7 @@
     <string name="design_motion_skin">Zgodne ze stylem</string>
     <string name="design_motion_standard">Standardowe</string>
     <string name="design_motion_expressive">Expressive</string>
+    <string name="design_custom_accent">Własny kolor</string>
+    <string name="design_custom_hint">Dla czytelności aplikacja dopasowuje jasność akcentu do tła.</string>
+    <string name="design_nav_labels">Pokaż podpisy ikon nawigacji</string>
 </resources>

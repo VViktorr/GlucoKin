@@ -31,6 +31,7 @@
         <item>Blue</item>
         <item>Violet</item>
         <item>Pink</item>
+        <item>@string/design_custom_accent</item>
     </string-array>
     <string name="design_title">Appearance and personalization</string>
     <string name="design_reset">Restore appearance defaults</string>
@@ -54,4 +55,7 @@
     <string name="design_motion_skin">Follow style</string>
     <string name="design_motion_standard">Standard</string>
     <string name="design_motion_expressive">Expressive</string>
+    <string name="design_custom_accent">Custom color</string>
+    <string name="design_custom_hint">The app adjusts accent brightness for readability against the background.</string>
+    <string name="design_nav_labels">Show navigation labels</string>
 </resources>

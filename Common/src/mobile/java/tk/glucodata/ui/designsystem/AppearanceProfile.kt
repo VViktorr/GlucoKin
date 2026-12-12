@@ -16,7 +16,9 @@ internal data class Controls(
     val paddingPercent: Int = 100,
     val boldHeadings: Boolean = false,
     val offMark: Boolean = false,
-    val motion: Int = 0
+    val motion: Int = 0,
+    val customAccent: Int = 0xFF00897B.toInt(),
+    val navLabels: Boolean = true
 ) {
     init {
         require(textPercent in 90..120 && headingPercent in 90..120)
@@ -58,6 +60,8 @@ internal data class AppearanceProfile(
         put("boldHeadings", controls.boldHeadings)
         put("offMark", controls.offMark)
         put("motion", controls.motion)
+        put("customAccent", controls.customAccent)
+        put("navLabels", controls.navLabels)
         put("areas", JSONObject().apply {
             styles.forEach { (area, skin) -> put(area.name, skin.name) }
         })
@@ -88,7 +92,9 @@ internal data class AppearanceProfile(
                 json.optInt("paddingPercent", 100),
                 json.optBoolean("boldHeadings", false),
                 json.optBoolean("offMark", false),
-                json.optInt("motion", 0)),
+                json.optInt("motion", 0),
+                json.optInt("customAccent", 0xFF00897B.toInt()) or 0xFF000000.toInt(),
+                json.optBoolean("navLabels", true)),
             json.getBoolean("tile_feedback"), json.getBoolean("navigation_feedback"), json.getBoolean("chart_feedback")
         )
     }

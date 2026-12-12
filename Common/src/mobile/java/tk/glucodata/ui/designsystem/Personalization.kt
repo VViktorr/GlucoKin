@@ -121,7 +121,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         LocalCompactLists provides profile.compact, LocalSkin provides skin) {
                         val preview = if (selected == Area.ALARMS)
                             alarmColors(skin, tk.glucodata.ui.severityColorScheme(alarm.severity))
-                        else areaPalette(selected, skin, accent, options.amoled)
+                        else areaPalette(selected, skin, accent, options)
                         MaterialTheme(colorScheme = preview, shapes = skin.shapes(), typography = skin.typography(profile.font, if (selected == Area.ALARMS) Controls() else options)) {
                             StylePreview(selected, skin, model, alarm, options)
                         }
@@ -147,7 +147,10 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     }
                     if (selected == Area.APP) {
                         if (skin == Skin.CONTRAST) Text(stringResource(R.string.design_contrast_accent))
-                        else AccentPicker(accent, dark) { profile = profile.copy(accent = it); message = 0 }
+                        else AccentPicker(accent, dark, options.customAccent) { value, seed ->
+                            profile = profile.copy(accent = value, controls = options.copy(customAccent = seed))
+                            message = 0
+                        }
                         OptionsGroup(R.string.design_text_layout) {
                             TextAndLayout(profile, skin) { profile = profile.copy(controls = it); message = 0 }
                         }
@@ -167,6 +170,12 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             ProfileToggle(R.string.chart_feedback, profile.chartFeedback, options.checkmark) {
                                 profile = profile.copy(chartFeedback = it)
                             }
+                        }
+                    }
+                    if (selected == Area.NAV) {
+                        ProfileToggle(R.string.design_nav_labels, options.navLabels, options.checkmark) {
+                            profile = profile.copy(controls = options.copy(navLabels = it))
+                            message = 0
                         }
                     }
                     if (selected == Area.HERO || selected == Area.BARS) {
@@ -217,31 +226,46 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
 }
 
 @Composable
-private fun AccentPicker(value: Accent, dark: Boolean, select: (Accent) -> Unit) {
+private fun AccentPicker(value: Accent, dark: Boolean, seed: Int, select: (Accent, Int) -> Unit) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    if (editing) tk.glucodata.ui.ExpressiveColorPickerDialog(
+        title = stringResource(R.string.design_custom_accent), initialColor = seed,
+        onDismiss = { editing = false }, showOpacity = false,
+        onConfirm = { select(Accent.CUSTOM, it or 0xFF000000.toInt()); editing = false }
+    )
     val labels = stringArrayResource(R.array.design_accents)
     var open by remember { mutableStateOf(false) }
     Text(stringResource(R.string.design_accent), style = MaterialTheme.typography.labelLarge)
     Box {
         OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-            AccentSwatch(value, dark)
+            AccentSwatch(value, dark, seed)
             Text(labels[value.ordinal] + " ▾")
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Accent.entries.forEach { option ->
                 DropdownMenuItem(
-                    leadingIcon = { AccentSwatch(option, dark) },
+                    leadingIcon = { AccentSwatch(option, dark, seed) },
                     text = { Text(labels[option.ordinal]) },
-                    onClick = { select(option); open = false }
+                    onClick = {
+                        open = false
+                        if (option == Accent.CUSTOM) editing = true else select(option, seed)
+                    }
                 )
             }
         }
     }
+    if (value == Accent.CUSTOM) {
+        TextButton(onClick = { editing = true }) {
+            Text(stringResource(R.string.design_custom_accent) + " · #%06X".format(seed and 0xffffff))
+        }
+        Text(stringResource(R.string.design_custom_hint), style = MaterialTheme.typography.bodySmall)
+    }
 }
 
 @Composable
-private fun AccentSwatch(option: Accent, dark: Boolean) {
+private fun AccentSwatch(option: Accent, dark: Boolean, seed: Int) {
     if (option != Accent.DEFAULT) {
-        Surface(modifier = Modifier.size(20.dp), color = option.color(dark),
+        Surface(modifier = Modifier.size(20.dp), color = if (option == Accent.CUSTOM) androidx.compose.ui.graphics.Color(seed) else option.color(dark, seed, MaterialTheme.colorScheme.surface),
             shape = androidx.compose.foundation.shape.CircleShape) {}
         Spacer(Modifier.width(8.dp))
     }
