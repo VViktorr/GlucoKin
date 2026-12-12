@@ -2,6 +2,7 @@
 
 package tk.glucodata.ui.restricted
 
+import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.RevealSettingsSearchAnchor
 import androidx.compose.foundation.lazy.rememberLazyListState
 import tk.glucodata.ui.SettingsSearchAnchors
@@ -20,10 +21,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -306,9 +305,9 @@ fun RestrictedModeSettingsScreen(navController: NavController) {
 /** Where the session stands: full mode until the app leaves the screen, or until Lock now. */
 @Composable
 private fun FullModeCard(onLock: () -> Unit, modifier: Modifier = Modifier) {
-    Card(
+    StyledSettingsCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        radius = 20.dp,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {

@@ -1,5 +1,6 @@
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.IconButtonTooltip
 import android.content.Context
 import android.content.Intent
@@ -460,13 +461,12 @@ fun DebugSettingsScreen(navController: NavController) {
 
 @Composable
 private fun HowToReportCard(onDismiss: () -> Unit) {
-    Card(
+    StyledSettingsCard(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
         ),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        radius = 20.dp,
     ) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

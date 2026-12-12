@@ -1,5 +1,6 @@
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.IconButtonTooltip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.IconButtonDefaults
@@ -14,9 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -233,8 +232,8 @@ fun LibreViewSettingsScreen(navController: NavController) {
             )
 
             if (isManualAccountId) {
-                Card(
-                    shape = RoundedCornerShape(28.dp),
+                StyledSettingsCard(
+                    radius = 28.dp,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                 ) {
                     Column(
@@ -544,8 +543,8 @@ private fun LibreViewStatusCard(
     accountId: Long,
     statusText: String
 ) {
-    Card(
-        shape = RoundedCornerShape(28.dp),
+    StyledSettingsCard(
+        radius = 28.dp,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
         Column(

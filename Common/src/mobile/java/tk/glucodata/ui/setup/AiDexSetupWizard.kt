@@ -1,5 +1,6 @@
 package tk.glucodata.ui.setup
 
+import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.SensorWizardHero
 import tk.glucodata.ui.components.rememberSensorHeroCompact
 import android.Manifest
@@ -387,7 +388,7 @@ internal fun AiDexScanStep(
                 )
                 if (!scanPermissionGranted || !bluetoothEnabled || scanError != null) {
                     Spacer(Modifier.height(ui.spacerMedium))
-                    Card(
+                    StyledSettingsCard(
                         modifier = Modifier
                             .padding(horizontal = ui.horizontalPadding)
                             .fillMaxWidth(),

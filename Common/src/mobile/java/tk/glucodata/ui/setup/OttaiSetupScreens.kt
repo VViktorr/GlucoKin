@@ -8,6 +8,7 @@
 
 package tk.glucodata.ui.setup
 
+import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.StyledRadioButton
 import android.content.Intent
 import android.nfc.NfcAdapter
@@ -54,7 +55,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import tk.glucodata.ui.components.AdaptiveTrailingRow
 import tk.glucodata.ui.components.AdaptiveButtonRow
@@ -357,7 +357,7 @@ internal fun OttaiSensorCard(
     ).joinToString(" · ")
     val getCredentials = hasSelection && !loading && state == OttaiMaterialState.MISSING && !signedIn
 
-    Card(
+    StyledSettingsCard(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
@@ -547,7 +547,7 @@ internal fun OttaiAccountCard(
     modifier: Modifier = Modifier,
 ) {
     if (signedIn) {
-        Card(
+        StyledSettingsCard(
             modifier = modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
@@ -651,7 +651,7 @@ internal fun OttaiAccountCard(
         }
     }
 
-    Card(
+    StyledSettingsCard(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {

@@ -5,6 +5,7 @@
 
 package tk.glucodata.ui.setup
 
+import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.SensorWizardHero
 import tk.glucodata.ui.components.rememberSensorHeroCompact
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -35,7 +36,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -432,7 +432,7 @@ private fun MQScanStep(
             HorizontalDivider()
         }
         item {
-            Card(
+            StyledSettingsCard(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -494,7 +494,7 @@ private fun MQScanStep(
 
         if (!scanPermissionGranted || !bluetoothEnabled || scanError != null) {
             item {
-                Card(
+                StyledSettingsCard(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh

@@ -1,5 +1,6 @@
 package tk.glucodata.ui.alerts
 
+import tk.glucodata.ui.components.StyledSettingsCard
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -18,10 +19,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -104,12 +103,12 @@ fun GlobalAlertSettingsCard(
         MaterialTheme.colorScheme.surfaceContainer
     }
 
-    Card(
+    StyledSettingsCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 16.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = RoundedCornerShape(16.dp),
+        radius = 16.dp,
         border = BorderStroke(
             width = 1.dp,
             color = if (isMasterEnabled) {

@@ -1,5 +1,6 @@
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.RevealSettingsSearchAnchor
 import androidx.compose.foundation.lazy.rememberLazyListState
 import tk.glucodata.ui.components.IconButtonTooltip
@@ -31,7 +32,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -89,7 +89,6 @@ import tk.glucodata.ui.components.MasterSwitchCard
 import tk.glucodata.ui.components.SettingsSwitchItem
 import tk.glucodata.ui.components.SettingsChoice
 import tk.glucodata.ui.components.SettingsControlsCard
-import tk.glucodata.ui.components.cardShape
 import tk.glucodata.ui.util.ConnectedButtonGroup
 import tk.glucodata.ui.symbols.Symbols
 
@@ -573,10 +572,9 @@ fun NightscoutSettingsScreen(navController: NavController) {
 
             // URL + secret are shared by upload and follow.
             item("nightscout_connection_card") {
-                Card(
+                StyledSettingsCard(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                    shape = cardShape(CardPosition.SINGLE),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    radius = 12.dp,
                 ) {
                     Column(
                         modifier = Modifier
@@ -810,13 +808,12 @@ fun NightscoutSettingsScreen(navController: NavController) {
             // Upload-only items
             if (mode == NightscoutModePreference.Mode.UPLOAD) {
                 item("nightscout_status_card") {
-                    Card(
+                    StyledSettingsCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .alpha(if (isActive) 1f else 0.6f),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                        shape = cardShape(CardPosition.SINGLE),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                        radius = 12.dp,
                     ) {
                         Column(
                             modifier = Modifier

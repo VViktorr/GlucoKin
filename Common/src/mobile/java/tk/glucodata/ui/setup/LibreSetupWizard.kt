@@ -1,5 +1,6 @@
 package tk.glucodata.ui.setup
 
+import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.StyledRadioButton
 import tk.glucodata.ui.components.SensorWizardHero
 import tk.glucodata.ui.components.rememberSensorHeroCompact
@@ -32,7 +33,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -427,11 +427,10 @@ fun LibreSetupWizard(
                         )
 
                         if (isManualAccountId) {
-                            Card(
+                            StyledSettingsCard(
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                                radius = 16.dp,
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -665,11 +664,10 @@ private fun LibreSetupAdvancedSection(
         label = "libreSetupAdvancedChevron"
     )
 
-    Card(
+    StyledSettingsCard(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        radius = 16.dp,
     ) {
         Row(
             modifier = Modifier

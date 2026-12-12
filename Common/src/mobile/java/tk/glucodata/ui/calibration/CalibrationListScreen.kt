@@ -1,5 +1,6 @@
 package tk.glucodata.ui.calibration
 
+import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.StyledRadioButton
 import tk.glucodata.ui.components.rememberAdaptiveModalSheetState
 
@@ -601,17 +602,16 @@ private fun MasterCalibrationCard(
         MaterialTheme.colorScheme.surfaceContainer
     }
 
-    Card(
+    StyledSettingsCard(
         modifier = Modifier
             .fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = RoundedCornerShape(12.dp),
+        radius = 12.dp,
         border = BorderStroke(
             1.dp,
             if (isEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.26f)
             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
             Row(

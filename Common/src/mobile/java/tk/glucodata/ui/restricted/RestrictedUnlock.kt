@@ -2,6 +2,7 @@
 
 package tk.glucodata.ui.restricted
 
+import tk.glucodata.ui.components.StyledSettingsCard
 import android.app.Activity
 import android.content.Context
 import android.hardware.biometrics.BiometricManager
@@ -52,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.navigation.NavController
@@ -103,9 +103,9 @@ internal fun RestrictedFullModeCard(modifier: Modifier = Modifier) {
         }
     }
 
-    Card(
+    StyledSettingsCard(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        radius = 28.dp,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(

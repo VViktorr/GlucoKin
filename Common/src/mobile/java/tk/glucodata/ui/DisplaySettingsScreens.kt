@@ -2,6 +2,7 @@
 
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.util.appButtonShapes
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
@@ -28,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -1323,10 +1323,9 @@ private fun SettingsScreenScaffold(
 
 @Composable
 private fun WarningPanel(text: String, modifier: Modifier = Modifier) {
-    Card(
+    StyledSettingsCard(
         modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier

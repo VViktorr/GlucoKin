@@ -1,5 +1,6 @@
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.StyledRadioButton
 import tk.glucodata.ui.components.ControlledSlider
 
@@ -28,7 +29,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import tk.glucodata.ui.util.ConnectedButtonGroup
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -212,7 +212,7 @@ internal fun DataSmoothingSettingsContent(
 
             Column(modifier = Modifier.alpha(contentAlpha)) {
                 Spacer(Modifier.height(16.dp))
-                Card(
+                StyledSettingsCard(
                     colors = CardDefaults.cardColors(
                         containerColor = if (isEnabled) {
                             MaterialTheme.colorScheme.surfaceContainerLow
@@ -366,7 +366,7 @@ private fun FewerReadingsCard(
         }
         onTargetsChange(places.fold(targets) { t, place -> place.withFewer(t, on) })
     }
-    Card(
+    StyledSettingsCard(
         colors = CardDefaults.cardColors(
             containerColor = if (enabled) {
                 MaterialTheme.colorScheme.surfaceContainerLow

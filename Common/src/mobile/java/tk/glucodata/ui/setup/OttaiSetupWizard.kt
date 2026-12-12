@@ -9,6 +9,7 @@
 
 package tk.glucodata.ui.setup
 
+import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.SensorWizardHero
 import tk.glucodata.ui.components.HeroCompanion
 import tk.glucodata.ui.components.rememberSensorHeroCompact
@@ -31,7 +32,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Card
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ColumnScope
@@ -1780,7 +1780,7 @@ private fun OttaiSearchStep(
         }
         if (!scanPaused && scanBlocked) {
             Spacer(Modifier.height(ui.spacerMedium))
-            Card(
+            StyledSettingsCard(
                 modifier = Modifier
                     .padding(horizontal = ui.horizontalPadding)
                     .fillMaxWidth(),

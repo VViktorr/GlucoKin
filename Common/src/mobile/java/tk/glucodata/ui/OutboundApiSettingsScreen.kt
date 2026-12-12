@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package tk.glucodata.ui
+import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.rememberExpandedModalSheetState
 
 import tk.glucodata.ui.components.ExpandableEditorCard
@@ -33,7 +34,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -278,11 +278,10 @@ fun OutboundApiSettingsScreen(navController: NavController) {
 
 @Composable
 private fun EmptyDestinationsCard() {
-    Card(
+    StyledSettingsCard(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        shape = cardShape(CardPosition.SINGLE),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        radius = 12.dp,
     ) {
         Text(
             text = stringResource(R.string.outbound_api_no_destinations),

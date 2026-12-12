@@ -1,5 +1,6 @@
 package tk.glucodata.ui.setup
 
+import tk.glucodata.ui.components.StyledSettingsCard
 import androidx.compose.material3.ButtonDefaults
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -230,7 +230,7 @@ internal fun AiDexKeyManagementScreen(
             if (sensorChoices.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionLabel(stringResource(R.string.found_devices_title), topPadding = 0.dp)
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    StyledSettingsCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 216.dp)) {
                             items(sensorChoices, key = { it.serial }) { sensor ->
                                 ListItem(
@@ -271,7 +271,7 @@ internal fun AiDexKeyManagementScreen(
             }
             val useBloodControl = showBloodControl && bloodControlSelected
 
-            Card(
+            StyledSettingsCard(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -428,7 +428,7 @@ internal fun AiDexKeyManagementScreen(
             if (!useBloodControl) {
                 HorizontalDivider()
 
-                Card(
+                StyledSettingsCard(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,

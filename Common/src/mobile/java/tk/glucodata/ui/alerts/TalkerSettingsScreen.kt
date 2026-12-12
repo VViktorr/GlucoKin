@@ -2,6 +2,7 @@
 
 package tk.glucodata.ui.alerts
 
+import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.ControlledSlider
 
 import tk.glucodata.ui.SettingsSearchAnchors
@@ -42,7 +43,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -630,13 +630,12 @@ private fun TalkerSummaryCard(
     profileLabel: String,
     mediaEnabled: Boolean
 ) {
-    Card(
+    StyledSettingsCard(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
         ),
-        shape = MaterialTheme.shapes.extraLarge,
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        radius = 28.dp,
     ) {
         Column(
             modifier = Modifier
