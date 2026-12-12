@@ -45,6 +45,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
     var profile by rememberSaveable(stateSaver = Saver<AppearanceProfile, String>(
         save = { it.encode() }, restore = { runCatching { initial.importProfile(it) }.getOrNull() }
     )) { mutableStateOf(initial) }
+    var previousDraft by rememberSaveable { mutableStateOf<String?>(null) }
     val draft = profile.styles
     val accent = profile.accent
     val options = profile.controls
@@ -54,6 +55,14 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
     var message by remember { mutableIntStateOf(0) }
+    val scroll = rememberScrollState()
+    fun previewProfile(next: AppearanceProfile) {
+        if (next != profile) previousDraft = profile.encode()
+        profile = next
+        selected = Area.APP
+        message = 0
+        scope.launch { scroll.scrollTo(0) }
+    }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
             val text = profile.encode()
@@ -82,7 +91,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     beforeImport.importProfile(bytes.decodeToString())
                 }
             }
-            result.onSuccess { profile = it; selected = Area.APP; message = 0 }
+            result.onSuccess { previewProfile(it) }
                 .onFailure { message = R.string.design_error }
         }
     }
@@ -91,8 +100,17 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
                 Text(stringResource(R.string.design_title), Modifier.padding(vertical = 12.dp),
                     style = MaterialTheme.typography.headlineSmall)
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SavedThemes(profile, ::previewProfile)
+                    previousDraft?.let { previous ->
+                        TextButton(onClick = {
+                            profile = initial.importProfile(previous)
+                            previousDraft = null
+                            selected = Area.APP
+                            message = 0
+                        }) { Text(stringResource(R.string.theme_store_undo)) }
+                    }
                     var menu by remember { mutableStateOf(false) }
                     Box {
                         OutlinedButton(onClick={ menu=true },modifier=Modifier.fillMaxWidth()) { Text(labels[selected.ordinal] + " ▾") }
@@ -194,9 +212,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     }
                     HorizontalDivider()
                     TextButton(onClick = {
-                        profile = AppearanceProfile(ThemeMode.SYSTEM, FontCatalog.Family.IBM_PLEX, false)
-                        selected = Area.APP
-                        message = 0
+                        previewProfile(AppearanceProfile(ThemeMode.SYSTEM, FontCatalog.Family.IBM_PLEX, false))
                     }) {
                         Text(stringResource(R.string.design_reset))
                     }

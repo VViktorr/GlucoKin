@@ -58,4 +58,15 @@
     <string name="design_custom_accent">Własny kolor</string>
     <string name="design_custom_hint">Dla czytelności aplikacja dopasowuje jasność akcentu do tła.</string>
     <string name="design_nav_labels">Pokaż podpisy ikon nawigacji</string>
+    <string name="theme_store_title">Moje motywy</string>
+    <string name="theme_store_new">Zapisz jako nowy motyw</string>
+    <string name="theme_store_rename">Zmień nazwę</string>
+    <string name="theme_store_copy">Utwórz kopię</string>
+    <string name="theme_store_replace">Zastąp bieżącym wyglądem</string>
+    <string name="theme_store_delete">Usuń motyw</string>
+    <string name="theme_store_name">Nazwa motywu</string>
+    <string name="theme_store_exists">Motyw o tej nazwie już istnieje.</string>
+    <string name="theme_store_manage">Zarządzaj motywem %1$s</string>
+    <string name="theme_store_undo">Cofnij wczytanie lub reset</string>
+    <string name="theme_store_hint">Dotknij nazwy, aby zobaczyć podgląd. Aby zastosować motyw, wybierz „Zapisz” w panelu personalizacji. Kopie zapisane tutaj pozostają na telefonie po anulowaniu zmian.</string>
 </resources>

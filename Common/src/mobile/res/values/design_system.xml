@@ -58,4 +58,15 @@
     <string name="design_custom_accent">Custom color</string>
     <string name="design_custom_hint">The app adjusts accent brightness for readability against the background.</string>
     <string name="design_nav_labels">Show navigation labels</string>
+    <string name="theme_store_title">My themes</string>
+    <string name="theme_store_new">Save as new theme</string>
+    <string name="theme_store_rename">Rename</string>
+    <string name="theme_store_copy">Duplicate</string>
+    <string name="theme_store_replace">Replace with current appearance</string>
+    <string name="theme_store_delete">Delete theme</string>
+    <string name="theme_store_name">Theme name</string>
+    <string name="theme_store_exists">This theme name is already in use.</string>
+    <string name="theme_store_manage">Manage theme %1$s</string>
+    <string name="theme_store_undo">Undo load or reset</string>
+    <string name="theme_store_hint">Tap a name to preview it. Select Save in the personalization panel to apply it. Copies saved here remain on this phone even if you cancel your changes.</string>
 </resources>
