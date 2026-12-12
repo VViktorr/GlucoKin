@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ef92545e586e0a171b40caf35a4494199bd84782
+          ref: 775d35504f42017cd3ef7414173bbf92bc96caa3
           submodules: recursive
           persist-credentials: false
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
