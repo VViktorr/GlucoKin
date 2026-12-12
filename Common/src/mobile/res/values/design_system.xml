@@ -69,4 +69,8 @@
     <string name="theme_store_manage">Manage theme %1$s</string>
     <string name="theme_store_undo">Undo load or reset</string>
     <string name="theme_store_hint">Tap a name to preview it. Select Save in the personalization panel to apply it. Copies saved here remain on this phone even if you cancel your changes.</string>
+    <string name="design_switch_corners">Switch rounding</string>
+    <string name="design_switch_sample">Try the switch</string>
+    <string name="design_tile_size">Card icon size</string>
+    <string name="design_nav_size">Navigation icon size</string>
 </resources>

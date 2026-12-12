@@ -1,7 +1,21 @@
 package tk.glucodata.ui.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.size
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.SwitchColors
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -25,33 +39,86 @@ fun StyledSwitch(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
     showCheckmark: Boolean = tk.glucodata.ui.designsystem.Design.controls.checkmark,
-    showOffMark: Boolean = tk.glucodata.ui.designsystem.Design.controls.offMark
+    showOffMark: Boolean = tk.glucodata.ui.designsystem.Design.controls.offMark,
+    cornerPercent: Int = tk.glucodata.ui.designsystem.Design.controls.switchCorners
 ) {
     val colors = SwitchDefaults.colors(
         checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
         checkedIconColor = MaterialTheme.colorScheme.primary
     )
-    Switch(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        modifier = modifier,
-        enabled = enabled,
-        interactionSource = interactionSource,
-        colors = colors,
-        thumbContent = if ((checked && showCheckmark) || (!checked && showOffMark)) {
-            {
-                Icon(
-                    imageVector = if (checked) Symbols.CheckFilled else Symbols.CloseFilled,
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                    tint = when {
-                        checked && enabled -> colors.checkedIconColor
-                        checked -> colors.disabledCheckedIconColor
-                        enabled -> colors.uncheckedIconColor
-                        else -> colors.disabledUncheckedIconColor
-                    }
-                )
+    val mark: (@Composable () -> Unit)? = if ((checked && showCheckmark) || (!checked && showOffMark)) {
+        {
+            Icon(
+                imageVector = if (checked) Symbols.CheckFilled else Symbols.CloseFilled,
+                contentDescription = null,
+                modifier = Modifier.size(SwitchDefaults.IconSize),
+                tint = when {
+                    checked && enabled -> colors.checkedIconColor
+                    checked -> colors.disabledCheckedIconColor
+                    enabled -> colors.uncheckedIconColor
+                    else -> colors.disabledUncheckedIconColor
+                }
+            )
+        }
+    } else null
+    if (cornerPercent == 50) {
+        Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier,
+            enabled = enabled, interactionSource = interactionSource, colors = colors, thumbContent = mark)
+    } else {
+        ShapedSwitch(checked, onCheckedChange, modifier, enabled, interactionSource, colors, cornerPercent, mark)
+    }
+}
+
+@Composable
+private fun ShapedSwitch(
+    checked: Boolean,
+    onChange: ((Boolean) -> Unit)?,
+    modifier: Modifier,
+    enabled: Boolean,
+    source: MutableInteractionSource?,
+    colors: SwitchColors,
+    corners: Int,
+    mark: (@Composable () -> Unit)?
+) {
+    val interactions = source ?: remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
+    // Rows with their own toggle keep sole ownership of the action and accessibility role.
+    val input = if (onChange == null) modifier else modifier
+        .toggleable(value = checked, interactionSource = interactions, indication = LocalIndication.current,
+            enabled = enabled, role = Role.Switch, onValueChange = onChange)
+        .heightIn(min = 48.dp)
+    val shape = RoundedCornerShape(corners.coerceIn(0, 50))
+    val track by animateColorAsState(when {
+        checked && enabled -> colors.checkedTrackColor
+        checked -> colors.disabledCheckedTrackColor
+        enabled -> colors.uncheckedTrackColor
+        else -> colors.disabledUncheckedTrackColor
+    }, label = "SwitchTrack")
+    val thumb by animateColorAsState(when {
+        checked && enabled -> colors.checkedThumbColor
+        checked -> colors.disabledCheckedThumbColor
+        enabled -> colors.uncheckedThumbColor
+        else -> colors.disabledUncheckedThumbColor
+    }, label = "SwitchThumb")
+    val outline = when {
+        checked && enabled -> colors.checkedBorderColor
+        checked -> colors.disabledCheckedBorderColor
+        enabled -> colors.uncheckedBorderColor
+        else -> colors.disabledUncheckedBorderColor
+    }
+    val diameter by animateDpAsState(when {
+        pressed && enabled -> 28.dp
+        checked || mark != null -> 24.dp
+        else -> 16.dp
+    }, label = "SwitchSize")
+    val travel by animateDpAsState(if (checked) 20.dp else 0.dp, label = "SwitchPosition")
+    Box(input, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(52.dp, 32.dp).background(track, shape).border(2.dp, outline, shape),
+            contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.offset(x = 16.dp + travel.coerceIn(0.dp, 20.dp) - diameter / 2f)
+                .size(diameter).background(thumb, shape), contentAlignment = Alignment.Center) {
+                mark?.invoke()
             }
-        } else null
-    )
+        }
+    }
 }

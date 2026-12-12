@@ -69,7 +69,7 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
                             Surface(shape = RoundedCornerShape(50),
                                 color = if (index == 2) colors.secondaryContainer else background,
                                 contentColor = if (index == 2) colors.onSecondaryContainer else colors.onSurface) {
-                                Icon(icon, stringResource(label), Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                Icon(icon, stringResource(label), Modifier.padding(horizontal = 6.dp, vertical = 4.dp).size(options.navIconDp.dp))
                             }
                             if (options.navLabels) Text(stringResource(label), maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

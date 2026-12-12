@@ -69,4 +69,8 @@
     <string name="theme_store_manage">Zarządzaj motywem %1$s</string>
     <string name="theme_store_undo">Cofnij wczytanie lub reset</string>
     <string name="theme_store_hint">Dotknij nazwy, aby zobaczyć podgląd. Aby zastosować motyw, wybierz „Zapisz” w panelu personalizacji. Kopie zapisane tutaj pozostają na telefonie po anulowaniu zmian.</string>
+    <string name="design_switch_corners">Zaokrąglenie przełączników</string>
+    <string name="design_switch_sample">Wypróbuj przełącznik</string>
+    <string name="design_tile_size">Rozmiar ikon na kartach</string>
+    <string name="design_nav_size">Rozmiar ikon nawigacji</string>
 </resources>

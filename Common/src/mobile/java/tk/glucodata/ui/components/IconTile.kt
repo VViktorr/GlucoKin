@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The leading icon of a settings row or card: a 40dp tile with 12dp corners, washed with 12%
- * of its tint, holding a 24dp glyph.
+ * of its tint, holding a 24dp glyph by default.
  *
  * Screens used to build this by hand and ended up with three tiles: this one, a 44dp one on
  * the readiness, journal and calibration screens, and a 40dp circle on the alert screens.
@@ -45,7 +45,8 @@ fun IconTile(
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                modifier = Modifier.size(IconTileDefaults.GlyphSize),
+                modifier = Modifier.size((tk.glucodata.ui.designsystem.LocalPreviewControls.current
+                    ?: tk.glucodata.ui.designsystem.Design.controls).tileIconDp.dp),
             )
         }
     }

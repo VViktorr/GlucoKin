@@ -114,7 +114,7 @@ fun TabIcon(
 
     Spacer(
         modifier = modifier
-            .size(24.dp)
+            .size(tk.glucodata.ui.designsystem.Design.controls.navIconDp.dp)
             .semantics {
                 contentDescription = description
                 role = Role.Image

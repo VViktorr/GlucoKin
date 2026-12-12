@@ -136,7 +136,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     }
                     val previewDark = selected == Area.ALARMS || dark
                     CompositionLocalProvider(LocalBaseDark provides previewDark, LocalAppDarkTheme provides previewDark,
-                        LocalCompactLists provides profile.compact, LocalSkin provides skin) {
+                        LocalCompactLists provides profile.compact, LocalSkin provides skin, LocalPreviewControls provides options) {
                         val preview = if (selected == Area.ALARMS)
                             alarmColors(skin, tk.glucodata.ui.severityColorScheme(alarm.severity))
                         else areaPalette(selected, skin, accent, options)
@@ -191,6 +191,10 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         }
                     }
                     if (selected == Area.NAV) {
+                        ProfileSlider(R.string.design_nav_size, options.navIconDp, 28, " dp", 18) {
+                            profile = profile.copy(controls = options.copy(navIconDp = it))
+                            message = 0
+                        }
                         ProfileToggle(R.string.design_nav_labels, options.navLabels, options.checkmark) {
                             profile = profile.copy(controls = options.copy(navLabels = it))
                             message = 0

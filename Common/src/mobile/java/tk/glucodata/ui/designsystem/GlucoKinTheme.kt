@@ -40,7 +40,10 @@ internal object Design {
         prefs.getBoolean("boldHeadings", false),
         prefs.getBoolean("offMark", false),
         prefs.getInt("motion", 0),
-        prefs.getInt("customAccent", 0xFF00897B.toInt()), prefs.getBoolean("navLabels", true)))
+        prefs.getInt("customAccent", 0xFF00897B.toInt()), prefs.getBoolean("navLabels", true),
+        prefs.getInt("switchCorners", 50),
+        prefs.getInt("tileIconDp", 24),
+        prefs.getInt("navIconDp", 24)))
         private set
     var styles by mutableStateOf(read())
         private set
@@ -58,7 +61,10 @@ internal object Design {
             .putBoolean("boldHeadings", options.boldHeadings)
             .putBoolean("offMark", options.offMark)
             .putInt("motion", options.motion).putInt("customAccent", options.customAccent)
-            .putBoolean("navLabels", options.navLabels).apply()
+            .putBoolean("navLabels", options.navLabels)
+            .putInt("switchCorners", options.switchCorners)
+            .putInt("tileIconDp", options.tileIconDp)
+            .putInt("navIconDp", options.navIconDp).apply()
         controls = options
         accent = color
         styles = values.toMap()
@@ -89,6 +95,7 @@ internal fun Skin.typography(font: tk.glucodata.FontCatalog.Family = tk.glucodat
     }
 }
 
+internal val LocalPreviewControls = staticCompositionLocalOf<Controls?> { null }
 internal val LocalSkin = staticCompositionLocalOf { Skin.CLASSIC }
 internal val LocalBaseDark = staticCompositionLocalOf { false }
 

@@ -77,11 +77,31 @@ internal fun DisplayOptions(profile: AppearanceProfile, update: (AppearanceProfi
 internal fun ShapeOptions(options: Controls, change: (Controls) -> Unit) {
     ProfileSlider(R.string.design_corners, options.corners, 150, "%") { change(options.copy(corners = it)) }
     ProfileSlider(R.string.design_buttons, options.buttons, 50, "%") { change(options.copy(buttons = it)) }
+    ProfileSlider(R.string.design_switch_corners, options.switchCorners, 50, "%") {
+        change(options.copy(switchCorners = it))
+    }
     ProfileToggle(R.string.design_switch, options.checkmark, options.checkmark) { change(options.copy(checkmark = it)) }
     ProfileToggle(R.string.design_off_mark, options.offMark, options.checkmark) { change(options.copy(offMark = it)) }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        StyledSwitch(false, null, showOffMark = options.offMark)
-        StyledSwitch(true, null, showCheckmark = options.checkmark)
+    var sample by remember { mutableStateOf(true) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.design_switch_sample), Modifier.weight(1f))
+        StyledSwitch(sample, { sample = it }, showCheckmark = options.checkmark,
+            showOffMark = options.offMark, cornerPercent = options.switchCorners)
+        StyledSwitch(false, null, enabled = false, showOffMark = options.offMark,
+            cornerPercent = options.switchCorners)
+    }
+    ProfileSlider(R.string.design_tile_size, options.tileIconDp, 32, " dp", 18) {
+        change(options.copy(tileIconDp = it))
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        val symbols = tk.glucodata.ui.symbols.Symbols
+        for (glyph in listOf(symbols.PaletteFilled, symbols.SettingsFilled, symbols.MedicationFilled)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    Icon(glyph, null, Modifier.size(options.tileIconDp.dp))
+                }
+            }
+        }
     }
     Surface(shape = RoundedCornerShape(options.buttons), color = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary) {

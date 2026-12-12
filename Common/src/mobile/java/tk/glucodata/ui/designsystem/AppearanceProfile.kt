@@ -18,9 +18,13 @@ internal data class Controls(
     val offMark: Boolean = false,
     val motion: Int = 0,
     val customAccent: Int = 0xFF00897B.toInt(),
-    val navLabels: Boolean = true
+    val navLabels: Boolean = true,
+    val switchCorners: Int = 50,
+    val tileIconDp: Int = 24,
+    val navIconDp: Int = 24
 ) {
     init {
+        require(switchCorners in 0..50 && tileIconDp in 18..32 && navIconDp in 18..28)
         require(textPercent in 90..120 && headingPercent in 90..120)
         require(paddingPercent in 75..125 && motion in 0..2)
         require(corners in 0..150 && buttons in 0..50)
@@ -62,6 +66,9 @@ internal data class AppearanceProfile(
         put("motion", controls.motion)
         put("customAccent", controls.customAccent)
         put("navLabels", controls.navLabels)
+        put("switchCorners", controls.switchCorners)
+        put("tileIconDp", controls.tileIconDp)
+        put("navIconDp", controls.navIconDp)
         put("areas", JSONObject().apply {
             styles.forEach { (area, skin) -> put(area.name, skin.name) }
         })
@@ -94,7 +101,10 @@ internal data class AppearanceProfile(
                 json.optBoolean("offMark", false),
                 json.optInt("motion", 0),
                 json.optInt("customAccent", 0xFF00897B.toInt()) or 0xFF000000.toInt(),
-                json.optBoolean("navLabels", true)),
+                json.optBoolean("navLabels", true),
+                json.optInt("switchCorners", 50),
+                json.optInt("tileIconDp", 24),
+                json.optInt("navIconDp", 24)),
             json.getBoolean("tile_feedback"), json.getBoolean("navigation_feedback"), json.getBoolean("chart_feedback")
         )
     }

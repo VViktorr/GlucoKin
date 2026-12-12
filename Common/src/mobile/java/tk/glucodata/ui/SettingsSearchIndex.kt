@@ -331,6 +331,7 @@ internal object SettingsSearchIndex {
             action(SettingsSearchAction.THEME)),
         SettingsSearchEntry(R.string.design_title, APPEARANCE, Symbols.PaletteFilled, P,
             action(SettingsSearchAction.THEME), keywords = listOf(R.string.theme_store_title, R.string.design_accent, R.string.design_custom_accent, R.string.design_nav_labels, R.string.design_corners,
+                R.string.design_switch_corners, R.string.design_tile_size, R.string.design_nav_size,
                 R.string.design_buttons, R.string.design_switch, R.string.design_motion, R.string.design_padding,
                 R.string.design_heading_size, R.string.design_text_size, R.string.design_off_mark, R.string.theme_title, R.string.design_style),
             terms = listOf("AMOLED", "Material You", "Classic", "koralowy")),
