@@ -212,13 +212,6 @@ fun AlertSettingsScreen(
     ) { padding ->
         val listState = rememberLazyListState().scrollsUnderTopBar()
         val target = remember { navController.currentBackStackEntry?.savedStateHandle?.get<Long>("basalAlarmId") }
-        if (target != null) {
-            LaunchedEffect(target) {
-                while (listState.layoutInfo.totalItemsCount < 2) androidx.compose.runtime.withFrameNanos { }
-                // The insulin section is immediately before bottom padding.
-                listState.scrollToItem(listState.layoutInfo.totalItemsCount - 2)
-            }
-        }
         // The section headers sit far down a long list; a search result for one pages to it.
         RevealSettingsSearchAnchor(
             listState,
@@ -562,6 +555,15 @@ fun AlertSettingsScreen(
                 )
             }
 
+            item(key = "daily-basal-plans") {
+                if (!restricted.locked) Column {
+                    Spacer(Modifier.height(16.dp))
+                    SectionHeader(title = stringResource(R.string.other_medicines), icon = Symbols.MedicationFilled,
+                        searchAnchor = SettingsSearchAnchors.MEDICATIONS)
+                    tk.glucodata.ui.journal.ActiveBasalPlans(target)
+                }
+            }
+
             // Preemptive snooze: a row that opens a dialog, not a screen, so no
             // chevron. Plain SettingsItem keeps the 16/40/12 grid — the same
             // 68dp text inset as the alert cards above.
@@ -590,14 +592,6 @@ fun AlertSettingsScreen(
                 )
             }
 
-            item(key = "daily-basal-plans") {
-                if (!restricted.locked) Column {
-                    Spacer(Modifier.height(8.dp))
-                    SectionHeader(title = stringResource(R.string.other_medicines), icon = Symbols.MedicationFilled,
-                        searchAnchor = SettingsSearchAnchors.MEDICATIONS)
-                    tk.glucodata.ui.journal.ActiveBasalPlans(target)
-                }
-            }
             // Bottom padding
             item(key = "bottom-padding") { Spacer(Modifier.height(100.dp)) }
         }
