@@ -2645,23 +2645,14 @@ fun InteractiveGlucoseChart(
                         val veryHigh = androidx.compose.ui.graphics.lerp(base, veryHighTint, 0.58f).copy(alpha = 0.74f)
                         val low = androidx.compose.ui.graphics.lerp(base, lowOutOfRangeTintBase, 0.48f).copy(alpha = 0.72f)
                         val veryLow = androidx.compose.ui.graphics.lerp(base, veryLowTint, 0.58f).copy(alpha = 0.74f)
-                        val stops = mutableListOf<Pair<Float, Color>>()
-
-                        fun addStop(y: Float, color: Color) {
-                            stops += (y / chartHeightPx).coerceIn(0f, 1f) to color
-                        }
-
-                        addStop(0f, veryHigh)
-                        addStop(limitYVeryHigh, veryHigh)
-                        addStop(limitYHigh, high)
-                        addStop(limitYHigh + fadePx, normal)
-                        addStop(limitYLow - fadePx, normal)
-                        addStop(limitYLow, low)
-                        addStop(limitYVeryLow, veryLow)
-                        addStop(chartHeightPx, veryLow)
-
+                        // Clip off-screen thresholds exactly like the main trace.
+                        val stops = GlucoseChartBands.verticalStops(
+                            veryHigh, high, normal, low, veryLow,
+                            limitYVeryHigh, limitYHigh, limitYLow, limitYVeryLow,
+                            chartHeightPx, fadePx
+                        )
                         series.sensorId to Brush.verticalGradient(
-                            *stops.sortedBy { it.first }.toTypedArray(),
+                            *stops.toTypedArray(),
                             startY = 0f,
                             endY = chartHeightPx
                         )
@@ -3028,6 +3019,15 @@ fun InteractiveGlucoseChart(
                 }
 
                 val dotScale = GlucoseChartDots.scale
+                // A moveTo alone draws nothing. Use the same brush as the connected samples.
+                fun drawIsolated(run: ChartLineRun, color: Color, strokeWidth: Float, dots: Boolean,
+                                 brush: Brush? = null, opacity: Float = 1f) {
+                    if (dots) return
+                    run.isolatedPoints.forEach { point ->
+                        if (brush == null) drawCircle(color, strokeWidth / 2f, point)
+                        else drawCircle(brush, strokeWidth / 2f, point, alpha = opacity)
+                    }
+                }
                 // --- PEER LINES (from the resolved model) ---
                 if (chartModel.peers.isNotEmpty()) {
                     val peerStroke = 2.dp.toPx() * GlucoseChartDots.lineWidth
@@ -3043,6 +3043,7 @@ fun InteractiveGlucoseChart(
                         for (lane in series.secondaryLanes) {
                             if (lane.kind == tk.glucodata.chart.ChartLaneKind.CALIBRATION_PREVIEW) continue
                             val dots = GlucoseChartDots.forLane(hasHistory && lane.kind == tk.glucodata.chart.ChartLaneKind.RAW)
+                            val isolated = if (dots) null else ChartLineRun()
                             for (run in lane.runs) {
                                 reusablePeerPath.rewind()
                                 var first = true
@@ -3056,6 +3057,7 @@ fun InteractiveGlucoseChart(
                                     val py = valToY(point.value)
                                     if (!px.isFinite() || !py.isFinite()) { first = true; continue }
                                     reusablePeerPath.addGlucoseSample(px, py, first, dots, peerStroke * 0.84f * dotScale)
+                                    if (first) isolated?.begin(px, py) else isolated?.extend()
                                     first = false
                                     hasPath = true
                                 }
@@ -3070,6 +3072,11 @@ fun InteractiveGlucoseChart(
                                         style = style
                                     )
                                 }
+                            }
+                            if (isolated != null) {
+                                isolated.flush()
+                                val fallback = androidx.compose.ui.graphics.lerp(color, peerNeutralBase, 0.46f).copy(alpha = 0.5f * 0.68f)
+                                drawIsolated(isolated, fallback, peerStroke * 0.84f, false, brush, 0.68f)
                             }
                         }
                         val dots = GlucoseChartDots.forLane(hasHistory && (series.viewMode == 1 || series.viewMode == 3))
@@ -3098,12 +3105,12 @@ fun InteractiveGlucoseChart(
                                 // The main look, exactly as the primary line gets it.
                                 val style = glucoseSampleStyle(dots, mainStroke)
                                 drawPath(path = reusablePeerPath, brush = gradientBrush, style = style)
-                                if (!dots) peerRun.isolatedPoints.forEach { dot -> drawCircle(color = primaryColor, radius = mainStroke / 2f, center = dot) }
+                                drawIsolated(peerRun, primaryColor, mainStroke, dots, gradientBrush)
                             } else {
                                 val alpha = 0.88f
                                 val style = glucoseSampleStyle(dots, peerStroke)
                                 val dotColor = androidx.compose.ui.graphics.lerp(color, peerNeutralBase, 0.46f).copy(alpha = 0.5f * alpha)
-                                if (!dots) peerRun.isolatedPoints.forEach { dot -> drawCircle(color = dotColor, radius = peerStroke / 2f, center = dot) }
+                                drawIsolated(peerRun, dotColor, peerStroke, dots, brush, alpha)
                                 if (brush != null) {
                                     drawPath(path = reusablePeerPath, brush = brush, alpha = alpha, style = style)
                                 } else {
@@ -3129,7 +3136,6 @@ fun InteractiveGlucoseChart(
 
                     val mainStroke = 3.dp.toPx() * GlucoseChartDots.lineWidth
                     val laneStroke = 2.dp.toPx() * GlucoseChartDots.lineWidth
-                    val doTintMain = true
                     // Lane colours: the other signal beside the main line. The
                     // theme greys when the primary is the only sensor and has no
                     // picked colour — as before — and otherwise the same greys
@@ -3189,9 +3195,6 @@ fun InteractiveGlucoseChart(
                             lastX = px; lastY = py
                         }
                     }
-                    fun drawIsolated(run: ChartLineRun, color: Color, strokeWidth: Float, dots: Boolean) {
-                        if (!dots) run.isolatedPoints.forEach { point -> drawCircle(color = color, radius = strokeWidth / 2f, center = point) }
-                    }
 
                     // Secondary lanes first, under everything.
                     for (lane in primarySeries.secondaryLanes) {
@@ -3237,12 +3240,8 @@ fun InteractiveGlucoseChart(
                     mainRun.flush()
                     drawPath(reusableDemotedPath, demotedColor, style = glucoseSampleStyle(dots, laneStroke))
                     drawIsolated(demotedRun, demotedColor, laneStroke, dots)
-                    if (doTintMain) {
-                        drawPath(reusablePath, brush = gradientBrush, style = glucoseSampleStyle(dots, mainStroke))
-                    } else {
-                        drawPath(reusablePath, primaryColor, style = glucoseSampleStyle(dots, mainStroke))
-                    }
-                    drawIsolated(mainRun, primaryColor, mainStroke, dots)
+                    drawPath(reusablePath, brush = gradientBrush, style = glucoseSampleStyle(dots, mainStroke))
+                    drawIsolated(mainRun, primaryColor, mainStroke, dots, gradientBrush)
                 }
 
                 fun addSmoothedPredictionOffsets(path: Path, samples: List<Offset>, moveToFirst: Boolean) {
@@ -3884,16 +3883,19 @@ fun InteractiveGlucoseChart(
                         // lines were stroked from — so a dot cannot sit on a line that was
                         // not drawn: an uncalibrated source, an unsmoothed peer, a lane the
                         // "hide source values" setting removed.
-                        fun dot(value: Float, color: Color, radius: Float) {
+                        fun dot(value: Float, color: Color, radius: Float, brush: Brush? = null, opacity: Float = 1f) {
                             if (!value.isFinite() || value <= 0.1f) return
                             val py = valToY(value)
-                            if (py.isFinite()) drawCircle(color, radius, Offset(cursorX, py))
+                            if (!py.isFinite()) return
+                            val center = Offset(cursorX, py)
+                            if (brush == null) drawCircle(color, radius, center)
+                            else drawCircle(brush, radius, center, alpha = opacity)
                         }
                         chartModel.primary?.cursorAt(p.timestamp)?.let { cursor ->
                             cursor.lanes.forEach { lane -> dot(lane.value, secondaryColor, dotRadius) }
                             cursor.line?.let { line ->
-                                val color = if (line.look == tk.glucodata.chart.ChartLook.MAIN) primaryColor else secondaryColor
-                                dot(line.value, color, dotRadius)
+                                val main = line.look == tk.glucodata.chart.ChartLook.MAIN
+                                dot(line.value, secondaryColor, dotRadius, if (main) gradientBrush else null)
                             }
                         }
                         for (series in chartModel.peers) {
@@ -3902,9 +3904,9 @@ fun InteractiveGlucoseChart(
                             cursor.lanes.forEach { lane -> dot(lane.value, peerColor.copy(alpha = 0.32f), dotRadius * 0.7f) }
                             cursor.line?.let { line ->
                                 if (line.look == tk.glucodata.chart.ChartLook.MAIN) {
-                                    dot(line.value, primaryColor, dotRadius)
+                                    dot(line.value, primaryColor, dotRadius, gradientBrush)
                                 } else {
-                                    dot(line.value, peerColor.copy(alpha = 0.46f), dotRadius * 0.75f)
+                                    dot(line.value, peerColor.copy(alpha = 0.46f), dotRadius * 0.75f, peerBrushes[series.sensorId], 0.88f)
                                 }
                             }
                         }

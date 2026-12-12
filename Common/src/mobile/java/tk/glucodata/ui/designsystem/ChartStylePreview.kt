@@ -83,7 +83,8 @@ internal fun ChartStylePreview(skin: Skin, model: DashboardViewModel) {
             val a = Offset(i * step, heights[i])
             val b = Offset((i + 1) * step, heights[i + 1])
             if (dots) {
-                for (j in 0..3) drawCircle(brush, 1.8.dp.toPx() * GlucoseChartDots.scale, a + (b - a) * (j / 4f))
+                for (j in 0..3) drawCircle(brush, stroke * GlucoseChartDots.scale / 2f, a + (b - a) * (j / 4f))
+                if (i == heights.lastIndex - 1) drawCircle(brush, stroke * GlucoseChartDots.scale / 2f, b)
             } else drawLine(brush, a, b, stroke, StrokeCap.Round)
         }
     }
