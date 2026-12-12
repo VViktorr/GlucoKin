@@ -577,7 +577,7 @@ fun ExpressiveSettingsScreen(
                     position = CardPosition.SINGLE,
                     onClick = { open = true }
                 )
-                if (open) Personalization { open = false }
+                if (open) Personalization(viewModel) { open = false }
             }
             item(key = "app_font_title") {
                 SettingsItem(

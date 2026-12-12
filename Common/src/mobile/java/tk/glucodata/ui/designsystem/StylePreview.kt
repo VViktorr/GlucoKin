@@ -23,10 +23,10 @@ import tk.glucodata.ui.sensorElapsedOverlay
 
 // Illustrative data only. Never subscribe to a sensor or schedule an alarm from settings.
 @Composable
-internal fun StylePreview(area: Area, skin: Skin) {
+internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmodel.DashboardViewModel) {
     val colors = MaterialTheme.colorScheme
     val widget = area == Area.WIDGETS
-    val primary = area == Area.HERO || area == Area.BARS
+    val primary = area == Area.BARS
     val radius = when (area) {
         Area.WIDGETS -> WidgetAppearance.resolve(skin.name,"cornerRadiusDp",16).coerceIn(0,24).dp
         Area.ALARMS -> skin.radius(32.dp)
@@ -53,7 +53,7 @@ internal fun StylePreview(area: Area, skin: Skin) {
             1f - 6.25f / 14f, colors.sensorElapsedColor(background, ink, skin)
         ) else Modifier
         Column(sample.padding(skin.spacing), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.design_sample), style = MaterialTheme.typography.labelMedium)
+            if (area != Area.HERO) Text(stringResource(R.string.design_sample), style = MaterialTheme.typography.labelMedium)
             when (area) {
                 Area.SETTINGS -> SettingsItem(
                     title = stringResource(R.string.design_title),
@@ -104,7 +104,7 @@ internal fun StylePreview(area: Area, skin: Skin) {
                         Text("15 min",Modifier.padding(horizontal=16.dp,vertical=4.dp))
                     }
                 }
-                Area.HERO -> Text("124 → mg/dL", style = MaterialTheme.typography.titleLarge)
+                Area.HERO -> GlucoseStylePreview(skin, model)
                 Area.WIDGETS -> {
                     Text("124 → mg/dL", style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight(WidgetAppearance.resolve(skin.name,"primaryFontWeight",400)))

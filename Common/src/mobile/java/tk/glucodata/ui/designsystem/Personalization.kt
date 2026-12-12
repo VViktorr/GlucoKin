@@ -18,7 +18,7 @@ import kotlinx.coroutines.*
 import tk.glucodata.R
 
 @Composable
-internal fun Personalization(close: () -> Unit) {
+internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel, close: () -> Unit) {
     val labels = stringArrayResource(R.array.design_areas)
     var draft by rememberSaveable(stateSaver = Saver<Map<Area,Skin>,String>(
         save = { Design.encode(it) }, restore = { runCatching { Design.decode(it) }.getOrNull() }
@@ -76,7 +76,7 @@ internal fun Personalization(close: () -> Unit) {
                 else areaPalette(selected,skin)
                 MaterialTheme(colorScheme=preview,shapes=skin.shapes(),typography=skin.typography()) {
                     CompositionLocalProvider(LocalSkin provides skin) {
-                        StylePreview(selected,skin)
+                        StylePreview(selected, skin, model)
                     }
                 }
                 var choices by remember { mutableStateOf(false) }
