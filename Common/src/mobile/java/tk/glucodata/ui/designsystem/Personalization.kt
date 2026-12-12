@@ -16,9 +16,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 import tk.glucodata.R
+import tk.glucodata.alerts.AlertType
+import tk.glucodata.ui.AlarmSeverity
+
+internal enum class AlarmSample(val title: Int, val severity: AlarmSeverity) {
+    LOW(AlertType.LOW.nameResId, AlarmSeverity.LOW),
+    HIGH(AlertType.HIGH.nameResId, AlarmSeverity.HIGH),
+    BASAL(R.string.basal_title, AlarmSeverity.LOW)
+}
 
 @Composable
 internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel, close: () -> Unit) {
+    var alarm by rememberSaveable { mutableStateOf(AlarmSample.LOW) }
     val labels = stringArrayResource(R.array.design_areas)
     var draft by rememberSaveable(stateSaver = Saver<Map<Area,Skin>,String>(
         save = { Design.encode(it) }, restore = { runCatching { Design.decode(it) }.getOrNull() }
@@ -71,12 +80,26 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         }
                     }
                 }
+                if (selected == Area.ALARMS) {
+                    var expanded by remember { mutableStateOf(false) }
+                    Box {
+                        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(alarm.title) + " ▾")
+                        }
+                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                            AlarmSample.entries.forEach { option ->
+                                DropdownMenuItem(text = { Text(stringResource(option.title)) },
+                                    onClick = { alarm = option; expanded = false })
+                            }
+                        }
+                    }
+                }
                 val preview = if (selected == Area.ALARMS)
-                    alarmColors(skin, tk.glucodata.ui.severityColorScheme(tk.glucodata.ui.AlarmSeverity.LOW))
+                    alarmColors(skin, tk.glucodata.ui.severityColorScheme(alarm.severity))
                 else areaPalette(selected,skin)
                 MaterialTheme(colorScheme=preview,shapes=skin.shapes(),typography=skin.typography()) {
                     CompositionLocalProvider(LocalSkin provides skin) {
-                        StylePreview(selected, skin, model)
+                        StylePreview(selected, skin, model, alarm)
                     }
                 }
                 var choices by remember { mutableStateOf(false) }

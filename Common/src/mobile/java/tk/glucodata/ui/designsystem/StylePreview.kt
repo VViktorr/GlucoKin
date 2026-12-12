@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -22,7 +23,7 @@ import tk.glucodata.ui.sensorElapsedOverlay
 
 // Illustrative data only. Never subscribe to a sensor or schedule an alarm from settings.
 @Composable
-internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmodel.DashboardViewModel) {
+internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmodel.DashboardViewModel, alarm: AlarmSample) {
     val colors = MaterialTheme.colorScheme
     val widget = area == Area.WIDGETS
     val primary = area == Area.BARS
@@ -90,14 +91,19 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
                     LinearProgressIndicator(progress={ .78f },modifier=Modifier.fillMaxWidth())
                 }
                 Area.ALARMS -> {
-                    Text(stringResource(R.string.design_alarm_sample),style=MaterialTheme.typography.titleLarge)
+                    Text(stringResource(alarm.title), style = MaterialTheme.typography.titleLarge)
+                    if (alarm == AlarmSample.BASAL) {
+                        tk.glucodata.ui.journal.PenIllustration(dose = "", height = 88.dp)
+                    }
                     Surface(color=colors.primary,contentColor=colors.onPrimary,shape=RoundedCornerShape(skin.radius(20.dp))) {
-                        Text("15 min",Modifier.padding(horizontal=16.dp,vertical=4.dp))
+                        Text(stringResource(R.string.basal_snooze_minutes, 15), Modifier.padding(horizontal=16.dp,vertical=4.dp))
                     }
                 }
                 Area.HERO -> GlucoseStylePreview(skin, model)
                 Area.WIDGETS -> {
-                    Text("124 → mg/dL", style = MaterialTheme.typography.titleLarge,
+                    val sampleUnit = model.unit.collectAsStateWithLifecycle().value
+                    val value = if (sampleUnit == "mmol/L") String.format(java.util.Locale.getDefault(), "%.1f", 124f / 18.016f) else "124"
+                    Text("$value → $sampleUnit", style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight(WidgetAppearance.resolve(skin.name,"primaryFontWeight",400)))
                     Canvas(Modifier.fillMaxWidth().height(3.dp)) {
                         val step = size.width / 14f

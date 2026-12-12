@@ -283,7 +283,7 @@ class BasalReminderActivity : ComponentActivity() {
 }
 
 @Composable
-private fun PenIllustration(dose: String) {
+internal fun PenIllustration(dose: String, height: androidx.compose.ui.unit.Dp = 160.dp) {
     var replay by remember { mutableIntStateOf(0) }
     val cap = remember { Animatable(0f) }
     val drop = remember { Animatable(0f) }
@@ -313,7 +313,7 @@ private fun PenIllustration(dose: String) {
             intArrayOf(0xFFFFFFFF.toInt(), 0xD9FFFFFF.toInt(), 0x00FFFFFF),
             floatArrayOf(0f, .32f, 1f), android.graphics.Shader.TileMode.CLAMP)
     }
-    Canvas(Modifier.fillMaxWidth().height(160.dp).clickable(onClickLabel = stringResource(R.string.basal_replay)) { replay++ }) {
+    Canvas(Modifier.fillMaxWidth().height(height).clickable(onClickLabel = stringResource(R.string.basal_replay)) { replay++ }) {
         val canvas = drawContext.canvas.nativeCanvas
         val scale = minOf(size.width / 260f,size.height / 118f)
         fun color(value: androidx.compose.ui.graphics.Color) {
