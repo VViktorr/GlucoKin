@@ -1,5 +1,6 @@
 package tk.glucodata.ui.journal
 
+import tk.glucodata.ui.designsystem.journalFabMotion
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import tk.glucodata.ui.FontScaleCap
@@ -46,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -470,6 +470,8 @@ fun BoxScope.JournalExpandableFab(
     val actionTypes by JournalActionOrderStore.order.collectAsStateWithLifecycle()
     val itemCoordinates = remember { arrayOfNulls<LayoutCoordinates>(actionTypes.size) }
     var hoveredType by remember { mutableStateOf<JournalEntryType?>(null) }
+    val fabOptions = tk.glucodata.ui.designsystem.effectControls()
+    val fab = tk.glucodata.ui.designsystem.fabColors(fabOptions)
     val currentExpanded by rememberUpdatedState(expanded)
     val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
     val currentOnTypeSelected by rememberUpdatedState(onTypeSelected)
@@ -517,8 +519,8 @@ fun BoxScope.JournalExpandableFab(
                     onExpandedChange(it)
                 },
                 containerColor = ToggleFloatingActionButtonDefaults.containerColor(
-                    initialColor = MaterialTheme.colorScheme.primaryContainer,
-                    finalColor = MaterialTheme.colorScheme.primary
+                    initialColor = fab.background,
+                    finalColor = fab.openBackground
                 ),
                 modifier = Modifier
                     .onGloballyPositioned { buttonCoordinates = it }
@@ -573,11 +575,11 @@ fun BoxScope.JournalExpandableFab(
                 Icon(
                     imageVector = icon,
                     contentDescription = stringResource(if (expanded) R.string.close else R.string.additem),
-                    modifier = Modifier.animateIcon(
+                    modifier = Modifier.journalFabMotion(fabOptions) { checkedProgress }.animateIcon(
                         checkedProgress = { checkedProgress },
                         color = ToggleFloatingActionButtonDefaults.iconColor(
-                            initialColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            finalColor = MaterialTheme.colorScheme.onPrimary
+                            initialColor = fab.ink,
+                            finalColor = fab.openInk
                         )
                     )
                 )

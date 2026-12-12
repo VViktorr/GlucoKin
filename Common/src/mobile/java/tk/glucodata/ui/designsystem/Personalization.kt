@@ -159,7 +159,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             if (selected != Area.APP) DropdownMenuItem(
                                 text={ Text(stringResource(R.string.design_inherit)) },
                                 onClick={ profile=profile.copy(styles=draft-selected); choices=false; message=0 })
-                            Skin.entries.forEach { option ->
+                            Skin.entries.filterNot { selected == Area.ALARMS && (it == Skin.OCEAN || it == Skin.CORAL) }.forEach { option ->
                                 DropdownMenuItem(text={ Text(option.label) },
                                     onClick={ profile=profile.copy(styles=draft+(selected to option)); choices=false; message=0 })
                             }
@@ -178,6 +178,11 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         }
                         OptionsGroup(R.string.design_geometry) {
                             ShapeOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                        }
+                        OptionsGroup(R.string.design_fab) {
+                            MaterialTheme(colorScheme = skin.appPalette(dark, tk.glucodata.ui.phoneColorScheme(dark), accent, options)) {
+                                FabOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                            }
                         }
                         OptionsGroup(R.string.design_toolbar) {
                             ToolbarOptions(options) { profile = profile.copy(controls = it); message = 0 }

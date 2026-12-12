@@ -15,7 +15,8 @@ import tk.glucodata.ui.*
 
 internal enum class Skin(val label: String) {
     CLASSIC("GlucoKin Classic"), YOU("Material You"),
-    EXPRESSIVE("Expressive"), MINIMAL("Minimal"), GLASS("Glass"), CONTRAST("High Contrast")
+    EXPRESSIVE("Expressive"), MINIMAL("Minimal"), GLASS("Glass"), CONTRAST("High Contrast"),
+    OCEAN("Ocean"), CORAL("Coral")
 }
 
 internal enum class Area { APP, HERO, BARS, CHART, SENSORS, STATS, ALARMS, WIDGETS, NAV, SETTINGS, JOURNAL }
@@ -67,7 +68,10 @@ internal object Design {
         prefs.getBoolean("barSolid", false),
         prefs.getBoolean("barDivider", false),
         prefs.getInt("actionCorners", -1),
-        prefs.getInt("actionPressed", 25)))
+        prefs.getInt("actionPressed", 25),
+        prefs.getInt("fabTone", 0),
+        prefs.getInt("fabScale", 100),
+        prefs.getBoolean("fabSpin", false)))
         private set
     var styles by mutableStateOf(read())
         private set
@@ -112,7 +116,10 @@ internal object Design {
             .putBoolean("barSolid", options.barSolid)
             .putBoolean("barDivider", options.barDivider)
             .putInt("actionCorners", options.actionCorners)
-            .putInt("actionPressed", options.actionPressed).apply()
+            .putInt("actionPressed", options.actionPressed)
+            .putInt("fabTone", options.fabTone)
+            .putInt("fabScale", options.fabScale)
+            .putBoolean("fabSpin", options.fabSpin).apply()
         controls = options
         accent = color
         styles = values.toMap()
@@ -151,7 +158,7 @@ internal fun Skin.palette(base: ColorScheme, dark: Boolean): ColorScheme {
     val ink = if (dark) Color.White else Color.Black
     val paper = if (dark) Color.Black else Color.White
     return when (this) {
-        Skin.CLASSIC -> base
+        Skin.CLASSIC, Skin.OCEAN, Skin.CORAL -> base
         Skin.YOU -> base.copy(surface = lerp(base.surface,base.primary,.055f),
             surfaceContainer = base.secondaryContainer,primaryContainer = base.tertiaryContainer,
             onPrimaryContainer = base.onTertiaryContainer)
@@ -230,7 +237,7 @@ internal fun alarmColors(skin: Skin, base: ColorScheme): ColorScheme {
 
 internal fun widgetStyle(saved: tk.glucodata.widgets.WidgetConfig, skin: Skin = Design.skin(Area.WIDGETS),
     black: Boolean = tk.glucodata.WidgetAppearance.useBlackSurface(Applic.app)): tk.glucodata.widgets.WidgetConfig {
-    val render = if (black && skin == Skin.CLASSIC) "AMOLED" else skin.name
+    val render = tk.glucodata.WidgetAppearance.renderSkin(skin.name, black)
     if (render == "CLASSIC") return saved
     fun resolve(key: String, original: Int) = tk.glucodata.WidgetAppearance.resolve(render, key, original, saved.appearanceOverrides)
     return saved.copy(

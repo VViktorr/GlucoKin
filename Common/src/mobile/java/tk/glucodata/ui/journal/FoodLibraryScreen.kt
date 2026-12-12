@@ -31,6 +31,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarDuration
+import tk.glucodata.ui.designsystem.fabIconScale
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -271,8 +272,9 @@ internal fun FoodLibraryLayout(
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             if (!management.selecting && libraryEnabled) {
-                ExtendedFloatingActionButton(onClick = actions.onCreate) {
-                    Icon(Symbols.AddFilled, contentDescription = null)
+                val fab = tk.glucodata.ui.designsystem.fabColors()
+                ExtendedFloatingActionButton(onClick = actions.onCreate, containerColor = fab.background, contentColor = fab.ink) {
+                    Icon(Symbols.AddFilled, contentDescription = null, modifier = Modifier.fabIconScale())
                     Spacer(Modifier.width(12.dp))
                     Text(stringResource(R.string.journal_add_food))
                 }

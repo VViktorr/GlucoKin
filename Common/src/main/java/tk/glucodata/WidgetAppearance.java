@@ -8,7 +8,12 @@ public final class WidgetAppearance {
         var prefs = context.getSharedPreferences("glucokin_design", android.content.Context.MODE_PRIVATE);
         String style = prefs.getString("WIDGETS", prefs.getString("APP", "CLASSIC"));
         if ("AMOLED".equals(style)) style = "CLASSIC";
-        return "CLASSIC".equals(style) && useBlackSurface(context) ? "AMOLED" : style;
+        return renderSkin(style, useBlackSurface(context));
+    }
+
+    public static String renderSkin(String style, boolean black) {
+        return black && ("CLASSIC".equals(style) || "OCEAN".equals(style) || "CORAL".equals(style))
+                ? "AMOLED" : style;
     }
 
     public static boolean useBlackSurface(android.content.Context context) {
@@ -25,6 +30,8 @@ public final class WidgetAppearance {
     public static int surface(String skin, boolean night) {
         if ("AMOLED".equals(skin)) return 0xFF000000;
         if ("CONTRAST".equals(skin)) return night ? 0xFF000000 : 0xFFFFFFFF;
+        if ("OCEAN".equals(skin)) return night ? 0xFF102631 : 0xFFE1F4FA;
+        if ("CORAL".equals(skin)) return night ? 0xFF332221 : 0xFFFFEFEB;
         return night ? 0xFF1C1B1F : 0xFFF7F2FA;
     }
 

@@ -113,4 +113,11 @@
     <string name="design_action_radius">Button rounding at rest</string>
     <string name="design_action_pressed">Button rounding when pressed</string>
     <string name="design_action_try">Hold the icon to preview its shape</string>
+    <string name="design_fab">Floating action buttons</string>
+    <string name="design_fab_scale">Icon size</string>
+    <string name="design_fab_spin">Rotate the journal icon when opening</string>
+    <string name="design_fab_default">Default</string>
+    <string name="design_fab_bold">Strong accent</string>
+    <string name="design_fab_soft">Secondary</string>
+    <string name="design_fab_alt">Contrasting accent</string>
 </resources>

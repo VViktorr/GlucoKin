@@ -45,9 +45,13 @@ internal data class Controls(
     val barSolid: Boolean = false,
     val barDivider: Boolean = false,
     val actionCorners: Int = -1,
-    val actionPressed: Int = 25
+    val actionPressed: Int = 25,
+    val fabTone: Int = 0,
+    val fabScale: Int = 100,
+    val fabSpin: Boolean = false
 ) {
     init {
+        require(fabTone in 0..3 && fabScale in 80..120)
         require(barTitlePercent in 80..120 && actionCorners in -1..50 && actionPressed in 0..50)
         require(dialogDp in 0..40 && sheetDp in 0..40 && fieldDp in 0..24 && menuDp in 0..24)
         require(iconMotion in 0..2 && iconSpeed in 50..200 && readingSize in 75..120)
@@ -124,6 +128,9 @@ internal data class AppearanceProfile(
         put("barDivider", controls.barDivider)
         put("actionCorners", controls.actionCorners)
         put("actionPressed", controls.actionPressed)
+        put("fabTone", controls.fabTone)
+        put("fabScale", controls.fabScale)
+        put("fabSpin", controls.fabSpin)
         put("areas", JSONObject().apply {
             styles.forEach { (area, skin) -> put(area.name, skin.name) }
         })
@@ -183,7 +190,10 @@ internal data class AppearanceProfile(
                 json.optBoolean("barSolid", false),
                 json.optBoolean("barDivider", false),
                 json.optInt("actionCorners", -1),
-                json.optInt("actionPressed", 25)),
+                json.optInt("actionPressed", 25),
+                json.optInt("fabTone", 0),
+                json.optInt("fabScale", 100),
+                json.optBoolean("fabSpin", false)),
             json.getBoolean("tile_feedback"), json.getBoolean("navigation_feedback"), json.getBoolean("chart_feedback")
         )
     }

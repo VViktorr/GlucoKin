@@ -41,7 +41,10 @@ internal fun Skin.appPalette(dark: Boolean, base: ColorScheme, accent: Accent, o
 }
 
 private fun Skin.resolvePalette(dark: Boolean, base: ColorScheme, accent: Accent, options: Controls): ColorScheme {
-    val styled = palette(base, dark)
+    val styled = when (this) {
+        Skin.OCEAN, Skin.CORAL -> coastalPalette(base, dark, this == Skin.OCEAN)
+        else -> palette(base, dark)
+    }
     val scheme = if (dark && options.amoled) styled.copy(
         background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black,
         surfaceContainerLow = Color(0xff080808), surfaceContainer = Color(0xff101010),
@@ -57,5 +60,30 @@ private fun Skin.resolvePalette(dark: Boolean, base: ColorScheme, accent: Accent
         primaryContainer = container, onPrimaryContainer = ink,
         secondaryContainer = container, onSecondaryContainer = ink,
         surfaceTint = primary
+    )
+}
+
+// Only the app palette uses these surfaces. Alarm colours come from severityColorScheme.
+private fun coastalPalette(base: ColorScheme, dark: Boolean, ocean: Boolean): ColorScheme {
+    fun pair(light: Long, night: Long) = Color(if (dark) night else light)
+    val ground = if (ocean) pair(0xFFF4FBFE, 0xFF071820) else pair(0xFFFFF8F6, 0xFF211514)
+    val card = if (ocean) pair(0xFFE1F4FA, 0xFF102631) else pair(0xFFFFEFEB, 0xFF332221)
+    val ink = if (ocean) pair(0xFF102F3A, 0xFFE0F4FA) else pair(0xFF41231F, 0xFFFFEBE5)
+    val primary = if (ocean) pair(0xFF006380, 0xFF77D5F4) else pair(0xFFA5372C, 0xFFFFB4A7)
+    val container = if (ocean) pair(0xFFB8EBFC, 0xFF09495E) else pair(0xFFFFDAD2, 0xFF672F28)
+    val secondary = if (ocean) pair(0xFF255B58, 0xFF96D7CC) else pair(0xFF774C38, 0xFFF4BEA2)
+    val secondaryFill = lerp(card, secondary, if (dark) .19f else .12f)
+    val onAccent = if (dark) Color.Black else Color.White
+    return base.copy(
+        background = ground, onBackground = ink, surface = ground, onSurface = ink,
+        surfaceContainerLowest = if (dark) lerp(ground, Color.Black, .25f) else Color.White,
+        surfaceContainerLow = lerp(ground, card, .5f), surfaceContainer = card,
+        surfaceContainerHigh = lerp(card, primary, .055f), surfaceContainerHighest = lerp(card, primary, .105f),
+        surfaceVariant = secondaryFill, onSurfaceVariant = lerp(ink, card, .18f),
+        outline = lerp(ink, card, .37f), outlineVariant = lerp(ink, card, .74f),
+        primary = primary, onPrimary = onAccent, surfaceTint = primary,
+        primaryContainer = container, onPrimaryContainer = ink,
+        secondary = secondary, onSecondary = onAccent,
+        secondaryContainer = secondaryFill, onSecondaryContainer = ink
     )
 }

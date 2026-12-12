@@ -113,4 +113,11 @@
     <string name="design_action_radius">Zaokrąglenie przycisku w spoczynku</string>
     <string name="design_action_pressed">Zaokrąglenie podczas naciskania</string>
     <string name="design_action_try">Przytrzymaj ikonę, aby sprawdzić jej kształt</string>
+    <string name="design_fab">Pływające przyciski akcji</string>
+    <string name="design_fab_scale">Wielkość ikony</string>
+    <string name="design_fab_spin">Obrót ikony przy rozwijaniu menu dziennika</string>
+    <string name="design_fab_default">Domyślny</string>
+    <string name="design_fab_bold">Mocny akcent</string>
+    <string name="design_fab_soft">Dodatkowy</string>
+    <string name="design_fab_alt">Kontrastowy akcent</string>
 </resources>

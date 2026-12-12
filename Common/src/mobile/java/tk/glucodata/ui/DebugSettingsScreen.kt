@@ -48,6 +48,7 @@ import tk.glucodata.BuildConfig
 import tk.glucodata.BleErrorHistory
 import tk.glucodata.Natives
 import tk.glucodata.R
+import tk.glucodata.ui.designsystem.fabIconScale
 import tk.glucodata.ui.components.AppScaffold
 import tk.glucodata.ui.components.AppTopBar
 import tk.glucodata.ui.components.MasterSwitchCard
@@ -640,12 +641,14 @@ private fun LogConsole(
                 .padding(12.dp)
         ) {
             val scope = rememberCoroutineScope()
+            val fab = tk.glucodata.ui.designsystem.fabColors(secondaryDefault = true)
             SmallFloatingActionButton(
                 onClick = { scope.launch { listState.scrollToItem(lines.lastIndex) } },
-                containerColor = MaterialTheme.colorScheme.secondaryContainer
+                containerColor = fab.background, contentColor = fab.ink
             ) {
                 Icon(
                     Symbols.ArrowDownwardFilled,
+                    modifier = Modifier.fabIconScale(),
                     contentDescription = stringResource(R.string.debug_jump_to_latest)
                 )
             }
