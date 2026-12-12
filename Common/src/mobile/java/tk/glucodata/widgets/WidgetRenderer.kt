@@ -213,7 +213,7 @@ class WidgetRenderer(private val context: Context) {
             WidgetAppearance.foreground(config.renderSkin, night, original) else original
     }
 
-    private fun accent(config: WidgetConfig, color: Int): Int {
+    private fun statisticsAccent(config: WidgetConfig, color: Int): Int {
         if (config.background != WidgetBackground.SURFACE) return color
         if (config.renderSkin == "AMOLED" || config.renderSkin == "CONTRAST" && night) {
             return androidx.core.graphics.ColorUtils.blendARGB(color, Color.WHITE, .42f)
@@ -272,7 +272,8 @@ class WidgetRenderer(private val context: Context) {
     private fun contentColor(snapshot: WidgetSnapshot, config: WidgetConfig): Int {
         val fg = foreground(config)
         val value = snapshot.current?.primaryValue ?: return fg
-        return if (config.rangeColors) accent(config, rangeColor(value, snapshot)) else fg
+        // The reading and trend share the glucose range colour. Skins only supply the fallback.
+        return if (config.rangeColors) rangeColor(value, snapshot) else fg
     }
 
     private fun configuredTypeface(config: WidgetConfig, bold: Boolean): Typeface {
@@ -566,7 +567,7 @@ class WidgetRenderer(private val context: Context) {
             tirText,
             (w - split) * 0.82f,
             h * 0.46f,
-            accent(c, 0xFF2E7D32.toInt()),
+            statisticsAccent(c, 0xFF2E7D32.toInt()),
             c.glucoseScale.coerceIn(50, 260),
             c,
             true
