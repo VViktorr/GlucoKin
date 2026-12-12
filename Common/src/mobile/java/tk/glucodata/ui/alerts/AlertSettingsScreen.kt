@@ -1100,6 +1100,7 @@ internal fun ExpandableAlarmCard(
     position: CardPosition = CardPosition.SINGLE,
     enabled: Boolean = true,
     onToggle: ((Boolean) -> Unit)? = null,
+    toggleEnabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val chevronRotation by animateFloatAsState(
@@ -1116,46 +1117,49 @@ internal fun ExpandableAlarmCard(
         Column {
             // Main row (always visible) - minimum 72dp touch target
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 72.dp)
-                    .clickable(onClick = onExpand)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconTile(icon = icon, tint = accentColor)
+                Row(
+                    modifier = Modifier.weight(1f)
+                        .heightIn(min = 72.dp)
+                        .clickable(onClick = onExpand)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconTile(icon = icon, tint = accentColor)
 
-                // Title and subtitle
-                Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    if (subtitle.isNotEmpty()) {
+                    // Title and subtitle
+                    Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
+                        if (subtitle.isNotEmpty()) {
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
+
+                    Spacer(Modifier.width(8.dp))
+
+                    // Chevron Indicator (Before Switch)
+                    Icon(
+                        imageVector = Symbols.ExpandMoreFilled,
+                        contentDescription = if (isExpanded) stringResource(R.string.collapse_action) else stringResource(R.string.expand_action),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .size(24.dp)
+                            .graphicsLayer { rotationZ = chevronRotation }
+                    )
                 }
-
-                Spacer(Modifier.width(8.dp))
-
-                // Chevron Indicator (Before Switch)
-                Icon(
-                    imageVector = Symbols.ExpandMoreFilled,
-                    contentDescription = if (isExpanded) stringResource(R.string.collapse_action) else stringResource(R.string.expand_action),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .size(24.dp)
-                        .graphicsLayer { rotationZ = chevronRotation }
-                )
-
                 if (onToggle != null) {
+                    StyledSwitch(checked = enabled, onCheckedChange = onToggle, enabled = toggleEnabled)
                     Spacer(Modifier.width(16.dp))
-                    StyledSwitch(checked = enabled, onCheckedChange = onToggle)
                 }
             }
 

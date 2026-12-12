@@ -53,7 +53,7 @@ internal fun ActiveBasalPlans(target: Long?) {
                 title = stringResource(R.string.basal_title), subtitle = stringResource(R.string.medication_choose_insulin),
                 icon = Symbols.VaccinesFilled, accentColor = MaterialTheme.colorScheme.primary,
                 isExpanded = false, onExpand = { choose(true) }, enabled = false,
-                onToggle = { choose(true) }
+                onToggle = {}, toggleEnabled = false
             ) {}
         }
         for (plan in plans) key(plan.id) {
