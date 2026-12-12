@@ -32,14 +32,21 @@ internal fun TabletIllustration(height: Dp = 160.dp) {
     val colors = MaterialTheme.colorScheme
     val scene = remember(colors) { MedicineScene(colors) }
     val clock = remember { Animatable(0f) }
+    val hop = remember { Animatable(0f) }
     var replay by remember { mutableIntStateOf(0) }
     LaunchedEffect(replay) {
-        while (ValueAnimator.areAnimatorsEnabled()) {
-            clock.snapTo(0f)
-            clock.animateTo(1f, tween(3800, easing = LinearEasing))
-            delay(180)
+        hop.snapTo(0f)
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            clock.snapTo(1f)
+            return@LaunchedEffect
         }
-        clock.snapTo(.86f)
+        clock.snapTo(0f)
+        clock.animateTo(1f, tween(3800, easing = LinearEasing))
+        while (ValueAnimator.areAnimatorsEnabled()) {
+            hop.snapTo(0f)
+            hop.animateTo(1f, tween(800, easing = LinearEasing))
+            delay(1400)
+        }
     }
     Canvas(Modifier.fillMaxWidth().height(height)
         .clickable(onClickLabel = stringResource(R.string.medication_replay)) { replay++ }) {
@@ -49,7 +56,7 @@ internal fun TabletIllustration(height: Dp = 160.dp) {
         canvas.translate(center.x, center.y)
         canvas.scale(scale, scale)
         canvas.translate(-130f, -59f)
-        scene.draw(canvas, clock.value)
+        scene.draw(canvas, clock.value, hop.value)
         canvas.restore()
     }
 }
@@ -86,9 +93,10 @@ private class MedicineScene(colors: ColorScheme) {
         return paint
     }
 
-    fun draw(c: AndroidCanvas, time: Float) {
-        val fade = time.phase(.87f, .99f).smooth()
-        val layer = if (fade > 0f) c.saveLayerAlpha(0f, 0f, 260f, 118f, ((1f - fade) * 255).toInt()) else -1
+    private val reflection = android.graphics.RadialGradient(
+        0f, 0f, 1f, 0xffffffff.toInt(), 0x00ffffff, Shader.TileMode.CLAMP)
+
+    fun draw(c: AndroidCanvas, time: Float, hop: Float) {
         val tilt = time.phase(.13f, .39f)
         val degrees = 100f * tilt * tilt + 4f * arc(time.phase(.39f, .46f))
         val radians = Math.toRadians(degrees.toDouble())
@@ -110,10 +118,9 @@ private class MedicineScene(colors: ColorScheme) {
         for (i in 0..2) {
             val start = .46f + i * .082f
             if (time >= start) {
-                pill(c, time.phase(start, start + .235f), x + 43f * s, y - 43f * k, i)
+                pill(c, time.phase(start, start + .235f), x + 43f * s, y - 43f * k, i, if (i == 1) hop else 0f)
             }
         }
-        if (layer >= 0) c.restoreToCount(layer)
     }
 
     private fun bottle(c: AndroidCanvas) {
@@ -150,7 +157,7 @@ private class MedicineScene(colors: ColorScheme) {
         c.restore()
     }
 
-    private fun pill(c: AndroidCanvas, t: Float, mouthX: Float, mouthY: Float, index: Int) {
+    private fun pill(c: AndroidCanvas, t: Float, mouthX: Float, mouthY: Float, index: Int, hop: Float) {
         val distance = 70f - index * 23f
         val x = mouthX + distance * t * (2f - t)
         val floor = 99f + index * 2f
@@ -158,14 +165,24 @@ private class MedicineScene(colors: ColorScheme) {
         val y = mouthY + (floor - mouthY) * fall * fall -
             (9f - index * 2f) * arc(t.phase(.32f,.66f)) - 2f * arc(t.phase(.66f,.84f))
         val appear = t.phase(0f,.075f)
-        c.drawOval(x-9f,floor+2f,x+9f,floor+6f,solid(Color.Black,.24f*fall))
+        val spin = hop.phase(0f, .76f)
+        val lift = arc(spin) + .1f * arc(hop.phase(.76f, 1f))
+        val shadow = 9f - 3f * lift
+        c.drawOval(x-shadow, floor+2f, x+shadow, floor+6f, solid(Color.Black, (.24f-.15f*lift)*fall))
         c.save()
-        c.translate(x,y)
+        c.translate(x,y - 22f * lift)
         c.scale(appear,appear)
-        c.rotate((180f - index * 12f) * t * (2f - t))
+        c.rotate((180f - index * 12f) * t * (2f - t) + 360f * spin)
         c.drawOval(-8f,-3f,8f,5f,solid(accent))
         c.drawOval(-8f,-5f,8f,3f,gradient(tablet))
         c.drawRect(-.65f,-4.8f,.65f,2.7f,solid(shade,.46f))
+        val sweep = spin.phase(.25f, .75f)
+        if (sweep > 0f && sweep < 1f) {
+            c.translate(-4f + 8f * sweep, -1.6f)
+            c.scale(2.9f, 1.65f)
+            gradient(reflection).alpha = (240f * arc(sweep)).toInt()
+            c.drawCircle(0f, 0f, 1f, paint)
+        }
         c.restore()
     }
 }
