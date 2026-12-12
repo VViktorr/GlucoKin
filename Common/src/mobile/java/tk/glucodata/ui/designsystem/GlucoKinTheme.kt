@@ -143,10 +143,9 @@ internal fun alarmColors(skin: Skin, base: ColorScheme): ColorScheme {
         onPrimaryContainer=base.onPrimaryContainer,error=base.error,onError=base.onError)
 }
 
-internal fun widgetStyle(saved: tk.glucodata.widgets.WidgetConfig): tk.glucodata.widgets.WidgetConfig {
-    val skin = Design.skin(Area.WIDGETS)
+internal fun widgetStyle(saved: tk.glucodata.widgets.WidgetConfig, skin: Skin = Design.skin(Area.WIDGETS)): tk.glucodata.widgets.WidgetConfig {
     if (skin == Skin.CLASSIC) return saved
-    fun resolve(key: String, original: Int) = tk.glucodata.WidgetAppearance.resolve(skin.name,key,original)
+    fun resolve(key: String, original: Int) = tk.glucodata.WidgetAppearance.resolve(skin.name, key, original, saved.appearanceOverrides)
     return saved.copy(
         renderSkin = skin.name,
         cornerRadiusDp = resolve("cornerRadiusDp",saved.cornerRadiusDp),

@@ -21,6 +21,31 @@ public final class WidgetAppearance {
         return fallback;
     }
 
+    public static final int WEIGHT = 1;
+    public static final int RADIUS = 2;
+    public static final int OPACITY = 4;
+
+    /** Older configs stored every field, without recording which sliders were changed. */
+    public static int overrides(org.json.JSONObject json) {
+        if (json == null) return 0;
+        if (json.has("appearanceOverrides")) return json.optInt("appearanceOverrides", 0) & 7;
+        int mask = 0;
+        if (json.optInt("primaryFontWeight", json.optInt("fontWeight", 400)) != 400) mask |= WEIGHT;
+        if (json.optInt("cornerRadiusDp", 0) != 0) mask |= RADIUS;
+        if (json.optInt("opacity", 65) != 65) mask |= OPACITY;
+        return mask;
+    }
+
+    public static int resolve(String skin, String key, int saved, int overrides) {
+        switch (key) {
+            case "opacity": if ((overrides & OPACITY) != 0) return saved; break;
+            case "cornerRadiusDp": if ((overrides & RADIUS) != 0) return saved; break;
+            case "primaryFontWeight":
+            case "secondaryFontWeight": if ((overrides & WEIGHT) != 0) return saved; break;
+        }
+        return resolve(skin, key, saved);
+    }
+
     public static int resolve(String skin, String key, int saved) {
         switch (key) {
             case "opacity":
@@ -31,9 +56,9 @@ public final class WidgetAppearance {
                 switch (skin) {
                     case "YOU": return 24;
                     case "AMOLED": return 16;
-                    case "EXPRESSIVE": return 36;
+                    case "EXPRESSIVE": return 24;
                     case "MINIMAL": return 6;
-                    case "GLASS": return 28;
+                    case "GLASS": return 24;
                 }
                 break;
             case "primaryFontWeight":

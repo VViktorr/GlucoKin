@@ -189,7 +189,7 @@ class RemoteGlucose {
       try {
          var json = basicWidgetConfig();
          int saved = json == null ? fallback : json.optInt(key, fallback);
-         return WidgetAppearance.resolve(WidgetAppearance.skin(Applic.app), key, saved);
+         return WidgetAppearance.resolve(WidgetAppearance.skin(Applic.app), key, saved, WidgetAppearance.overrides(json));
       } catch (Throwable t) {
          return fallback;
       }

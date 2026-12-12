@@ -19,4 +19,5 @@
     </string-array>
     <string name="design_sample">Sample preview</string>
     <string name="design_reset">Restore Classic for all</string>
+    <string name="design_widget_inherit">Use skin defaults for weight, corners and opacity</string>
 </resources>

@@ -52,6 +52,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import tk.glucodata.composeFamily
+import tk.glucodata.WidgetAppearance
+import tk.glucodata.ui.designsystem.widgetStyle
 import tk.glucodata.GlucoseWidget
 import tk.glucodata.R
 import tk.glucodata.ui.symbols.Symbols
@@ -230,12 +232,20 @@ private fun WidgetDetailSettings(
         ApplyOtherWidgets(kind, config)
 
         Text(stringResource(R.string.widget_section_appearance), style = MaterialTheme.typography.titleMedium)
+        val context = LocalContext.current
+        val displayed = widgetStyle(config)
+        if (config.appearanceOverrides != 0) {
+            TextButton(onClick = { onChange(WidgetConfigStore.inheritAppearance(context, kind, config)) }) {
+                Text(stringResource(R.string.design_widget_inherit))
+            }
+        }
         Text(stringResource(R.string.widget_font_weight), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(300, 400, 500, 600, 700).forEach { weight ->
                 SettingsChoiceChip(
-                    selected = config.primaryFontWeight == weight,
-                    onClick = { onChange(config.copy(primaryFontWeight = weight, secondaryFontWeight = weight)) },
+                    selected = displayed.primaryFontWeight == weight,
+                    onClick = { onChange(config.copy(primaryFontWeight = weight, secondaryFontWeight = weight,
+                        appearanceOverrides = config.appearanceOverrides or WidgetAppearance.WEIGHT)) },
                     label = { Text(weight.toString()) })
             }
         }
@@ -257,11 +267,11 @@ private fun WidgetDetailSettings(
             valueRange = 70f..180f
         )
 
-        Text(stringResource(R.string.widget_corner_radius_value, config.cornerRadiusDp))
+        Text(stringResource(R.string.widget_corner_radius_value, displayed.cornerRadiusDp))
         WidgetSlider(
             onValueChangeFinished = onSettingsFinished,
-            value = config.cornerRadiusDp.toFloat(),
-            onValueChange = { onChange(config.copy(cornerRadiusDp = it.toInt().coerceIn(0, 24))) },
+            value = displayed.cornerRadiusDp.toFloat(),
+            onValueChange = { onChange(config.copy(appearanceOverrides = config.appearanceOverrides or WidgetAppearance.RADIUS, cornerRadiusDp = it.toInt().coerceIn(0, 24))) },
             valueRange = 0f..24f,
             steps = 23
         )
@@ -274,11 +284,11 @@ private fun WidgetDetailSettings(
         }
 
         if (config.background != WidgetBackground.TRANSPARENT) {
-            Text(stringResource(R.string.widget_opacity_value, config.opacity))
+            Text(stringResource(R.string.widget_opacity_value, displayed.opacity))
             WidgetSlider(
                 onValueChangeFinished = onSettingsFinished,
-                value = config.opacity.toFloat(),
-                onValueChange = { onChange(config.copy(opacity = (it / 5f).toInt() * 5)) },
+                value = displayed.opacity.toFloat(),
+                onValueChange = { onChange(config.copy(appearanceOverrides = config.appearanceOverrides or WidgetAppearance.OPACITY, opacity = (it / 5f).toInt() * 5)) },
                 valueRange = 20f..100f
             )
         }

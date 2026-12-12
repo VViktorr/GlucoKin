@@ -80,10 +80,12 @@ data class WidgetConfig(
     val showWeatherIcon: Boolean = true,
     val showTemperature: Boolean = true,
     val showSensorDays: Boolean = false,
+    val appearanceOverrides: Int = 0,
     // Render-only. Do not copy theme selection into per-widget preferences.
     val renderSkin: String = "CLASSIC"
 ) {
     fun toJson() = JSONObject()
+        .put("appearanceOverrides", appearanceOverrides)
         .put("background", background.name)
         .put("opacity", opacity)
         .put("shape", shape.name)
@@ -124,6 +126,7 @@ data class WidgetConfig(
             return try {
                 val json = JSONObject(raw)
                 WidgetConfig(
+                    appearanceOverrides = tk.glucodata.WidgetAppearance.overrides(json),
                     background = enum(json.optString("background"), fallback.background),
                     opacity = json.optInt("opacity", fallback.opacity).coerceIn(0, 100),
                     shape = enum(json.optString("shape"), fallback.shape),
@@ -225,27 +228,14 @@ object WidgetConfigStore {
         )
     }
 
-    // One-time migration: align even existing widget configurations to 65% opacity.
-    // Afterwards the opacity sliders stay independent and fully editable.
-    private fun migrateOpacityTo65(context: Context) {
-        val preferences = prefs(context)
-        if (preferences.getBoolean("opacity65_migrated", false)) return
-        synchronized(this) {
-            if (preferences.getBoolean("opacity65_migrated", false)) return
-            val editor = preferences.edit()
-            WidgetSettingsKind.entries.forEach { kind ->
-                val raw = preferences.getString(kind.name, null)
-                if (raw != null) {
-                    val config = WidgetConfig.fromJson(raw, defaults(context, kind))
-                    editor.putString(kind.name, config.copy(opacity = 65).toJson().toString())
-                }
-            }
-            editor.putBoolean("opacity65_migrated", true).commit()
-        }
+    /** Reset only fields controlled by the skin, retaining all other per-widget choices. */
+    internal fun inheritAppearance(context: Context, kind: WidgetSettingsKind, saved: WidgetConfig): WidgetConfig {
+        val base = defaults(context, kind)
+        return saved.copy(appearanceOverrides = 0, opacity = base.opacity, cornerRadiusDp = base.cornerRadiusDp,
+            primaryFontWeight = base.primaryFontWeight, secondaryFontWeight = base.secondaryFontWeight)
     }
 
     fun load(context: Context, kind: WidgetSettingsKind): WidgetConfig {
-        migrateOpacityTo65(context)
         val preferences = prefs(context)
         val saved = WidgetConfig.fromJson(preferences.getString(kind.name, null), defaults(context, kind))
         val globalFont = runCatching {
@@ -279,7 +269,7 @@ object WidgetConfigStore {
     /** Only settings actually exposed and rendered by the target are eligible. */
     fun supportsSetting(kind: WidgetSettingsKind, key: String): Boolean = when (key) {
         "glucoseScale", "detailScale", "primaryFontWeight", "background", "opacity",
-        "cornerRadiusDp", "showArrow", "showTime" -> true
+        "appearanceOverrides", "cornerRadiusDp", "showArrow", "showTime" -> true
         "rangeColors", "showDelta", "showUnit" -> kind != WidgetSettingsKind.BASIC
         "showDate", "showWeather", "weatherScale", "weatherIconScale", "temperatureScale",
         "weatherShiftDp", "showWeatherIcon", "showTemperature" -> kind.hasWeather

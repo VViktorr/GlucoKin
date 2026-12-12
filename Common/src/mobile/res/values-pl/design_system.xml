@@ -19,4 +19,5 @@
     </string-array>
     <string name="design_sample">Przykładowy podgląd</string>
     <string name="design_reset">Przywróć Classic dla całości</string>
+    <string name="design_widget_inherit">Użyj grubości tekstu, zaokrągleń i krycia ze skórki</string>
 </resources>
