@@ -226,9 +226,6 @@ fun AlertSettingsScreen(
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             // === GLOBAL ALERTS SECTION ===
-            item(key = "daily-basal-plans") {
-                tk.glucodata.ui.journal.ActiveBasalPlans()
-            }
             item(key = "global-alerts") {
                 GlobalAlertSettingsCard(
                     allConfigs = configs,
@@ -582,6 +579,9 @@ fun AlertSettingsScreen(
                 )
             }
 
+            item(key = "daily-basal-plans") {
+                tk.glucodata.ui.journal.ActiveBasalPlans()
+            }
             // Bottom padding
             item(key = "bottom-padding") { Spacer(Modifier.height(100.dp)) }
         }

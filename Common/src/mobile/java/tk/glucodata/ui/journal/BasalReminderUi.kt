@@ -84,15 +84,6 @@ internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked:
         }
         var hours by rememberSaveable { mutableIntStateOf(plan?.hours ?: choices.singleOrNull() ?: 0) }
         var weekday by rememberSaveable { mutableIntStateOf(plan?.weekday ?: LocalDate.now().dayOfWeek.value) }
-        var options by remember(preset.id) { mutableStateOf(BasalAlertOptions.read(context,preset.id)) }
-        var pickSound by rememberSaveable { mutableStateOf(false) }
-        if (pickSound) SoundPicker(currentUri = options.customSoundUri,alertTypeId = options.type.id,
-            soundVolumePercent = options.soundVolumePercent,intensityProfile = options.hapticProfile.name,
-            onSoundSelected = { uri ->
-                options = options.copy(customSoundUri = uri)
-                BasalAlertOptions.save(context,preset.id,options)
-                pickSound = false
-            },onDismiss = { pickSound = false })
         AlertDialog(onDismissRequest = { editing = false },title = { Text(label) },text = {
             Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(preset.displayName)
@@ -113,18 +104,10 @@ internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked:
                     TimePickerDialog(context,{ _,h,m -> minute = h*60+m },minute/60,minute%60,true).show()
                 }) { Text(if (hours == 12) clock(minute) + " / " + clock((minute+720)%1440) else clock(minute)) }
                 if (hours != 12) OutlinedTextField(dose,{ dose = it },singleLine = true,label = { Text(stringResource(R.string.basal_dose)) })
-                CommonAlertSettings(config = options,onConfigChange = { updated ->
-                    options = updated
-                    BasalAlertOptions.save(context,preset.id,updated)
-                },onPickSound = { pickSound = true },
-                    onTest = { BasalReminder.test(context,BasalPlan(preset.id,preset.displayName,minute,if (hours == 12) "" else dose)) },
-                    onReset = {
-                        options = BasalAlertOptions.defaults
-                        BasalAlertOptions.save(context,preset.id,options)
-                    },isModified = options != BasalAlertOptions.defaults)
+
             }
         },confirmButton = {
-            TextButton(enabled = hours in choices && (dose.isBlank() || validDose(dose)),onClick = {
+            TextButton(enabled = hours in choices && (hours == 12 || dose.isBlank() || validDose(dose)),onClick = {
                 val new = BasalPlan(preset.id,preset.displayName,minute,if (hours == 12) "" else dose.trim(),hours,weekday)
                 BasalReminder.configure(context,new,true)
                 plan = new
@@ -224,15 +207,56 @@ private fun PenIllustration() {
 @Composable
 internal fun ActiveBasalPlans() {
     val context = LocalContext.current
-    val plans = remember { BasalReminder.plans(context) }
-    val presets by produceState<List<JournalInsulinPreset>>(emptyList()) {
-        value = tk.glucodata.data.journal.JournalRepository().getInsulinPresetsSnapshot()
-    }
-    Column {
+    val plans = BasalReminder.plans(context).sortedBy { it.name }
+    if (plans.isEmpty()) return
+    Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         for (plan in plans) {
-            presets.find { it.id == plan.id }?.let { preset ->
-                key(preset.id) { BasalPlanRow(preset,false,null) {} }
-            }
+            key(plan.id) { BasalAlarmCard(plan) }
         }
     }
+}
+
+@Composable
+private fun BasalAlarmCard(plan: BasalPlan) {
+    var expanded by rememberSaveable(plan.id) { mutableStateOf(false) }
+    val schedule = when (plan.hours) {
+        168 -> dayLabel(plan.weekday) + " · " + clock(plan.minute)
+        12 -> plan.slots(LocalDate.now()).joinToString(" / ") { clock(it) }
+        else -> clock(plan.minute)
+    }
+    Card(Modifier.fillMaxWidth()) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.basal_title) + " · " + plan.name) },
+            supportingContent = { Text(stringResource(intervalLabel(plan.hours)) + " · " + schedule) },
+            trailingContent = { Text(if (expanded) "−" else "+", style = MaterialTheme.typography.headlineSmall) },
+            modifier = Modifier.clickable { expanded = !expanded }
+        )
+        if (expanded) BasalAlarmControls(plan)
+    }
+}
+
+@Composable
+private fun BasalAlarmControls(plan: BasalPlan) {
+    val context = LocalContext.current
+    var options by remember(plan.id) { mutableStateOf(BasalAlertOptions.read(context,plan.id)) }
+    var pickSound by rememberSaveable { mutableStateOf(false) }
+    if (pickSound) SoundPicker(currentUri = options.customSoundUri,alertTypeId = options.type.id,
+        soundVolumePercent = options.soundVolumePercent,intensityProfile = options.hapticProfile.name,
+        onSoundSelected = { uri ->
+            options = options.copy(customSoundUri = uri)
+            BasalAlertOptions.save(context,plan.id,options)
+            pickSound = false
+        },onDismiss = { pickSound = false })
+    fun update(value: tk.glucodata.alerts.AlertConfig) {
+        options = value
+        BasalAlertOptions.save(context, plan.id, value)
+    }
+    CommonAlertSettings(
+        config = options,
+        onConfigChange = { update(it) },
+        onPickSound = { pickSound = true },
+        onTest = { BasalReminder.test(context, plan) },
+        onReset = { update(BasalAlertOptions.defaults) },
+        isModified = options != BasalAlertOptions.defaults
+    )
 }
