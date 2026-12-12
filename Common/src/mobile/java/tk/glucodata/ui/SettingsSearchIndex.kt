@@ -37,6 +37,7 @@ internal object SettingsSearchAnchors {
     const val LOW_ALERTS = "alerts/low"
     const val HIGH_ALERTS = "alerts/high"
     const val PREDICTIVE_ALERTS = "alerts/predictive"
+    const val MEDICATIONS = "alerts/medications"
     const val OTHER_ALERTS = "alerts/other"
     const val QUIET_WINDOW = "alerts/quiet-window"
     const val TARGET_RANGE = "display-colors/target-range"
@@ -339,6 +340,9 @@ internal object SettingsSearchIndex {
         // Everyday (second group, no label)
         SettingsSearchEntry(R.string.glucose_alerts_title, ALARM_CATEGORY, Symbols.AddAlertFilled, E, route("settings/alerts"),
             keywords = listOf(R.string.settings_alerts_desc)),
+        SettingsSearchEntry(R.string.other_medicines, ALERTS, Symbols.MedicationFilled, E, route("settings/alerts"),
+            keywords = listOf(R.string.basal_title, R.string.medication_custom, R.string.medication_add),
+            anchor = SettingsSearchAnchors.MEDICATIONS),
         SettingsSearchEntry(R.string.low_alerts_title, ALERTS, Symbols.TrendingDownFilled, E, route("settings/alerts"),
             keywords = listOf(R.string.alert_very_low, R.string.alert_forecast_low),
             anchor = SettingsSearchAnchors.LOW_ALERTS),

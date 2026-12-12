@@ -208,11 +208,12 @@ fun AlertSettingsScreen(
         }
     ) { padding ->
         val listState = rememberLazyListState().scrollsUnderTopBar()
+        val target = remember { navController.currentBackStackEntry?.savedStateHandle?.get<Long>("basalAlarmId") }
         // The section headers sit far down a long list; a search result for one pages to it.
         RevealSettingsSearchAnchor(
             listState,
             setOf(
-                SettingsSearchAnchors.HIGH_ALERTS, SettingsSearchAnchors.LOW_ALERTS,
+                SettingsSearchAnchors.MEDICATIONS, SettingsSearchAnchors.HIGH_ALERTS, SettingsSearchAnchors.LOW_ALERTS,
                 SettingsSearchAnchors.PREDICTIVE_ALERTS, SettingsSearchAnchors.OTHER_ALERTS,
                 SettingsSearchAnchors.forRow(R.string.preemptive_snooze),
             )
@@ -549,6 +550,15 @@ fun AlertSettingsScreen(
                         }
                     }
                 )
+            }
+
+            item(key = "daily-basal-plans") {
+                if (!restricted.locked) Column {
+                    Spacer(Modifier.height(16.dp))
+                    SectionHeader(title = stringResource(R.string.other_medicines), icon = Symbols.MedicationFilled,
+                        searchAnchor = SettingsSearchAnchors.MEDICATIONS)
+                    tk.glucodata.ui.journal.ActiveBasalPlans(target)
+                }
             }
 
             // Preemptive snooze: a row that opens a dialog, not a screen, so no
@@ -1023,6 +1033,73 @@ private fun AlertCard(
 ) {
     val isDark = tk.glucodata.ui.isAppInDarkTheme()
     val (icon, accentColor) = getAlertIconAndColor(config.type, isDark, MaterialTheme.colorScheme)
+    val subtitle = buildString {
+        config.threshold?.let { append(formatThreshold(it, isMmol)) }
+        config.durationMinutes?.let {
+            if (isNotEmpty()) append(" • ")
+            append(stringResource(R.string.minutes_short_format, it))
+        }
+        config.deltaThreshold?.let { dt ->
+            if (isNotEmpty()) append(" • ")
+            append(formatThreshold(dt, isMmol))
+            append(" ×")
+            append(config.deltaCount ?: AlertDefaults.DELTA_COUNT_DEFAULT)
+        }
+        // Add time range if it restricts anything: with an end unset the
+        // alert is active all day (isActiveAtMinutes), not "00:00-00:00".
+        val startH = config.activeStartHour
+        val endH = config.activeEndHour
+        if (config.timeRangeEnabled && startH != null && endH != null) {
+            if (isNotEmpty()) append(" • ")
+            val startM = config.activeStartMinute ?: 0
+            val endM = config.activeEndMinute ?: 0
+            append(String.format("%02d:%02d-%02d:%02d", startH, startM, endH, endM))
+        }
+        if (!config.enabled) {
+            if (isNotEmpty()) append(" • ")
+            append(stringResource(R.string.disabled_status))
+        }
+    }
+    ExpandableAlarmCard(
+        title = stringResource(config.type.nameResId),
+        subtitle = subtitle,
+        icon = icon,
+        accentColor = accentColor,
+        position = position,
+        enabled = config.enabled,
+        isExpanded = isExpanded,
+        onExpand = onExpand,
+        onToggle = onToggle
+    ) {
+        Column {
+            AlertSettingsExpanded(
+                config = config,
+                isMmol = isMmol,
+                onConfigChange = onConfigChange,
+                onTest = {
+                    // Use Notify.testTrigger to simulate real alarm flow
+                    Notify.testTrigger(config.type.id)
+                },
+                onPickSound = onPickSound
+            )
+        }
+    }
+}
+
+@Composable
+internal fun ExpandableAlarmCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    accentColor: Color,
+    isExpanded: Boolean,
+    onExpand: () -> Unit,
+    position: CardPosition = CardPosition.SINGLE,
+    enabled: Boolean = true,
+    onToggle: ((Boolean) -> Unit)? = null,
+    toggleEnabled: Boolean = true,
+    content: @Composable () -> Unit
+) {
     val chevronRotation by animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f,
         label = "standardAlertChevron"
@@ -1032,82 +1109,55 @@ private fun AlertCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = cardShape(position),
-        color = if (config.enabled) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer
+        color = if (enabled) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column {
             // Main row (always visible) - minimum 72dp touch target
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 72.dp)
-                    .clickable(onClick = onExpand)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconTile(icon = icon, tint = accentColor)
+                Row(
+                    modifier = Modifier.weight(1f)
+                        .heightIn(min = 72.dp)
+                        .clickable(onClick = onExpand)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconTile(icon = icon, tint = accentColor)
 
-                // Title and subtitle
-                Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(
-                        text = stringResource(config.type.nameResId),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    val subtitle = buildString {
-                        config.threshold?.let { append(formatThreshold(it, isMmol)) }
-                        config.durationMinutes?.let {
-                            if (isNotEmpty()) append(" • ")
-                            append(stringResource(R.string.minutes_short_format, it))
-                        }
-                        config.deltaThreshold?.let { dt ->
-                            if (isNotEmpty()) append(" • ")
-                            append(formatThreshold(dt, isMmol))
-                            append(" ×")
-                            append(config.deltaCount ?: AlertDefaults.DELTA_COUNT_DEFAULT)
-                        }
-                        // Add time range if it restricts anything: with an end unset the
-                        // alert is active all day (isActiveAtMinutes), not "00:00-00:00".
-                        val startH = config.activeStartHour
-                        val endH = config.activeEndHour
-                        if (config.timeRangeEnabled && startH != null && endH != null) {
-                            if (isNotEmpty()) append(" • ")
-                            val startM = config.activeStartMinute ?: 0
-                            val endM = config.activeEndMinute ?: 0
-                            append(String.format("%02d:%02d-%02d:%02d", startH, startM, endH, endM))
-                        }
-                        if (!config.enabled) {
-                            if (isNotEmpty()) append(" • ")
-                            append(stringResource(R.string.disabled_status))
-                        }
-                    }
-                    if (subtitle.isNotEmpty()) {
+                    // Title and subtitle
+                    Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
+                        if (subtitle.isNotEmpty()) {
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
+
+                    Spacer(Modifier.width(8.dp))
+
+                    // Chevron Indicator (Before Switch)
+                    Icon(
+                        imageVector = Symbols.ExpandMoreFilled,
+                        contentDescription = if (isExpanded) stringResource(R.string.collapse_action) else stringResource(R.string.expand_action),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .size(24.dp)
+                            .graphicsLayer { rotationZ = chevronRotation }
+                    )
                 }
-
-                Spacer(Modifier.width(8.dp))
-
-                // Chevron Indicator (Before Switch)
-                Icon(
-                    imageVector = Symbols.ExpandMoreFilled,
-                    contentDescription = if (isExpanded) stringResource(R.string.collapse_action) else stringResource(R.string.expand_action),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .size(24.dp)
-                        .graphicsLayer { rotationZ = chevronRotation }
-                )
-
-                Spacer(Modifier.width(16.dp))
-
-                // Enable/Disable switch
-                StyledSwitch(
-                    checked = config.enabled,
-                    onCheckedChange = onToggle
-                )
+                if (onToggle != null) {
+                    StyledSwitch(checked = enabled, onCheckedChange = onToggle, enabled = toggleEnabled)
+                    Spacer(Modifier.width(16.dp))
+                }
             }
 
             // Expanded content
@@ -1116,26 +1166,11 @@ private fun AlertCard(
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut()
             ) {
-                Column {
-                    AlertSettingsExpanded(
-                        config = config,
-                        isMmol = isMmol,
-                        onConfigChange = onConfigChange,
-                        onTest = {
-                            // Use Notify.testTrigger to simulate real alarm flow
-                            Notify.testTrigger(config.type.id)
-                        },
-                        onPickSound = onPickSound
-                    )
-                }
+                content()
             }
         }
     }
 }
-
-/**
- * Test an alert by playing its sound/vibration briefly.
- */
 
 @Composable
 internal fun AlertSettingsExpanded(

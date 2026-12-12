@@ -1,0 +1,31 @@
+<resources>
+    <string name="basal_title">Insulina długodziałająca</string>
+    <string name="basal_later">Odłóż 15 min</string>
+    <string name="basal_confirm">Potwierdź podanie</string>
+    <string name="basal_plan">Przypomnienie o insulinie</string>
+    <string name="basal_dose">Zwykła dawka (opcjonalna)</string>
+    <string name="basal_taken">Podana dawka</string>
+    <string name="basal_link">Zalicz do dzisiejszego planu</string>
+    <string name="basal_error">Nie udało się zapisać. Spróbuj ponownie.</string>
+    <string name="basal_twice">Co 12 godzin</string>
+    <string name="basal_daily">Codziennie</string>
+    <string name="basal_weekly">Co tydzień</string>
+    <string name="basal_test">Test alarmu</string>
+    <string name="basal_snooze_minutes">Odłóż %1$d min</string>
+    <string name="basal_alarm_settings">Ustawienia alarmu</string>
+    <string name="basal_replay">Powtórz animację pena</string>
+    <string name="basal_unit">j.m.</string>
+    <string name="other_medicines">Inne leki</string>
+    <string name="medication_add">Dodaj nowy alarm</string>
+    <string name="medication_custom">Inny lek lub tabletki</string>
+    <string name="medication_reminder">Przypomnienie o leku</string>
+    <string name="medication_name">Nazwa leku</string>
+    <string name="medication_choose_insulin">Wybierz insulinę i ustaw godzinę</string>
+    <string name="medication_none">Brak kolejnych insulin do wyboru. Sprawdź listę insulin w dzienniku.</string>
+    <string name="medication_save">Zapisz i włącz</string>
+    <string name="medication_edit">Edytuj harmonogram</string>
+    <string name="medication_delete">Usuń alarm</string>
+    <string name="medication_dismiss">Zamknij</string>
+    <string name="basal_channel_warning">Aby alarm mógł otworzyć się na pełnym ekranie, włącz powiadomienia i ustaw wysoką ważność kanału „Inne leki”.</string>
+    <string name="medication_replay">Odtwórz ponownie animację fiolki i tabletek</string>
+</resources>
