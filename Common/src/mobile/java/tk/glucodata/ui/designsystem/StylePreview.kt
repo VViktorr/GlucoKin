@@ -81,6 +81,8 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
                     Text(stringResource(alarm.title), style = MaterialTheme.typography.titleLarge)
                     if (alarm == AlarmSample.BASAL) {
                         tk.glucodata.ui.journal.PenIllustration(dose = "", height = 88.dp)
+                    } else if (alarm == AlarmSample.MEDICATION) {
+                        tk.glucodata.ui.journal.TabletIllustration(height = 88.dp)
                     }
                     Surface(color=colors.primary,contentColor=colors.onPrimary,shape=RoundedCornerShape(skin.radius(20.dp, options.corners))) {
                         Text(stringResource(R.string.basal_snooze_minutes, 15), Modifier.padding(horizontal=16.dp,vertical=4.dp))

@@ -1,6 +1,5 @@
 package tk.glucodata.ui.journal
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -9,13 +8,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -101,26 +93,5 @@ internal fun ActiveBasalPlans(target: Long?) {
                 revision++
             }) { Text(stringResource(R.string.medication_delete)) } },
             dismissButton = { TextButton({ deleting = null }) { Text(stringResource(android.R.string.cancel)) } })
-    }
-}
-
-@Composable
-internal fun TabletIllustration() {
-    val colors = MaterialTheme.colorScheme
-    Canvas(Modifier.fillMaxWidth().height(160.dp)) {
-        val width = minOf(size.width * .72f, size.height * 1.65f)
-        val height = width * .36f
-        val origin = Offset(center.x - width / 2, center.y - height / 2)
-        rotate(-22f) {
-            fun half(color: Color) {
-                val gradient = Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = .94f), color, color.copy(alpha = .54f)),
-                    origin.y, origin.y + height)
-                drawRoundRect(gradient, origin, Size(width, height), CornerRadius(height / 2))
-            }
-            half(colors.primary)
-            clipRect(left = center.x) { half(colors.onSurface) }
-            drawLine(colors.surface, Offset(center.x, origin.y), Offset(center.x, origin.y + height), 2.dp.toPx())
-        }
     }
 }

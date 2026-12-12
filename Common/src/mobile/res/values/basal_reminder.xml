@@ -28,4 +28,5 @@
     <string name="medication_delete">Delete alarm</string>
     <string name="medication_dismiss">Dismiss</string>
     <string name="basal_channel_warning">Enable notifications and set the Other medications channel to high importance for full-screen alarms.</string>
+    <string name="medication_replay">Replay bottle and tablets animation</string>
 </resources>

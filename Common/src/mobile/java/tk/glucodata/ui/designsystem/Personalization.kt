@@ -30,7 +30,8 @@ import tk.glucodata.ui.AlarmSeverity
 internal enum class AlarmSample(val title: Int, val severity: AlarmSeverity) {
     LOW(AlertType.LOW.nameResId, AlarmSeverity.LOW),
     HIGH(AlertType.HIGH.nameResId, AlarmSeverity.HIGH),
-    BASAL(R.string.basal_title, AlarmSeverity.LOW)
+    BASAL(R.string.basal_title, AlarmSeverity.LOW),
+    MEDICATION(R.string.medication_reminder, AlarmSeverity.LOW)
 }
 
 @Composable

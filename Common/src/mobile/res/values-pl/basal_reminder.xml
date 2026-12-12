@@ -28,4 +28,5 @@
     <string name="medication_delete">Usuń alarm</string>
     <string name="medication_dismiss">Zamknij</string>
     <string name="basal_channel_warning">Aby alarm mógł otworzyć się na pełnym ekranie, włącz powiadomienia i ustaw wysoką ważność kanału „Inne leki”.</string>
+    <string name="medication_replay">Odtwórz ponownie animację fiolki i tabletek</string>
 </resources>
