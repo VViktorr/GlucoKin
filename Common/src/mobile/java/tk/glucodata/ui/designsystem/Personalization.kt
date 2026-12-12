@@ -69,9 +69,13 @@ internal fun Personalization(close: () -> Unit) {
                         }
                     }
                 }
-                MaterialTheme(colorScheme=skin.palette(phoneColorScheme(dark),dark),shapes=skin.shapes()) {
-                    Surface(color=MaterialTheme.colorScheme.surface,shape=MaterialTheme.shapes.large) {
+                val preview = if (selected == Area.ALARMS)
+                    alarmColors(skin, tk.glucodata.ui.severityColorScheme(tk.glucodata.ui.AlarmSeverity.LOW))
+                else skin.palette(phoneColorScheme(dark),dark)
+                MaterialTheme(colorScheme=preview,shapes=skin.shapes(),typography=skin.typography()) {
+                    Surface(color=preview.surfaceContainerHigh,contentColor=preview.onSurface,shape=MaterialTheme.shapes.large) {
                         Column(Modifier.fillMaxWidth().padding(skin.spacing)) {
+                            Text(labels[selected.ordinal],style=MaterialTheme.typography.labelMedium,color=preview.onSurfaceVariant)
                             Text(skin.label,style=MaterialTheme.typography.titleLarge)
                             LinearProgressIndicator(progress={ .68f },modifier=Modifier.fillMaxWidth().padding(top=14.dp))
                         }

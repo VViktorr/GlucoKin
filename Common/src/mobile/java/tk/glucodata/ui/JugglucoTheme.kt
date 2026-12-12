@@ -110,7 +110,7 @@ fun JugglucoTheme(
         colorScheme = colorScheme,
         motionScheme = if (skin == Skin.MINIMAL) MotionScheme.standard() else MotionScheme.expressive(),
         shapes = skin.shapes(),
-        typography = rememberAppTypography(),
+        typography = skin.typography(),
     ) {
         // Display size (density) may grow at most 10% past the device's native density, so an
         // extreme Display Size setting cannot break M3 layouts. Font size is not capped here:

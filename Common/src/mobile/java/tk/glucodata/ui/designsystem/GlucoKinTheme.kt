@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import org.json.JSONObject
 import tk.glucodata.Applic
 import tk.glucodata.ui.*
@@ -44,6 +45,26 @@ internal object Design {
         require(json.getInt("glucokin") == 1)
         return json.keys().asSequence().filter { it != "glucokin" }.associate {
             Area.valueOf(it) to Skin.valueOf(json.getString(it))
+        }
+    }
+}
+
+@Composable
+internal fun Skin.typography(): androidx.compose.material3.Typography {
+    val base = rememberAppTypography()
+    return remember(this, base) {
+        when (this) {
+            Skin.CONTRAST -> base.copy(
+                titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Bold),
+                bodyLarge = base.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                bodyMedium = base.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                labelLarge = base.labelLarge.copy(fontWeight = FontWeight.Bold)
+            )
+            Skin.EXPRESSIVE -> base.copy(
+                titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Bold),
+                headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Bold)
+            )
+            else -> base
         }
     }
 }
@@ -93,7 +114,10 @@ internal fun Skin.shapes() = when(this) {
 internal fun areaPalette(area: Area): ColorScheme {
     val skin = Design.skin(area)
     val dark = LocalBaseDark.current || skin == Skin.AMOLED
-    return skin.palette(phoneColorScheme(dark), dark)
+    val colors = skin.palette(phoneColorScheme(dark), dark)
+    if (area != Area.NAV || skin == Skin.CLASSIC) return colors
+    return colors.copy(surfaceContainer = colors.surfaceContainerHigh,
+        secondaryContainer = colors.primaryContainer, onSecondaryContainer = colors.onPrimaryContainer)
 }
 
 @Composable
@@ -101,8 +125,8 @@ internal fun StyledArea(area: Area, content: @Composable () -> Unit) {
     val skin = Design.skin(area)
     val dark = LocalBaseDark.current || skin == Skin.AMOLED
     val colors = areaPalette(area)
-    CompositionLocalProvider(LocalSkin provides skin,LocalAppDarkTheme provides dark) {
-        MaterialTheme(colorScheme=colors,shapes=skin.shapes(),typography=MaterialTheme.typography,
+    CompositionLocalProvider(LocalSkin provides skin,LocalAppDarkTheme provides dark, LocalContentColor provides colors.onSurface) {
+        MaterialTheme(colorScheme=colors,shapes=skin.shapes(),typography=skin.typography(),
             motionScheme=if (skin == Skin.MINIMAL) MotionScheme.standard() else MotionScheme.expressive(),
             content=content)
     }
@@ -111,20 +135,23 @@ internal fun StyledArea(area: Area, content: @Composable () -> Unit) {
 @Composable
 internal fun alarmPalette(severity: AlarmSeverity): ColorScheme {
     val base = severityColorScheme(severity)
-    val styled = Design.skin(Area.ALARMS).palette(base,true)
+    return alarmColors(Design.skin(Area.ALARMS),base)
+}
+
+internal fun alarmColors(skin: Skin, base: ColorScheme): ColorScheme {
+    val styled = skin.palette(base,true)
     return styled.copy(primary=base.primary,onPrimary=base.onPrimary,primaryContainer=base.primaryContainer,
         onPrimaryContainer=base.onPrimaryContainer,error=base.error,onError=base.onError)
 }
 
 internal fun widgetStyle(saved: tk.glucodata.widgets.WidgetConfig): tk.glucodata.widgets.WidgetConfig {
     val skin = Design.skin(Area.WIDGETS)
-    return when (skin) {
-        Skin.CLASSIC -> saved
-        Skin.YOU -> saved.copy(cornerRadiusDp=24)
-        Skin.AMOLED -> saved.copy(opacity=100,cornerRadiusDp=16)
-        Skin.EXPRESSIVE -> saved.copy(cornerRadiusDp=36,primaryFontWeight=700)
-        Skin.MINIMAL -> saved.copy(cornerRadiusDp=6)
-        Skin.GLASS -> saved.copy(opacity=minOf(60,saved.opacity),cornerRadiusDp=28)
-        Skin.CONTRAST -> saved.copy(opacity=100,primaryFontWeight=700,secondaryFontWeight=600)
-    }
+    if (skin == Skin.CLASSIC) return saved
+    fun resolve(key: String, original: Int) = tk.glucodata.WidgetAppearance.resolve(skin.name,key,original)
+    return saved.copy(
+        cornerRadiusDp = resolve("cornerRadiusDp",saved.cornerRadiusDp),
+        opacity = resolve("opacity",saved.opacity),
+        primaryFontWeight = resolve("primaryFontWeight",saved.primaryFontWeight),
+        secondaryFontWeight = resolve("secondaryFontWeight",saved.secondaryFontWeight)
+    )
 }

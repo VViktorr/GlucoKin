@@ -188,7 +188,10 @@ class RemoteGlucose {
    private int basicWidgetInt(String key, int fallback) {
       try {
          var json = basicWidgetConfig();
-         return json == null ? fallback : json.optInt(key, fallback);
+         int saved = json == null ? fallback : json.optInt(key, fallback);
+         var design = Applic.app.getSharedPreferences("glucokin_design", Context.MODE_PRIVATE);
+         String skin = design.getString("WIDGETS", design.getString("APP", "CLASSIC"));
+         return WidgetAppearance.resolve(skin, key, saved);
       } catch (Throwable t) {
          return fallback;
       }
