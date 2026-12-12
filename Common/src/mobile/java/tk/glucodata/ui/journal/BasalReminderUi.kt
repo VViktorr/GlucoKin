@@ -3,6 +3,12 @@
 package tk.glucodata.ui.journal
 
 import android.app.TimePickerDialog
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.SolidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -141,7 +147,7 @@ class BasalReminderActivity : ComponentActivity() {
         val date = if (testing) LocalDate.now().toString() else intent.getStringExtra("day")
         if (p == null || date == null || (!testing && date != BasalReminder.pending(this,p.id))) { finish(); return }
         setContent {
-            MaterialExpressiveTheme(colorScheme = severityColorScheme(AlarmSeverity.NEUTRAL),
+            MaterialExpressiveTheme(colorScheme = severityColorScheme(AlarmSeverity.LOW),
                 typography = rememberAppTypography(),motionScheme = MotionScheme.expressive()) {
                 val compact = rememberAdaptiveWindowMetrics().hasCompactRoom
                 var dose by rememberSaveable { mutableStateOf(p.dose) }
@@ -156,19 +162,51 @@ class BasalReminderActivity : ComponentActivity() {
                 }
                 val scope = rememberCoroutineScope()
                 Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface,
-                    MaterialTheme.colorScheme.surfaceContainerHigh,MaterialTheme.colorScheme.surface))).systemBarsPadding().padding(20.dp)) {
+                    MaterialTheme.colorScheme.surfaceContainerHigh,MaterialTheme.colorScheme.surface))).systemBarsPadding().imePadding().padding(24.dp)) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         AlarmHeader(stringResource(if (testing) R.string.basal_test else R.string.basal_title),clock(date.substringAfter('@',"").toIntOrNull() ?: p.minute),compact)
-                        PenIllustration()
-                        Text(p.name,style = MaterialTheme.typography.headlineLarge)
-                        OutlinedTextField(dose,{ dose = it },singleLine = true,label = { Text(stringResource(R.string.basal_taken)) })
-                        TextButton(onClick = {
-                            TimePickerDialog(this@BasalReminderActivity,{ _,h,m ->
-                                takenTime = LocalDate.parse(date.substringBefore('@')).atTime(h,m).atZone(time.zone).toInstant().toEpochMilli()
-                                timeEdited = true
-                            },time.hour,time.minute,true).show()
-                        }) { Text(clock(time.hour * 60 + time.minute)) }
+                        PenIllustration(dose)
+                        Text(p.name,style = MaterialTheme.typography.headlineSmall)
+                        Surface(shape = RoundedCornerShape(32.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = .7f)) {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(stringResource(R.string.basal_taken), Modifier.weight(1f),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    FilledTonalButton(onClick = {
+                                        TimePickerDialog(this@BasalReminderActivity,{ _,h,m ->
+                                            takenTime = LocalDate.parse(date.substringBefore('@')).atTime(h,m).atZone(time.zone).toInstant().toEpochMilli()
+                                            timeEdited = true
+                                        },time.hour,time.minute,true).show()
+                                    }, colors = ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        contentColor = MaterialTheme.colorScheme.primary)) {
+                                        Canvas(Modifier.size(15.dp)) {
+                                            val ink = androidx.compose.ui.graphics.Color(0xffffb4a8)
+                                            drawCircle(ink,style = androidx.compose.ui.graphics.drawscope.Stroke(1.3.dp.toPx()))
+                                            drawLine(ink,center,center.copy(y = size.height*.22f),1.3.dp.toPx())
+                                            drawLine(ink,center,Offset(size.width*.72f,size.height*.65f),1.3.dp.toPx())
+                                        }
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(clock(time.hour * 60 + time.minute))
+                                    }
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    BasicTextField(value = dose, onValueChange = { dose = it },
+                                        modifier = Modifier.weight(1f),singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                        textStyle = MaterialTheme.typography.displayLarge.copy(
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
+                                    Text(stringResource(R.string.unit_insulin_short),
+                                        style = MaterialTheme.typography.headlineSmall,color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
                         if (error) Text(stringResource(R.string.basal_error))
                     }
                     ActionDock(compact,onSnooze = {
@@ -194,21 +232,107 @@ class BasalReminderActivity : ComponentActivity() {
 }
 
 @Composable
-private fun PenIllustration() {
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { progress.animateTo(1f,tween(950)) }
-    val accent = MaterialTheme.colorScheme.primary
-    val metal = MaterialTheme.colorScheme.onSurface
-    Canvas(Modifier.fillMaxWidth().height(125.dp)) {
-        val scale = minOf(size.width / 240f,size.height / 115f)
-        fun point(x: Float,y: Float) = center + Offset(x*scale,y*scale)
-        drawLine(accent,point(-85f,35f),point(24f,-10f),18f*scale,StrokeCap.Round)
-        drawLine(metal,point(24f,-10f),point(52f,-22f),2f*scale)
-        val shift = 38f * progress.value
-        drawLine(accent,point(27f+shift,-11f-shift*.4f),point(53f+shift,-22f-shift*.4f),19f*scale,StrokeCap.Round)
-        val flash = kotlin.math.sin(Math.PI * progress.value).toFloat()
-        drawLine(metal.copy(alpha=flash),point(52f,-29f),point(52f,-15f),2f*scale)
-        drawLine(metal.copy(alpha=flash),point(45f,-22f),point(59f,-22f),2f*scale)
+private fun PenIllustration(dose: String) {
+    var replay by remember { mutableIntStateOf(0) }
+    val cap = remember { Animatable(0f) }
+    val drop = remember { Animatable(0f) }
+    val ease = androidx.compose.animation.core.CubicBezierEasing(.22f,1f,.36f,1f)
+    LaunchedEffect(replay) {
+        cap.snapTo(0f)
+        drop.snapTo(0f)
+        cap.animateTo(1f, tween(900,180,ease))
+        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return@LaunchedEffect
+        while (true) {
+            drop.snapTo(0f)
+            drop.animateTo(1f,tween(2100,40,androidx.compose.animation.core.LinearEasing))
+            kotlinx.coroutines.delay(16)
+        }
+    }
+    val label = dose.trim().takeIf(::validDose) ?: "--"
+    val paint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) }
+    val hub = remember { androidx.core.graphics.PathParser.createPathFromPathData("M55,-8 L69,-4.5 L69,4.5 L55,8 Z")!! }
+    val cover = remember { androidx.core.graphics.PathParser.createPathFromPathData("M2,-11.5 L92,-9.5 C102,-9.2 108,-5 108,0 C108,5 102,9.2 92,9.5 L2,11.5 Z")!! }
+    val bead = remember { androidx.core.graphics.PathParser.createPathFromPathData("M0,0 C3.5,3.5 6,7 6,10.2 C6,13.5 3.3,16 0,16 C-3.3,16 -6,13.5 -6,10.2 C-6,7 -3.5,3.5 0,0 Z")!! }
+    val body = remember { android.graphics.LinearGradient(0f,-11f,0f,11f,
+        intArrayOf(0xffffdad3.toInt(),0xffffb4a8.toInt(),0xffe58e80.toInt()),null,android.graphics.Shader.TileMode.CLAMP) }
+    Canvas(Modifier.fillMaxWidth().height(160.dp).clickable(onClickLabel = stringResource(R.string.basal_replay)) { replay++ }) {
+        val canvas = drawContext.canvas.nativeCanvas
+        val scale = minOf(size.width / 260f,size.height / 118f)
+        fun color(argb: Long) {
+            paint.shader = null
+            paint.color = argb.toInt()
+        }
+        fun rect(x: Float,y: Float,w: Float,h: Float,r: Float) {
+            canvas.drawRoundRect(x,y,x+w,y+h,r,r,paint)
+        }
+        canvas.save()
+        canvas.translate(center.x-4*scale,center.y+3*scale)
+        canvas.scale(scale,scale)
+        canvas.rotate(-16f)
+        color(0xff534340)
+        rect(-118f,-8f,12f,16f,4f)
+        color(0xffa08c88)
+        rect(-112f,-10f,10f,20f,3f)
+        color(0xff392b28)
+        rect(-111f,-9f,8f,18f,2f)
+        paint.shader = body
+        rect(-102f,-11f,104f,22f,6f)
+        color(0x47ffffff)
+        rect(-98f,-8.5f,96f,4f,2f)
+        color(0xff1a1110)
+        rect(-88f,-6f,22f,12f,3f)
+        color(0xfff1dfdb)
+        paint.textAlign = android.graphics.Paint.Align.CENTER
+        paint.typeface = android.graphics.Typeface.MONOSPACE
+        paint.textSize = 8.5f
+        paint.textSize *= minOf(1f,20f / paint.measureText(label))
+        canvas.drawText(label,-77f,3f,paint)
+        rect(-4f,-11.5f,7f,23f,2f)
+        color(0xffa08c88)
+        rect(3f,-9.5f,52f,19f,4f)
+        color(0xff2d201e)
+        rect(4f,-8.5f,50f,17f,3f)
+        color(0x52ffb4a8)
+        rect(6f,-7f,44f,14f,2f)
+        color(0xffd8c2bd)
+        repeat(4) { rect(15f+10*it,-9f,1f,if (it%2 == 0) 6f else 4.5f,0f) }
+        color(0xff534340)
+        canvas.drawPath(hub,paint)
+        color(0xfff1dfdb)
+        rect(69f,-3f,5f,6f,1f)
+        rect(74f,-.9f,30f,1.8f,.9f)
+        val t = cap.value
+        if (t < 1f) {
+            canvas.save()
+            canvas.translate(78*t,-4*t)
+            canvas.rotate(4*t)
+            paint.shader = body
+            paint.alpha = (255*(1-t*t*t)).toInt()
+            canvas.drawPath(cover,paint)
+            paint.shader = null
+            rect(14f,-14.5f,46f,3.5f,1.75f)
+            canvas.restore()
+        }
+        val phase = drop.value
+        if (phase > 0f && phase < .82f) {
+            val fall = ((phase-.52f)/.3f).coerceIn(0f,1f)
+            val radius = if (phase < .3f) 1.12f*ease.transform(phase/.3f)
+                else 1f + .12f*((.52f-phase)/.22f).coerceAtLeast(0f) - .18f*fall
+            canvas.translate(104f,1f)
+            canvas.rotate(16f)
+            canvas.translate(0f,14*fall)
+            canvas.scale(radius,radius)
+            color(0xffffb4a8)
+            paint.alpha = (255*(1-fall)).toInt()
+            canvas.drawPath(bead,paint)
+            paint.color = android.graphics.Color.WHITE
+            paint.alpha = (255*(1-fall)).toInt()
+            val ray = 3f + 2f*kotlin.math.sin(phase*15f)
+            rect(-2.3f,9f-ray,1f,2*ray,.5f)
+            rect(-1.8f-ray,8.5f,2*ray,1f,.5f)
+            canvas.drawCircle(2.2f,12.5f,.9f,paint)
+        }
+        canvas.restore()
     }
 }
 

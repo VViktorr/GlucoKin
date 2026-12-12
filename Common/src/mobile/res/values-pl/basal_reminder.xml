@@ -4,7 +4,7 @@
     <string name="basal_confirm">Potwierdź podanie</string>
     <string name="basal_plan">Przypomnienie o insulinie</string>
     <string name="basal_dose">Zwykła dawka (opcjonalna)</string>
-    <string name="basal_taken">Podana dawka (j.)</string>
+    <string name="basal_taken">Podana dawka</string>
     <string name="basal_link">Zalicz do dzisiejszego planu</string>
     <string name="basal_error">Nie udało się zapisać. Spróbuj ponownie.</string>
     <string name="basal_twice">Co 12 godzin</string>
@@ -14,4 +14,5 @@
     <string name="basal_test">Test alarmu</string>
     <string name="basal_snooze_minutes">Odłóż %1$d min</string>
     <string name="basal_alarm_settings">Ustawienia alarmu</string>
+    <string name="basal_replay">Powtórz animację pena</string>
 </resources>

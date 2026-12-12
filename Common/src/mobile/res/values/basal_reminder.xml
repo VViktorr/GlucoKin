@@ -4,7 +4,7 @@
     <string name="basal_confirm">Confirm dose taken</string>
     <string name="basal_plan">Insulin reminder</string>
     <string name="basal_dose">Usual dose (optional)</string>
-    <string name="basal_taken">Dose taken (U)</string>
+    <string name="basal_taken">Dose taken</string>
     <string name="basal_link">Count toward today’s plan</string>
     <string name="basal_error">Could not save. Try again.</string>
     <string name="basal_twice">Every 12 hours</string>
@@ -14,4 +14,5 @@
     <string name="basal_test">Test alarm</string>
     <string name="basal_snooze_minutes">Snooze %1$d min</string>
     <string name="basal_alarm_settings">Alarm settings</string>
+    <string name="basal_replay">Replay pen animation</string>
 </resources>
