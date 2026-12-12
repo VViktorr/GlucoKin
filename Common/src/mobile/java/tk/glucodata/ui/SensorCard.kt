@@ -2,6 +2,9 @@
 
 package tk.glucodata.ui
 
+import tk.glucodata.ui.designsystem.LocalSkin
+import tk.glucodata.ui.designsystem.radius
+
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.draw.shadow
@@ -572,7 +575,7 @@ private fun SensorLinkMark(state: SensorLinkState, rssi: Int?, accent: Color, mo
     val figure = if (state == SensorLinkState.UP && rssi != null) stringResource(R.string.ottai_rssi_dbm, rssi) else null
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(LocalSkin.current.radius(16.dp)),
         color = when {
             down -> MaterialTheme.colorScheme.errorContainer
             figure != null -> sensorQuietButtonContainer()
@@ -662,7 +665,7 @@ private fun SensorCurrentValueChip(
 ) {
     Surface(
         modifier = modifier.widthIn(max = 220.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(LocalSkin.current.radius(16.dp)),
         color = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 1.dp

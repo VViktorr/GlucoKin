@@ -2,6 +2,9 @@
 
 package tk.glucodata.ui.journal
 
+import tk.glucodata.ui.designsystem.LocalSkin
+import tk.glucodata.ui.designsystem.radius
+
 import android.app.TimePickerDialog
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -149,8 +152,7 @@ class BasalReminderActivity : ComponentActivity() {
         val date = if (testing) LocalDate.now().toString() else intent.getStringExtra("day")
         if (p == null || date == null || (!testing && date != BasalReminder.pending(this,p.id))) { finish(); return }
         setContent {
-            MaterialExpressiveTheme(colorScheme = tk.glucodata.ui.designsystem.alarmPalette(AlarmSeverity.LOW),
-                typography = rememberAppTypography(),motionScheme = MotionScheme.expressive()) {
+            tk.glucodata.ui.designsystem.AlarmTheme(AlarmSeverity.LOW) {
                 val compact = rememberAdaptiveWindowMetrics().hasCompactRoom
                 var dose by rememberSaveable { mutableStateOf(p.dose) }
                 var busy by remember { mutableStateOf(false) }
@@ -171,7 +173,7 @@ class BasalReminderActivity : ComponentActivity() {
                         PenIllustration(dose)
                         Text(p.name, style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.onSurface)
-                        Surface(shape = RoundedCornerShape(32.dp),
+                        Surface(shape = RoundedCornerShape(LocalSkin.current.radius(32.dp)),
                             color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = .7f)) {
                             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

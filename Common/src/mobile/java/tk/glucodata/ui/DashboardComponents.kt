@@ -291,7 +291,9 @@ fun DashboardCombinedHeader(
         stiffness = Spring.StiffnessLow
     )
 
-    val heroTopStart = 16.dp
+    val heroStyle = Design.skin(Area.HERO)
+    val barStyle = Design.skin(Area.BARS)
+    val heroTopStart = heroStyle.radius(16.dp)
     val heroTopEndAnimated by animateDpAsState(
         targetValue = trendRightCornerRadius(heroTrend.velocity, top = true),
         animationSpec = cornerAnimSpec,
@@ -303,14 +305,14 @@ fun DashboardCombinedHeader(
         label = "HeroBottomEndRadius"
     )
     // Keep spring overshoot within the original corner range.
-    val heroTopEnd = heroTopEndAnimated.coerceIn(16.dp, 40.dp)
-    val heroBottomEnd = heroBottomEndAnimated.coerceIn(16.dp, 40.dp)
-    val heroBottomStart = 16.dp
+    val heroTopEnd = heroStyle.radius(heroTopEndAnimated.coerceIn(16.dp, 40.dp))
+    val heroBottomEnd = heroStyle.radius(heroBottomEndAnimated.coerceIn(16.dp, 40.dp))
+    val heroBottomStart = heroTopStart
 
-    val sensorTopStart = 16.dp
-    val sensorTopEnd = 16.dp
-    val sensorBottomEnd = 16.dp
-    val sensorBottomStart = 16.dp
+    val sensorTopStart = barStyle.radius(16.dp)
+    val sensorTopEnd = barStyle.radius(16.dp)
+    val sensorBottomEnd = barStyle.radius(16.dp)
+    val sensorBottomStart = barStyle.radius(16.dp)
 
     val sensorPresent = sensorName.isNotBlank() || activeSensors.isNotEmpty()
     val sensorDisplayName = remember(refreshRevision, sensorName) {
@@ -506,8 +508,8 @@ fun DashboardCombinedHeader(
     val showSensorCard = statusCopy?.isNoSensor != true
     val heroShape = RoundedCornerShape(
         topStart = heroTopStart,
-        topEnd = if (showSensorCard) heroTopEnd else sensorTopEnd,
-        bottomEnd = if (showSensorCard) heroBottomEnd else sensorBottomEnd,
+        topEnd = if (showSensorCard) heroTopEnd else heroTopStart,
+        bottomEnd = if (showSensorCard) heroBottomEnd else heroBottomStart,
         bottomStart = heroBottomStart
     )
     val sensorShape = RoundedCornerShape(

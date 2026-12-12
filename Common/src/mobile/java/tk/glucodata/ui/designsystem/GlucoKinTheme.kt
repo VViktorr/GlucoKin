@@ -155,3 +155,26 @@ internal fun widgetStyle(saved: tk.glucodata.widgets.WidgetConfig): tk.glucodata
         secondaryFontWeight = resolve("secondaryFontWeight",saved.secondaryFontWeight)
     )
 }
+
+// Keep each component's original radius in Classic, including animated trend corners.
+internal fun Skin.radius(original: androidx.compose.ui.unit.Dp) = when (this) {
+    Skin.MINIMAL -> original * .5f
+    Skin.EXPRESSIVE -> (original * 1.4f).coerceAtMost(44.dp)
+    Skin.GLASS -> (original * 1.2f).coerceAtMost(42.dp)
+    Skin.CONTRAST -> original * .75f
+    else -> original
+}
+
+@Composable
+internal fun AlarmTheme(severity: AlarmSeverity, content: @Composable () -> Unit) {
+    val skin = Design.skin(Area.ALARMS)
+    CompositionLocalProvider(LocalSkin provides skin, LocalAppDarkTheme provides true) {
+        MaterialExpressiveTheme(
+            colorScheme = alarmPalette(severity),
+            shapes = skin.shapes(),
+            typography = skin.typography(),
+            motionScheme = if (skin == Skin.MINIMAL) MotionScheme.standard() else MotionScheme.expressive(),
+            content = content
+        )
+    }
+}

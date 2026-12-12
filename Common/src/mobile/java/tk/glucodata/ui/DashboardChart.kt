@@ -948,7 +948,7 @@ fun DashboardChartSection(
     StyledArea(Area.CHART) {
         // Preserve the journal-style card even when the dashboard viewport expands.
         val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        val cornerRadius = LocalSkin.current.spacing
+        val cornerRadius = LocalSkin.current.radius(16.dp)
         Surface(
             modifier = modifier,
             shape = RoundedCornerShape(cornerRadius),

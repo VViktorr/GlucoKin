@@ -2,6 +2,9 @@
 
 package tk.glucodata.ui.stats
 
+import tk.glucodata.ui.designsystem.LocalSkin
+import tk.glucodata.ui.designsystem.radius
+
 import tk.glucodata.ui.util.appButtonShapes
 import tk.glucodata.ui.util.appIconButtonShapes
 
@@ -865,7 +868,7 @@ private fun ReportExportConfirmation(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(LocalSkin.current.radius(28.dp)),
         color = MaterialTheme.colorScheme.inverseSurface,
         contentColor = MaterialTheme.colorScheme.inverseOnSurface,
         shadowElevation = 8.dp
@@ -1021,7 +1024,7 @@ private fun LoadingCard() {
 @Composable
 private fun RangeLoadingCard() {
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(LocalSkin.current.radius(20.dp)),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         )

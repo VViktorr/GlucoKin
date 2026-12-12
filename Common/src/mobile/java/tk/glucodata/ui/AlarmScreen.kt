@@ -107,16 +107,8 @@ fun AlarmScreen(
     /** The past three hours under the value, for alarms about glucose; null draws none. */
     trace: AlarmTrace? = null
 ) {
-    val colorScheme = alarmPalette(severity)
     val trend = remember(trendResult) { resolveTrend(trendResult) }
-
-    // Use the app's font families, widths and weights; notification font choices belong
-    // to the notification. Keep the alarm's expressive motion and severity colours.
-    MaterialExpressiveTheme(
-        colorScheme = colorScheme,
-        motionScheme = MotionScheme.expressive(),
-        typography = rememberAppTypography()
-    ) {
+    AlarmTheme(severity) {
         PixelAlarmContent(
             primaryGlucose = primaryGlucose,
             alarmLabel = alarmLabel,
@@ -491,7 +483,7 @@ internal fun ActionDock(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(LocalSkin.current.radius(32.dp)),
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         tonalElevation = 6.dp
     ) {
@@ -513,7 +505,7 @@ internal fun ActionDock(
                         modifier = Modifier
                             .widthIn(min = maxWidth * 0.5f, max = maxWidth)
                             .heightIn(min = if (compact) 58.dp else 62.dp),
-                        shapes = ButtonDefaults.shapes(shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)),
+                        shapes = ButtonDefaults.shapes(shape = androidx.compose.foundation.shape.RoundedCornerShape(LocalSkin.current.radius(20.dp))),
                         contentPadding = PaddingValues(horizontal = 24.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -536,7 +528,7 @@ internal fun ActionDock(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = if (compact) 82.dp else 90.dp),
-                shapes = ButtonDefaults.shapes(shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)),
+                shapes = ButtonDefaults.shapes(shape = androidx.compose.foundation.shape.RoundedCornerShape(LocalSkin.current.radius(28.dp))),
                 contentPadding = ButtonDefaults.ContentPadding,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
