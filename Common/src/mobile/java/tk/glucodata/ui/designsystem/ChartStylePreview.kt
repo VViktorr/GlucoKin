@@ -36,7 +36,7 @@ internal fun ChartStylePreview(skin: Skin, model: DashboardViewModel) {
     val rangeColors by model.glucoseAppChartRangeColorsEnabled.collectAsStateWithLifecycle()
     val sensor by model.sensorName.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
-    val dark = LocalBaseDark.current || skin == Skin.AMOLED
+    val dark = LocalBaseDark.current
     val mmol = unit == "mmol/L"
     val limits = chartRangeThresholds(mmol, low, high, veryLow, veryHigh)
     @Suppress("UNUSED_VARIABLE")

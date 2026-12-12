@@ -6,7 +6,20 @@ public final class WidgetAppearance {
 
     public static String skin(android.content.Context context) {
         var prefs = context.getSharedPreferences("glucokin_design", android.content.Context.MODE_PRIVATE);
-        return prefs.getString("WIDGETS", prefs.getString("APP", "CLASSIC"));
+        String style = prefs.getString("WIDGETS", prefs.getString("APP", "CLASSIC"));
+        if ("AMOLED".equals(style)) style = "CLASSIC";
+        return "CLASSIC".equals(style) && useBlackSurface(context) ? "AMOLED" : style;
+    }
+
+    public static boolean useBlackSurface(android.content.Context context) {
+        var prefs = context.getSharedPreferences("glucokin_design", android.content.Context.MODE_PRIVATE);
+        if (!prefs.getBoolean("amoled", "AMOLED".equals(prefs.getString("APP", null)))) return false;
+        String mode = context.getSharedPreferences(context.getPackageName() + "_preferences", 0)
+                .getString("theme_mode", "SYSTEM");
+        if ("LIGHT".equals(mode)) return false;
+        if ("DARK".equals(mode)) return true;
+        return (context.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
     }
 
     public static int surface(String skin, boolean night) {

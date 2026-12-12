@@ -78,7 +78,7 @@ internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked:
     Column {
         ListItem(headlineContent = { Text(label) }, supportingContent = { plan?.let { Text(preset.displayName + " · " + stringResource(intervalLabel(it.hours)) + " · " + it.slots(if (it.hours == 168) LocalDate.now().with(java.time.DayOfWeek.of(it.weekday)) else LocalDate.now()).joinToString(" / ") { slot -> clock(slot) } + if (it.hours == 168) " · " + dayLabel(it.weekday) else "") } },
             modifier = Modifier.clickable { editing = true }, trailingContent = {
-                Switch(checked = plan != null, onCheckedChange = { enable ->
+                tk.glucodata.ui.components.StyledSwitch(checked = plan != null, onCheckedChange = { enable ->
                     if (enable) editing = true else plan?.let {
                         BasalReminder.configure(context,it,false)
                         plan = null

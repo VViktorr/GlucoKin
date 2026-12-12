@@ -15,6 +15,14 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import tk.glucodata.FontCatalog
+import tk.glucodata.ui.ThemeMode
+import tk.glucodata.ui.phoneDarkTheme
+import tk.glucodata.ui.phoneUiFlag
+import tk.glucodata.ui.LocalAppDarkTheme
+import tk.glucodata.ui.LocalCompactLists
 import tk.glucodata.R
 import tk.glucodata.alerts.AlertType
 import tk.glucodata.ui.AlarmSeverity
@@ -26,13 +34,20 @@ internal enum class AlarmSample(val title: Int, val severity: AlarmSeverity) {
 }
 
 @Composable
-internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel, close: () -> Unit) {
+internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel, mode: ThemeMode, changeMode: (ThemeMode) -> Unit, close: () -> Unit) {
     var alarm by rememberSaveable { mutableStateOf(AlarmSample.LOW) }
     val labels = stringArrayResource(R.array.design_areas)
-    var draft by rememberSaveable(stateSaver = Saver<Map<Area,Skin>,String>(
-        save = { Design.encode(it) }, restore = { runCatching { Design.decode(it).first }.getOrNull() }
-    )) { mutableStateOf(Design.styles) }
-    var accent by rememberSaveable { mutableStateOf(Design.accent) }
+    val context = LocalContext.current
+    val currentFont = tk.glucodata.rememberAppFont()
+    val initial = AppearanceProfile(mode, currentFont, LocalCompactLists.current, Design.styles, Design.accent, Design.controls,
+        phoneUiFlag("tile_feedback", true), phoneUiFlag("navigation_feedback", true), phoneUiFlag("chart_feedback", true))
+    var profile by rememberSaveable(stateSaver = Saver<AppearanceProfile, String>(
+        save = { it.encode() }, restore = { runCatching { initial.importProfile(it) }.getOrNull() }
+    )) { mutableStateOf(initial) }
+    val draft = profile.styles
+    val accent = profile.accent
+    val options = profile.controls
+    val dark = phoneDarkTheme(profile.mode)
     var selected by rememberSaveable { mutableStateOf(Area.APP) }
     val skin = draft[selected] ?: draft[Area.APP] ?: Skin.CLASSIC
     val resolver = LocalContext.current.contentResolver
@@ -40,7 +55,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
     var message by remember { mutableIntStateOf(0) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
-            val text = Design.encode(draft, accent)
+            val text = profile.encode()
             message = withContext(Dispatchers.IO) {
                 runCatching { requireNotNull(resolver.openOutputStream(uri,"wt")).bufferedWriter().use { it.write(text) } }
                     .fold({ R.string.design_saved }, { R.string.design_error })
@@ -49,6 +64,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
     }
     val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
+            val beforeImport = profile
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val bytes = requireNotNull(resolver.openInputStream(uri)).use { stream ->
@@ -62,85 +78,132 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         buffer.copyOf(size)
                     }
                     require(bytes.size <= 8192)
-                    Design.decode(bytes.decodeToString())
+                    beforeImport.importProfile(bytes.decodeToString())
                 }
             }
-            result.onSuccess { draft = it.first; accent = it.second; selected = Area.APP; message = 0 }
+            result.onSuccess { profile = it; selected = Area.APP; message = 0 }
                 .onFailure { message = R.string.design_error }
         }
     }
-    AlertDialog(onDismissRequest=close,title={ Text(stringResource(R.string.design_title)) },
-        text={
-            Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                var menu by remember { mutableStateOf(false) }
-                Box {
-                    OutlinedButton(onClick={ menu=true },modifier=Modifier.fillMaxWidth()) { Text(labels[selected.ordinal] + " ▾") }
-                    DropdownMenu(expanded=menu,onDismissRequest={ menu=false }) {
-                        Area.entries.forEach { area ->
-                            DropdownMenuItem(text={ Text(labels[area.ordinal]) },onClick={ selected=area; menu=false })
-                        }
-                    }
-                }
-                if (selected == Area.ALARMS) {
-                    var expanded by remember { mutableStateOf(false) }
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
+                Text(stringResource(R.string.design_title), Modifier.padding(vertical = 12.dp),
+                    style = MaterialTheme.typography.headlineSmall)
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    var menu by remember { mutableStateOf(false) }
                     Box {
-                        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(alarm.title) + " ▾")
-                        }
-                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                            AlarmSample.entries.forEach { option ->
-                                DropdownMenuItem(text = { Text(stringResource(option.title)) },
-                                    onClick = { alarm = option; expanded = false })
+                        OutlinedButton(onClick={ menu=true },modifier=Modifier.fillMaxWidth()) { Text(labels[selected.ordinal] + " ▾") }
+                        DropdownMenu(expanded=menu,onDismissRequest={ menu=false }) {
+                            Area.entries.forEach { area ->
+                                DropdownMenuItem(text={ Text(labels[area.ordinal]) },onClick={ selected=area; menu=false })
                             }
                         }
                     }
-                }
-                val preview = if (selected == Area.ALARMS)
-                    alarmColors(skin, tk.glucodata.ui.severityColorScheme(alarm.severity))
-                else areaPalette(selected,skin,accent)
-                MaterialTheme(colorScheme=preview,shapes=skin.shapes(),typography=skin.typography()) {
-                    CompositionLocalProvider(LocalSkin provides skin) {
-                        StylePreview(selected, skin, model, alarm)
-                    }
-                }
-                var choices by remember { mutableStateOf(false) }
-                val inherited = selected != Area.APP && selected !in draft
-                Box {
-                    OutlinedButton(onClick={ choices=true },modifier=Modifier.fillMaxWidth()) {
-                        val prefix = if (inherited) stringResource(R.string.design_inherit) + " · " else ""
-                        Text(prefix + skin.label + " ▾")
-                    }
-                    DropdownMenu(expanded=choices,onDismissRequest={ choices=false }) {
-                        if (selected != Area.APP) DropdownMenuItem(
-                            text={ Text(stringResource(R.string.design_inherit)) },
-                            onClick={ draft=draft-selected; choices=false; message=0 })
-                        Skin.entries.forEach { option ->
-                            DropdownMenuItem(text={ Text(option.label) },
-                                onClick={ draft=draft+(selected to option); choices=false; message=0 })
+                    if (selected == Area.ALARMS) {
+                        var expanded by remember { mutableStateOf(false) }
+                        Box {
+                            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(alarm.title) + " ▾")
+                            }
+                            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                AlarmSample.entries.forEach { option ->
+                                    DropdownMenuItem(text = { Text(stringResource(option.title)) },
+                                        onClick = { alarm = option; expanded = false })
+                                }
+                            }
                         }
                     }
-                }
-                if (skin == Skin.AMOLED && !LocalBaseDark.current) {
-                    Text(stringResource(R.string.design_amoled_dark), style = MaterialTheme.typography.bodySmall)
-                }
-                if (selected == Area.APP) {
-                    if (skin == Skin.CONTRAST) Text(stringResource(R.string.design_contrast_accent))
-                    else AccentPicker(accent, LocalBaseDark.current || skin == Skin.AMOLED) {
-                        accent = it
-                        message = 0
+                    val previewDark = selected == Area.ALARMS || dark
+                    CompositionLocalProvider(LocalBaseDark provides previewDark, LocalAppDarkTheme provides previewDark,
+                        LocalCompactLists provides profile.compact, LocalSkin provides skin) {
+                        val preview = if (selected == Area.ALARMS)
+                            alarmColors(skin, tk.glucodata.ui.severityColorScheme(alarm.severity))
+                        else areaPalette(selected, skin, accent, options.amoled)
+                        MaterialTheme(colorScheme = preview, shapes = skin.shapes(), typography = skin.typography(profile.font)) {
+                            StylePreview(selected, skin, model, alarm, options)
+                        }
                     }
+                    if (selected == Area.APP) DisplayOptions(profile) { profile = it; message = 0 }
+                    Text(stringResource(R.string.design_style), style = MaterialTheme.typography.titleMedium)
+                    var choices by remember { mutableStateOf(false) }
+                    val inherited = selected != Area.APP && selected !in draft
+                    Box {
+                        OutlinedButton(onClick={ choices=true },modifier=Modifier.fillMaxWidth()) {
+                            val prefix = if (inherited) stringResource(R.string.design_inherit) + " · " else ""
+                            Text(prefix + skin.label + " ▾")
+                        }
+                        DropdownMenu(expanded=choices,onDismissRequest={ choices=false }) {
+                            if (selected != Area.APP) DropdownMenuItem(
+                                text={ Text(stringResource(R.string.design_inherit)) },
+                                onClick={ profile=profile.copy(styles=draft-selected); choices=false; message=0 })
+                            Skin.entries.forEach { option ->
+                                DropdownMenuItem(text={ Text(option.label) },
+                                    onClick={ profile=profile.copy(styles=draft+(selected to option)); choices=false; message=0 })
+                            }
+                        }
+                    }
+                    if (selected == Area.APP) {
+                        if (skin == Skin.CONTRAST) Text(stringResource(R.string.design_contrast_accent))
+                        else AccentPicker(accent, dark) { profile = profile.copy(accent = it); message = 0 }
+                        ShapeOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                        Text(stringResource(R.string.haptics), style = MaterialTheme.typography.titleMedium)
+                        ProfileToggle(R.string.tile_feedback, profile.tileFeedback, options.checkmark) {
+                            profile = profile.copy(tileFeedback = it)
+                        }
+                        ProfileToggle(R.string.navigation_feedback, profile.navigationFeedback, options.checkmark) {
+                            profile = profile.copy(navigationFeedback = it)
+                        }
+                        ProfileToggle(R.string.chart_feedback, profile.chartFeedback, options.checkmark) {
+                            profile = profile.copy(chartFeedback = it)
+                        }
+                    }
+                    if (selected == Area.HERO || selected == Area.BARS) {
+                        val glucose = selected == Area.HERO
+                        val radius = if (glucose) options.glucoseRadius else options.sensorRadius
+                        fun setRadius(value: Int) {
+                            profile = profile.copy(controls = if (glucose) options.copy(glucoseRadius = value)
+                                else options.copy(sensorRadius = value))
+                            message = 0
+                        }
+                        ProfileToggle(R.string.design_custom_radius, radius >= 0, options.checkmark) {
+                            setRadius(if (it) skin.barRadius(options, glucose).value.toInt().coerceIn(0, 32) else -1)
+                        }
+                        if (radius >= 0) ProfileSlider(R.string.design_base_radius, radius, 32, " dp", ::setRadius)
+                        if (glucose) Text(stringResource(R.string.design_trend), style = MaterialTheme.typography.bodySmall)
+                    }
+                    HorizontalDivider()
+                    TextButton(onClick = {
+                        profile = AppearanceProfile(ThemeMode.SYSTEM, FontCatalog.Family.IBM_PLEX, false)
+                        selected = Area.APP
+                        message = 0
+                    }) {
+                        Text(stringResource(R.string.design_reset))
+                    }
+                    Row {
+                        TextButton(onClick={ load.launch(arrayOf("application/json","text/plain")) }) { Text(stringResource(R.string.design_load)) }
+                        TextButton(onClick={ export.launch("GlucoKin.json") }) { Text(stringResource(R.string.export)) }
+                    }
+                    if (message != 0) Text(stringResource(message))
                 }
-                TextButton(onClick={ draft=emptyMap(); accent=Accent.DEFAULT; selected=Area.APP; message=0 }) {
-                    Text(stringResource(R.string.design_reset))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = close) { Text(stringResource(R.string.cancel)) }
+                    Button(onClick = {
+                        if (profile.font != currentFont) FontCatalog.select(context, profile.font)
+                        context.getSharedPreferences(context.packageName + "_preferences", 0)
+                            .edit().putBoolean("compact_lists", profile.compact)
+                            .putBoolean("tile_feedback", profile.tileFeedback)
+                            .putBoolean("navigation_feedback", profile.navigationFeedback)
+                            .putBoolean("chart_feedback", profile.chartFeedback).apply()
+                        if (profile.mode != mode) changeMode(profile.mode)
+                        Design.save(profile.styles, profile.accent, profile.controls)
+                        close()
+                    }) { Text(stringResource(R.string.save)) }
                 }
-                Row {
-                    TextButton(onClick={ load.launch(arrayOf("application/json","text/plain")) }) { Text(stringResource(R.string.design_load)) }
-                    TextButton(onClick={ export.launch("GlucoKin.json") }) { Text(stringResource(R.string.export)) }
-                }
-                if (message != 0) Text(stringResource(message))
             }
-        },confirmButton={ TextButton(onClick={ Design.save(draft, accent); close() }) { Text(stringResource(R.string.save)) } },
-        dismissButton={ TextButton(onClick=close) { Text(stringResource(R.string.cancel)) } })
+        }
+    }
 }
 
 @Composable

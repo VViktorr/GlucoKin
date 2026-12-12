@@ -16,14 +16,15 @@ import tk.glucodata.ui.sensorElapsedOverlay
 
 // Widgets read the local display snapshot. Alarm examples never schedule notifications.
 @Composable
-internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmodel.DashboardViewModel, alarm: AlarmSample) {
+internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmodel.DashboardViewModel, alarm: AlarmSample, options: Controls) {
     val colors = MaterialTheme.colorScheme
     val widget = area == Area.WIDGETS
     val primary = area == Area.BARS
     val radius = when (area) {
-        Area.ALARMS -> skin.radius(32.dp)
-        Area.STATS -> skin.radius(20.dp)
-        else -> skin.radius(16.dp)
+        Area.BARS -> skin.barRadius(options, glucose = false)
+        Area.ALARMS -> skin.radius(32.dp, options.corners)
+        Area.STATS -> skin.radius(20.dp, options.corners)
+        else -> skin.radius(16.dp, options.corners)
     }
     val ink = if (primary) colors.onPrimaryContainer else colors.onSurface
     val background = when {
@@ -81,12 +82,12 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
                     if (alarm == AlarmSample.BASAL) {
                         tk.glucodata.ui.journal.PenIllustration(dose = "", height = 88.dp)
                     }
-                    Surface(color=colors.primary,contentColor=colors.onPrimary,shape=RoundedCornerShape(skin.radius(20.dp))) {
+                    Surface(color=colors.primary,contentColor=colors.onPrimary,shape=RoundedCornerShape(skin.radius(20.dp, options.corners))) {
                         Text(stringResource(R.string.basal_snooze_minutes, 15), Modifier.padding(horizontal=16.dp,vertical=4.dp))
                     }
                 }
-                Area.HERO -> GlucoseStylePreview(skin, model)
-                Area.WIDGETS -> WidgetStylePreview(skin)
+                Area.HERO -> GlucoseStylePreview(skin, model, options)
+                Area.WIDGETS -> WidgetStylePreview(skin, options.amoled && LocalBaseDark.current)
                 Area.APP -> {
                     Text(skin.label,style=MaterialTheme.typography.titleLarge)
                     LinearProgressIndicator(progress={ .68f },modifier=Modifier.fillMaxWidth())

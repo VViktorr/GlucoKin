@@ -1,0 +1,75 @@
+package tk.glucodata.ui.designsystem
+
+import org.json.JSONObject
+import tk.glucodata.FontCatalog
+import tk.glucodata.ui.ThemeMode
+
+internal data class Controls(
+    val corners: Int = 100,
+    val buttons: Int = 50,
+    val checkmark: Boolean = true,
+    val amoled: Boolean = false,
+    val glucoseRadius: Int = -1,
+    val sensorRadius: Int = -1
+) {
+    init {
+        require(corners in 0..150 && buttons in 0..50)
+        require(glucoseRadius in -1..32 && sensorRadius in -1..32)
+    }
+}
+
+internal data class AppearanceProfile(
+    val mode: ThemeMode,
+    val font: FontCatalog.Family,
+    val compact: Boolean,
+    val styles: Map<Area, Skin> = emptyMap(),
+    val accent: Accent = Accent.DEFAULT,
+    val controls: Controls = Controls(),
+    val tileFeedback: Boolean = true,
+    val navigationFeedback: Boolean = true,
+    val chartFeedback: Boolean = true
+) {
+    fun encode(): String = JSONObject().apply {
+        put("glucokin", 2)
+        put("mode", mode.name)
+        put("font", font.name)
+        put("compact", compact)
+        put("tile_feedback", tileFeedback)
+        put("navigation_feedback", navigationFeedback)
+        put("chart_feedback", chartFeedback)
+        put("accent", accent.name)
+        put("corners", controls.corners)
+        put("buttons", controls.buttons)
+        put("checkmark", controls.checkmark)
+        put("amoled", controls.amoled)
+        put("glucoseRadius", controls.glucoseRadius)
+        put("sensorRadius", controls.sensorRadius)
+        put("areas", JSONObject().apply {
+            styles.forEach { (area, skin) -> put(area.name, skin.name) }
+        })
+    }.toString(2)
+
+    // Old files only describe skins and accent. Keep the existing mode, font and list density.
+    fun importProfile(raw: String): AppearanceProfile {
+        val json = JSONObject(raw)
+        val version = json.getInt("glucokin")
+        require(version == 1 || version == 2)
+        val areas = if (version == 1) json else json.getJSONObject("areas")
+        val mapped = areas.keys().asSequence()
+            .filterNot { version == 1 && (it == "glucokin" || it == "accent") }
+            .associate { key ->
+                val name = areas.getString(key)
+                Area.valueOf(key) to if (version == 1 && name == "AMOLED") Skin.CLASSIC else Skin.valueOf(name)
+            }
+        val color = Accent.valueOf(json.optString("accent", Accent.DEFAULT.name))
+        if (version == 1) return copy(styles = mapped, accent = color,
+            controls = controls.copy(amoled = areas.optString("APP") == "AMOLED"))
+        return AppearanceProfile(
+            ThemeMode.valueOf(json.getString("mode")), FontCatalog.Family.valueOf(json.getString("font")),
+            json.getBoolean("compact"), mapped, color,
+            Controls(json.getInt("corners"), json.getInt("buttons"), json.getBoolean("checkmark"),
+                json.getBoolean("amoled"), json.getInt("glucoseRadius"), json.getInt("sensorRadius")),
+            json.getBoolean("tile_feedback"), json.getBoolean("navigation_feedback"), json.getBoolean("chart_feedback")
+        )
+    }
+}

@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 /** Shared pill silhouette for actions and choices, including their pressed state. */
-internal val AppButtonShape = RoundedCornerShape(50)
+internal val AppButtonShape get() = RoundedCornerShape(tk.glucodata.ui.designsystem.Design.controls.buttons)
 
 @Composable
 internal fun appButtonShapes() = ButtonDefaults.shapes(

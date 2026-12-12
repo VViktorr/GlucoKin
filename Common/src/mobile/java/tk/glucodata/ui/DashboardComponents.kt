@@ -164,7 +164,7 @@ private fun glucoseHeroTone(
     GlucoseHeroTone(tint = Color(tone.tintArgb), blendFraction = tone.blendFraction)
 }
 
-private fun trendRightCornerRadius(velocity: Float, top: Boolean): Dp {
+internal fun trendRightCornerRadius(velocity: Float, top: Boolean): Dp {
     val directionalVelocity = if (top) -velocity else velocity
     val strength = if (directionalVelocity.isFinite()) {
         (directionalVelocity / 3.6f).coerceIn(0f, 1f)
@@ -293,7 +293,8 @@ fun DashboardCombinedHeader(
 
     val heroStyle = Design.skin(Area.HERO)
     val barStyle = Design.skin(Area.BARS)
-    val heroTopStart = heroStyle.radius(16.dp)
+    val controls = Design.controls
+    val heroTopStart = heroStyle.barRadius(controls, glucose = true)
     val heroTopEndAnimated by animateDpAsState(
         targetValue = trendRightCornerRadius(heroTrend.velocity, top = true),
         animationSpec = cornerAnimSpec,
@@ -305,14 +306,14 @@ fun DashboardCombinedHeader(
         label = "HeroBottomEndRadius"
     )
     // Keep spring overshoot within the original corner range.
-    val heroTopEnd = heroStyle.radius(heroTopEndAnimated.coerceIn(16.dp, 40.dp))
-    val heroBottomEnd = heroStyle.radius(heroBottomEndAnimated.coerceIn(16.dp, 40.dp))
+    val heroTopEnd = heroStyle.trendRadius(controls, heroTopEndAnimated)
+    val heroBottomEnd = heroStyle.trendRadius(controls, heroBottomEndAnimated)
     val heroBottomStart = heroTopStart
 
-    val sensorTopStart = barStyle.radius(16.dp)
-    val sensorTopEnd = barStyle.radius(16.dp)
-    val sensorBottomEnd = barStyle.radius(16.dp)
-    val sensorBottomStart = barStyle.radius(16.dp)
+    val sensorTopStart = barStyle.barRadius(controls, glucose = false)
+    val sensorTopEnd = sensorTopStart
+    val sensorBottomEnd = sensorTopStart
+    val sensorBottomStart = sensorTopStart
 
     val sensorPresent = sensorName.isNotBlank() || activeSensors.isNotEmpty()
     val sensorDisplayName = remember(refreshRevision, sensorName) {
@@ -399,7 +400,7 @@ fun DashboardCombinedHeader(
     val hasSecondary = secondaryText != null
     val hasTertiary = tertiaryText != null
     val hasThreeValues = hasSecondary && hasTertiary
-    val isDark = LocalBaseDark.current || Design.skin(Area.HERO) == Skin.AMOLED
+    val isDark = LocalBaseDark.current
     val paletteRevision = GlucosePaletteState.revision
     val glucoseTone = remember(
         dvs?.primaryValue,

@@ -25,7 +25,7 @@ import java.util.Locale
 
 /** Samples depend on display settings only. No live reading or alarm is produced. */
 @Composable
-internal fun GlucoseStylePreview(skin: Skin, model: DashboardViewModel) {
+internal fun GlucoseStylePreview(skin: Skin, model: DashboardViewModel, options: Controls) {
     val unit by model.unit.collectAsStateWithLifecycle()
     val low by model.targetLow.collectAsStateWithLifecycle()
     val high by model.targetHigh.collectAsStateWithLifecycle()
@@ -33,7 +33,7 @@ internal fun GlucoseStylePreview(skin: Skin, model: DashboardViewModel) {
     val veryHigh by model.veryHighThreshold.collectAsStateWithLifecycle()
     val colorValue by model.glucoseValueRangeColorsEnabled.collectAsStateWithLifecycle()
     val forecast by model.glucoseArrowForecastColorsEnabled.collectAsStateWithLifecycle()
-    val dark = LocalBaseDark.current || skin == Skin.AMOLED
+    val dark = LocalBaseDark.current
     val mmol = unit == "mmol/L"
     val factor = if (mmol) 18.016f else 1f
     val colors = MaterialTheme.colorScheme
@@ -59,7 +59,12 @@ internal fun GlucoseStylePreview(skin: Skin, model: DashboardViewModel) {
                 TrendProjection.BORDERLINE -> Color(GlucoseRangeColors.valueBorderline(dark))
                 else -> ink
             }
-            Surface(color = fill, shape = RoundedCornerShape(skin.radius(16.dp))) {
+            val base = skin.barRadius(options, glucose = true)
+            Surface(color = fill, shape = RoundedCornerShape(
+                topStart = base, bottomStart = base,
+                topEnd = skin.trendRadius(options, tk.glucodata.ui.trendRightCornerRadius(rate, true)),
+                bottomEnd = skin.trendRadius(options, tk.glucodata.ui.trendRightCornerRadius(rate, false))
+            )) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = skin.spacing, vertical = 4.dp),
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     Text(String.format(Locale.getDefault(), if (mmol) "%.1f" else "%.0f", value),

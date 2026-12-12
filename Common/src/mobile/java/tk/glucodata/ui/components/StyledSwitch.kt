@@ -23,7 +23,8 @@ fun StyledSwitch(
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    interactionSource: MutableInteractionSource? = null
+    interactionSource: MutableInteractionSource? = null,
+    showCheckmark: Boolean = tk.glucodata.ui.designsystem.Design.controls.checkmark
 ) {
     val colors = SwitchDefaults.colors(
         checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
@@ -36,7 +37,7 @@ fun StyledSwitch(
         enabled = enabled,
         interactionSource = interactionSource,
         colors = colors,
-        thumbContent = if (checked) {
+        thumbContent = if (checked && showCheckmark) {
             {
                 Icon(
                     imageVector = Symbols.CheckFilled,

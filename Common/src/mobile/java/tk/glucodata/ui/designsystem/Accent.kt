@@ -18,8 +18,13 @@ internal enum class Accent(val light: Color, val dark: Color) {
     fun color(isDark: Boolean) = if (isDark) dark else light
 }
 
-internal fun Skin.appPalette(dark: Boolean, base: ColorScheme, accent: Accent): ColorScheme {
-    val scheme = palette(base, dark)
+internal fun Skin.appPalette(dark: Boolean, base: ColorScheme, accent: Accent, amoled: Boolean): ColorScheme {
+    val styled = palette(base, dark)
+    val scheme = if (dark && amoled) styled.copy(
+        background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = Color(0xff080808), surfaceContainer = Color(0xff101010),
+        surfaceContainerHigh = Color(0xff161616), surfaceContainerHighest = Color(0xff202020)
+    ) else styled
     if (accent == Accent.DEFAULT || this == Skin.CONTRAST) return scheme
     val primary = accent.color(dark)
     val onPrimary = if (dark) Color.Black else Color.White

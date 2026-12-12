@@ -1,5 +1,4 @@
 <resources>
-    <string name="design_title">Personalization</string>
     <string name="design_inherit">Use app style</string>
     <string name="design_load">Import</string>
     <string name="design_saved">Theme saved</string>
@@ -18,7 +17,6 @@
         <item>Journal</item>
     </string-array>
     <string name="design_sample">Sample preview</string>
-    <string name="design_reset">Restore Classic for all</string>
     <string name="design_widget_inherit">Use skin defaults for weight, corners and opacity</string>
     <string name="design_mode">@string/theme_title</string>
     <string name="design_accent">Accent color</string>
@@ -34,5 +32,15 @@
         <item>Violet</item>
         <item>Pink</item>
     </string-array>
-    <string name="design_amoled_dark">AMOLED uses a dark background even in light mode. Your saved mode stays unchanged.</string>
+    <string name="design_title">Appearance and personalization</string>
+    <string name="design_reset">Restore appearance defaults</string>
+    <string name="design_black">AMOLED black in dark mode</string>
+    <string name="design_style">Interface style</string>
+    <string name="design_geometry">Shapes and switches</string>
+    <string name="design_corners">Card rounding</string>
+    <string name="design_buttons">Button rounding</string>
+    <string name="design_switch">Check mark on enabled switches</string>
+    <string name="design_custom_radius">Custom bar rounding</string>
+    <string name="design_base_radius">Base radius</string>
+    <string name="design_trend">Falling glucose rounds the top right corner, rising glucose rounds the bottom right corner. Changing the base radius preserves this animation.</string>
 </resources>

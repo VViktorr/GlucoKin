@@ -81,10 +81,9 @@ fun JugglucoTheme(
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val requestedDark = phoneDarkTheme(themeMode)
+    val darkTheme = phoneDarkTheme(themeMode)
     val skin = Design.skin(Area.APP)
-    val darkTheme = requestedDark || skin == Skin.AMOLED
-    val colorScheme = skin.appPalette(darkTheme, phoneColorScheme(darkTheme), Design.accent)
+    val colorScheme = skin.appPalette(darkTheme, phoneColorScheme(darkTheme), Design.accent, Design.controls.amoled)
     val view = LocalView.current
     SideEffect {
         DashboardChartColors.update(
@@ -125,7 +124,7 @@ fun JugglucoTheme(
             fontScale = currentDensity.fontScale
         )
         CompositionLocalProvider(
-            LocalBaseDark provides requestedDark,
+            LocalBaseDark provides darkTheme,
             LocalSkin provides skin,
             LocalCompactLists provides phoneUiFlag("compact_lists", false),
             LocalTileFeedback provides phoneUiFlag("tile_feedback", true),
@@ -237,9 +236,8 @@ fun FontScaleCap(max: Float = DENSE_FONT_SCALE_CAP, content: @Composable () -> U
 }
 
 @Composable
-internal fun rememberAppTypography(): androidx.compose.material3.Typography {
+internal fun rememberAppTypography(selectedAppFont: FontCatalog.Family = rememberAppFont()): androidx.compose.material3.Typography {
     val context = LocalContext.current
-    val selectedAppFont = rememberAppFont()
     return remember(context, selectedAppFont) {
         if (selectedAppFont == FontCatalog.Family.IBM_PLEX) tk.glucodata.ui.theme.AppTypography
         else tk.glucodata.ui.theme.appTypography(selectedAppFont.composeFamily(context))

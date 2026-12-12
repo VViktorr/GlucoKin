@@ -10,12 +10,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
-import org.json.JSONObject
 import tk.glucodata.Applic
 import tk.glucodata.ui.*
 
 internal enum class Skin(val label: String) {
-    CLASSIC("GlucoKin Classic"), YOU("Material You"), AMOLED("AMOLED"),
+    CLASSIC("GlucoKin Classic"), YOU("Material You"),
     EXPRESSIVE("Expressive"), MINIMAL("Minimal"), GLASS("Glass"), CONTRAST("High Contrast")
 }
 
@@ -24,41 +23,39 @@ internal enum class Area { APP, HERO, BARS, CHART, SENSORS, STATS, ALARMS, WIDGE
 internal object Design {
     private val prefs get() = Applic.app.getSharedPreferences("glucokin_design", Context.MODE_PRIVATE)
     private fun read() = Area.entries.mapNotNull { area ->
-        Skin.entries.find { it.name == prefs.getString(area.name,null) }?.let { area to it }
+        val name = prefs.getString(area.name, null)
+        val skin = if (name == "AMOLED") Skin.CLASSIC else Skin.entries.find { it.name == name }
+        skin?.let { area to it }
     }.toMap()
     var accent by mutableStateOf(Accent.entries.firstOrNull {
         it.name == prefs.getString("accent", null)
     } ?: Accent.DEFAULT)
         private set
+    var controls by mutableStateOf(Controls(prefs.getInt("corners", 100), prefs.getInt("buttons", 50),
+        prefs.getBoolean("checkmark", true), prefs.getBoolean("amoled", prefs.getString("APP", null) == "AMOLED"),
+        prefs.getInt("glucoseRadius", -1), prefs.getInt("sensorRadius", -1)))
+        private set
     var styles by mutableStateOf(read())
         private set
     fun skin(area: Area) = styles[area] ?: styles[Area.APP] ?: Skin.CLASSIC
-    fun save(values: Map<Area,Skin>, color: Accent) {
+    fun save(values: Map<Area,Skin>, color: Accent, options: Controls) {
         val editor = prefs.edit().clear()
         values.forEach { (area,skin) -> editor.putString(area.name,skin.name) }
-        editor.putString("accent", color.name).apply()
+        editor.putString("accent", color.name).putInt("corners", options.corners)
+            .putInt("buttons", options.buttons).putBoolean("checkmark", options.checkmark)
+            .putBoolean("amoled", options.amoled).putInt("glucoseRadius", options.glucoseRadius)
+            .putInt("sensorRadius", options.sensorRadius).apply()
+        controls = options
         accent = color
         styles = values.toMap()
         tk.glucodata.widgets.WidgetConfigStore.refreshAppearance(Applic.app)
     }
-    fun encode(values: Map<Area,Skin>, color: Accent = Accent.DEFAULT) = JSONObject().apply {
-        put("glucokin",1)
-        if (color != Accent.DEFAULT) put("accent", color.name)
-        values.forEach { (area,skin) -> put(area.name,skin.name) }
-    }.toString(2)
-    fun decode(raw: String): Pair<Map<Area,Skin>, Accent> {
-        val json = JSONObject(raw)
-        require(json.getInt("glucokin") == 1)
-        val color = Accent.valueOf(json.optString("accent", Accent.DEFAULT.name))
-        return json.keys().asSequence().filter { it != "glucokin" && it != "accent" }.associate {
-            Area.valueOf(it) to Skin.valueOf(json.getString(it))
-        } to color
-    }
+
 }
 
 @Composable
-internal fun Skin.typography(): androidx.compose.material3.Typography {
-    val base = rememberAppTypography()
+internal fun Skin.typography(font: tk.glucodata.FontCatalog.Family = tk.glucodata.rememberAppFont()): androidx.compose.material3.Typography {
+    val base = rememberAppTypography(font)
     return remember(this, base) {
         when (this) {
             Skin.CONTRAST -> base.copy(
@@ -87,11 +84,6 @@ internal fun Skin.palette(base: ColorScheme, dark: Boolean): ColorScheme {
         Skin.YOU -> base.copy(surface = lerp(base.surface,base.primary,.055f),
             surfaceContainer = base.secondaryContainer,primaryContainer = base.tertiaryContainer,
             onPrimaryContainer = base.onTertiaryContainer)
-        Skin.AMOLED -> base.copy(background = Color.Black,surface = Color.Black,
-            surfaceContainerLowest = Color.Black,surfaceContainerLow = Color(0xff080808),
-            surfaceContainer = Color(0xff101010),surfaceContainerHigh = Color(0xff161616),
-            surfaceContainerHighest = Color(0xff202020),primaryContainer = Color(0xff171717),
-            onPrimaryContainer = Color.White)
         Skin.EXPRESSIVE -> base.copy(primary = base.tertiary,onPrimary = base.onTertiary,
             primaryContainer = base.tertiaryContainer,onPrimaryContainer = base.onTertiaryContainer,
             surfaceContainerHigh = lerp(base.surfaceContainerHigh,base.tertiary,.12f))
@@ -118,9 +110,9 @@ internal fun Skin.shapes() = when(this) {
 }
 
 @Composable
-internal fun areaPalette(area: Area, skin: Skin = Design.skin(area), accent: Accent = Design.accent): ColorScheme {
-    val dark = LocalBaseDark.current || skin == Skin.AMOLED
-    val colors = skin.appPalette(dark, phoneColorScheme(dark), accent)
+internal fun areaPalette(area: Area, skin: Skin = Design.skin(area), accent: Accent = Design.accent, amoled: Boolean = Design.controls.amoled): ColorScheme {
+    val dark = LocalBaseDark.current
+    val colors = skin.appPalette(dark, phoneColorScheme(dark), accent, amoled)
     if (area != Area.NAV || skin == Skin.CLASSIC) return colors
     return colors.copy(surfaceContainer = colors.surfaceContainerHigh,
         secondaryContainer = colors.primaryContainer, onSecondaryContainer = colors.onPrimaryContainer)
@@ -129,7 +121,7 @@ internal fun areaPalette(area: Area, skin: Skin = Design.skin(area), accent: Acc
 @Composable
 internal fun StyledArea(area: Area, content: @Composable () -> Unit) {
     val skin = Design.skin(area)
-    val dark = LocalBaseDark.current || skin == Skin.AMOLED
+    val dark = LocalBaseDark.current
     val colors = areaPalette(area)
     CompositionLocalProvider(LocalSkin provides skin,LocalAppDarkTheme provides dark, LocalContentColor provides colors.onSurface) {
         MaterialTheme(colorScheme=colors,shapes=skin.shapes(),typography=skin.typography(),
@@ -150,11 +142,13 @@ internal fun alarmColors(skin: Skin, base: ColorScheme): ColorScheme {
         onPrimaryContainer=base.onPrimaryContainer,error=base.error,onError=base.onError)
 }
 
-internal fun widgetStyle(saved: tk.glucodata.widgets.WidgetConfig, skin: Skin = Design.skin(Area.WIDGETS)): tk.glucodata.widgets.WidgetConfig {
-    if (skin == Skin.CLASSIC) return saved
-    fun resolve(key: String, original: Int) = tk.glucodata.WidgetAppearance.resolve(skin.name, key, original, saved.appearanceOverrides)
+internal fun widgetStyle(saved: tk.glucodata.widgets.WidgetConfig, skin: Skin = Design.skin(Area.WIDGETS),
+    black: Boolean = tk.glucodata.WidgetAppearance.useBlackSurface(Applic.app)): tk.glucodata.widgets.WidgetConfig {
+    val render = if (black && skin == Skin.CLASSIC) "AMOLED" else skin.name
+    if (render == "CLASSIC") return saved
+    fun resolve(key: String, original: Int) = tk.glucodata.WidgetAppearance.resolve(render, key, original, saved.appearanceOverrides)
     return saved.copy(
-        renderSkin = skin.name,
+        renderSkin = render,
         cornerRadiusDp = resolve("cornerRadiusDp",saved.cornerRadiusDp),
         opacity = resolve("opacity",saved.opacity),
         primaryFontWeight = resolve("primaryFontWeight",saved.primaryFontWeight),
@@ -163,13 +157,13 @@ internal fun widgetStyle(saved: tk.glucodata.widgets.WidgetConfig, skin: Skin = 
 }
 
 // Keep each component's original radius in Classic, including animated trend corners.
-internal fun Skin.radius(original: androidx.compose.ui.unit.Dp) = when (this) {
+internal fun Skin.radius(original: androidx.compose.ui.unit.Dp, percent: Int = Design.controls.corners) = (when (this) {
     Skin.MINIMAL -> original * .5f
     Skin.EXPRESSIVE -> (original * 1.4f).coerceAtMost(44.dp)
     Skin.GLASS -> (original * 1.2f).coerceAtMost(42.dp)
     Skin.CONTRAST -> original * .75f
     else -> original
-}
+}) * (percent / 100f)
 
 @Composable
 internal fun AlarmTheme(severity: AlarmSeverity, content: @Composable () -> Unit) {
@@ -183,4 +177,15 @@ internal fun AlarmTheme(severity: AlarmSeverity, content: @Composable () -> Unit
             content = content
         )
     }
+}
+
+internal fun Skin.barRadius(controls: Controls, glucose: Boolean): androidx.compose.ui.unit.Dp {
+    val custom = if (glucose) controls.glucoseRadius else controls.sensorRadius
+    return if (custom < 0) radius(16.dp, controls.corners) else custom.dp
+}
+
+// Preserve the original spring and directional difference even with a square base.
+internal fun Skin.trendRadius(controls: Controls, animated: androidx.compose.ui.unit.Dp): androidx.compose.ui.unit.Dp {
+    val delta = radius(animated.coerceIn(16.dp, 40.dp), 100) - radius(16.dp, 100)
+    return (barRadius(controls, glucose = true) + delta).coerceAtMost(56.dp)
 }

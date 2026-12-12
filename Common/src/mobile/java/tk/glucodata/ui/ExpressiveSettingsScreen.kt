@@ -110,7 +110,7 @@ fun ExpressiveSettingsScreen(
 ) {
     val context = LocalContext.current
     val appFont = tk.glucodata.rememberAppFont()
-    var showFontDialog by rememberSaveable { mutableStateOf(false) }
+    var showDesign by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val sensorStatusRevision by tk.glucodata.UiRefreshBus.revision.collectAsStateWithLifecycle()
     val showMqAccount = remember(context, sensorStatusRevision) {
@@ -389,6 +389,7 @@ fun ExpressiveSettingsScreen(
     // Language screen, which restricted mode keeps open.
     LaunchedEffect(restrictedState.locked) {
         if (!restrictedState.locked) return@LaunchedEffect
+        showDesign = false
         showUnitDialog = false
         showClearHistoryDialog = false
         showFactoryResetDialog = false
@@ -407,8 +408,7 @@ fun ExpressiveSettingsScreen(
                 navController.navigate(target.route)
             }
             is SettingsSearchTarget.Action -> when (target.action) {
-                SettingsSearchAction.THEME -> showThemeDialog = true
-                SettingsSearchAction.APP_FONT -> showFontDialog = true
+                SettingsSearchAction.THEME, SettingsSearchAction.APP_FONT -> showDesign = true
                 SettingsSearchAction.UNIT -> showUnitDialog = true
                 SettingsSearchAction.KEEP_DISPLAYED_VALUES -> showSealGraceDialog = true
                 SettingsSearchAction.BACKUPS -> showScheduledBackupDialog = true
@@ -557,36 +557,14 @@ fun ExpressiveSettingsScreen(
         }
 
         if (category == "appearance") {
-            item(key = "theme_title") {
-                SettingsItem(
-                    title = stringResource(R.string.design_mode),
-                    subtitle = themeLabel,
-                    icon = if(themeMode == ThemeMode.LIGHT) Symbols.LightModeFilled else Symbols.DarkModeFilled,
-                    iconTint = displayColor,
-                    position = CardPosition.SINGLE,
-                    onClick = { showThemeDialog = true }
-                )
-            }
             item(key = "design_system") {
-                var open by remember { mutableStateOf(false) }
                 SettingsItem(
                     title = stringResource(R.string.design_title),
-                    subtitle = Design.skin(Area.APP).label,
-                    icon = Symbols.SettingsAccessibilityFilled,
+                    subtitle = listOf(themeLabel, Design.skin(Area.APP).label, appFont.displayName(context)).joinToString(" · "),
+                    icon = Symbols.PaletteFilled,
                     iconTint = displayColor,
                     position = CardPosition.SINGLE,
-                    onClick = { open = true }
-                )
-                if (open) Personalization(viewModel) { open = false }
-            }
-            item(key = "app_font_title") {
-                SettingsItem(
-                    title = stringResource(R.string.app_font_title),
-                    subtitle = appFont.displayName(context),
-                    icon = Symbols.SettingsAccessibilityFilled,
-                    iconTint = displayColor,
-                    position = CardPosition.SINGLE,
-                    onClick = { showFontDialog = true }
+                    onClick = { showDesign = true }
                 )
             }
             item(key = "languagename") {
@@ -705,9 +683,6 @@ fun ExpressiveSettingsScreen(
                     iconTint = displayColor,
                     position = CardPosition.SINGLE
                 )
-            }
-            item(key = "compact_lists") {
-                PhoneUiSwitch("compact_lists", false, R.string.compact_lists, icon = Symbols.ListFilled, iconTint = displayColor)
             }
         }
 
@@ -1136,15 +1111,8 @@ fun ExpressiveSettingsScreen(
         showUnitDialog = false
         context.findActivity()?.hardRestart() 
     }, { showUnitDialog = false })
-    if (showFontDialog) {
-        FontPickerDialog(
-            current = appFont,
-            onSelect = {
-                tk.glucodata.FontCatalog.select(context, it)
-                showFontDialog = false
-            },
-            onDismiss = { showFontDialog = false }
-        )
+    if (showDesign && !restrictedState.locked) {
+        Personalization(viewModel, themeMode, onThemeChanged) { showDesign = false }
     }
     if (showThemeDialog) ThemePickerDialog(themeMode, { onThemeChanged(it); showThemeDialog = false }, { showThemeDialog = false })
     if (showClearHistoryDialog) ClearHistoryDialog(

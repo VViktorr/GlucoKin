@@ -21,7 +21,7 @@ import tk.glucodata.R
 import tk.glucodata.widgets.*
 
 @Composable
-internal fun WidgetStylePreview(skin: Skin) {
+internal fun WidgetStylePreview(skin: Skin, black: Boolean) {
     var kind by rememberSaveable { mutableStateOf(WidgetKind.CLOCK_WEATHER) }
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -45,7 +45,7 @@ internal fun WidgetStylePreview(skin: Skin) {
     val saved = remember(context, kind, revision) {
         WidgetConfigStore.load(context, WidgetSettingsKind.from(kind))
     }
-    val config = widgetStyle(saved, skin)
+    val config = widgetStyle(saved, skin, black)
     // Switching skins redraws the same snapshot without loading the history again.
     key(kind, tick, clock, saved.statsPeriod, configuration) {
         val snapshot by produceState<Result<WidgetSnapshot>?>(null) {

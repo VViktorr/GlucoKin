@@ -1,5 +1,4 @@
 <resources>
-    <string name="design_title">Personalizacja</string>
     <string name="design_inherit">Jak w aplikacji</string>
     <string name="design_load">Importuj</string>
     <string name="design_saved">Zapisano motyw</string>
@@ -18,7 +17,6 @@
         <item>Dziennik</item>
     </string-array>
     <string name="design_sample">Przykładowy podgląd</string>
-    <string name="design_reset">Przywróć Classic dla całości</string>
     <string name="design_widget_inherit">Użyj grubości tekstu, zaokrągleń i krycia ze skórki</string>
     <string name="design_mode">Tryb jasny i ciemny</string>
     <string name="design_accent">Kolor akcentu</string>
@@ -34,5 +32,15 @@
         <item>Fioletowy</item>
         <item>Różowy</item>
     </string-array>
-    <string name="design_amoled_dark">AMOLED wymusza ciemne tło także w trybie jasnym. Zapisany tryb pozostaje bez zmian.</string>
+    <string name="design_title">Wygląd i personalizacja</string>
+    <string name="design_reset">Przywróć domyślny wygląd</string>
+    <string name="design_black">Czysta czerń AMOLED w trybie ciemnym</string>
+    <string name="design_style">Styl interfejsu</string>
+    <string name="design_geometry">Kształty i przełączniki</string>
+    <string name="design_corners">Zaokrąglenie kart</string>
+    <string name="design_buttons">Zaokrąglenie przycisków</string>
+    <string name="design_switch">Znacznik ✓ na włączonych przełącznikach</string>
+    <string name="design_custom_radius">Własne zaokrąglenie belki</string>
+    <string name="design_base_radius">Promień bazowy</string>
+    <string name="design_trend">Przy spadku glukozy zaokrągla się prawy górny róg, a przy wzroście prawy dolny. Zmiana promienia bazowego zachowuje tę animację.</string>
 </resources>
