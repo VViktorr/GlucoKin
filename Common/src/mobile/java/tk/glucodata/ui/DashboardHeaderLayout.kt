@@ -1,5 +1,8 @@
 package tk.glucodata.ui
 
+import tk.glucodata.ui.designsystem.LocalSkin
+import tk.glucodata.ui.designsystem.sensorElapsedColor
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
@@ -348,7 +351,11 @@ internal fun DashboardSensorPanel(
                 }
             }
         }
-        val elapsedColor = MaterialTheme.colorScheme.surfaceVariant
+        val scheme = MaterialTheme.colorScheme
+        val skin = LocalSkin.current
+        val elapsedColor = remember(scheme, skin, warmingUp, containerColor, contentColor) {
+            scheme.sensorElapsedColor(if (warmingUp) scheme.errorContainer else containerColor, contentColor, skin)
+        }
         val elapsedProgress = if (warmingUp) 1f - warmupRemainingMs.toFloat() / GEN1_WARMUP_MS else progress
         Box(Modifier.fillMaxSize().sensorElapsedOverlay(elapsedProgress, elapsedColor)) {
             Column(

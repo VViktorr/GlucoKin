@@ -1615,6 +1615,9 @@ private fun AgpChart(
                 style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round)
             )
             if (trafficLineColors) {
+                // Observe palette edits in the draw phase, without resetting chart gestures.
+                @Suppress("UNUSED_VARIABLE")
+                val paletteRevision = tk.glucodata.ui.GlucosePaletteState.revision
                 val medianFallbackArgb = medianColor.toArgb()
                 medianSegments.forEach { (segmentStart, segmentEnd, valueMg) ->
                     drawLine(

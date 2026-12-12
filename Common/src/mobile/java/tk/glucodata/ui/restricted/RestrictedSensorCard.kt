@@ -46,7 +46,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -76,6 +75,9 @@ import tk.glucodata.ui.CustomCalendarIcon
 import tk.glucodata.ui.StatusPalette
 import tk.glucodata.ui.lifetimeEndMs
 import tk.glucodata.ui.sensorElapsedOverlay
+import tk.glucodata.ui.designsystem.LocalSkin
+import tk.glucodata.ui.designsystem.contrastRatio
+import tk.glucodata.ui.designsystem.sensorElapsedColor
 import tk.glucodata.ui.viewmodel.SensorInfo
 import tk.glucodata.ui.viewmodel.SensorViewModel
 
@@ -99,12 +101,6 @@ internal class SensorLife(
     /** An Anytime CT5 still running past its advisory expected end: not ended. */
     val overrun: Boolean,
 )
-
-/** WCAG contrast ratio between two opaque colours. */
-private fun contrastRatio(a: Color, b: Color): Float {
-    val (light, dark) = a.luminance().let { la -> b.luminance().let { lb -> if (la > lb) la to lb else lb to la } }
-    return (light + 0.05f) / (dark + 0.05f)
-}
 
 /** Null when the start is unset or bogus: nothing about the wear is known then. */
 @Composable
@@ -268,9 +264,13 @@ private fun SensorLifeBar(life: SensorLife, modifier: Modifier = Modifier, showR
         else -> null
     }
     val scheme = MaterialTheme.colorScheme
-    val elapsedColor = if (showRemainingLabel) scheme.surfaceContainer else scheme.surfaceVariant
+    val preferred = if (showRemainingLabel) scheme.surfaceContainer else scheme.surfaceVariant
     val fillColor = if (showRemainingLabel) scheme.secondaryContainer else life.containerColor
     val textColor = if (showRemainingLabel) scheme.onSurface else life.contentColor
+    val skin = LocalSkin.current
+    val elapsedColor = remember(scheme, skin, fillColor, textColor, preferred) {
+        scheme.sensorElapsedColor(fillColor, textColor, skin, preferred)
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(

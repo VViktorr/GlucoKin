@@ -19,6 +19,7 @@ import tk.glucodata.ui.symbols.Symbols
 import tk.glucodata.data.journal.JournalEntryType
 import tk.glucodata.R
 import tk.glucodata.WidgetAppearance
+import tk.glucodata.ui.sensorElapsedOverlay
 
 // Illustrative data only. Never subscribe to a sensor or schedule an alarm from settings.
 @Composable
@@ -48,7 +49,10 @@ internal fun StylePreview(area: Area, skin: Skin) {
     }
     Surface(color = background, contentColor = ink,
         shape = RoundedCornerShape(radius), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(skin.spacing), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val sample = if (area == Area.BARS) Modifier.fillMaxWidth().sensorElapsedOverlay(
+            1f - 6.25f / 14f, colors.sensorElapsedColor(background, ink, skin)
+        ) else Modifier
+        Column(sample.padding(skin.spacing), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.design_sample), style = MaterialTheme.typography.labelMedium)
             when (area) {
                 Area.SETTINGS -> SettingsItem(
@@ -83,11 +87,12 @@ internal fun StylePreview(area: Area, skin: Skin) {
                         Offset((i-1)*step,samples[i-1]*size.height), Offset(i*step,samples[i]*size.height),
                         3.dp.toPx(),StrokeCap.Round)
                 }
-                Area.BARS, Area.SENSORS -> {
+                Area.BARS -> Text("Libre 2   ·   6 d  6 h", style = MaterialTheme.typography.titleMedium)
+                Area.SENSORS -> {
                     Text("Libre 2   ·   6 d  6 h",style=MaterialTheme.typography.titleMedium)
-                    val ink = if (primary) colors.onPrimaryContainer else colors.primary
+                    val progressInk = colors.primary
                     LinearProgressIndicator(progress={ 6.25f/14f },modifier=Modifier.fillMaxWidth(),
-                        color=ink,trackColor=ink.copy(alpha=.18f))
+                        color=progressInk,trackColor=progressInk.copy(alpha=.18f))
                 }
                 Area.STATS -> {
                     Text("TIR   78%",style=MaterialTheme.typography.titleLarge)

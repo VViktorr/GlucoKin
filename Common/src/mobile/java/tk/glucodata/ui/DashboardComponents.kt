@@ -400,6 +400,7 @@ fun DashboardCombinedHeader(
     val hasTertiary = tertiaryText != null
     val hasThreeValues = hasSecondary && hasTertiary
     val isDark = LocalBaseDark.current || Design.skin(Area.HERO) == Skin.AMOLED
+    val paletteRevision = GlucosePaletteState.revision
     val glucoseTone = remember(
         dvs?.primaryValue,
         isFreshData,
@@ -410,7 +411,7 @@ fun DashboardCombinedHeader(
         veryLowThreshold,
         veryHighThreshold,
         // Recompose the band tint when the user switches palette / edits a band.
-        GlucosePaletteState.revision
+        paletteRevision
     ) {
         glucoseHeroTone(
             value = dvs?.primaryValue,
@@ -427,7 +428,7 @@ fun DashboardCombinedHeader(
     // target range, yellow up to the alarm bounds, red beyond.
     val heroValueColor = if (valueRangeColorsEnabled && isFreshData) {
         val fallbackArgb = glucoseContentColor.toArgb()
-        remember(dvs?.primaryValue, isDark, isMmol, targetLow, targetHigh, veryLowThreshold, veryHighThreshold, fallbackArgb) {
+        remember(paletteRevision, dvs?.primaryValue, isDark, isMmol, targetLow, targetHigh, veryLowThreshold, veryHighThreshold, fallbackArgb) {
             Color(
                 GlucoseRangeColors.trafficColorForValue(
                     dvs?.primaryValue ?: Float.NaN,
