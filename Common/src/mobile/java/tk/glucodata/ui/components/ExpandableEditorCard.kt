@@ -1,5 +1,7 @@
 package tk.glucodata.ui.components
 
+import tk.glucodata.ui.designsystem.LocalSkin
+import tk.glucodata.ui.designsystem.radius
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -37,7 +39,7 @@ fun ExpandableEditorCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(border = settingsCardBorder(), shadowElevation = settingsCardShadow(),
-        modifier = modifier.fillMaxWidth(), shape = cardShape(CardPosition.SINGLE), color = containerColor) {
+        modifier = modifier.fillMaxWidth(), shape = cardShape(CardPosition.SINGLE, LocalSkin.current.radius(12.dp)), color = containerColor) {
         Column {
             Row(
                 modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onToggleExpanded)

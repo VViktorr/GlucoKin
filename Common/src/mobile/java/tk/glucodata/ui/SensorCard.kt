@@ -2264,7 +2264,7 @@ fun SensorCard(
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = tk.glucodata.ui.designsystem.contentBorder(),
         elevation = CardDefaults.cardElevation(defaultElevation = tk.glucodata.ui.designsystem.contentShadow()),
-        shape = RoundedCornerShape(28.dp) 
+        shape = RoundedCornerShape(LocalSkin.current.radius(28.dp))
     ) {
         // The lifetime fill is not on the card itself: it lives in the name's pill
         // (restricted) or the wear bar above the dates (full card).

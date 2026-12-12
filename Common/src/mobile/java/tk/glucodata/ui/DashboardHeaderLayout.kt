@@ -316,6 +316,8 @@ internal fun DashboardSensorPanel(
     } else null
     Card(
         modifier = modifier.height(DashboardBarHeight),
+        border = tk.glucodata.ui.designsystem.contentBorder(),
+        elevation = CardDefaults.cardElevation(defaultElevation = tk.glucodata.ui.designsystem.contentShadow()),
         colors = CardDefaults.cardColors(
             containerColor = if (warmingUp) MaterialTheme.colorScheme.errorContainer else containerColor,
             contentColor = contentColor,

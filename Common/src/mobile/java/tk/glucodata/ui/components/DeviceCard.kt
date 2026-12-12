@@ -2,6 +2,8 @@
 
 package tk.glucodata.ui.components
 
+import tk.glucodata.ui.designsystem.LocalSkin
+import tk.glucodata.ui.designsystem.radius
 import tk.glucodata.ui.designsystem.contentBorder
 import tk.glucodata.ui.designsystem.contentShadow
 import androidx.compose.animation.AnimatedVisibility
@@ -163,7 +165,8 @@ fun DeviceCard(
 
 object DeviceCardDefaults {
     /** The style guide's corner for a status card beside settings rows. */
-    val Shape = RoundedCornerShape(20.dp)
+    val Shape: RoundedCornerShape
+        @Composable get() = RoundedCornerShape(LocalSkin.current.radius(20.dp))
 }
 
 /** Pause while running, Play once paused; the way back to running is the filled one. */

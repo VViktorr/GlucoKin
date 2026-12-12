@@ -60,7 +60,8 @@ internal fun GlucoseStylePreview(skin: Skin, model: DashboardViewModel, options:
                 else -> ink
             }
             val base = skin.barRadius(options, glucose = true)
-            Surface(color = fill, shape = RoundedCornerShape(
+            Surface(color = fill, border = contentBorder(), shadowElevation = contentShadow(),
+                shape = RoundedCornerShape(
                 topStart = base, bottomStart = base,
                 topEnd = skin.trendRadius(options, tk.glucodata.ui.trendRightCornerRadius(rate, true)),
                 bottomEnd = skin.trendRadius(options, tk.glucodata.ui.trendRightCornerRadius(rate, false))

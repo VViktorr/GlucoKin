@@ -853,10 +853,14 @@ private fun DashboardHeroCard(
 ) {
     val colors = CardDefaults.cardColors(containerColor = containerColor, contentColor = reading.contentColor)
     val contentModifier = Modifier.fillMaxSize()
+    val outline = tk.glucodata.ui.designsystem.contentBorder()
+    val elevation = CardDefaults.cardElevation(defaultElevation = tk.glucodata.ui.designsystem.contentShadow())
     when {
         // A state is not a reading: nothing to calibrate, so the card is not a button.
         statusCopy != null -> Card(
             modifier = modifier.heightIn(min = DashboardBarHeight),
+            border = outline,
+            elevation = elevation,
             colors = colors,
             shape = shape
         ) {
@@ -867,7 +871,8 @@ private fun DashboardHeroCard(
             }
         }
 
-        else -> Card(onClick = onClick, modifier = modifier.height(DashboardBarHeight), colors = colors, shape = shape) {
+        else -> Card(onClick = onClick, modifier = modifier.height(DashboardBarHeight),
+            border = outline, elevation = elevation, colors = colors, shape = shape) {
             when {
                 peers.paired != null -> HeroPairedContent(layout, reading, peers, peers.paired, contentModifier)
                 isLandscape -> HeroStackedReadingContent(layout, reading, peers, contentModifier)
@@ -1839,7 +1844,10 @@ fun RecentReadingsCard(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             // User Request: "readings row card 2 bottom edges 4dp radius"
             // Top: 16dp (Standard), Bottom: 4dp (Continuity)
-            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp),
+            shape = RoundedCornerShape(
+                topStart = LocalSkin.current.radius(16.dp), topEnd = LocalSkin.current.radius(16.dp),
+                bottomStart = LocalSkin.current.radius(4.dp), bottomEnd = LocalSkin.current.radius(4.dp)
+            ),
             border = tk.glucodata.ui.designsystem.contentBorder(),
             elevation = CardDefaults.cardElevation(defaultElevation = tk.glucodata.ui.designsystem.contentShadow())
         ) {
@@ -2069,7 +2077,7 @@ fun CalibrationsCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
         ),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(LocalSkin.current.radius(16.dp)),
         border = tk.glucodata.ui.designsystem.contentBorder(),
         elevation = CardDefaults.cardElevation(defaultElevation = tk.glucodata.ui.designsystem.contentShadow())
     ) {

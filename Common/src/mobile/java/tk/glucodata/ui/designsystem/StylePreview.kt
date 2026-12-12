@@ -28,6 +28,7 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
     val radius = when (area) {
         Area.BARS -> skin.barRadius(options, glucose = false)
         Area.ALARMS -> skin.radius(32.dp, options.corners)
+        Area.SENSORS -> skin.radius(28.dp, options.corners)
         Area.STATS -> skin.radius(20.dp, options.corners)
         else -> skin.radius(16.dp, options.corners)
     }
@@ -39,7 +40,10 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
         area == Area.NAV -> colors.surfaceContainer
         else -> colors.surfaceContainerHigh
     }
+    val contentCard = area == Area.BARS || area == Area.SENSORS || area == Area.STATS
     Surface(color = background, contentColor = ink,
+        border = if (contentCard) contentBorder() else null,
+        shadowElevation = if (contentCard) contentShadow() else 0.dp,
         shape = RoundedCornerShape(radius), modifier = Modifier.fillMaxWidth()) {
         val sample = if (area == Area.BARS) Modifier.fillMaxWidth().sensorElapsedOverlay(
             1f - 6.25f / 14f, colors.sensorElapsedColor(background, ink, skin)
