@@ -26,26 +26,33 @@ internal object Design {
     private fun read() = Area.entries.mapNotNull { area ->
         Skin.entries.find { it.name == prefs.getString(area.name,null) }?.let { area to it }
     }.toMap()
+    var accent by mutableStateOf(Accent.entries.firstOrNull {
+        it.name == prefs.getString("accent", null)
+    } ?: Accent.DEFAULT)
+        private set
     var styles by mutableStateOf(read())
         private set
     fun skin(area: Area) = styles[area] ?: styles[Area.APP] ?: Skin.CLASSIC
-    fun save(values: Map<Area,Skin>) {
+    fun save(values: Map<Area,Skin>, color: Accent) {
         val editor = prefs.edit().clear()
         values.forEach { (area,skin) -> editor.putString(area.name,skin.name) }
-        editor.apply()
+        editor.putString("accent", color.name).apply()
+        accent = color
         styles = values.toMap()
         tk.glucodata.widgets.WidgetConfigStore.refreshAppearance(Applic.app)
     }
-    fun encode(values: Map<Area,Skin>) = JSONObject().apply {
+    fun encode(values: Map<Area,Skin>, color: Accent = Accent.DEFAULT) = JSONObject().apply {
         put("glucokin",1)
+        if (color != Accent.DEFAULT) put("accent", color.name)
         values.forEach { (area,skin) -> put(area.name,skin.name) }
     }.toString(2)
-    fun decode(raw: String): Map<Area,Skin> {
+    fun decode(raw: String): Pair<Map<Area,Skin>, Accent> {
         val json = JSONObject(raw)
         require(json.getInt("glucokin") == 1)
-        return json.keys().asSequence().filter { it != "glucokin" }.associate {
+        val color = Accent.valueOf(json.optString("accent", Accent.DEFAULT.name))
+        return json.keys().asSequence().filter { it != "glucokin" && it != "accent" }.associate {
             Area.valueOf(it) to Skin.valueOf(json.getString(it))
-        }
+        } to color
     }
 }
 
@@ -111,9 +118,9 @@ internal fun Skin.shapes() = when(this) {
 }
 
 @Composable
-internal fun areaPalette(area: Area, skin: Skin = Design.skin(area)): ColorScheme {
+internal fun areaPalette(area: Area, skin: Skin = Design.skin(area), accent: Accent = Design.accent): ColorScheme {
     val dark = LocalBaseDark.current || skin == Skin.AMOLED
-    val colors = skin.palette(phoneColorScheme(dark), dark)
+    val colors = skin.appPalette(dark, phoneColorScheme(dark), accent)
     if (area != Area.NAV || skin == Skin.CLASSIC) return colors
     return colors.copy(surfaceContainer = colors.surfaceContainerHigh,
         secondaryContainer = colors.primaryContainer, onSecondaryContainer = colors.onPrimaryContainer)

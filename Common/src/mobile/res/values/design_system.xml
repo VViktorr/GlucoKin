@@ -20,4 +20,19 @@
     <string name="design_sample">Sample preview</string>
     <string name="design_reset">Restore Classic for all</string>
     <string name="design_widget_inherit">Use skin defaults for weight, corners and opacity</string>
+    <string name="design_mode">@string/theme_title</string>
+    <string name="design_accent">Accent color</string>
+    <string name="design_contrast_accent">High Contrast uses fixed accent colors.</string>
+    <string-array name="design_accents">
+        <item>Default</item>
+        <item>Coral</item>
+        <item>Orange</item>
+        <item>Amber</item>
+        <item>Green</item>
+        <item>Teal</item>
+        <item>Blue</item>
+        <item>Violet</item>
+        <item>Pink</item>
+    </string-array>
+    <string name="design_amoled_dark">AMOLED uses a dark background even in light mode. Your saved mode stays unchanged.</string>
 </resources>

@@ -30,8 +30,9 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
     var alarm by rememberSaveable { mutableStateOf(AlarmSample.LOW) }
     val labels = stringArrayResource(R.array.design_areas)
     var draft by rememberSaveable(stateSaver = Saver<Map<Area,Skin>,String>(
-        save = { Design.encode(it) }, restore = { runCatching { Design.decode(it) }.getOrNull() }
+        save = { Design.encode(it) }, restore = { runCatching { Design.decode(it).first }.getOrNull() }
     )) { mutableStateOf(Design.styles) }
+    var accent by rememberSaveable { mutableStateOf(Design.accent) }
     var selected by rememberSaveable { mutableStateOf(Area.APP) }
     val skin = draft[selected] ?: draft[Area.APP] ?: Skin.CLASSIC
     val resolver = LocalContext.current.contentResolver
@@ -39,7 +40,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
     var message by remember { mutableIntStateOf(0) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
-            val text = Design.encode(draft)
+            val text = Design.encode(draft, accent)
             message = withContext(Dispatchers.IO) {
                 runCatching { requireNotNull(resolver.openOutputStream(uri,"wt")).bufferedWriter().use { it.write(text) } }
                     .fold({ R.string.design_saved }, { R.string.design_error })
@@ -64,7 +65,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     Design.decode(bytes.decodeToString())
                 }
             }
-            result.onSuccess { draft = it; selected = Area.APP; message = 0 }
+            result.onSuccess { draft = it.first; accent = it.second; selected = Area.APP; message = 0 }
                 .onFailure { message = R.string.design_error }
         }
     }
@@ -96,7 +97,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                 }
                 val preview = if (selected == Area.ALARMS)
                     alarmColors(skin, tk.glucodata.ui.severityColorScheme(alarm.severity))
-                else areaPalette(selected,skin)
+                else areaPalette(selected,skin,accent)
                 MaterialTheme(colorScheme=preview,shapes=skin.shapes(),typography=skin.typography()) {
                     CompositionLocalProvider(LocalSkin provides skin) {
                         StylePreview(selected, skin, model, alarm)
@@ -119,7 +120,17 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         }
                     }
                 }
-                TextButton(onClick={ draft=emptyMap(); selected=Area.APP; message=0 }) {
+                if (skin == Skin.AMOLED && !LocalBaseDark.current) {
+                    Text(stringResource(R.string.design_amoled_dark), style = MaterialTheme.typography.bodySmall)
+                }
+                if (selected == Area.APP) {
+                    if (skin == Skin.CONTRAST) Text(stringResource(R.string.design_contrast_accent))
+                    else AccentPicker(accent, LocalBaseDark.current || skin == Skin.AMOLED) {
+                        accent = it
+                        message = 0
+                    }
+                }
+                TextButton(onClick={ draft=emptyMap(); accent=Accent.DEFAULT; selected=Area.APP; message=0 }) {
                     Text(stringResource(R.string.design_reset))
                 }
                 Row {
@@ -128,6 +139,37 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                 }
                 if (message != 0) Text(stringResource(message))
             }
-        },confirmButton={ TextButton(onClick={ Design.save(draft); close() }) { Text(stringResource(R.string.save)) } },
+        },confirmButton={ TextButton(onClick={ Design.save(draft, accent); close() }) { Text(stringResource(R.string.save)) } },
         dismissButton={ TextButton(onClick=close) { Text(stringResource(R.string.cancel)) } })
+}
+
+@Composable
+private fun AccentPicker(value: Accent, dark: Boolean, select: (Accent) -> Unit) {
+    val labels = stringArrayResource(R.array.design_accents)
+    var open by remember { mutableStateOf(false) }
+    Text(stringResource(R.string.design_accent), style = MaterialTheme.typography.labelLarge)
+    Box {
+        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+            AccentSwatch(value, dark)
+            Text(labels[value.ordinal] + " ▾")
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Accent.entries.forEach { option ->
+                DropdownMenuItem(
+                    leadingIcon = { AccentSwatch(option, dark) },
+                    text = { Text(labels[option.ordinal]) },
+                    onClick = { select(option); open = false }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccentSwatch(option: Accent, dark: Boolean) {
+    if (option != Accent.DEFAULT) {
+        Surface(modifier = Modifier.size(20.dp), color = option.color(dark),
+            shape = androidx.compose.foundation.shape.CircleShape) {}
+        Spacer(Modifier.width(8.dp))
+    }
 }

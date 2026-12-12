@@ -20,4 +20,19 @@
     <string name="design_sample">Przykładowy podgląd</string>
     <string name="design_reset">Przywróć Classic dla całości</string>
     <string name="design_widget_inherit">Użyj grubości tekstu, zaokrągleń i krycia ze skórki</string>
+    <string name="design_mode">Tryb jasny i ciemny</string>
+    <string name="design_accent">Kolor akcentu</string>
+    <string name="design_contrast_accent">Wysoki kontrast ma stałe kolory akcentu.</string>
+    <string-array name="design_accents">
+        <item>Domyślny</item>
+        <item>Koralowy</item>
+        <item>Pomarańczowy</item>
+        <item>Bursztynowy</item>
+        <item>Zielony</item>
+        <item>Turkusowy</item>
+        <item>Niebieski</item>
+        <item>Fioletowy</item>
+        <item>Różowy</item>
+    </string-array>
+    <string name="design_amoled_dark">AMOLED wymusza ciemne tło także w trybie jasnym. Zapisany tryb pozostaje bez zmian.</string>
 </resources>

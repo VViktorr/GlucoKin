@@ -319,7 +319,7 @@ internal object SettingsSearchIndex {
             route("settings/display-colors"), anchor = row(R.string.navigation_feedback)),
         SettingsSearchEntry(R.string.chart_feedback, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
             route("settings/display-colors"), anchor = row(R.string.chart_feedback)),
-        SettingsSearchEntry(R.string.theme_title, APPEARANCE, Symbols.DarkModeFilled, P, action(SettingsSearchAction.THEME),
+        SettingsSearchEntry(R.string.design_mode, APPEARANCE, Symbols.DarkModeFilled, P, action(SettingsSearchAction.THEME),
             keywords = listOf(R.string.theme_light, R.string.theme_dark)),
         SettingsSearchEntry(R.string.app_font_title, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
             action(SettingsSearchAction.APP_FONT), keywords = listOf(R.string.app_font_system)),

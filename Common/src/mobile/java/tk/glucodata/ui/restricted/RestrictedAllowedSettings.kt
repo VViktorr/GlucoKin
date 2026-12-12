@@ -112,7 +112,7 @@ internal fun RestrictedAllowedSettings(
                 )
             )
         }
-        add(AllowedRow(stringResource(R.string.theme_title), themeLabel, themeIcon, generalColor, onTheme))
+        add(AllowedRow(stringResource(R.string.design_mode), themeLabel, themeIcon, generalColor, onTheme))
         add(AllowedRow(stringResource(R.string.languagename), languageLabel, Symbols.LanguageFilled, generalColor, onLanguage))
         add(
             AllowedRow(

@@ -559,7 +559,7 @@ fun ExpressiveSettingsScreen(
         if (category == "appearance") {
             item(key = "theme_title") {
                 SettingsItem(
-                    title = stringResource(R.string.theme_title),
+                    title = stringResource(R.string.design_mode),
                     subtitle = themeLabel,
                     icon = if(themeMode == ThemeMode.LIGHT) Symbols.LightModeFilled else Symbols.DarkModeFilled,
                     iconTint = displayColor,

@@ -84,7 +84,7 @@ fun JugglucoTheme(
     val requestedDark = phoneDarkTheme(themeMode)
     val skin = Design.skin(Area.APP)
     val darkTheme = requestedDark || skin == Skin.AMOLED
-    val colorScheme = skin.palette(phoneColorScheme(darkTheme), darkTheme)
+    val colorScheme = skin.appPalette(darkTheme, phoneColorScheme(darkTheme), Design.accent)
     val view = LocalView.current
     SideEffect {
         DashboardChartColors.update(
