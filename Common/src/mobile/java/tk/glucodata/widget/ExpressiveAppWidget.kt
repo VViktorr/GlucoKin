@@ -78,7 +78,7 @@ class ExpressiveAppWidget : GlanceAppWidget() {
                 // Apply cheap display settings immediately. Loading history/weather
                 // may still be in flight, and must not delay a font change.
                 val displayConfig = remember(context, revision) {
-                    WidgetConfigStore.load(context, WidgetSettingsKind.CHART)
+                    WidgetConfigStore.renderConfig(context, WidgetSettingsKind.CHART)
                 }
                 WidgetContent(state.copy(config = displayConfig), clockRevision)
             }
@@ -92,7 +92,7 @@ class ExpressiveAppWidget : GlanceAppWidget() {
     )
 
     private fun loadWidgetState(context: Context): WidgetState {
-        val config = WidgetConfigStore.load(context, WidgetSettingsKind.CHART)
+        val config = WidgetConfigStore.renderConfig(context, WidgetSettingsKind.CHART)
         // Same reading freshness, delta, units and status as ClockWeatherWidget.
         // Keep the chart's own history window and saved appearance.
         val snapshot = WidgetDataSource.load(context, config.graphHours * 3_600_000L)

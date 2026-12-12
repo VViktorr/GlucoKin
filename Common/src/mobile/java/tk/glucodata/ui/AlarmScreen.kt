@@ -2,6 +2,8 @@
 
 package tk.glucodata.ui
 
+import tk.glucodata.ui.designsystem.*
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
@@ -105,7 +107,7 @@ fun AlarmScreen(
     /** The past three hours under the value, for alarms about glucose; null draws none. */
     trace: AlarmTrace? = null
 ) {
-    val colorScheme = remember(severity) { severityColorScheme(severity) }
+    val colorScheme = alarmPalette(severity)
     val trend = remember(trendResult) { resolveTrend(trendResult) }
 
     // Use the app's font families, widths and weights; notification font choices belong

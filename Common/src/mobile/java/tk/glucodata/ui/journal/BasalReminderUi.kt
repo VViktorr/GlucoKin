@@ -149,7 +149,7 @@ class BasalReminderActivity : ComponentActivity() {
         val date = if (testing) LocalDate.now().toString() else intent.getStringExtra("day")
         if (p == null || date == null || (!testing && date != BasalReminder.pending(this,p.id))) { finish(); return }
         setContent {
-            MaterialExpressiveTheme(colorScheme = severityColorScheme(AlarmSeverity.LOW),
+            MaterialExpressiveTheme(colorScheme = tk.glucodata.ui.designsystem.alarmPalette(AlarmSeverity.LOW),
                 typography = rememberAppTypography(),motionScheme = MotionScheme.expressive()) {
                 val compact = rememberAdaptiveWindowMetrics().hasCompactRoom
                 var dose by rememberSaveable { mutableStateOf(p.dose) }

@@ -1,5 +1,7 @@
 package tk.glucodata.ui
 
+import tk.glucodata.ui.designsystem.*
+
 import tk.glucodata.ui.components.rememberAdaptiveModalSheetState
 
 import android.view.HapticFeedbackConstants
@@ -219,11 +221,13 @@ fun DashboardCombinedHeader(
 ) {
     // Determine Colors based on logic
     // Glucose: primary tonal surface with a very light range tint when fresh data is out of range.
-    val glucoseBaseContainerColor = MaterialTheme.colorScheme.primaryContainer
-    val glucoseContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    val heroPalette = areaPalette(Area.HERO)
+    val barsPalette = areaPalette(Area.BARS)
+    val glucoseBaseContainerColor = heroPalette.primaryContainer
+    val glucoseContentColor = heroPalette.onPrimaryContainer
 
-    val sensorContainerColor = glucoseBaseContainerColor
-    val sensorContentColor = glucoseContentColor
+    val sensorContainerColor = barsPalette.primaryContainer
+    val sensorContentColor = barsPalette.onPrimaryContainer
 
     // 1. Resolve Values using shared logic (with calibration if active)
     val refreshRevision by UiRefreshBus.revision.collectAsStateWithLifecycle(initialValue = 0L)
@@ -393,7 +397,7 @@ fun DashboardCombinedHeader(
     val hasSecondary = secondaryText != null
     val hasTertiary = tertiaryText != null
     val hasThreeValues = hasSecondary && hasTertiary
-    val isDark = tk.glucodata.ui.isAppInDarkTheme()
+    val isDark = LocalBaseDark.current || Design.skin(Area.HERO) == Skin.AMOLED
     val glucoseTone = remember(
         dvs?.primaryValue,
         isFreshData,
@@ -599,9 +603,9 @@ fun DashboardCombinedHeader(
                 stacked = stacked,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                heroCard(Modifier)
+                StyledArea(Area.HERO) { heroCard(Modifier) }
                 if (showSensorCard) {
-                    sensorPanel(Modifier)
+                    StyledArea(Area.BARS) { sensorPanel(Modifier) }
                 }
             }
         }

@@ -1,0 +1,18 @@
+<resources>
+    <string name="design_title">Personalizacja</string>
+    <string name="design_inherit">Jak w aplikacji</string>
+    <string name="design_load">Importuj</string>
+    <string name="design_saved">Zapisano motyw</string>
+    <string name="design_error">Błąd pliku motywu</string>
+    <string-array name="design_areas">
+        <item>Cała aplikacja</item>
+        <item>Karta glukozy</item>
+        <item>Belka czujnika</item>
+        <item>Wykres</item>
+        <item>Czujniki</item>
+        <item>Statystyki</item>
+        <item>Alarmy</item>
+        <item>Widżety</item>
+        <item>Nawigacja</item>
+    </string-array>
+</resources>

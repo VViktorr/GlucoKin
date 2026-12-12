@@ -1,5 +1,7 @@
 package tk.glucodata.ui
 
+import tk.glucodata.ui.designsystem.*
+
 import tk.glucodata.ui.components.IconButtonTooltip
 import tk.glucodata.ui.util.toSharedGlucosePoint
 import androidx.compose.material3.ButtonDefaults
@@ -943,16 +945,18 @@ fun DashboardChartSection(
                 }
         }
     }
-    // Preserve the journal-style card even when the dashboard viewport expands.
-    val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val cornerRadius = 16.dp
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(cornerRadius),
-        color = containerColor,
-        shadowElevation = 0.dp
-    ) {
-        chartContent()
+    StyledArea(Area.CHART) {
+        // Preserve the journal-style card even when the dashboard viewport expands.
+        val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        val cornerRadius = LocalSkin.current.spacing
+        Surface(
+            modifier = modifier,
+            shape = RoundedCornerShape(cornerRadius),
+            color = containerColor,
+            shadowElevation = 0.dp
+        ) {
+            chartContent()
+        }
     }
 }
 

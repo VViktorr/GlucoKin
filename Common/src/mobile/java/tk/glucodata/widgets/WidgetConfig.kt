@@ -260,6 +260,10 @@ object WidgetConfigStore {
     /** Persist the global family before pushing fresh views to every provider. */
     fun selectFont(context: Context, family: WidgetFontFamily) {
         prefs(context).edit().putString(GLOBAL_WIDGET_FONT, family.name).apply()
+        refreshAppearance(context)
+    }
+
+    internal fun refreshAppearance(context: Context) {
         synchronized(mutableRevision) {
             mutableRevision.value = mutableRevision.value + 1L
         }
@@ -323,8 +327,13 @@ object WidgetConfigStore {
         }
     }
 
+    internal fun renderConfig(context: Context, kind: WidgetSettingsKind): WidgetConfig {
+        val saved = load(context,kind)
+        return tk.glucodata.ui.designsystem.widgetStyle(saved)
+    }
+
     fun load(context: Context, kind: WidgetKind): WidgetConfig =
-        load(context, WidgetSettingsKind.from(kind))
+        renderConfig(context, WidgetSettingsKind.from(kind))
 
     fun save(context: Context, kind: WidgetKind, config: WidgetConfig) =
         save(context, WidgetSettingsKind.from(kind), config)

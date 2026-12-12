@@ -2,6 +2,8 @@
 
 package tk.glucodata.ui
 
+import tk.glucodata.ui.designsystem.*
+
 import androidx.compose.runtime.remember
 import android.app.Activity
 import tk.glucodata.composeFamily
@@ -39,7 +41,7 @@ import tk.glucodata.DashboardChartColors
  * [JugglucoTheme] (the floating overlay and other windows of their own), where the system
  * setting is the only one that applies.
  */
-private val LocalAppDarkTheme = staticCompositionLocalOf<Boolean?> { null }
+internal val LocalAppDarkTheme = staticCompositionLocalOf<Boolean?> { null }
 
 /**
  * Use this, not `isSystemInDarkTheme()`, for anything drawn inside the app: the Theme setting
@@ -79,8 +81,10 @@ fun JugglucoTheme(
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val darkTheme = phoneDarkTheme(themeMode)
-    val colorScheme = phoneColorScheme(darkTheme)
+    val requestedDark = phoneDarkTheme(themeMode)
+    val skin = Design.skin(Area.APP)
+    val darkTheme = requestedDark || skin == Skin.AMOLED
+    val colorScheme = skin.palette(phoneColorScheme(darkTheme), darkTheme)
     val view = LocalView.current
     SideEffect {
         DashboardChartColors.update(
@@ -104,7 +108,8 @@ fun JugglucoTheme(
     // mirrors MotionScheme.expressive()).
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
-        motionScheme = MotionScheme.expressive(),
+        motionScheme = if (skin == Skin.MINIMAL) MotionScheme.standard() else MotionScheme.expressive(),
+        shapes = skin.shapes(),
         typography = rememberAppTypography(),
     ) {
         // Display size (density) may grow at most 10% past the device's native density, so an
@@ -120,6 +125,8 @@ fun JugglucoTheme(
             fontScale = currentDensity.fontScale
         )
         CompositionLocalProvider(
+            LocalBaseDark provides requestedDark,
+            LocalSkin provides skin,
             LocalCompactLists provides phoneUiFlag("compact_lists", false),
             LocalTileFeedback provides phoneUiFlag("tile_feedback", true),
             LocalDensity provides clampedDensity,

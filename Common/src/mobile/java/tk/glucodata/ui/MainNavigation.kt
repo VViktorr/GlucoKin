@@ -2,6 +2,8 @@
 
 package tk.glucodata.ui
 
+import tk.glucodata.ui.designsystem.*
+
 import android.app.Activity
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
@@ -1064,34 +1066,36 @@ fun MainApp(themeMode: ThemeMode, onThemeChanged: (ThemeMode) -> Unit) {
             if (!isLandscape) {
                 val navLabelSize = rememberNavigationLabelSize(navItems.map { it.label })
                 Box {
-                    ShortNavigationBar(arrangement = ShortNavigationBarArrangement.EqualWeight) {
-                        navItems.forEach { item ->
-                            key(item.route) {
-                                val isSelected = item.route == selectedNavRoute
-                                val interactionSource = remember { MutableInteractionSource() }
-                                val pressed by interactionSource.collectIsPressedAsState()
-                                ShortNavigationBarItem(
-                                    iconPosition = NavigationItemIconPosition.Top,
-                                    icon = {
-                                        LockableTabIcon(locked = tabLocked(item.route)) {
-                                            TabIcon(
-                                                isSelected = isSelected,
-                                                selectedIcon = item.selectedIcon,
-                                                unselectedIcon = item.unselectedIcon,
-                                                description = item.label,
-                                                glyph = item.glyph,
-                                                pressed = pressed,
-                                                selectionKnown = selectionKnown
-                                            )
-                                        }
-                                    },
-                                    label = {
-                                        FontScaleCap { AdaptiveNavigationLabel(item.label, navLabelSize) }
-                                    },
-                                    selected = isSelected,
-                                    onClick = { onNavItemClick(item.route) },
-                                    interactionSource = interactionSource
-                                )
+                    StyledArea(Area.NAV) {
+                        ShortNavigationBar(arrangement = ShortNavigationBarArrangement.EqualWeight) {
+                            navItems.forEach { item ->
+                                key(item.route) {
+                                    val isSelected = item.route == selectedNavRoute
+                                    val interactionSource = remember { MutableInteractionSource() }
+                                    val pressed by interactionSource.collectIsPressedAsState()
+                                    ShortNavigationBarItem(
+                                        iconPosition = NavigationItemIconPosition.Top,
+                                        icon = {
+                                            LockableTabIcon(locked = tabLocked(item.route)) {
+                                                TabIcon(
+                                                    isSelected = isSelected,
+                                                    selectedIcon = item.selectedIcon,
+                                                    unselectedIcon = item.unselectedIcon,
+                                                    description = item.label,
+                                                    glyph = item.glyph,
+                                                    pressed = pressed,
+                                                    selectionKnown = selectionKnown
+                                                )
+                                            }
+                                        },
+                                        label = {
+                                            FontScaleCap { AdaptiveNavigationLabel(item.label, navLabelSize) }
+                                        },
+                                        selected = isSelected,
+                                        onClick = { onNavItemClick(item.route) },
+                                        interactionSource = interactionSource
+                                    )
+                                }
                             }
                         }
                     }
@@ -1105,32 +1109,34 @@ fun MainApp(themeMode: ThemeMode, onThemeChanged: (ThemeMode) -> Unit) {
                 // The collapsed wide rail, the expressive partner of the portrait ShortNavigationBar.
                 // Centred, for the thumb on a phone held sideways.
                 Box {
-                    WideNavigationRail(arrangement = Arrangement.Center) {
-                        navItems.forEach { item ->
-                            key(item.route) {
-                                val isSelected = item.route == selectedNavRoute
-                                val interactionSource = remember { MutableInteractionSource() }
-                                val pressed by interactionSource.collectIsPressedAsState()
-                                WideNavigationRailItem(
-                                    railExpanded = false,
-                                    icon = {
-                                        LockableTabIcon(locked = tabLocked(item.route)) {
-                                            TabIcon(
-                                                isSelected = isSelected,
-                                                selectedIcon = item.selectedIcon,
-                                                unselectedIcon = item.unselectedIcon,
-                                                description = item.label,
-                                                glyph = item.glyph,
-                                                pressed = pressed,
-                                                selectionKnown = selectionKnown
-                                            )
-                                        }
-                                    },
-                                    label = { FontScaleCap { Text(item.label) } },
-                                    selected = isSelected,
-                                    onClick = { onNavItemClick(item.route) },
-                                    interactionSource = interactionSource
-                                )
+                    StyledArea(Area.NAV) {
+                        WideNavigationRail(arrangement = Arrangement.Center) {
+                            navItems.forEach { item ->
+                                key(item.route) {
+                                    val isSelected = item.route == selectedNavRoute
+                                    val interactionSource = remember { MutableInteractionSource() }
+                                    val pressed by interactionSource.collectIsPressedAsState()
+                                    WideNavigationRailItem(
+                                        railExpanded = false,
+                                        icon = {
+                                            LockableTabIcon(locked = tabLocked(item.route)) {
+                                                TabIcon(
+                                                    isSelected = isSelected,
+                                                    selectedIcon = item.selectedIcon,
+                                                    unselectedIcon = item.unselectedIcon,
+                                                    description = item.label,
+                                                    glyph = item.glyph,
+                                                    pressed = pressed,
+                                                    selectionKnown = selectionKnown
+                                                )
+                                            }
+                                        },
+                                        label = { FontScaleCap { Text(item.label) } },
+                                        selected = isSelected,
+                                        onClick = { onNavItemClick(item.route) },
+                                        interactionSource = interactionSource
+                                    )
+                                }
                             }
                         }
                     }
@@ -1258,12 +1264,14 @@ private fun NavGraphBuilder.appDestinations(
             onTriggerCalibration = onTriggerCalibration,
         )
     }
-    gatedComposable("stats") { FontScaleCap { tk.glucodata.ui.stats.StatsScreen() } }
+    gatedComposable("stats") { StyledArea(Area.STATS) { FontScaleCap { tk.glucodata.ui.stats.StatsScreen() } } }
     gatedComposable("sensors") {
-        SensorScreen(
-            onNavigateToMqAccount = { navController.navigate("settings/mq-account") },
-            onNavigateToReadiness = { navController.navigate("settings/cgm-readiness") }
-        )
+        StyledArea(Area.SENSORS) {
+            SensorScreen(
+                onNavigateToMqAccount = { navController.navigate("settings/mq-account") },
+                onNavigateToReadiness = { navController.navigate("settings/cgm-readiness") }
+            )
+        }
     }
     gatedComposable("settings") { ExpressiveSettingsScreen(navController, themeMode, onThemeChanged, dashboardViewModel) }
     gatedComposable("settings/restricted-mode") { RestrictedModeSettingsScreen(navController) }

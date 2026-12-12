@@ -1,0 +1,18 @@
+<resources>
+    <string name="design_title">Personalization</string>
+    <string name="design_inherit">Use app style</string>
+    <string name="design_load">Import</string>
+    <string name="design_saved">Theme saved</string>
+    <string name="design_error">Theme file error</string>
+    <string-array name="design_areas">
+        <item>Application</item>
+        <item>Glucose card</item>
+        <item>Sensor bar</item>
+        <item>Chart</item>
+        <item>Sensors</item>
+        <item>Statistics</item>
+        <item>Alarms</item>
+        <item>Widgets</item>
+        <item>Navigation</item>
+    </string-array>
+</resources>

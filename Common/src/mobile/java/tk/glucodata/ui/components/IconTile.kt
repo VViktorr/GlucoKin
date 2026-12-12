@@ -33,7 +33,11 @@ fun IconTile(
 ) {
     Surface(
         modifier = modifier.size(IconTileDefaults.Size),
-        shape = IconTileDefaults.Shape,
+        shape = when (tk.glucodata.ui.designsystem.LocalSkin.current) {
+            tk.glucodata.ui.designsystem.Skin.MINIMAL -> RoundedCornerShape(6.dp)
+            tk.glucodata.ui.designsystem.Skin.EXPRESSIVE -> RoundedCornerShape(20.dp)
+            else -> IconTileDefaults.Shape
+        },
         color = containerColor,
         contentColor = tint,
     ) {

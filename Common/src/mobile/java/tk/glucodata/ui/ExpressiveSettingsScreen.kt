@@ -2,6 +2,8 @@
 
 package tk.glucodata.ui
 
+import tk.glucodata.ui.designsystem.*
+
 import tk.glucodata.ui.components.ControlledSlider
 import tk.glucodata.ui.components.rememberExpandedModalSheetState
 
@@ -564,6 +566,18 @@ fun ExpressiveSettingsScreen(
                     position = CardPosition.SINGLE,
                     onClick = { showThemeDialog = true }
                 )
+            }
+            item(key = "design_system") {
+                var open by remember { mutableStateOf(false) }
+                SettingsItem(
+                    title = stringResource(R.string.design_title),
+                    subtitle = Design.skin(Area.APP).label,
+                    icon = Symbols.SettingsAccessibilityFilled,
+                    iconTint = displayColor,
+                    position = CardPosition.SINGLE,
+                    onClick = { open = true }
+                )
+                if (open) Personalization { open = false }
             }
             item(key = "app_font_title") {
                 SettingsItem(
