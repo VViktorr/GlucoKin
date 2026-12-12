@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -78,15 +77,7 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
                         }
                     }
                 }
-                Area.CHART -> Canvas(Modifier.fillMaxWidth().height(52.dp)) {
-                    val samples = listOf(.6f,.68f,.53f,.25f,.31f,.57f,.5f,.39f,.48f)
-                    for (y in listOf(.2f,.8f)) drawLine(colors.outlineVariant,Offset(0f,size.height*y),
-                        Offset(size.width,size.height*y),1.dp.toPx())
-                    val step = size.width / samples.lastIndex
-                    for (i in 1..samples.lastIndex) drawLine(colors.primary,
-                        Offset((i-1)*step,samples[i-1]*size.height), Offset(i*step,samples[i]*size.height),
-                        3.dp.toPx(),StrokeCap.Round)
-                }
+                Area.CHART -> ChartStylePreview(skin, model)
                 Area.BARS -> Text("Libre 2   ·   6 d  6 h", style = MaterialTheme.typography.titleMedium)
                 Area.SENSORS -> {
                     Text("Libre 2   ·   6 d  6 h",style=MaterialTheme.typography.titleMedium)
