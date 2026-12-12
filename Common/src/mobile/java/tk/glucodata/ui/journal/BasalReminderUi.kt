@@ -360,14 +360,17 @@ private fun BasalAlarmCard(plan: BasalPlan, initiallyOpen: Boolean) {
         12 -> plan.slots(LocalDate.now()).joinToString(" / ") { clock(it) }
         else -> clock(plan.minute)
     }
-    Card(Modifier.fillMaxWidth()) {
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.basal_title) + " · " + plan.name) },
-            supportingContent = { Text(stringResource(intervalLabel(plan.hours)) + " · " + schedule) },
-            trailingContent = { Text(if (expanded) "−" else "+", style = MaterialTheme.typography.headlineSmall) },
-            modifier = Modifier.clickable { expanded = !expanded }
-        )
-        if (expanded) BasalAlarmControls(plan)
+    tk.glucodata.ui.alerts.ExpandableAlarmCard(
+        title = stringResource(R.string.basal_title),
+        subtitle = plan.name + " · " + stringResource(intervalLabel(plan.hours)) + " · " + schedule,
+        icon = tk.glucodata.ui.symbols.Symbols.VaccinesFilled,
+        accentColor = MaterialTheme.colorScheme.primary,
+        isExpanded = expanded,
+        onExpand = { expanded = !expanded }
+    ) {
+        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(top = 16.dp)) {
+            BasalAlarmControls(plan)
+        }
     }
 }
 

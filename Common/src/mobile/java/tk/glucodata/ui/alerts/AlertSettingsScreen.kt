@@ -1034,6 +1034,72 @@ private fun AlertCard(
 ) {
     val isDark = tk.glucodata.ui.isAppInDarkTheme()
     val (icon, accentColor) = getAlertIconAndColor(config.type, isDark, MaterialTheme.colorScheme)
+    val subtitle = buildString {
+        config.threshold?.let { append(formatThreshold(it, isMmol)) }
+        config.durationMinutes?.let {
+            if (isNotEmpty()) append(" • ")
+            append(stringResource(R.string.minutes_short_format, it))
+        }
+        config.deltaThreshold?.let { dt ->
+            if (isNotEmpty()) append(" • ")
+            append(formatThreshold(dt, isMmol))
+            append(" ×")
+            append(config.deltaCount ?: AlertDefaults.DELTA_COUNT_DEFAULT)
+        }
+        // Add time range if it restricts anything: with an end unset the
+        // alert is active all day (isActiveAtMinutes), not "00:00-00:00".
+        val startH = config.activeStartHour
+        val endH = config.activeEndHour
+        if (config.timeRangeEnabled && startH != null && endH != null) {
+            if (isNotEmpty()) append(" • ")
+            val startM = config.activeStartMinute ?: 0
+            val endM = config.activeEndMinute ?: 0
+            append(String.format("%02d:%02d-%02d:%02d", startH, startM, endH, endM))
+        }
+        if (!config.enabled) {
+            if (isNotEmpty()) append(" • ")
+            append(stringResource(R.string.disabled_status))
+        }
+    }
+    ExpandableAlarmCard(
+        title = stringResource(config.type.nameResId),
+        subtitle = subtitle,
+        icon = icon,
+        accentColor = accentColor,
+        position = position,
+        enabled = config.enabled,
+        isExpanded = isExpanded,
+        onExpand = onExpand,
+        onToggle = onToggle
+    ) {
+        Column {
+            AlertSettingsExpanded(
+                config = config,
+                isMmol = isMmol,
+                onConfigChange = onConfigChange,
+                onTest = {
+                    // Use Notify.testTrigger to simulate real alarm flow
+                    Notify.testTrigger(config.type.id)
+                },
+                onPickSound = onPickSound
+            )
+        }
+    }
+}
+
+@Composable
+internal fun ExpandableAlarmCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    accentColor: Color,
+    isExpanded: Boolean,
+    onExpand: () -> Unit,
+    position: CardPosition = CardPosition.SINGLE,
+    enabled: Boolean = true,
+    onToggle: ((Boolean) -> Unit)? = null,
+    content: @Composable () -> Unit
+) {
     val chevronRotation by animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f,
         label = "standardAlertChevron"
@@ -1043,7 +1109,7 @@ private fun AlertCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = cardShape(position),
-        color = if (config.enabled) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer
+        color = if (enabled) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column {
             // Main row (always visible) - minimum 72dp touch target
@@ -1060,37 +1126,10 @@ private fun AlertCard(
                 // Title and subtitle
                 Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(
-                        text = stringResource(config.type.nameResId),
+                        text = title,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    val subtitle = buildString {
-                        config.threshold?.let { append(formatThreshold(it, isMmol)) }
-                        config.durationMinutes?.let {
-                            if (isNotEmpty()) append(" • ")
-                            append(stringResource(R.string.minutes_short_format, it))
-                        }
-                        config.deltaThreshold?.let { dt ->
-                            if (isNotEmpty()) append(" • ")
-                            append(formatThreshold(dt, isMmol))
-                            append(" ×")
-                            append(config.deltaCount ?: AlertDefaults.DELTA_COUNT_DEFAULT)
-                        }
-                        // Add time range if it restricts anything: with an end unset the
-                        // alert is active all day (isActiveAtMinutes), not "00:00-00:00".
-                        val startH = config.activeStartHour
-                        val endH = config.activeEndHour
-                        if (config.timeRangeEnabled && startH != null && endH != null) {
-                            if (isNotEmpty()) append(" • ")
-                            val startM = config.activeStartMinute ?: 0
-                            val endM = config.activeEndMinute ?: 0
-                            append(String.format("%02d:%02d-%02d:%02d", startH, startM, endH, endM))
-                        }
-                        if (!config.enabled) {
-                            if (isNotEmpty()) append(" • ")
-                            append(stringResource(R.string.disabled_status))
-                        }
-                    }
                     if (subtitle.isNotEmpty()) {
                         Text(
                             text = subtitle,
@@ -1112,13 +1151,10 @@ private fun AlertCard(
                         .graphicsLayer { rotationZ = chevronRotation }
                 )
 
-                Spacer(Modifier.width(16.dp))
-
-                // Enable/Disable switch
-                StyledSwitch(
-                    checked = config.enabled,
-                    onCheckedChange = onToggle
-                )
+                if (onToggle != null) {
+                    Spacer(Modifier.width(16.dp))
+                    StyledSwitch(checked = enabled, onCheckedChange = onToggle)
+                }
             }
 
             // Expanded content
@@ -1127,26 +1163,11 @@ private fun AlertCard(
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut()
             ) {
-                Column {
-                    AlertSettingsExpanded(
-                        config = config,
-                        isMmol = isMmol,
-                        onConfigChange = onConfigChange,
-                        onTest = {
-                            // Use Notify.testTrigger to simulate real alarm flow
-                            Notify.testTrigger(config.type.id)
-                        },
-                        onPickSound = onPickSound
-                    )
-                }
+                content()
             }
         }
     }
 }
-
-/**
- * Test an alert by playing its sound/vibration briefly.
- */
 
 @Composable
 internal fun AlertSettingsExpanded(
