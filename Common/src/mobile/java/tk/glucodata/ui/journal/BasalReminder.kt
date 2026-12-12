@@ -9,11 +9,13 @@ import tk.glucodata.BasalAlarmEffects
 import tk.glucodata.alerts.AlertDeliveryMode
 import tk.glucodata.RestrictedMode
 import tk.glucodata.R
+import tk.glucodata.settings.observeChanges
 import tk.glucodata.data.journal.*
 import java.time.*
 
 internal data class BasalPlan(val id: Long, val name: String, val minute: Int, val dose: String,
-    val hours: Int = 24, val weekday: Int = 1) {
+    val hours: Int = 24, val weekday: Int = 1, val medication: Boolean = false) {
+    val titleRes get() = if (medication) R.string.medication_reminder else R.string.basal_title
     fun slots(day: LocalDate): List<Int> = when {
         hours == 168 && day.dayOfWeek.value != weekday -> emptyList()
         hours == 12 -> listOf(minute, (minute + 720) % 1440).sorted()
@@ -29,13 +31,27 @@ internal object BasalReminder {
     const val OPEN = "basal.open"
     internal const val CHANNEL = "basal_reminder_visual_v2"
     private fun prefs(c: Context) = c.getSharedPreferences("daily_basal_reminders", Context.MODE_PRIVATE)
-    fun plan(c: Context, id: Long): BasalPlan? {
+    fun observePlan(c: Context, id: Long, changed: () -> Unit) =
+        prefs(c).observeChanges("paused$id", "name$id", "minute$id", "hours$id", "weekday$id", "dose$id", onChange = changed)
+
+    fun canEnable(c: Context): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 31 ||
+            requireNotNull(c.getSystemService(AlarmManager::class.java)).canScheduleExactAlarms()) return true
+        android.widget.Toast.makeText(c, R.string.cgm_readiness_exact_alarm_detail, android.widget.Toast.LENGTH_LONG).show()
+        return false
+    }
+
+    fun plan(c: Context, id: Long): BasalPlan? =
+        if (prefs(c).getBoolean("paused$id", false)) null else savedPlan(c, id)
+
+    fun savedPlan(c: Context, id: Long): BasalPlan? {
         val p = prefs(c)
         val name = p.getString("name$id", null) ?: return null
-        return BasalPlan(id, name, p.getInt("minute$id", 1260), p.getString("dose$id", "").orEmpty(), p.getInt("hours$id",24), p.getInt("weekday$id",1))
+        return BasalPlan(id, name, p.getInt("minute$id", 1260), p.getString("dose$id", "").orEmpty(), p.getInt("hours$id",24), p.getInt("weekday$id",1), p.getBoolean("medication$id",false))
     }
-    fun plans(c: Context) = prefs(c).all.keys.filter { it.startsWith("name") }
-        .mapNotNull { it.removePrefix("name").toLongOrNull()?.let { id -> plan(c,id) } }
+    fun plans(c: Context) = savedPlans(c).filterNot { prefs(c).getBoolean("paused${it.id}", false) }
+    fun savedPlans(c: Context) = prefs(c).all.keys.filter { it.startsWith("name") }
+        .mapNotNull { it.removePrefix("name").toLongOrNull()?.let { id -> savedPlan(c,id) } }
     fun pending(c: Context,id: Long) = prefs(c).getString("pending$id", null)
     fun key(id: Long, day: String) = "basal-reminder/$id/$day"
     fun day(time: Long) = Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).toLocalDate().toString()
@@ -48,12 +64,37 @@ internal object BasalReminder {
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         return PendingIntent.getBroadcast(c,0,i,flags)
     }
+    // Journal presets use database IDs. Never reuse a retired reminder ID for another tablet.
+    @Synchronized
+    fun newMedicationId(c: Context): Long {
+        val store = prefs(c)
+        var id = store.getLong("nextMedication", -2L)
+        while (store.contains("name$id")) id--
+        store.edit().putLong("nextMedication", id - 1).apply()
+        return id
+    }
+
+    fun setEnabled(c: Context, p: BasalPlan, enabled: Boolean) {
+        if (enabled) {
+            if (!canEnable(c)) return
+            configure(c, p, true)
+        } else {
+            prefs(c).edit().putBoolean("paused${p.id}", true).apply()
+            requireNotNull(c.getSystemService(AlarmManager::class.java)).cancel(intent(c,FIRE,p.id,""))
+            clear(c, p.id)
+        }
+    }
+
     fun configure(c: Context, p: BasalPlan, enabled: Boolean) {
         clear(c,p.id)
-        val edit = prefs(c).edit()
+        val edit = prefs(c).edit().remove("paused${p.id}")
         if (enabled) edit.putString("name${p.id}",p.name).putInt("minute${p.id}",p.minute).putString("dose${p.id}",p.dose)
             .putInt("hours${p.id}",p.hours).putInt("weekday${p.id}",p.weekday)
-        else edit.remove("name${p.id}")
+            .putBoolean("medication${p.id}", p.medication)
+        else {
+            for (field in listOf("name", "minute", "hours", "weekday", "dose", "medication", "attempt"))
+                edit.remove("$field${p.id}")
+        }
         edit.apply()
         val alarm = requireNotNull(c.getSystemService(AlarmManager::class.java))
         if (enabled) schedule(c,p) else alarm.cancel(intent(c,FIRE,p.id,""))
@@ -85,7 +126,7 @@ internal object BasalReminder {
     }
     private fun notificationManager(c: Context): NotificationManager {
         val nm = requireNotNull(c.getSystemService(NotificationManager::class.java))
-        val channel = NotificationChannel(CHANNEL,c.getString(R.string.basal_title),NotificationManager.IMPORTANCE_HIGH)
+        val channel = NotificationChannel(CHANNEL,c.getString(R.string.other_medicines),NotificationManager.IMPORTANCE_HIGH)
         channel.setSound(null,null)
         channel.enableVibration(false)
         nm.createNotificationChannel(channel)
@@ -111,12 +152,12 @@ internal object BasalReminder {
     fun test(c: Context, plan: BasalPlan) {
         val config = BasalAlertOptions.read(c,plan.id)
         val screen = screenIntent(c,TEST,plan.id,"preview")
-            .putExtra("name",plan.name).putExtra("minute",plan.minute).putExtra("dose",plan.dose)
+            .putExtra("medication",plan.medication).putExtra("name",plan.name).putExtra("minute",plan.minute).putExtra("dose",plan.dose)
         val open = PendingIntent.getActivity(c,0,screen,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(c,CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setContentTitle(c.getString(R.string.basal_title)).setContentText(c.getString(R.string.basal_test) + " · " + plan.name)
+            .setContentTitle(c.getString(plan.titleRes)).setContentText(c.getString(R.string.basal_test) + " · " + plan.name)
             .setContentIntent(open).setTimeoutAfter(60_000).setAutoCancel(true).build()
         notificationManager(c).notify(TEST,1,notification)
         BasalAlarmEffects.play(c,TEST,config)
@@ -124,7 +165,7 @@ internal object BasalReminder {
     }
     private fun notify(c: Context,p: BasalPlan,date: String, fromAlarm: Boolean = false) {
         val config = BasalAlertOptions.read(c,p.id)
-        if (!config.isActiveNow()) return
+        if (!config.isActiveNow() || plan(c,p.id) != p) return
         prefs(c).edit().putString("pending${p.id}",date).apply()
         val nm = notificationManager(c)
         val screen = screenIntent(c,OPEN,p.id,date)
@@ -134,11 +175,12 @@ internal object BasalReminder {
         val n = NotificationCompat.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM).setContentTitle(p.name)
-            .setContentText(c.getString(R.string.basal_title) + " · " + date.substringBefore('@') + " " + LocalTime.MIN.plusMinutes((date.substringAfter('@',"").toIntOrNull() ?: p.minute).toLong()) + doseText)
+            .setContentText(c.getString(p.titleRes) + " · " + date.substringBefore('@') + " " + LocalTime.MIN.plusMinutes((date.substringAfter('@',"").toIntOrNull() ?: p.minute).toLong()) + doseText)
             .setContentIntent(open)
             .addAction(0,c.getString(R.string.basal_snooze_minutes,config.defaultSnoozeMinutes),intent(c,LATER,p.id,date))
         if (fullScreen) n.setFullScreenIntent(open,true)
-        if (p.dose.isNotBlank() && RestrictedMode.current().canEditJournal) n.addAction(0,c.getString(R.string.basal_confirm),intent(c,CONFIRM,p.id,date))
+        if (p.medication) n.addAction(0,c.getString(R.string.medication_dismiss),intent(c,CONFIRM,p.id,date))
+        else if (p.dose.isNotBlank() && RestrictedMode.current().canEditJournal) n.addAction(0,c.getString(R.string.basal_confirm),intent(c,CONFIRM,p.id,date))
         BasalAlarmEffects.play(c,"basal${p.id}",config)
         nm.notify("basal${p.id}",1,n.build())
         // FIRE and repeat already run from AlarmManager. Do not start a window on boot or time changes.
@@ -156,7 +198,7 @@ internal object BasalReminder {
                 schedule(c,p)
                 val old = pending(c,p.id) ?: continue
                 val at = prefs(c).getLong("repeat${p.id}",0)
-                if (old.substringBefore('@') != LocalDate.now().toString() || JournalRepository().hasEntryWithSourceRecordId(key(p.id,old))) clear(c,p.id)
+                if (old.substringBefore('@') != LocalDate.now().toString() || (!p.medication && JournalRepository().hasEntryWithSourceRecordId(key(p.id,old)))) clear(c,p.id)
                 else if (at > System.currentTimeMillis()) set(c,p.id,old,at,"basal.repeat")
                 else notify(c,p,old)
             }
@@ -168,7 +210,7 @@ internal object BasalReminder {
             prefs(c).edit().remove("attempt$id").apply()
         }
         else if (pending(c,id) != date) return
-        if (JournalRepository().hasEntryWithSourceRecordId(key(id,date))) { clear(c,id); return }
+        if (!p.medication && JournalRepository().hasEntryWithSourceRecordId(key(id,date))) { clear(c,id); return }
         when (i.action) {
             FIRE, "basal.repeat" -> {
                 val config = BasalAlertOptions.read(c,id)
@@ -191,7 +233,12 @@ internal object BasalReminder {
         }
     }
     suspend fun confirm(c: Context,p: BasalPlan,date: String,dose: String,time: Long) {
-        if (!RestrictedMode.current().canEditJournal || pending(c,p.id) != date || plan(c,p.id) != p) return
+        if (pending(c,p.id) != date || plan(c,p.id) != p) return
+        if (p.medication) {
+            clear(c,p.id)
+            return
+        }
+        if (!RestrictedMode.current().canEditJournal) return
         val units = dose.replace(',','.').toFloatOrNull()?.takeIf { it.isFinite() && it > 0 } ?: return
         val repo = JournalRepository()
         val key = key(p.id,date)

@@ -73,6 +73,11 @@ internal val LocalBasalAlarmNavigation = staticCompositionLocalOf<(Long) -> Unit
 internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked: String?, onLink: (String?)->Unit) {
     val context = LocalContext.current
     var plan by remember(preset.id) { mutableStateOf(BasalReminder.plan(context,preset.id)) }
+    DisposableEffect(context, preset.id) {
+        onDispose(BasalReminder.observePlan(context, preset.id) {
+            plan = BasalReminder.plan(context, preset.id)
+        })
+    }
     var editing by rememberSaveable(preset.id) { mutableStateOf(false) }
     val label = stringResource(R.string.basal_plan)
     Column {
@@ -80,13 +85,13 @@ internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked:
             modifier = Modifier.clickable { editing = true }, trailingContent = {
                 tk.glucodata.ui.components.StyledSwitch(checked = plan != null, onCheckedChange = { enable ->
                     if (enable) editing = true else plan?.let {
-                        BasalReminder.configure(context,it,false)
+                        BasalReminder.setEnabled(context,it,false)
                         plan = null
                         onLink(null)
                     }
                 })
             })
-        if (plan != null) {
+        if (plan != null || BasalReminder.savedPlan(context, preset.id) != null) {
             val navigate = LocalBasalAlarmNavigation.current
             TextButton(onClick = { navigate(preset.id) }) {
                 Text(stringResource(R.string.basal_alarm_settings))
@@ -100,47 +105,64 @@ internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked:
             trailingContent = { Checkbox(linked == occurrence,{ onLink(if (it) occurrence else null) }) }, modifier = Modifier.clickable { onLink(if (linked == occurrence) null else occurrence) })
         }
     }
-    if (editing) {
-        var minute by rememberSaveable { mutableIntStateOf(plan?.minute ?: 1260) }
-        var dose by rememberSaveable { mutableStateOf(plan?.dose.orEmpty()) }
-        val choices = when (preset.curveProfileId) {
-            "icodec" -> listOf(168)
-            "detemir","nph","long_basal_generic","ultra_long_basal" -> listOf(24,12)
-            else -> listOf(24)
-        }
-        var hours by rememberSaveable { mutableIntStateOf(plan?.hours ?: choices.singleOrNull() ?: 0) }
-        var weekday by rememberSaveable { mutableIntStateOf(plan?.weekday ?: LocalDate.now().dayOfWeek.value) }
-        AlertDialog(onDismissRequest = { editing = false },title = { Text(label) },text = {
-            Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(preset.displayName)
-                for (choice in choices) {
-                    FilterChip(selected = hours == choice,onClick = { hours = choice },
-                        label = { Text(stringResource(intervalLabel(choice))) })
-                }
-                if (hours == 168) {
-                    var expanded by remember { mutableStateOf(false) }
-                    Box {
-                        OutlinedButton(onClick = { expanded = true }) { Text(dayLabel(weekday)) }
-                        DropdownMenu(expanded,{ expanded = false }) {
-                            for (day in 1..7) DropdownMenuItem(text = { Text(dayLabel(day)) },onClick = { weekday = day; expanded = false })
-                        }
+    if (editing) ReminderEditor(preset, BasalReminder.savedPlan(context, preset.id), { editing = false }) {
+        plan = it
+        editing = false
+    }
+}
+
+@Composable
+internal fun ReminderEditor(preset: JournalInsulinPreset?, plan: BasalPlan?, close: () -> Unit, saved: (BasalPlan) -> Unit) {
+    val context = LocalContext.current
+    val medication = preset == null
+    require(plan == null || plan.medication == medication)
+    val label = stringResource(if (medication) R.string.medication_reminder else R.string.basal_plan)
+    var name by rememberSaveable { mutableStateOf(plan?.name.orEmpty()) }
+    var minute by rememberSaveable { mutableIntStateOf(plan?.minute ?: 1260) }
+    var dose by rememberSaveable { mutableStateOf(plan?.dose.orEmpty()) }
+    val choices = when (preset?.curveProfileId) {
+        null -> listOf(24,12,168)
+        "icodec" -> listOf(168)
+        "detemir","nph","long_basal_generic","ultra_long_basal" -> listOf(24,12)
+        else -> listOf(24)
+    }
+    var hours by rememberSaveable { mutableIntStateOf(plan?.hours ?: if (medication) 24 else choices.singleOrNull() ?: 0) }
+    var weekday by rememberSaveable { mutableIntStateOf(plan?.weekday ?: LocalDate.now().dayOfWeek.value) }
+    AlertDialog(onDismissRequest = close,title = { Text(label) },text = {
+        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (medication) {
+                OutlinedTextField(name, { name = it.take(80) }, singleLine = true,
+                    label = { Text(stringResource(R.string.medication_name)) })
+            } else Text(requireNotNull(preset).displayName)
+            for (choice in choices) {
+                FilterChip(selected = hours == choice,onClick = { hours = choice },
+                    label = { Text(stringResource(intervalLabel(choice))) })
+            }
+            if (hours == 168) {
+                var expanded by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { expanded = true }) { Text(dayLabel(weekday)) }
+                    DropdownMenu(expanded,{ expanded = false }) {
+                        for (day in 1..7) DropdownMenuItem(text = { Text(dayLabel(day)) },onClick = { weekday = day; expanded = false })
                     }
                 }
-                OutlinedButton(onClick = {
-                    TimePickerDialog(context,{ _,h,m -> minute = h*60+m },minute/60,minute%60,true).show()
-                }) { Text(if (hours == 12) clock(minute) + " / " + clock((minute+720)%1440) else clock(minute)) }
-                if (hours != 12) OutlinedTextField(dose,{ dose = it },singleLine = true,label = { Text(stringResource(R.string.basal_dose)) })
-
             }
-        },confirmButton = {
-            TextButton(enabled = hours in choices && (hours == 12 || dose.isBlank() || validDose(dose)),onClick = {
-                val new = BasalPlan(preset.id,preset.displayName,minute,if (hours == 12) "" else dose.trim(),hours,weekday)
-                BasalReminder.configure(context,new,true)
-                plan = new
-                editing = false
-            }) { Text(stringResource(android.R.string.ok)) }
-        },dismissButton = { TextButton(onClick = { editing = false }) { Text(stringResource(android.R.string.cancel)) } })
-    }
+            OutlinedButton(onClick = {
+                TimePickerDialog(context,{ _,h,m -> minute = h*60+m },minute/60,minute%60,true).show()
+            }) { Text(if (hours == 12) clock(minute) + " / " + clock((minute+720)%1440) else clock(minute)) }
+            if (!medication && hours != 12) OutlinedTextField(dose,{ dose = it },singleLine = true,label = { Text(stringResource(R.string.basal_dose)) })
+
+        }
+    },confirmButton = {
+        TextButton(enabled = (!medication || name.isNotBlank()) && hours in choices && (hours == 12 || dose.isBlank() || validDose(dose)),onClick = {
+            if (!BasalReminder.canEnable(context)) return@TextButton
+            val id = preset?.id ?: plan?.id ?: BasalReminder.newMedicationId(context)
+            val new = BasalPlan(id, preset?.displayName ?: name.trim(), minute,
+                if (medication || hours == 12) "" else dose.trim(), hours, weekday, medication)
+            BasalReminder.configure(context,new,true)
+            saved(new)
+        }) { Text(stringResource(R.string.medication_save)) }
+    },dismissButton = { TextButton(onClick = close) { Text(stringResource(android.R.string.cancel)) } })
 }
 
 class BasalReminderActivity : ComponentActivity() {
@@ -185,7 +207,7 @@ class BasalReminderActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val testing = intent.action == BasalReminder.TEST
-        val p = if (testing) BasalPlan(-1,intent.getStringExtra("name").orEmpty(),intent.getIntExtra("minute",0),intent.getStringExtra("dose").orEmpty())
+        val p = if (testing) BasalPlan(-1,intent.getStringExtra("name").orEmpty(),intent.getIntExtra("minute",0),intent.getStringExtra("dose").orEmpty(), medication = intent.getBooleanExtra("medication", false))
             else BasalReminder.plan(this,intent.getLongExtra("id",-1))
         val date = if (testing) LocalDate.now().toString() else intent.getStringExtra("day")
         if (p == null || date == null || (!testing && date != BasalReminder.pending(this,p.id))) { finish(); return }
@@ -211,15 +233,15 @@ class BasalReminderActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         val scheduled = clock(date.substringAfter('@',"").toIntOrNull() ?: p.minute)
                         AlarmHeader(
-                            alarmLabel = stringResource(R.string.basal_title),
+                            alarmLabel = stringResource(p.titleRes),
                             supportingText = if (testing) stringResource(R.string.basal_test) + " · " + scheduled else scheduled,
                             compact = compact,
                             fitTitle = true
                         )
-                        PenIllustration(dose)
+                        if (p.medication) TabletIllustration() else PenIllustration(dose)
                         Text(p.name, style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.onSurface)
-                        Surface(shape = RoundedCornerShape(LocalSkin.current.radius(32.dp)),
+                        if (!p.medication) Surface(shape = RoundedCornerShape(LocalSkin.current.radius(32.dp)),
                             color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = .7f)) {
                             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -274,8 +296,8 @@ class BasalReminderActivity : ComponentActivity() {
                                 finish()
                             } catch (e: Exception) { error = true } finally { busy = false }
                         }
-                    },primaryLabel = stringResource(R.string.basal_confirm),secondaryLabel = stringResource(R.string.basal_snooze_minutes,BasalAlertOptions.read(this@BasalReminderActivity,intent.getLongExtra("id",p.id)).defaultSnoozeMinutes),
-                        primaryEnabled = testing || validDose(dose) && !busy && tk.glucodata.RestrictedMode.current().canEditJournal && (!timeEdited || takenTime <= System.currentTimeMillis()))
+                    },primaryLabel = stringResource(if (p.medication) R.string.medication_dismiss else R.string.basal_confirm),secondaryLabel = stringResource(R.string.basal_snooze_minutes,BasalAlertOptions.read(this@BasalReminderActivity,intent.getLongExtra("id",p.id)).defaultSnoozeMinutes),
+                        primaryEnabled = testing || (p.medication && !busy) || validDose(dose) && !busy && tk.glucodata.RestrictedMode.current().canEditJournal && (!timeEdited || takenTime <= System.currentTimeMillis()))
                 }
             }
         }
@@ -405,19 +427,8 @@ internal fun PenIllustration(dose: String, height: androidx.compose.ui.unit.Dp =
 }
 
 @Composable
-internal fun ActiveBasalPlans(target: Long?) {
-    val context = LocalContext.current
-    val plans = BasalReminder.plans(context).sortedWith(compareBy({ it.id != target }, { it.name }))
-    if (plans.isEmpty()) return
-    Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        for (plan in plans) {
-            key(plan.id) { BasalAlarmCard(plan, plan.id == target) }
-        }
-    }
-}
-
-@Composable
-private fun BasalAlarmCard(plan: BasalPlan, initiallyOpen: Boolean) {
+internal fun BasalAlarmCard(plan: BasalPlan, initiallyOpen: Boolean, enabled: Boolean,
+    toggle: (Boolean) -> Unit, edit: (() -> Unit)?, remove: () -> Unit) {
     var expanded by rememberSaveable(plan.id) { mutableStateOf(initiallyOpen) }
     val schedule = when (plan.hours) {
         168 -> dayLabel(plan.weekday) + " · " + clock(plan.minute)
@@ -425,14 +436,19 @@ private fun BasalAlarmCard(plan: BasalPlan, initiallyOpen: Boolean) {
         else -> clock(plan.minute)
     }
     tk.glucodata.ui.alerts.ExpandableAlarmCard(
-        title = stringResource(R.string.basal_title),
-        subtitle = plan.name + " · " + stringResource(intervalLabel(plan.hours)) + " · " + schedule,
-        icon = tk.glucodata.ui.symbols.Symbols.VaccinesFilled,
+        title = if (plan.medication) plan.name else stringResource(R.string.basal_title),
+        subtitle = (if (plan.medication) "" else plan.name + " · ") + stringResource(intervalLabel(plan.hours)) + " · " + schedule,
+        icon = if (plan.medication) tk.glucodata.ui.symbols.Symbols.MedicationFilled else tk.glucodata.ui.symbols.Symbols.VaccinesFilled,
+        enabled = enabled, onToggle = toggle,
         accentColor = MaterialTheme.colorScheme.primary,
         isExpanded = expanded,
         onExpand = { expanded = !expanded }
     ) {
         Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(top = 16.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                if (edit != null) TextButton(onClick = edit) { Text(stringResource(R.string.medication_edit)) }
+                TextButton(onClick = remove) { Text(stringResource(R.string.medication_delete)) }
+            }
             BasalAlarmControls(plan)
         }
     }

@@ -223,7 +223,7 @@ fun AlertSettingsScreen(
         RevealSettingsSearchAnchor(
             listState,
             setOf(
-                SettingsSearchAnchors.HIGH_ALERTS, SettingsSearchAnchors.LOW_ALERTS,
+                SettingsSearchAnchors.MEDICATIONS, SettingsSearchAnchors.HIGH_ALERTS, SettingsSearchAnchors.LOW_ALERTS,
                 SettingsSearchAnchors.PREDICTIVE_ALERTS, SettingsSearchAnchors.OTHER_ALERTS,
                 SettingsSearchAnchors.forRow(R.string.preemptive_snooze),
             )
@@ -591,7 +591,12 @@ fun AlertSettingsScreen(
             }
 
             item(key = "daily-basal-plans") {
-                tk.glucodata.ui.journal.ActiveBasalPlans(target)
+                if (!restricted.locked) Column {
+                    Spacer(Modifier.height(8.dp))
+                    SectionHeader(title = stringResource(R.string.other_medicines), icon = Symbols.MedicationFilled,
+                        searchAnchor = SettingsSearchAnchors.MEDICATIONS)
+                    tk.glucodata.ui.journal.ActiveBasalPlans(target)
+                }
             }
             // Bottom padding
             item(key = "bottom-padding") { Spacer(Modifier.height(100.dp)) }

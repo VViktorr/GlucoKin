@@ -16,5 +16,16 @@
     <string name="basal_alarm_settings">Alarm settings</string>
     <string name="basal_replay">Replay pen animation</string>
     <string name="basal_unit">U</string>
-    <string name="basal_channel_warning">Enable notifications and set the long-acting insulin channel to high importance for full-screen alarms.</string>
+    <string name="other_medicines">Other medications</string>
+    <string name="medication_add">Add new alarm</string>
+    <string name="medication_custom">Other medication or tablets</string>
+    <string name="medication_reminder">Medication reminder</string>
+    <string name="medication_name">Medication name</string>
+    <string name="medication_choose_insulin">Choose insulin and set a time</string>
+    <string name="medication_none">No additional insulins available. Check the insulin list in the journal.</string>
+    <string name="medication_save">Save and enable</string>
+    <string name="medication_edit">Edit schedule</string>
+    <string name="medication_delete">Delete alarm</string>
+    <string name="medication_dismiss">Dismiss</string>
+    <string name="basal_channel_warning">Enable notifications and set the Other medications channel to high importance for full-screen alarms.</string>
 </resources>
