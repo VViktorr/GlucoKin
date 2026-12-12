@@ -2,6 +2,7 @@
 
 package tk.glucodata.ui
 
+import tk.glucodata.ui.designsystem.StyledDropdownMenu
 import tk.glucodata.ui.components.StyledCheckbox
 import tk.glucodata.ui.components.StyledRadioButton
 import tk.glucodata.ui.designsystem.LocalSkin
@@ -2385,7 +2386,7 @@ fun SensorCard(
                                 IconButton(onClick = { showSensorSettings = true }) {
                                     Icon(Symbols.SettingsFilled, stringResource(R.string.sensor_card_actions))
                                 }
-                                DropdownMenu(
+                                StyledDropdownMenu(
                                     expanded = showSensorSettings,
                                     onDismissRequest = { showSensorSettings = false },
                                     modifier = Modifier.widthIn(max = 296.dp),

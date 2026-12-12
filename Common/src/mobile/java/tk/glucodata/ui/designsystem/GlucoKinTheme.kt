@@ -56,7 +56,12 @@ internal object Design {
         prefs.getBoolean("selectedLabelOnly", false),
         prefs.getInt("readingSize", 100),
         prefs.getBoolean("readingBold", false),
-        prefs.getString("readingFont", "").orEmpty()))
+        prefs.getString("readingFont", "").orEmpty(),
+        prefs.getBoolean("customSurfaces", false),
+        prefs.getInt("dialogDp", 28),
+        prefs.getInt("sheetDp", 28),
+        prefs.getInt("fieldDp", 4),
+        prefs.getInt("menuDp", 4)))
         private set
     var styles by mutableStateOf(read())
         private set
@@ -90,7 +95,12 @@ internal object Design {
             .putBoolean("selectedLabelOnly", options.selectedLabelOnly)
             .putInt("readingSize", options.readingSize)
             .putBoolean("readingBold", options.readingBold)
-            .putString("readingFont", options.readingFont).apply()
+            .putString("readingFont", options.readingFont)
+            .putBoolean("customSurfaces", options.customSurfaces)
+            .putInt("dialogDp", options.dialogDp)
+            .putInt("sheetDp", options.sheetDp)
+            .putInt("fieldDp", options.fieldDp)
+            .putInt("menuDp", options.menuDp).apply()
         controls = options
         accent = color
         styles = values.toMap()
@@ -157,10 +167,20 @@ internal fun Skin.controlMotion(options: Controls = Design.controls): MotionSche
     if (options.motion == 1 || (options.motion == 0 && this == Skin.MINIMAL)) MotionScheme.standard()
     else MotionScheme.expressive()
 
-internal fun Skin.shapes() = when(this) {
-    Skin.MINIMAL -> Shapes(small=RoundedCornerShape(4.dp),medium=RoundedCornerShape(6.dp),large=RoundedCornerShape(8.dp))
-    Skin.EXPRESSIVE -> Shapes(small=RoundedCornerShape(16.dp),medium=RoundedCornerShape(24.dp),large=RoundedCornerShape(32.dp))
-    else -> Shapes()
+internal fun Skin.shapes(options: Controls = Design.controls): Shapes {
+    val base = when (this) {
+        Skin.MINIMAL -> Shapes(small = RoundedCornerShape(4.dp), medium = RoundedCornerShape(6.dp), large = RoundedCornerShape(8.dp))
+        Skin.EXPRESSIVE -> Shapes(small = RoundedCornerShape(16.dp), medium = RoundedCornerShape(24.dp), large = RoundedCornerShape(32.dp))
+        else -> Shapes()
+    }
+    if (!options.customSurfaces) return base
+    return Shapes(
+        extraSmall = RoundedCornerShape(options.fieldDp.dp),
+        small = base.small,
+        medium = base.medium,
+        large = base.large,
+        extraLarge = RoundedCornerShape(options.dialogDp.dp)
+    )
 }
 
 @Composable
@@ -225,7 +245,7 @@ internal fun AlarmTheme(severity: AlarmSeverity, content: @Composable () -> Unit
     CompositionLocalProvider(LocalSkin provides skin, LocalAppDarkTheme provides true) {
         MaterialExpressiveTheme(
             colorScheme = alarmPalette(severity),
-            shapes = skin.shapes(),
+            shapes = skin.shapes(Controls()),
             typography = skin.typography(options = Controls()),
             motionScheme = if (skin == Skin.MINIMAL) MotionScheme.standard() else MotionScheme.expressive(),
             content = content

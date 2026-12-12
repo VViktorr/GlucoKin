@@ -2,6 +2,7 @@
 
 package tk.glucodata.ui.journal
 
+import tk.glucodata.ui.designsystem.StyledDropdownMenu
 import androidx.compose.foundation.selection.toggleable
 import tk.glucodata.ui.components.StyledCheckbox
 import tk.glucodata.ui.designsystem.LocalSkin
@@ -157,7 +158,7 @@ internal fun ReminderEditor(preset: JournalInsulinPreset?, plan: BasalPlan?, clo
                 var expanded by remember { mutableStateOf(false) }
                 Box {
                     OutlinedButton(onClick = { expanded = true }) { Text(dayLabel(weekday)) }
-                    DropdownMenu(expanded,{ expanded = false }) {
+                    StyledDropdownMenu(expanded,{ expanded = false }) {
                         for (day in 1..7) DropdownMenuItem(text = { Text(dayLabel(day)) },onClick = { weekday = day; expanded = false })
                     }
                 }

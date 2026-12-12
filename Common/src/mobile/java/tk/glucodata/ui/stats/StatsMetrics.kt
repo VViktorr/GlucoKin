@@ -1,5 +1,6 @@
 package tk.glucodata.ui.stats
 
+import tk.glucodata.ui.designsystem.StyledDropdownMenu
 import tk.glucodata.ui.util.appIconButtonShapes
 
 import tk.glucodata.ui.components.IconButtonTooltip
@@ -42,7 +43,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -1823,7 +1823,7 @@ private fun PinnedMetricPickerSheet(
                                     TextButton(onClick = { menuOpen = true }) {
                                         Text(stringResource(R.string.dashboard_tile_move))
                                     }
-                                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                    StyledDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                         dashboardRows.indices.filter { it != rowIndex }.forEach { target ->
                                             DropdownMenuItem(
                                                 text = { Text(stringResource(R.string.dashboard_tile_row, target + 1)) },

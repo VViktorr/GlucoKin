@@ -95,4 +95,13 @@
     <string name="design_inherit_font">Użyj czcionki aplikacji</string>
     <string name="design_medication_icon">Leki</string>
     <string name="design_bluetooth_icon">Bluetooth</string>
+    <string name="design_surfaces">Okna, panele i pola</string>
+    <string name="design_surface_custom">Własne zaokrąglenia</string>
+    <string name="design_dialog_radius">Okna dialogowe</string>
+    <string name="design_sheet_radius">Dolne panele</string>
+    <string name="design_field_radius">Pola tekstowe</string>
+    <string name="design_menu_radius">Menu rozwijane</string>
+    <string name="design_try_dialog">Podgląd okna</string>
+    <string name="design_try_sheet">Podgląd panelu</string>
+    <string name="design_try_menu">Podgląd menu</string>
 </resources>

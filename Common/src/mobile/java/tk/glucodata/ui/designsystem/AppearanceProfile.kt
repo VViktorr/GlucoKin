@@ -34,9 +34,15 @@ internal data class Controls(
     val selectedLabelOnly: Boolean = false,
     val readingSize: Int = 100,
     val readingBold: Boolean = false,
-    val readingFont: String = ""
+    val readingFont: String = "",
+    val customSurfaces: Boolean = false,
+    val dialogDp: Int = 28,
+    val sheetDp: Int = 28,
+    val fieldDp: Int = 4,
+    val menuDp: Int = 4
 ) {
     init {
+        require(dialogDp in 0..40 && sheetDp in 0..40 && fieldDp in 0..24 && menuDp in 0..24)
         require(iconMotion in 0..2 && iconSpeed in 50..200 && readingSize in 75..120)
         require(readingFont.isEmpty() || FontCatalog.Family.values().any { it.name == readingFont })
         require(contentBorderDp in 0..3 && contentShadowDp in 0..6 && controlSpeed in 50..200)
@@ -100,6 +106,11 @@ internal data class AppearanceProfile(
         put("readingSize", controls.readingSize)
         put("readingBold", controls.readingBold)
         put("readingFont", controls.readingFont)
+        put("customSurfaces", controls.customSurfaces)
+        put("dialogDp", controls.dialogDp)
+        put("sheetDp", controls.sheetDp)
+        put("fieldDp", controls.fieldDp)
+        put("menuDp", controls.menuDp)
         put("areas", JSONObject().apply {
             styles.forEach { (area, skin) -> put(area.name, skin.name) }
         })
@@ -148,7 +159,12 @@ internal data class AppearanceProfile(
                 json.optBoolean("selectedLabelOnly", false),
                 json.optInt("readingSize", 100),
                 json.optBoolean("readingBold", false),
-                json.optString("readingFont", "")),
+                json.optString("readingFont", ""),
+                json.optBoolean("customSurfaces", false),
+                json.optInt("dialogDp", 28),
+                json.optInt("sheetDp", 28),
+                json.optInt("fieldDp", 4),
+                json.optInt("menuDp", 4)),
             json.getBoolean("tile_feedback"), json.getBoolean("navigation_feedback"), json.getBoolean("chart_feedback")
         )
     }

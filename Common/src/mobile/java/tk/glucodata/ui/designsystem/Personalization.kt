@@ -116,7 +116,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     var menu by remember { mutableStateOf(false) }
                     Box {
                         OutlinedButton(onClick={ menu=true },modifier=Modifier.fillMaxWidth()) { Text(labels[selected.ordinal] + " ▾") }
-                        DropdownMenu(expanded=menu,onDismissRequest={ menu=false }) {
+                        StyledDropdownMenu(expanded=menu,onDismissRequest={ menu=false }) {
                             Area.entries.forEach { area ->
                                 DropdownMenuItem(text={ Text(labels[area.ordinal]) },onClick={ selected=area; menu=false })
                             }
@@ -128,7 +128,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
                                 Text(stringResource(alarm.title) + " ▾")
                             }
-                            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                            StyledDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                                 AlarmSample.entries.forEach { option ->
                                     DropdownMenuItem(text = { Text(stringResource(option.title)) },
                                         onClick = { alarm = option; expanded = false })
@@ -142,7 +142,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         val preview = if (selected == Area.ALARMS)
                             alarmColors(skin, tk.glucodata.ui.severityColorScheme(alarm.severity))
                         else areaPalette(selected, skin, accent, options)
-                        MaterialTheme(colorScheme = preview, shapes = skin.shapes(), typography = skin.typography(profile.font, if (selected == Area.ALARMS) Controls() else options)) {
+                        MaterialTheme(colorScheme = preview, shapes = skin.shapes(if (selected == Area.ALARMS) Controls() else options), typography = skin.typography(profile.font, if (selected == Area.ALARMS) Controls() else options)) {
                             StylePreview(selected, skin, model, alarm, options)
                         }
                     }
@@ -155,7 +155,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             val prefix = if (inherited) stringResource(R.string.design_inherit) + " · " else ""
                             Text(prefix + skin.label + " ▾")
                         }
-                        DropdownMenu(expanded=choices,onDismissRequest={ choices=false }) {
+                        StyledDropdownMenu(expanded=choices,onDismissRequest={ choices=false }) {
                             if (selected != Area.APP) DropdownMenuItem(
                                 text={ Text(stringResource(R.string.design_inherit)) },
                                 onClick={ profile=profile.copy(styles=draft-selected); choices=false; message=0 })
@@ -178,6 +178,9 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         }
                         OptionsGroup(R.string.design_geometry) {
                             ShapeOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                        }
+                        OptionsGroup(R.string.design_surfaces) {
+                            SurfaceOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
                         OptionsGroup(R.string.design_inputs) {
                             InputOptions(options) { profile = profile.copy(controls = it); message = 0 }
@@ -281,7 +284,7 @@ private fun AccentPicker(value: Accent, dark: Boolean, seed: Int, select: (Accen
             AccentSwatch(value, dark, seed)
             Text(labels[value.ordinal] + " ▾")
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        StyledDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Accent.entries.forEach { option ->
                 DropdownMenuItem(
                     leadingIcon = { AccentSwatch(option, dark, seed) },

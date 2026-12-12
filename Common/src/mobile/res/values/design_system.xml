@@ -95,4 +95,13 @@
     <string name="design_inherit_font">Use app font</string>
     <string name="design_medication_icon">Medication</string>
     <string name="design_bluetooth_icon">Bluetooth</string>
+    <string name="design_surfaces">Dialogs, sheets and fields</string>
+    <string name="design_surface_custom">Custom corner radii</string>
+    <string name="design_dialog_radius">Dialogs</string>
+    <string name="design_sheet_radius">Bottom sheets</string>
+    <string name="design_field_radius">Text fields</string>
+    <string name="design_menu_radius">Drop-down menus</string>
+    <string name="design_try_dialog">Preview dialog</string>
+    <string name="design_try_sheet">Preview bottom sheet</string>
+    <string name="design_try_menu">Preview menu</string>
 </resources>

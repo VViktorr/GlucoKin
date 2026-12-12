@@ -80,6 +80,7 @@ fun StableModalBottomSheet(
     adaptiveHeight: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val options = tk.glucodata.ui.designsystem.effectControls()
     val heightPolicy = remember(sheetState, contentKey) { StableSheetHeightPolicy() }
 
     ModalBottomSheet(
@@ -89,7 +90,9 @@ fun StableModalBottomSheet(
         sheetState = sheetState,
         sheetMaxWidth = sheetMaxWidth,
         sheetGesturesEnabled = sheetGesturesEnabled,
-        shape = shape,
+        shape = if (options.customSurfaces) androidx.compose.foundation.shape.RoundedCornerShape(
+            topStart = options.sheetDp.dp, topEnd = options.sheetDp.dp
+        ) else shape,
         containerColor = containerColor,
         contentColor = contentColor,
         tonalElevation = tonalElevation,

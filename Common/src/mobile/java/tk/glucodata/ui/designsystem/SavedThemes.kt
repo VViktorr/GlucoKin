@@ -123,7 +123,7 @@ internal fun SavedThemes(draft: AppearanceProfile, preview: (AppearanceProfile) 
                                 Icon(tk.glucodata.ui.symbols.Symbols.SettingsFilled,
                                     contentDescription = stringResource(R.string.theme_store_manage, name))
                             }
-                            DropdownMenu(menu, { menu = false }) {
+                            StyledDropdownMenu(menu, { menu = false }) {
                                 for (item in ThemeAction.entries) if (item != ThemeAction.CREATE) {
                                     DropdownMenuItem(text = { Text(stringResource(item.title)) },
                                         onClick = { menu = false; begin(item, name) })

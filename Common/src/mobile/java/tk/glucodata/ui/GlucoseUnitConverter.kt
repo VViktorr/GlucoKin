@@ -11,7 +11,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import tk.glucodata.ui.components.StableModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,7 +45,7 @@ internal fun GlucoseUnitConverter(
     }?.takeIf { it.isFinite() }?.let { GlucoseFormatter.format(it, !inputIsMmol) }.orEmpty()
     val decimal = KeyboardOptions(keyboardType = KeyboardType.Decimal)
 
-    ModalBottomSheet(onDismissRequest = { open = false }) {
+    StableModalBottomSheet(onDismissRequest = { open = false }, adaptiveHeight = true) {
         Column(
             modifier = Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)

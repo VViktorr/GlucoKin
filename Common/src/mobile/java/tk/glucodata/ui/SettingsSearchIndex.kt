@@ -335,6 +335,8 @@ internal object SettingsSearchIndex {
                 R.string.design_settings_border, R.string.design_settings_shadow,
                 R.string.design_icon_motion, R.string.design_icon_speed, R.string.design_active_label,
                 R.string.design_reading_size, R.string.design_reading_font, R.string.design_reading_bold,
+                R.string.design_surfaces, R.string.design_dialog_radius, R.string.design_sheet_radius,
+                R.string.design_field_radius, R.string.design_menu_radius,
                 R.string.design_inputs, R.string.design_slider_height, R.string.design_choice_size,
                 R.string.design_switch_corners, R.string.design_tile_size, R.string.design_nav_size,
                 R.string.design_buttons, R.string.design_switch, R.string.design_motion, R.string.design_padding,

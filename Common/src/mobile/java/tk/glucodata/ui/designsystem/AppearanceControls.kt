@@ -52,7 +52,7 @@ internal fun DisplayOptions(profile: AppearanceProfile, update: (AppearanceProfi
             Spacer(Modifier.width(8.dp))
             Text(stringResource(modes.getValue(profile.mode)) + " ▾")
         }
-        DropdownMenu(modeMenu, { modeMenu = false }) {
+        StyledDropdownMenu(modeMenu, { modeMenu = false }) {
             modes.forEach { (mode, label) ->
                 DropdownMenuItem(text = { Text(stringResource(label)) },
                     onClick = { update(profile.copy(mode = mode)); modeMenu = false })
@@ -68,7 +68,7 @@ internal fun DisplayOptions(profile: AppearanceProfile, update: (AppearanceProfi
         OutlinedButton({ fonts = true }, Modifier.fillMaxWidth()) {
             Text(profile.font.displayName(context) + " ▾", fontFamily = profile.font.composeFamily(context))
         }
-        DropdownMenu(fonts, { fonts = false }) {
+        StyledDropdownMenu(fonts, { fonts = false }) {
             FontCatalog.Family.values().forEach { family ->
                 DropdownMenuItem(text = { Text(family.displayName(context), fontFamily = family.composeFamily(context)) },
                     onClick = { update(profile.copy(font = family)); fonts = false })
@@ -231,7 +231,7 @@ internal fun ReadingOptions(options: Controls, change: (Controls) -> Unit) {
             Text(families.firstOrNull { it.name == options.readingFont }?.displayName(context)
                 ?: stringResource(R.string.design_inherit_font))
         }
-        DropdownMenu(open, { open = false }) {
+        StyledDropdownMenu(open, { open = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.design_inherit_font)) },
                 onClick = { change(options.copy(readingFont = "")); open = false })
             families.forEach { family ->

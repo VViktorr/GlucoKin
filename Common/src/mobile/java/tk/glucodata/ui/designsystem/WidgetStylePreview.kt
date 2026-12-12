@@ -28,7 +28,7 @@ internal fun WidgetStylePreview(skin: Skin, black: Boolean) {
         OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(kind.labelRes) + " ▾")
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        StyledDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             WidgetKind.entries.forEach { option ->
                 DropdownMenuItem(text = { Text(stringResource(option.labelRes)) },
                     onClick = { kind = option; expanded = false })
