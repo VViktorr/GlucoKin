@@ -55,10 +55,10 @@ internal object BasalReminder {
     fun pending(c: Context,id: Long) = prefs(c).getString("pending$id", null)
     fun key(id: Long, day: String) = "basal-reminder/$id/$day"
     fun day(time: Long) = Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).toLocalDate().toString()
-    private fun intent(c: Context, action: String, id: Long, day: String): PendingIntent {
+    private fun intent(c: Context, action: String, id: Long, day: String, dueAt: Long = 0L): PendingIntent {
         val i = Intent(c, BasalReminderReceiver::class.java)
             .setAction(action).setData(Uri.parse("glucokin://basal/$id/$action"))
-            .putExtra("id", id).putExtra("day",day)
+            .putExtra("id", id).putExtra("day",day).putExtra("dueAt", dueAt)
         // User actions retain their original occurrence even when the next reminder opens.
         if (action != FIRE) i.data = Uri.parse("glucokin://basal/$id/$action/$day")
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -114,14 +114,29 @@ internal object BasalReminder {
     }
     private fun set(c: Context,id: Long,day: String,at: Long,action: String) {
         requireNotNull(c.getSystemService(AlarmManager::class.java)).setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,at,intent(c,action,id,day))
+            AlarmManager.RTC_WAKEUP,at,intent(c,action,id,day,at))
     }
+    // Resolve the original local slot, not the next one after delivery. A late
+    // broadcast must still belong to its own day, including around midnight.
+    private fun scheduledAt(p: BasalPlan, occurrence: String): Long? {
+        val day = try { LocalDate.parse(occurrence.substringBefore('@')) }
+            catch (_: DateTimeException) { return null }
+        val slot = p.slots(day).firstOrNull { p.occurrence(day, it) == occurrence } ?: return null
+        return day.atStartOfDay().plusMinutes(slot.toLong()).atZone(ZoneId.systemDefault())
+            .toInstant().toEpochMilli()
+    }
+
+    private fun logTiming(kind: String, due: Long, received: Long, event: String) {
+        android.util.Log.i("BasalReminder", "$kind $event due=${Instant.ofEpochMilli(due)} " +
+            "actual=${Instant.ofEpochMilli(received)} deltaMs=${received - due}")
+    }
+
     fun clear(c: Context,id: Long) {
         BasalAlarmEffects.stop("basal$id")
         pending(c,id)?.let { date ->
             requireNotNull(c.getSystemService(AlarmManager::class.java)).cancel(intent(c,"basal.repeat",id,date))
         }
-        prefs(c).edit().remove("pending$id").remove("repeat$id").apply()
+        prefs(c).edit().remove("pending$id").remove("repeat$id").remove("snoozed$id").apply()
         requireNotNull(c.getSystemService(NotificationManager::class.java)).cancel("basal$id",1)
     }
     private fun notificationManager(c: Context): NotificationManager {
@@ -163,7 +178,7 @@ internal object BasalReminder {
         BasalAlarmEffects.play(c,TEST,config)
         if (config.deliveryMode != AlertDeliveryMode.NOTIFICATION_ONLY && !BasalAlarmEffects.glucoseAlertActive()) showScreen(c,screen)
     }
-    private fun notify(c: Context,p: BasalPlan,date: String, fromAlarm: Boolean = false) {
+    private fun notify(c: Context,p: BasalPlan,date: String, fromAlarm: Boolean = false, kind: String = "restore", due: Long? = null) {
         val config = BasalAlertOptions.read(c,p.id)
         if (!config.isActiveNow() || plan(c,p.id) != p) return
         prefs(c).edit().putString("pending${p.id}",date).apply()
@@ -181,6 +196,7 @@ internal object BasalReminder {
         if (fullScreen) n.setFullScreenIntent(open,true)
         if (p.medication) n.addAction(0,c.getString(R.string.medication_dismiss),intent(c,CONFIRM,p.id,date))
         else if (p.dose.isNotBlank() && RestrictedMode.current().canEditJournal) n.addAction(0,c.getString(R.string.basal_confirm),intent(c,CONFIRM,p.id,date))
+        if (due != null) logTiming(kind, due, System.currentTimeMillis(), "dispatch")
         BasalAlarmEffects.play(c,"basal${p.id}",config)
         nm.notify("basal${p.id}",1,n.build())
         // FIRE and repeat already run from AlarmManager. Do not start a window on boot or time changes.
@@ -190,7 +206,7 @@ internal object BasalReminder {
             showScreen(c,screen)
         }
     }
-    suspend fun handle(c: Context,i: Intent) {
+    suspend fun handle(c: Context,i: Intent, received: Long) {
         val id = i.getLongExtra("id",-1)
         val date = i.getStringExtra("day").orEmpty()
         if (i.action in setOf(Intent.ACTION_BOOT_COMPLETED,Intent.ACTION_TIME_CHANGED,Intent.ACTION_TIMEZONE_CHANGED,Intent.ACTION_MY_PACKAGE_REPLACED)) {
@@ -199,22 +215,53 @@ internal object BasalReminder {
                 val old = pending(c,p.id) ?: continue
                 val at = prefs(c).getLong("repeat${p.id}",0)
                 if (old.substringBefore('@') != LocalDate.now().toString() || (!p.medication && JournalRepository().hasEntryWithSourceRecordId(key(p.id,old)))) clear(c,p.id)
+                // A clock rollback can move an already displayed occurrence into
+                // the future. schedule() above has armed its original slot again.
+                else if ((scheduledAt(p, old) ?: Long.MAX_VALUE) > System.currentTimeMillis()) clear(c,p.id)
                 else if (at > System.currentTimeMillis()) set(c,p.id,old,at,"basal.repeat")
-                else notify(c,p,old)
+                else notify(c,p,old, due = at.takeIf { it > 0L } ?: scheduledAt(p,old))
             }
             return
         }
         val p = plan(c,id) ?: return
-        if (i.action == FIRE) {
-            schedule(c,p)
-            prefs(c).edit().remove("attempt$id").apply()
+        val action = i.action ?: return
+        if (action != FIRE && pending(c,id) != date) return
+        val store = prefs(c)
+        val due = when (action) {
+            FIRE -> scheduledAt(p, date) ?: return
+            "basal.repeat" -> store.getLong("repeat$id", 0L).takeIf { it > 0L } ?: return
+            else -> null
         }
-        else if (pending(c,id) != date) return
+        val kind = when {
+            action == FIRE -> "scheduled"
+            store.getBoolean("snoozed$id", false) -> "snooze"
+            else -> "retry"
+        }
+        if (due != null) {
+            // Old APKs did not include dueAt. A mismatching timestamp means
+            // this broadcast was already superseded by a plan change or snooze.
+            if (i.getLongExtra("dueAt", due) != due) {
+                logTiming(kind, due, received, "superseded")
+                return
+            }
+            if (System.currentTimeMillis() < due) {
+                logTiming(kind, due, received, "early-rearmed")
+                set(c,id,date,due,action)
+                return
+            }
+            logTiming(kind, due, received, "received")
+            if (action == FIRE) {
+                schedule(c,p)
+                store.edit().remove("attempt$id").remove("repeat$id").remove("snoozed$id").apply()
+            } else {
+                store.edit().remove("repeat$id").remove("snoozed$id").apply()
+            }
+        }
         if (!p.medication && JournalRepository().hasEntryWithSourceRecordId(key(id,date))) { clear(c,id); return }
         when (i.action) {
             FIRE, "basal.repeat" -> {
                 val config = BasalAlertOptions.read(c,id)
-                notify(c,p,date,fromAlarm = true)
+                notify(c,p,date,fromAlarm = true, kind = kind, due = due)
                 val count = prefs(c).getInt("attempt$id",0)
                 if (config.isActiveNow() && config.retryEnabled && (config.retryCount == 0 || count < config.retryCount)) {
                     val at = System.currentTimeMillis() + config.retryIntervalMinutes.coerceAtLeast(1)*60_000L
@@ -225,8 +272,8 @@ internal object BasalReminder {
             LATER -> {
                 BasalAlarmEffects.stop("basal$id")
                 val at = System.currentTimeMillis() + BasalAlertOptions.read(c,id).defaultSnoozeMinutes.coerceAtLeast(1) * 60_000L
+                store.edit().putLong("repeat$id",at).putBoolean("snoozed$id",true).apply()
                 set(c,id,date,at,"basal.repeat")
-                prefs(c).edit().putLong("repeat$id",at).apply()
                 requireNotNull(c.getSystemService(NotificationManager::class.java)).cancel("basal$id",1)
             }
             CONFIRM -> confirm(c,p,date,p.dose,System.currentTimeMillis())
@@ -249,9 +296,10 @@ internal object BasalReminder {
 }
 class BasalReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context,intent: Intent) {
+        val received = System.currentTimeMillis()
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
-            try { BasalReminder.handle(context,intent) }
+            try { BasalReminder.handle(context,intent,received) }
             finally { pending.finish() }
         }
     }

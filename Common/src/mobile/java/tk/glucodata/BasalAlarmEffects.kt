@@ -85,6 +85,7 @@ internal object BasalAlarmEffects {
                             it.setVolume(volume,volume)
                             boost = AlertSoundBoost.attach(it.audioSessionId,config.soundVolumePercent)
                             it.start()
+                            android.util.Log.i("BasalReminder", "sound started at=${java.time.Instant.now()} configuredDelayMs=$delay")
                         }
                     }
                     audio.prepareAsync()
