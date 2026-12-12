@@ -48,6 +48,8 @@ internal fun DisplayOptions(profile: AppearanceProfile, update: (AppearanceProfi
     Text(stringResource(R.string.design_mode), style = MaterialTheme.typography.titleMedium)
     Box {
         OutlinedButton({ modeMenu = true }, Modifier.fillMaxWidth()) {
+            ModeIcon(tk.glucodata.ui.phoneDarkTheme(profile.mode), options)
+            Spacer(Modifier.width(8.dp))
             Text(stringResource(modes.getValue(profile.mode)) + " ▾")
         }
         DropdownMenu(modeMenu, { modeMenu = false }) {

@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import tk.glucodata.ui.components.iconMotion
+import tk.glucodata.ui.symbols.Symbols
 import tk.glucodata.FontCatalog
 import tk.glucodata.ui.ThemeMode
 import tk.glucodata.ui.phoneDarkTheme
@@ -165,9 +167,11 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     }
                     if (selected == Area.APP) {
                         if (skin == Skin.CONTRAST) Text(stringResource(R.string.design_contrast_accent))
-                        else AccentPicker(accent, dark, options.customAccent) { value, seed ->
-                            profile = profile.copy(accent = value, controls = options.copy(customAccent = seed))
-                            message = 0
+                        else CompositionLocalProvider(LocalPreviewControls provides options) {
+                            AccentPicker(accent, dark, options.customAccent) { value, seed ->
+                                profile = profile.copy(accent = value, controls = options.copy(customAccent = seed))
+                                message = 0
+                            }
                         }
                         OptionsGroup(R.string.design_text_layout) {
                             TextAndLayout(profile, skin) { profile = profile.copy(controls = it); message = 0 }
@@ -271,6 +275,9 @@ private fun AccentPicker(value: Accent, dark: Boolean, seed: Int, select: (Accen
     Text(stringResource(R.string.design_accent), style = MaterialTheme.typography.labelLarge)
     Box {
         OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Symbols.PaletteFilled, null, Modifier.size(24.dp)
+                .iconMotion(Symbols.PaletteFilled.name, value to seed, MaterialTheme.colorScheme.primary))
+            Spacer(Modifier.width(8.dp))
             AccentSwatch(value, dark, seed)
             Text(labels[value.ordinal] + " ▾")
         }
