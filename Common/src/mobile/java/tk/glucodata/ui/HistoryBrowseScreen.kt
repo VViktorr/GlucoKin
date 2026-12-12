@@ -434,6 +434,8 @@ fun HistoryBrowseScreen(
     graphHigh: Float,
     targetLow: Float,
     targetHigh: Float,
+    veryLowThreshold: Float,
+    veryHighThreshold: Float,
     graphSmoothingMinutes: Int,
     /** The window the reading itself carries here; see DataSmoothing.localSmoothingMinutes. */
     evaluationSmoothingMinutes: Int,
@@ -770,6 +772,8 @@ fun HistoryBrowseScreen(
                                 graphHigh = graphHigh,
                                 targetLow = targetLow,
                                 targetHigh = targetHigh,
+                                veryLowThreshold = veryLowThreshold,
+                                veryHighThreshold = veryHighThreshold,
                                 unit = unit,
                                 viewMode = viewMode,
                                 calibrations = calibrations,

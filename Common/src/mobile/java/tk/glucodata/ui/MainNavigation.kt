@@ -180,6 +180,8 @@ private fun HistoryRoute(
     val graphHigh by dashboardViewModel.graphHigh.collectAsStateWithLifecycle()
     val targetLow by dashboardViewModel.targetLow.collectAsStateWithLifecycle()
     val targetHigh by dashboardViewModel.targetHigh.collectAsStateWithLifecycle()
+    val veryLowThreshold by dashboardViewModel.veryLowThreshold.collectAsStateWithLifecycle()
+    val veryHighThreshold by dashboardViewModel.veryHighThreshold.collectAsStateWithLifecycle()
     val chartSmoothingMinutes by dashboardViewModel.chartSmoothingMinutes.collectAsStateWithLifecycle()
     val dataSmoothingTargets by dashboardViewModel.dataSmoothingTargets.collectAsStateWithLifecycle()
     val visualSmoothingMinutes = tk.glucodata.DataSmoothing.graphSmoothingMinutes(
@@ -234,6 +236,8 @@ private fun HistoryRoute(
         graphHigh = graphHigh,
         targetLow = targetLow,
         targetHigh = targetHigh,
+        veryLowThreshold = veryLowThreshold,
+        veryHighThreshold = veryHighThreshold,
         graphSmoothingMinutes = visualSmoothingMinutes,
         evaluationSmoothingMinutes = evaluationSmoothingMinutes,
         graphCollapseMinutes = visualCollapseMinutes,
@@ -370,6 +374,8 @@ private fun JournalRoute(
     val graphHigh by dashboardViewModel.graphHigh.collectAsStateWithLifecycle()
     val targetLow by dashboardViewModel.targetLow.collectAsStateWithLifecycle()
     val targetHigh by dashboardViewModel.targetHigh.collectAsStateWithLifecycle()
+    val veryLowThreshold by dashboardViewModel.veryLowThreshold.collectAsStateWithLifecycle()
+    val veryHighThreshold by dashboardViewModel.veryHighThreshold.collectAsStateWithLifecycle()
     val chartSmoothingMinutes by dashboardViewModel.chartSmoothingMinutes.collectAsStateWithLifecycle()
     val dataSmoothingTargets by dashboardViewModel.dataSmoothingTargets.collectAsStateWithLifecycle()
     val visualSmoothingMinutes = tk.glucodata.DataSmoothing.graphSmoothingMinutes(
@@ -438,6 +444,8 @@ private fun JournalRoute(
         graphHigh = graphHigh,
         targetLow = targetLow,
         targetHigh = targetHigh,
+        veryLowThreshold = veryLowThreshold,
+        veryHighThreshold = veryHighThreshold,
         graphSmoothingMinutes = visualSmoothingMinutes,
         graphCollapseMinutes = visualCollapseMinutes,
         previewWindowMode = previewWindowMode,
