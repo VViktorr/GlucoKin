@@ -1,48 +1,34 @@
 package tk.glucodata.ui.designsystem
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import tk.glucodata.ui.components.SettingsItem
 import tk.glucodata.ui.journal.JournalMetricCard
 import tk.glucodata.ui.symbols.Symbols
 import tk.glucodata.data.journal.JournalEntryType
 import tk.glucodata.R
-import tk.glucodata.WidgetAppearance
 import tk.glucodata.ui.sensorElapsedOverlay
 
-// Illustrative data only. Never subscribe to a sensor or schedule an alarm from settings.
+// Widgets read the local display snapshot. Alarm examples never schedule notifications.
 @Composable
 internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmodel.DashboardViewModel, alarm: AlarmSample) {
     val colors = MaterialTheme.colorScheme
     val widget = area == Area.WIDGETS
     val primary = area == Area.BARS
     val radius = when (area) {
-        Area.WIDGETS -> WidgetAppearance.resolve(skin.name,"cornerRadiusDp",16).coerceIn(0,24).dp
         Area.ALARMS -> skin.radius(32.dp)
         Area.STATS -> skin.radius(20.dp)
         else -> skin.radius(16.dp)
     }
-    val night = isSystemInDarkTheme()
-    val ink = when {
-        primary -> colors.onPrimaryContainer
-        widget -> Color(WidgetAppearance.foreground(skin.name, night,
-            if (night) android.graphics.Color.WHITE else 0xFF1D1B20.toInt()))
-        else -> colors.onSurface
-    }
+    val ink = if (primary) colors.onPrimaryContainer else colors.onSurface
     val background = when {
         primary -> colors.primaryContainer
-        widget -> Color(WidgetAppearance.surface(skin.name, night)).copy(alpha = WidgetAppearance.resolve(skin.name,"opacity",92)/100f)
+        widget -> colors.background
         area == Area.SETTINGS || area == Area.JOURNAL -> colors.background
         area == Area.NAV -> colors.surfaceContainer
         else -> colors.surfaceContainerHigh
@@ -53,7 +39,7 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
             1f - 6.25f / 14f, colors.sensorElapsedColor(background, ink, skin)
         ) else Modifier
         Column(sample.padding(skin.spacing), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (area != Area.HERO) Text(stringResource(R.string.design_sample), style = MaterialTheme.typography.labelMedium)
+            if (area != Area.HERO && !widget) Text(stringResource(R.string.design_sample), style = MaterialTheme.typography.labelMedium)
             when (area) {
                 Area.SETTINGS -> SettingsItem(
                     title = stringResource(R.string.design_title),
@@ -100,23 +86,7 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
                     }
                 }
                 Area.HERO -> GlucoseStylePreview(skin, model)
-                Area.WIDGETS -> {
-                    val sampleUnit = model.unit.collectAsStateWithLifecycle().value
-                    val value = if (sampleUnit == "mmol/L") String.format(java.util.Locale.getDefault(), "%.1f", 124f / 18.016f) else "124"
-                    Text("$value → $sampleUnit", style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight(WidgetAppearance.resolve(skin.name,"primaryFontWeight",400)))
-                    Canvas(Modifier.fillMaxWidth().height(3.dp)) {
-                        val step = size.width / 14f
-                        for (day in 0 until 14) {
-                            val x = day * step
-                            val y = size.height / 2f
-                            val width = step * .8f
-                            drawLine(Color.Gray.copy(alpha = .5f), Offset(x,y), Offset(x+width,y), size.height)
-                            val part = (6.25f-day).coerceIn(0f,1f)
-                            if (part > 0f) drawLine(ink, Offset(x,y), Offset(x+width*part,y), size.height)
-                        }
-                    }
-                }
+                Area.WIDGETS -> WidgetStylePreview(skin)
                 Area.APP -> {
                     Text(skin.label,style=MaterialTheme.typography.titleLarge)
                     LinearProgressIndicator(progress={ .68f },modifier=Modifier.fillMaxWidth())

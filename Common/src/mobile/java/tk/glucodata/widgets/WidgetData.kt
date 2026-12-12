@@ -90,7 +90,13 @@ object WidgetDataSource {
         } catch (_: Throwable) { fallback }
     }
 
-    fun load(context: Context, historyMillis: Long): WidgetSnapshot {
+    fun load(context: Context, historyMillis: Long): WidgetSnapshot =
+        read(context, historyMillis, armDeadline = true)
+
+    internal fun preview(context: Context, historyMillis: Long): WidgetSnapshot =
+        read(context, historyMillis, armDeadline = false)
+
+    private fun read(context: Context, historyMillis: Long, armDeadline: Boolean): WidgetSnapshot {
         val now = System.currentTimeMillis()
         val serial = WidgetDisplaySource.resolveActiveSensorSerial()
         val current = WidgetDisplaySource.resolveWidgetSnapshot(Notify.glucosetimeout, serial)
@@ -98,7 +104,7 @@ object WidgetDataSource {
         val display = WidgetDisplaySource.resolveDisplaySnapshot(current, history, serial)
         val state = WidgetDisplaySource.resolveDataState(display, history, serial)
         val viewMode = display?.viewMode ?: WidgetDisplaySource.resolveViewMode(serial)
-        if (state.isFresh) {
+        if (armDeadline && state.isFresh) {
             tk.glucodata.GlucoseUpdateBroadcaster.armFreshnessDeadline(state.latestTimestampMillis)
         }
         val status = statusText(context, serial, state)

@@ -81,18 +81,25 @@ object WidgetUpdater {
         }
     }
 
+    internal fun historyWindow(kind: WidgetKind, config: WidgetConfig): Long {
+        val minimum = 30 * 60_000L
+        if (kind.hasGraph) return maxOf(minimum, config.graphHours * 3_600_000L)
+        if (!kind.hasStats) return minimum
+        if (config.statsPeriod != WidgetStatsPeriod.TODAY) return config.statsPeriod.hours * 3_600_000L
+        val now = System.currentTimeMillis()
+        val midnight = java.util.Calendar.getInstance().apply {
+            timeInMillis = now
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        return maxOf(minimum, now - midnight.timeInMillis)
+    }
+
     private fun render(context:Context,manager:AppWidgetManager,targets:Map<WidgetKind,IntArray>){
         val configs=targets.keys.associateWith { WidgetConfigStore.load(context,it) }
-        val now=System.currentTimeMillis()
-        var history=30*60_000L
-        configs.forEach { (kind,c) ->
-            if(kind.hasGraph) history=maxOf(history,c.graphHours*3_600_000L)
-            if(kind.hasStats) history=maxOf(history,when(c.statsPeriod){
-                WidgetStatsPeriod.TODAY -> now-java.util.Calendar.getInstance().apply{timeInMillis=now;set(java.util.Calendar.HOUR_OF_DAY,0);set(java.util.Calendar.MINUTE,0);set(java.util.Calendar.SECOND,0);set(java.util.Calendar.MILLISECOND,0)}.timeInMillis
-                WidgetStatsPeriod.DAY -> 24*3_600_000L
-                WidgetStatsPeriod.WEEK -> 7*24*3_600_000L
-            })
-        }
+        val history = configs.maxOfOrNull { (kind, config) -> historyWindow(kind, config) } ?: 30 * 60_000L
         val snapshot=WidgetDataSource.load(context,history)
         val wantsWeather = targets.containsKey(WidgetKind.CLOCK_WEATHER) &&
             configs[WidgetKind.CLOCK_WEATHER]?.showWeather == true
