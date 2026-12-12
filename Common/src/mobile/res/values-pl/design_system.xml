@@ -15,4 +15,7 @@
         <item>Widżety</item>
         <item>Nawigacja</item>
     </string-array>
+    <string name="design_sample">Przykładowy podgląd</string>
+    <string name="design_alarm_sample">Niski poziom glukozy</string>
+    <string name="design_reset">Przywróć Classic dla całości</string>
 </resources>

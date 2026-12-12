@@ -111,8 +111,7 @@ internal fun Skin.shapes() = when(this) {
 }
 
 @Composable
-internal fun areaPalette(area: Area): ColorScheme {
-    val skin = Design.skin(area)
+internal fun areaPalette(area: Area, skin: Skin = Design.skin(area)): ColorScheme {
     val dark = LocalBaseDark.current || skin == Skin.AMOLED
     val colors = skin.palette(phoneColorScheme(dark), dark)
     if (area != Area.NAV || skin == Skin.CLASSIC) return colors

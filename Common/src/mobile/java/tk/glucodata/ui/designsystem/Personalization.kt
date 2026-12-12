@@ -7,6 +7,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
@@ -14,15 +16,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 import tk.glucodata.R
-import tk.glucodata.ui.phoneColorScheme
 
 @Composable
 internal fun Personalization(close: () -> Unit) {
     val labels = stringArrayResource(R.array.design_areas)
-    var draft by remember { mutableStateOf(Design.styles) }
-    var selected by remember { mutableStateOf(Area.APP) }
+    var draft by rememberSaveable(stateSaver = Saver<Map<Area,Skin>,String>(
+        save = { Design.encode(it) }, restore = { runCatching { Design.decode(it) }.getOrNull() }
+    )) { mutableStateOf(Design.styles) }
+    var selected by rememberSaveable { mutableStateOf(Area.APP) }
     val skin = draft[selected] ?: draft[Area.APP] ?: Skin.CLASSIC
-    val dark = LocalBaseDark.current || skin == Skin.AMOLED
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
     var message by remember { mutableIntStateOf(0) }
@@ -71,21 +73,29 @@ internal fun Personalization(close: () -> Unit) {
                 }
                 val preview = if (selected == Area.ALARMS)
                     alarmColors(skin, tk.glucodata.ui.severityColorScheme(tk.glucodata.ui.AlarmSeverity.LOW))
-                else skin.palette(phoneColorScheme(dark),dark)
+                else areaPalette(selected,skin)
                 MaterialTheme(colorScheme=preview,shapes=skin.shapes(),typography=skin.typography()) {
-                    Surface(color=preview.surfaceContainerHigh,contentColor=preview.onSurface,shape=MaterialTheme.shapes.large) {
-                        Column(Modifier.fillMaxWidth().padding(skin.spacing)) {
-                            Text(labels[selected.ordinal],style=MaterialTheme.typography.labelMedium,color=preview.onSurfaceVariant)
-                            Text(skin.label,style=MaterialTheme.typography.titleLarge)
-                            LinearProgressIndicator(progress={ .68f },modifier=Modifier.fillMaxWidth().padding(top=14.dp))
+                    StylePreview(selected,skin)
+                }
+                var choices by remember { mutableStateOf(false) }
+                val inherited = selected != Area.APP && selected !in draft
+                Box {
+                    OutlinedButton(onClick={ choices=true },modifier=Modifier.fillMaxWidth()) {
+                        val prefix = if (inherited) stringResource(R.string.design_inherit) + " · " else ""
+                        Text(prefix + skin.label + " ▾")
+                    }
+                    DropdownMenu(expanded=choices,onDismissRequest={ choices=false }) {
+                        if (selected != Area.APP) DropdownMenuItem(
+                            text={ Text(stringResource(R.string.design_inherit)) },
+                            onClick={ draft=draft-selected; choices=false; message=0 })
+                        Skin.entries.forEach { option ->
+                            DropdownMenuItem(text={ Text(option.label) },
+                                onClick={ draft=draft+(selected to option); choices=false; message=0 })
                         }
                     }
                 }
-                if (selected != Area.APP) FilterChip(selected=selected !in draft,
-                    onClick={ draft=draft-selected },label={ Text(stringResource(R.string.design_inherit)) })
-                Skin.entries.forEach { option ->
-                    FilterChip(selected=(draft[selected] ?: if (selected==Area.APP) Skin.CLASSIC else null)==option,
-                        onClick={ draft=draft+(selected to option) },label={ Text(option.label) },modifier=Modifier.fillMaxWidth())
+                TextButton(onClick={ draft=emptyMap(); selected=Area.APP; message=0 }) {
+                    Text(stringResource(R.string.design_reset))
                 }
                 Row {
                     TextButton(onClick={ load.launch(arrayOf("application/json","text/plain")) }) { Text(stringResource(R.string.design_load)) }

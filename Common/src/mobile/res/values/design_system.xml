@@ -15,4 +15,7 @@
         <item>Widgets</item>
         <item>Navigation</item>
     </string-array>
+    <string name="design_sample">Sample preview</string>
+    <string name="design_alarm_sample">Low glucose</string>
+    <string name="design_reset">Restore Classic for all</string>
 </resources>
