@@ -47,6 +47,17 @@ class SensorTraceRingTests {
     }
 
     @Test
+    fun shortSensorAliasesPreserveLogcatTimesAndExistingAliases() {
+        val alias = LogPrivacy.sensorAlias("2")
+        val prefix = "12-12 21:48:46.232 30319 30319 I BasalReminder: "
+        val timing = "due=2026-12-12T21:50:00+01:00 deltaMs=-73200ms"
+        val expected = prefix + timing + " sensor=$alias"
+        assertEquals(expected, LogPrivacy.sanitizeExportLine(prefix + timing + " sensor=2"))
+        assertEquals(expected, LogPrivacy.sanitizeExportLine(expected))
+        assertEquals("[device]", LogPrivacy.sanitizeExportLine("12:23:34:45:56:67"))
+    }
+
+    @Test
     fun theNoiseFilterStillAppliesToCapturedLines() {
         SensorTraceRing.add('I', "SensorBluetooth", "getdataptr(D76C7BB368A3) Libre2")
         SensorTraceRing.add('W', "Anytime", "No sensor data for 300s - forcing reconnect")

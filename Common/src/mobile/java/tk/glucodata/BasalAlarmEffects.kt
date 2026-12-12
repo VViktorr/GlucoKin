@@ -7,6 +7,13 @@ import android.net.Uri
 import android.os.*
 import tk.glucodata.alerts.*
 
+// Only fixed event names and timings. Never include a medication, dose or plan ID.
+internal fun logReminderTiming(message: String) {
+    if (!BuildConfig.DEBUG) return
+    android.util.Log.i("BasalReminder", message)
+    if (Log.doLog) Log.i("BasalReminder", message)
+}
+
 /** Effects for a scheduled reminder, with no ownership of glucose alarm acknowledgement. */
 internal object BasalAlarmEffects {
     private val handler = Handler(Looper.getMainLooper())
@@ -85,7 +92,7 @@ internal object BasalAlarmEffects {
                             it.setVolume(volume,volume)
                             boost = AlertSoundBoost.attach(it.audioSessionId,config.soundVolumePercent)
                             it.start()
-                            android.util.Log.i("BasalReminder", "sound started at=${java.time.Instant.now()} configuredDelayMs=$delay")
+                            logReminderTiming("sound started at=${java.time.OffsetDateTime.now()} configuredDelay=${delay}ms")
                         }
                     }
                     audio.prepareAsync()

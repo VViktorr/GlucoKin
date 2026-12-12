@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.*
 import tk.glucodata.BasalAlarmEffects
+import tk.glucodata.logReminderTiming
 import tk.glucodata.alerts.AlertDeliveryMode
 import tk.glucodata.RestrictedMode
 import tk.glucodata.R
@@ -115,6 +116,12 @@ internal object BasalReminder {
     private fun set(c: Context,id: Long,day: String,at: Long,action: String) {
         requireNotNull(c.getSystemService(AlarmManager::class.java)).setExactAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,at,intent(c,action,id,day,at))
+        val kind = when {
+            action == FIRE -> "scheduled"
+            prefs(c).getBoolean("snoozed$id",false) -> "snooze"
+            else -> "retry"
+        }
+        logReminderTiming("$kind armed due=${localStamp(at)}")
     }
     // Resolve the original local slot, not the next one after delivery. A late
     // broadcast must still belong to its own day, including around midnight.
@@ -126,9 +133,12 @@ internal object BasalReminder {
             .toInstant().toEpochMilli()
     }
 
+    private fun localStamp(ms: Long) =
+        Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toOffsetDateTime()
+
     private fun logTiming(kind: String, due: Long, received: Long, event: String) {
-        android.util.Log.i("BasalReminder", "$kind $event due=${Instant.ofEpochMilli(due)} " +
-            "actual=${Instant.ofEpochMilli(received)} deltaMs=${received - due}")
+        logReminderTiming("$kind $event due=${localStamp(due)} " +
+            "actual=${localStamp(received)} deltaMs=${received - due}ms")
     }
 
     fun clear(c: Context,id: Long) {
@@ -165,6 +175,7 @@ internal object BasalReminder {
     }
 
     fun test(c: Context, plan: BasalPlan) {
+        logReminderTiming("test requested at=${OffsetDateTime.now()}")
         val config = BasalAlertOptions.read(c,plan.id)
         val screen = screenIntent(c,TEST,plan.id,"preview")
             .putExtra("medication",plan.medication).putExtra("name",plan.name).putExtra("minute",plan.minute).putExtra("dose",plan.dose)

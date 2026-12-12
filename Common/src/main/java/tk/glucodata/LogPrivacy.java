@@ -8,6 +8,10 @@ import java.util.regex.Pattern;
 @androidx.annotation.Keep
 public final class LogPrivacy {
     private static final Map<String, String> identities = new LinkedHashMap<>();
+    // A numeric slot (e.g. "2") is also a substring of times, serials and aliases.
+    // Replace complete slots only, after full identities and sensitive values.
+    private static final Map<String, Pattern> slots = new LinkedHashMap<>();
+    private static final Pattern SLOT = Pattern.compile("[0-9]{1,3}");
     private static int nextSensor;
     private static final java.util.Set<String> nativeRegistered = new java.util.HashSet<>();
     private static final Pattern SECRET = Pattern.compile(
@@ -44,6 +48,9 @@ public final class LogPrivacy {
     }
 
     private static void register(String identity, String alias) {
+        if (SLOT.matcher(identity).matches() && !slots.containsKey(identity)) {
+            slots.put(identity, Pattern.compile("(?<![A-Za-z0-9])(?<!sensor-)(?<![0-9][:.-])" + identity + "(?![A-Za-z0-9])(?![:.-][0-9])"));
+        }
         if (Applic.Nativesloaded && !nativeRegistered.contains(identity)) {
             try { registerNative(identity, alias); nativeRegistered.add(identity); }
             catch (UnsatisfiedLinkError ignored) { /* startup / old native library: Java stays protected */ }
@@ -62,10 +69,14 @@ public final class LogPrivacy {
         if (message == null) return null;
         if (SECRET.matcher(message).find()) return "[sensitive log omitted]";
         for (Map.Entry<String, String> entry : identities.entrySet())
-            message = message.replace(entry.getKey(), entry.getValue());
+            if (!slots.containsKey(entry.getKey()))
+                message = message.replace(entry.getKey(), entry.getValue());
         message = MAC.matcher(message).replaceAll("[device]");
         message = SERIAL.matcher(message).replaceAll("[sensor]");
         message = POINTER.matcher(message).replaceAll("[address omitted]");
-        return HEX.matcher(message).replaceAll("[bytes omitted]");
+        message = HEX.matcher(message).replaceAll("[bytes omitted]");
+        for (Map.Entry<String, Pattern> slot : slots.entrySet())
+            message = slot.getValue().matcher(message).replaceAll(identities.get(slot.getKey()));
+        return message;
     }
 }

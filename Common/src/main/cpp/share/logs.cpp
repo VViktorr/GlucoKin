@@ -28,6 +28,7 @@ namespace {
 struct PrivacyState {
     std::mutex mutex;
     std::map<std::string, std::string> identities;
+    std::map<std::string, std::string> slots;
 };
 
 PrivacyState &privacyState() {
@@ -42,7 +43,9 @@ extern "C" void privacy_log_identity(const char *identity, const char *alias) {
     if (!identity || !*identity || !alias) return;
     auto &state = privacyState();
     std::lock_guard<std::mutex> lock(state.mutex);
-    state.identities[identity] = alias;
+    const std::string value(identity);
+    const bool slot = value.size() <= 3 && value.find_first_not_of("0123456789") == std::string::npos;
+    (slot ? state.slots : state.identities)[value] = alias;
 }
 extern "C" const char *privacy_log_message(const char *message, size_t length) {
     static thread_local std::string safe;
@@ -71,6 +74,32 @@ extern "C" const char *privacy_log_message(const char *message, size_t length) {
     safe = std::regex_replace(safe, serial, "[sensor]");
     safe = std::regex_replace(safe, pointer, "[address omitted]");
     safe = std::regex_replace(safe, hex, "[bytes omitted]");
+    // As in LogPrivacy.java, do not rewrite digits inside longer tokens or sensor-N.
+    {
+        auto &state = privacyState();
+        std::lock_guard<std::mutex> lock(state.mutex);
+        const auto token = [](char c) {
+            return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+        };
+        const auto numericPart = [](char separator, char digit) {
+            return (separator == ':' || separator == '.' || separator == '-') && digit >= '0' && digit <= '9';
+        };
+        for (const auto &entry : state.slots) {
+            size_t at = 0;
+            while ((at = safe.find(entry.first, at)) != std::string::npos) {
+                const size_t end = at + entry.first.size();
+                if ((at && token(safe[at - 1])) || (end < safe.size() && token(safe[end])) ||
+                    (at >= 2 && numericPart(safe[at - 1], safe[at - 2])) ||
+                    (end + 1 < safe.size() && numericPart(safe[end], safe[end + 1])) ||
+                    (at >= 7 && safe.compare(at - 7, 7, "sensor-") == 0)) {
+                    at = end;
+                    continue;
+                }
+                safe.replace(at, entry.first.size(), entry.second);
+                at += entry.second.size();
+            }
+        }
+    }
     return safe.c_str();
 }
 
