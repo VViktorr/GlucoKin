@@ -72,6 +72,8 @@
         android:label="@string/app_display_name"
         android:theme="@style/AppTheme">
         <activity android:name=".ui.journal.BasalReminderActivity" android:exported="false"
+            android:taskAffinity="" android:autoRemoveFromRecents="true"
+            android:theme="@style/Theme.AppCompat.NoActionBar"
             android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true"/>
         <receiver android:name=".ui.journal.BasalReminderReceiver" android:exported="false">
             <intent-filter>

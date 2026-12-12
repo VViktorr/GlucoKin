@@ -3,11 +3,8 @@ package tk.glucodata.ui.journal
 import android.app.*
 import android.content.*
 import android.net.Uri
-import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.*
-import tk.glucodata.alerts.AlertStateTracker
-import tk.glucodata.alerts.AlertType
 import tk.glucodata.BasalAlarmEffects
 import tk.glucodata.alerts.AlertDeliveryMode
 import tk.glucodata.RestrictedMode
@@ -30,7 +27,7 @@ internal object BasalReminder {
     const val LATER = "basal.later"
     const val CONFIRM = "basal.confirm"
     const val OPEN = "basal.open"
-    private const val CHANNEL = "basal_reminder_visual_v2"
+    internal const val CHANNEL = "basal_reminder_visual_v2"
     private fun prefs(c: Context) = c.getSharedPreferences("daily_basal_reminders", Context.MODE_PRIVATE)
     fun plan(c: Context, id: Long): BasalPlan? {
         val p = prefs(c)
@@ -43,14 +40,13 @@ internal object BasalReminder {
     fun key(id: Long, day: String) = "basal-reminder/$id/$day"
     fun day(time: Long) = Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).toLocalDate().toString()
     private fun intent(c: Context, action: String, id: Long, day: String): PendingIntent {
-        val activity = action == OPEN
-        val i = Intent(c, if (activity) BasalReminderActivity::class.java else BasalReminderReceiver::class.java)
+        val i = Intent(c, BasalReminderReceiver::class.java)
             .setAction(action).setData(Uri.parse("glucokin://basal/$id/$action"))
             .putExtra("id", id).putExtra("day",day)
         // User actions retain their original occurrence even when the next reminder opens.
         if (action != FIRE) i.data = Uri.parse("glucokin://basal/$id/$action/$day")
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        return if (activity) PendingIntent.getActivity(c,0,i,flags) else PendingIntent.getBroadcast(c,0,i,flags)
+        return PendingIntent.getBroadcast(c,0,i,flags)
     }
     fun configure(c: Context, p: BasalPlan, enabled: Boolean) {
         clear(c,p.id)
@@ -96,37 +92,61 @@ internal object BasalReminder {
         return nm
     }
     const val TEST = "basal.test"
+
+    private fun screenIntent(c: Context, action: String, id: Long, date: String) =
+        Intent(c, BasalReminderActivity::class.java)
+            .setAction(action)
+            .setData(Uri.parse("glucokin://basal/$id/$action/$date"))
+            .putExtra("id", id).putExtra("day", date)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+
+    private fun showScreen(c: Context, screen: Intent) {
+        try {
+            c.startActivity(screen)
+        } catch (e: RuntimeException) {
+            android.util.Log.w("BasalReminder", "Alarm window unavailable; notification remains", e)
+        }
+    }
+
     fun test(c: Context, plan: BasalPlan) {
         val config = BasalAlertOptions.read(c,plan.id)
-        val screen = Intent(c,BasalReminderActivity::class.java).setAction(TEST).putExtra("id",plan.id)
+        val screen = screenIntent(c,TEST,plan.id,"preview")
             .putExtra("name",plan.name).putExtra("minute",plan.minute).putExtra("dose",plan.dose)
         val open = PendingIntent.getActivity(c,0,screen,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(c,CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setContentTitle(c.getString(R.string.basal_test)).setContentText(plan.name)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentTitle(c.getString(R.string.basal_title)).setContentText(c.getString(R.string.basal_test) + " · " + plan.name)
             .setContentIntent(open).setTimeoutAfter(60_000).setAutoCancel(true).build()
         notificationManager(c).notify(TEST,1,notification)
         BasalAlarmEffects.play(c,TEST,config)
-        if (config.deliveryMode != AlertDeliveryMode.NOTIFICATION_ONLY && !BasalAlarmEffects.glucoseAlertActive()) c.startActivity(screen)
+        if (config.deliveryMode != AlertDeliveryMode.NOTIFICATION_ONLY && !BasalAlarmEffects.glucoseAlertActive()) showScreen(c,screen)
     }
-    fun notify(c: Context,p: BasalPlan,date: String) {
+    private fun notify(c: Context,p: BasalPlan,date: String, fromAlarm: Boolean = false) {
         val config = BasalAlertOptions.read(c,p.id)
         if (!config.isActiveNow()) return
         prefs(c).edit().putString("pending${p.id}",date).apply()
         val nm = notificationManager(c)
-        val open = intent(c,OPEN,p.id,date)
-        val glucoseAlarmActive = listOf(AlertType.LOW, AlertType.VERY_LOW, AlertType.HIGH, AlertType.VERY_HIGH).any {
-            AlertStateTracker.isEpisodeActive(it) && !AlertStateTracker.isDismissed(it)
-        }
+        val screen = screenIntent(c,OPEN,p.id,date)
+        val open = PendingIntent.getActivity(c,0,screen,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val fullScreen = config.deliveryMode != AlertDeliveryMode.NOTIFICATION_ONLY && !BasalAlarmEffects.glucoseAlertActive()
+        val doseText = if (p.dose.isBlank()) "" else " · " + p.dose + " " + c.getString(R.string.basal_unit)
         val n = NotificationCompat.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM).setContentTitle(p.name)
-            .setContentText(c.getString(R.string.basal_title) + " · " + date.substringBefore('@') + " " + LocalTime.MIN.plusMinutes((date.substringAfter('@',"").toIntOrNull() ?: p.minute).toLong()) + " " + p.dose)
+            .setContentText(c.getString(R.string.basal_title) + " · " + date.substringBefore('@') + " " + LocalTime.MIN.plusMinutes((date.substringAfter('@',"").toIntOrNull() ?: p.minute).toLong()) + doseText)
             .setContentIntent(open)
             .addAction(0,c.getString(R.string.basal_snooze_minutes,config.defaultSnoozeMinutes),intent(c,LATER,p.id,date))
-        if (!glucoseAlarmActive && config.deliveryMode != AlertDeliveryMode.NOTIFICATION_ONLY) n.setFullScreenIntent(open,true)
+        if (fullScreen) n.setFullScreenIntent(open,true)
         if (p.dose.isNotBlank() && RestrictedMode.current().canEditJournal) n.addAction(0,c.getString(R.string.basal_confirm),intent(c,CONFIRM,p.id,date))
         BasalAlarmEffects.play(c,"basal${p.id}",config)
         nm.notify("basal${p.id}",1,n.build())
+        // FIRE and repeat already run from AlarmManager. Do not start a window on boot or time changes.
+        if (fromAlarm && fullScreen && nm.areNotificationsEnabled() &&
+            (nm.getNotificationChannel(CHANNEL)?.importance ?: 0) >= NotificationManager.IMPORTANCE_HIGH &&
+            (android.os.Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent())) {
+            showScreen(c,screen)
+        }
     }
     suspend fun handle(c: Context,i: Intent) {
         val id = i.getLongExtra("id",-1)
@@ -152,7 +172,7 @@ internal object BasalReminder {
         when (i.action) {
             FIRE, "basal.repeat" -> {
                 val config = BasalAlertOptions.read(c,id)
-                notify(c,p,date)
+                notify(c,p,date,fromAlarm = true)
                 val count = prefs(c).getInt("attempt$id",0)
                 if (config.isActiveNow() && config.retryEnabled && (config.retryCount == 0 || count < config.retryCount)) {
                     val at = System.currentTimeMillis() + config.retryIntervalMinutes.coerceAtLeast(1)*60_000L

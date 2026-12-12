@@ -269,7 +269,8 @@ internal fun AlarmHeader(
     alarmLabel: String,
     supportingText: String,
     compact: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fitTitle: Boolean = false
 ) {
     val normalizedLabel = remember(alarmLabel) { alarmLabel.trim().replace(Regex("\\s+"), " ") }
     val labelWords = remember(normalizedLabel) {
@@ -287,9 +288,12 @@ internal fun AlarmHeader(
         ) {
             Text(
                 text = displayLabel,
+                autoSize = if (fitTitle) androidx.compose.foundation.text.TextAutoSize.StepBased(
+                    minFontSize = 14.sp, maxFontSize = titleFontSize, stepSize = 1.sp
+                ) else null,
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontSize = titleFontSize,
-                    lineHeight = titleLineHeight,
+                    lineHeight = if (fitTitle) androidx.compose.ui.unit.TextUnit.Unspecified else titleLineHeight,
                     letterSpacing = 0.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurface,

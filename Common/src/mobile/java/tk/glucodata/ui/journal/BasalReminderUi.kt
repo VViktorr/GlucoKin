@@ -6,6 +6,13 @@ import tk.glucodata.ui.designsystem.LocalSkin
 import tk.glucodata.ui.designsystem.radius
 
 import android.app.TimePickerDialog
+import android.app.NotificationManager
+import android.provider.Settings
+import android.view.WindowManager
+import android.os.Build
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.lerp
@@ -137,6 +144,37 @@ internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked:
 }
 
 class BasalReminderActivity : ComponentActivity() {
+    private val releaseWake = Runnable {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    private fun wake() {
+        if (Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.decorView.removeCallbacks(releaseWake)
+        window.decorView.postDelayed(releaseWake, 45_000L)
+    }
+
+    override fun onNewIntent(next: android.content.Intent) {
+        super.onNewIntent(next)
+        // The notification and receiver can both launch the same occurrence.
+        // Keep edits intact and give a different occurrence its own form.
+        if (next.data == intent.data && next.action == intent.action) wake()
+        else startActivity(android.content.Intent(next).setFlags(0))
+    }
+
+    override fun onStop() {
+        window.decorView.removeCallbacks(releaseWake)
+        releaseWake.run()
+        super.onStop()
+    }
+
     override fun onDestroy() {
         if (isFinishing && intent.action == BasalReminder.TEST) {
             tk.glucodata.BasalAlarmEffects.stop(BasalReminder.TEST)
@@ -151,6 +189,8 @@ class BasalReminderActivity : ComponentActivity() {
             else BasalReminder.plan(this,intent.getLongExtra("id",-1))
         val date = if (testing) LocalDate.now().toString() else intent.getStringExtra("day")
         if (p == null || date == null || (!testing && date != BasalReminder.pending(this,p.id))) { finish(); return }
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        wake()
         setContent {
             tk.glucodata.ui.designsystem.AlarmTheme(AlarmSeverity.LOW) {
                 val compact = rememberAdaptiveWindowMetrics().hasCompactRoom
@@ -169,7 +209,13 @@ class BasalReminderActivity : ComponentActivity() {
                     MaterialTheme.colorScheme.surfaceContainerHigh,MaterialTheme.colorScheme.surface))).systemBarsPadding().imePadding().padding(24.dp)) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AlarmHeader(stringResource(if (testing) R.string.basal_test else R.string.basal_title),clock(date.substringAfter('@',"").toIntOrNull() ?: p.minute),compact)
+                        val scheduled = clock(date.substringAfter('@',"").toIntOrNull() ?: p.minute)
+                        AlarmHeader(
+                            alarmLabel = stringResource(R.string.basal_title),
+                            supportingText = if (testing) stringResource(R.string.basal_test) + " · " + scheduled else scheduled,
+                            compact = compact,
+                            fitTitle = true
+                        )
                         PenIllustration(dose)
                         Text(p.name, style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.onSurface)
@@ -206,7 +252,7 @@ class BasalReminderActivity : ComponentActivity() {
                                             color = MaterialTheme.colorScheme.onSurface,
                                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
                                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
-                                    Text(stringResource(R.string.unit_insulin_short),
+                                    Text(stringResource(R.string.basal_unit),
                                         style = MaterialTheme.typography.headlineSmall,color = MaterialTheme.colorScheme.primary)
                                 }
                             }
@@ -408,6 +454,9 @@ private fun BasalAlarmControls(plan: BasalPlan) {
         options = value
         BasalAlertOptions.save(context, plan.id, value)
     }
+    if (options.deliveryMode != tk.glucodata.alerts.AlertDeliveryMode.NOTIFICATION_ONLY) {
+        BasalScreenAccess()
+    }
     CommonAlertSettings(
         config = options,
         onConfigChange = { update(it) },
@@ -416,4 +465,49 @@ private fun BasalAlarmControls(plan: BasalPlan) {
         onReset = { update(BasalAlertOptions.defaults) },
         isModified = options != BasalAlertOptions.defaults
     )
+}
+
+@Composable
+private fun BasalScreenAccess() {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val manager = context.getSystemService(NotificationManager::class.java) ?: return
+    fun fullScreenAllowed() = Build.VERSION.SDK_INT < 34 || manager.canUseFullScreenIntent()
+    fun channelAllowed(): Boolean {
+        val channel = manager.getNotificationChannel(BasalReminder.CHANNEL)
+        return manager.areNotificationsEnabled() && (channel == null || channel.importance >= NotificationManager.IMPORTANCE_HIGH)
+    }
+    var allowed by remember(context) { mutableStateOf(fullScreenAllowed()) }
+    var notifications by remember(context) { mutableStateOf(channelAllowed()) }
+    DisposableEffect(lifecycle, manager) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                allowed = fullScreenAllowed()
+                notifications = channelAllowed()
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    if (!notifications) {
+        Text(stringResource(R.string.basal_channel_warning),
+            modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error)
+        TextButton(onClick = {
+            val channel = manager.areNotificationsEnabled() && manager.getNotificationChannel(BasalReminder.CHANNEL) != null
+            val target = android.content.Intent(if (channel) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (channel) target.putExtra(Settings.EXTRA_CHANNEL_ID, BasalReminder.CHANNEL)
+            runCatching { context.startActivity(target) }.onFailure {
+                android.widget.Toast.makeText(context, R.string.cgm_readiness_settings_unavailable, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }) { Text(stringResource(R.string.cgm_readiness_open_notifications_action)) }
+    }
+    if (!allowed) {
+        Text(stringResource(R.string.cgm_readiness_full_screen_detail),
+            modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error)
+        TextButton(onClick = { context.openFullScreenAlarmSettings() }) {
+            Text(stringResource(R.string.cgm_readiness_open_full_screen_action))
+        }
+    }
 }

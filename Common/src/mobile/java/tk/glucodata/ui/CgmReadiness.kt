@@ -964,7 +964,12 @@ private fun fullScreenIntentItem(context: Context): CgmReadinessItem? {
 private fun isFullScreenDeliveryEnabledForAnyAlert(): Boolean {
     val alerts = AlertType.settingsEntries.map { AlertRepository.loadConfig(it) }
     val customAlerts = runCatching { CustomAlertRepository.getAll() }.getOrDefault(emptyList())
-    return FullScreenIntentReadiness.anyAlertUsesFullScreen(alerts, customAlerts)
+    return FullScreenIntentReadiness.anyAlertUsesFullScreen(alerts, customAlerts) ||
+        tk.glucodata.ui.journal.BasalReminder.plans(tk.glucodata.Applic.app).any { plan ->
+            FullScreenIntentReadiness.usesFullScreenDelivery(
+                tk.glucodata.ui.journal.BasalAlertOptions.read(tk.glucodata.Applic.app, plan.id)
+            )
+        }
 }
 
 private fun batteryOptimizationItem(context: Context): CgmReadinessItem? {
@@ -1112,6 +1117,9 @@ private fun Context.isLocationEnabledCompat(): Boolean {
             manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
     }
 }
+
+internal fun Context.openFullScreenAlarmSettings() =
+    startReadinessSettingsActivity(CgmReadinessAction.OpenFullScreenIntentSettings)
 
 private fun Context.startReadinessSettingsActivity(action: CgmReadinessAction) {
     val packageUri = Uri.parse("package:$packageName")

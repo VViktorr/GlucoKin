@@ -15,4 +15,6 @@
     <string name="basal_snooze_minutes">Snooze %1$d min</string>
     <string name="basal_alarm_settings">Alarm settings</string>
     <string name="basal_replay">Replay pen animation</string>
+    <string name="basal_unit">U</string>
+    <string name="basal_channel_warning">Enable notifications and set the long-acting insulin channel to high importance for full-screen alarms.</string>
 </resources>

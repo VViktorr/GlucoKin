@@ -15,4 +15,6 @@
     <string name="basal_snooze_minutes">Odłóż %1$d min</string>
     <string name="basal_alarm_settings">Ustawienia alarmu</string>
     <string name="basal_replay">Powtórz animację pena</string>
+    <string name="basal_unit">j.m.</string>
+    <string name="basal_channel_warning">Aby alarm mógł otworzyć się na pełnym ekranie, włącz powiadomienia i ustaw wysoką ważność kanału „Insulina długodziałająca”.</string>
 </resources>
