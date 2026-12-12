@@ -4,6 +4,8 @@ package tk.glucodata.ui.journal
 
 import android.app.TimePickerDialog
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
@@ -183,8 +185,8 @@ class BasalReminderActivity : ComponentActivity() {
                                     }, colors = ButtonDefaults.filledTonalButtonColors(
                                         containerColor = MaterialTheme.colorScheme.surfaceVariant,
                                         contentColor = MaterialTheme.colorScheme.primary)) {
+                                        val ink = MaterialTheme.colorScheme.primary
                                         Canvas(Modifier.size(15.dp)) {
-                                            val ink = androidx.compose.ui.graphics.Color(0xffffb4a8)
                                             drawCircle(ink,style = androidx.compose.ui.graphics.drawscope.Stroke(1.3.dp.toPx()))
                                             drawLine(ink,center,center.copy(y = size.height*.22f),1.3.dp.toPx())
                                             drawLine(ink,center,Offset(size.width*.72f,size.height*.65f),1.3.dp.toPx())
@@ -253,14 +255,16 @@ private fun PenIllustration(dose: String) {
     val hub = remember { androidx.core.graphics.PathParser.createPathFromPathData("M55,-8 L69,-4.5 L69,4.5 L55,8 Z")!! }
     val cover = remember { androidx.core.graphics.PathParser.createPathFromPathData("M2,-11.5 L92,-9.5 C102,-9.2 108,-5 108,0 C108,5 102,9.2 92,9.5 L2,11.5 Z")!! }
     val bead = remember { androidx.core.graphics.PathParser.createPathFromPathData("M0,0 C3.5,3.5 6,7 6,10.2 C6,13.5 3.3,16 0,16 C-3.3,16 -6,13.5 -6,10.2 C-6,7 -3.5,3.5 0,0 Z")!! }
-    val body = remember { android.graphics.LinearGradient(0f,-11f,0f,11f,
-        intArrayOf(0xffffdad3.toInt(),0xffffb4a8.toInt(),0xffe58e80.toInt()),null,android.graphics.Shader.TileMode.CLAMP) }
+    val palette = MaterialTheme.colorScheme
+    val body = remember(palette) { android.graphics.LinearGradient(0f,-11f,0f,11f,
+        intArrayOf(palette.onPrimaryContainer.toArgb(), palette.primary.toArgb(),
+            lerp(palette.primary, palette.primaryContainer, .24f).toArgb()),null,android.graphics.Shader.TileMode.CLAMP) }
     Canvas(Modifier.fillMaxWidth().height(160.dp).clickable(onClickLabel = stringResource(R.string.basal_replay)) { replay++ }) {
         val canvas = drawContext.canvas.nativeCanvas
         val scale = minOf(size.width / 260f,size.height / 118f)
-        fun color(argb: Long) {
+        fun color(value: androidx.compose.ui.graphics.Color) {
             paint.shader = null
-            paint.color = argb.toInt()
+            paint.color = value.toArgb()
         }
         fun rect(x: Float,y: Float,w: Float,h: Float,r: Float) {
             canvas.drawRoundRect(x,y,x+w,y+h,r,r,paint)
@@ -269,36 +273,36 @@ private fun PenIllustration(dose: String) {
         canvas.translate(center.x-4*scale,center.y+3*scale)
         canvas.scale(scale,scale)
         canvas.rotate(-16f)
-        color(0xff534340)
+        color(palette.surfaceVariant)
         rect(-118f,-8f,12f,16f,4f)
-        color(0xffa08c88)
+        color(palette.outline)
         rect(-112f,-10f,10f,20f,3f)
-        color(0xff392b28)
+        color(palette.surfaceContainerHighest)
         rect(-111f,-9f,8f,18f,2f)
         paint.shader = body
         rect(-102f,-11f,104f,22f,6f)
-        color(0x47ffffff)
+        color(palette.onSurface.copy(alpha = .28f))
         rect(-98f,-8.5f,96f,4f,2f)
-        color(0xff1a1110)
+        color(palette.surface)
         rect(-88f,-6f,22f,12f,3f)
-        color(0xfff1dfdb)
+        color(palette.onSurface)
         paint.textAlign = android.graphics.Paint.Align.CENTER
         paint.typeface = android.graphics.Typeface.MONOSPACE
         paint.textSize = 8.5f
         paint.textSize *= minOf(1f,20f / paint.measureText(label))
         canvas.drawText(label,-77f,3f,paint)
         rect(-4f,-11.5f,7f,23f,2f)
-        color(0xffa08c88)
+        color(palette.outline)
         rect(3f,-9.5f,52f,19f,4f)
-        color(0xff2d201e)
+        color(palette.surfaceContainerHigh)
         rect(4f,-8.5f,50f,17f,3f)
-        color(0x52ffb4a8)
+        color(palette.primary.copy(alpha = .32f))
         rect(6f,-7f,44f,14f,2f)
-        color(0xffd8c2bd)
+        color(palette.onSurfaceVariant)
         repeat(4) { rect(15f+10*it,-9f,1f,if (it%2 == 0) 6f else 4.5f,0f) }
-        color(0xff534340)
+        color(palette.surfaceVariant)
         canvas.drawPath(hub,paint)
-        color(0xfff1dfdb)
+        color(palette.onSurface)
         rect(69f,-3f,5f,6f,1f)
         rect(74f,-.9f,30f,1.8f,.9f)
         val t = cap.value
@@ -322,10 +326,10 @@ private fun PenIllustration(dose: String) {
             canvas.rotate(16f)
             canvas.translate(0f,14*fall)
             canvas.scale(radius,radius)
-            color(0xffffb4a8)
+            color(palette.primary)
             paint.alpha = (255*(1-fall)).toInt()
             canvas.drawPath(bead,paint)
-            paint.color = android.graphics.Color.WHITE
+            paint.color = palette.onSurface.toArgb()
             paint.alpha = (255*(1-fall)).toInt()
             val ray = 3f + 2f*kotlin.math.sin(phase*15f)
             rect(-2.3f,9f-ray,1f,2*ray,.5f)
