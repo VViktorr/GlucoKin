@@ -13,4 +13,5 @@
     <string name="demo_wave_period">Fala glukozy demo · %1$d min na cykl</string>
     <string name="basal_test">Test alarmu</string>
     <string name="basal_snooze_minutes">Odłóż %1$d min</string>
+    <string name="basal_alarm_settings">Ustawienia alarmu</string>
 </resources>

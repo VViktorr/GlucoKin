@@ -49,6 +49,8 @@ private fun dayLabel(day: Int) = DayOfWeek.of(day).getDisplayName(java.time.form
 private fun clock(minute: Int) = String.format(Locale.getDefault(), "%02d:%02d", minute / 60, minute % 60)
 private fun validDose(text: String) = text.replace(',','.').toFloatOrNull()?.let { it.isFinite() && it > 0 } == true
 
+internal val LocalBasalAlarmNavigation = staticCompositionLocalOf<(Long) -> Unit> { {} }
+
 @Composable
 internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked: String?, onLink: (String?)->Unit) {
     val context = LocalContext.current
@@ -66,6 +68,12 @@ internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked:
                     }
                 })
             })
+        if (plan != null) {
+            val navigate = LocalBasalAlarmNavigation.current
+            TextButton(onClick = { navigate(preset.id) }) {
+                Text(stringResource(R.string.basal_alarm_settings))
+            }
+        }
         val today = LocalDate.now()
         val active = plan
         if (manual && active != null) for (slot in active.slots(today)) {
@@ -205,20 +213,20 @@ private fun PenIllustration() {
 }
 
 @Composable
-internal fun ActiveBasalPlans() {
+internal fun ActiveBasalPlans(target: Long?) {
     val context = LocalContext.current
-    val plans = BasalReminder.plans(context).sortedBy { it.name }
+    val plans = BasalReminder.plans(context).sortedWith(compareBy({ it.id != target }, { it.name }))
     if (plans.isEmpty()) return
     Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         for (plan in plans) {
-            key(plan.id) { BasalAlarmCard(plan) }
+            key(plan.id) { BasalAlarmCard(plan, plan.id == target) }
         }
     }
 }
 
 @Composable
-private fun BasalAlarmCard(plan: BasalPlan) {
-    var expanded by rememberSaveable(plan.id) { mutableStateOf(false) }
+private fun BasalAlarmCard(plan: BasalPlan, initiallyOpen: Boolean) {
+    var expanded by rememberSaveable(plan.id) { mutableStateOf(initiallyOpen) }
     val schedule = when (plan.hours) {
         168 -> dayLabel(plan.weekday) + " · " + clock(plan.minute)
         12 -> plan.slots(LocalDate.now()).joinToString(" / ") { clock(it) }

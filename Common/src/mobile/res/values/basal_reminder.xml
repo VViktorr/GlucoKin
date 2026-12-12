@@ -13,4 +13,5 @@
     <string name="demo_wave_period">Demo glucose wave · %1$d min per cycle</string>
     <string name="basal_test">Test alarm</string>
     <string name="basal_snooze_minutes">Snooze %1$d min</string>
+    <string name="basal_alarm_settings">Alarm settings</string>
 </resources>

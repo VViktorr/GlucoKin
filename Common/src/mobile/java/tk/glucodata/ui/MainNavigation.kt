@@ -1138,6 +1138,10 @@ fun MainApp(themeMode: ThemeMode, onThemeChanged: (ThemeMode) -> Unit) {
                 }
             }
             CompositionLocalProvider(
+                tk.glucodata.ui.journal.LocalBasalAlarmNavigation provides { id: Long ->
+                    navController.navigate("settings/alerts")
+                    navController.currentBackStackEntry?.savedStateHandle?.set("basalAlarmId", id)
+                },
                 LocalNavigationTapCatcher provides navigationTapCatcher,
                 LocalRequestFullMode provides requestFullMode,
             ) {

@@ -208,6 +208,14 @@ fun AlertSettingsScreen(
         }
     ) { padding ->
         val listState = rememberLazyListState().scrollsUnderTopBar()
+        val target = remember { navController.currentBackStackEntry?.savedStateHandle?.get<Long>("basalAlarmId") }
+        if (target != null) {
+            LaunchedEffect(target) {
+                while (listState.layoutInfo.totalItemsCount < 2) androidx.compose.runtime.withFrameNanos { }
+                // The insulin section is immediately before bottom padding.
+                listState.scrollToItem(listState.layoutInfo.totalItemsCount - 2)
+            }
+        }
         // The section headers sit far down a long list; a search result for one pages to it.
         RevealSettingsSearchAnchor(
             listState,
@@ -580,7 +588,7 @@ fun AlertSettingsScreen(
             }
 
             item(key = "daily-basal-plans") {
-                tk.glucodata.ui.journal.ActiveBasalPlans()
+                tk.glucodata.ui.journal.ActiveBasalPlans(target)
             }
             // Bottom padding
             item(key = "bottom-padding") { Spacer(Modifier.height(100.dp)) }
