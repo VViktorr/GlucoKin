@@ -1,5 +1,5 @@
 name: GlucoKin — testUI Fast Debug
-run-name: "testUI Fast Debug · ${{ github.sha }}"
+run-name: "testUI Fast Debug #${{ github.run_number }} · ${{ github.sha }}"
 
 on:
   push:
