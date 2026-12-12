@@ -21,7 +21,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -192,7 +191,7 @@ fun DexcomShareSettingsScreen(navController: NavController) {
                     IconButtonTooltip(
                         if (showPassword) stringResource(R.string.hide_password) else stringResource(R.string.show_password)
                     ) {
-                        IconButton(onClick = { showPassword = !showPassword }, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = { showPassword = !showPassword }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                             Icon(
                                 imageVector = image,
                                 contentDescription = if (showPassword) {

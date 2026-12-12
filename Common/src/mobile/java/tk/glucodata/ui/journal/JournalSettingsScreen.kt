@@ -63,7 +63,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -1500,7 +1499,7 @@ private fun SelectedCurvePointEditor(
             )
             if (canDelete) {
                 IconButtonTooltip(stringResource(R.string.delete)) {
-                    IconButton(onClick = onDelete, shapes = IconButtonDefaults.shapes()) {
+                    IconButton(onClick = onDelete, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                         Icon(
                             imageVector = Symbols.DeleteFilled,
                             contentDescription = stringResource(R.string.delete)

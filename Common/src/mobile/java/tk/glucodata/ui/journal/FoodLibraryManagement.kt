@@ -219,19 +219,19 @@ internal fun FoodManagementToolbar(foods: List<JournalFood>, management: FoodLib
         onCancel = management::cancel, onToggleSelectAll = management::toggleAll) {
         IconButtonTooltip(stringResource(R.string.disable)) {
             IconButton(onClick = { actions.onArchive(management.selectedIds, true) {}; management.cancel() },
-                enabled = selected.any { !it.isArchived }, shapes = IconButtonDefaults.shapes()) {
+                enabled = selected.any { !it.isArchived }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                 Icon(Symbols.BlockFilled, contentDescription = stringResource(R.string.disable))
             }
         }
         IconButtonTooltip(stringResource(R.string.enable)) {
             IconButton(onClick = { actions.onArchive(management.selectedIds, false) {}; management.cancel() },
-                enabled = selected.any { it.isArchived }, shapes = IconButtonDefaults.shapes()) {
+                enabled = selected.any { it.isArchived }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                 Icon(Symbols.CheckCircleFilled, contentDescription = stringResource(R.string.enable))
             }
         }
         IconButtonTooltip(stringResource(R.string.delete)) {
             FilledTonalIconButton(onClick = { management.deletingIds = management.selectedIds },
-                enabled = selected.isNotEmpty(), shapes = IconButtonDefaults.shapes(),
+                enabled = selected.isNotEmpty(), shapes = tk.glucodata.ui.util.actionIconShapes(),
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer)) {

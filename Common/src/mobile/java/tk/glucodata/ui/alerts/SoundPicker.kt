@@ -2,7 +2,6 @@ package tk.glucodata.ui.alerts
 
 import tk.glucodata.ui.components.StyledRadioButton
 import tk.glucodata.ui.components.IconButtonTooltip
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import android.app.Activity
 import android.content.Context
@@ -342,7 +341,7 @@ private fun SoundRow(
             style = MaterialTheme.typography.bodyLarge
         )
         IconButtonTooltip(if (isPlaying) stringResource(R.string.stop) else stringResource(R.string.preview)) {
-            IconButton(onClick = onPlay, shapes = IconButtonDefaults.shapes()) {
+            IconButton(onClick = onPlay, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                 Icon(
                     imageVector = if (isPlaying) Symbols.StopFilled else Symbols.PlayArrowFilled,
                     contentDescription = if (isPlaying) stringResource(R.string.stop) else stringResource(R.string.preview)

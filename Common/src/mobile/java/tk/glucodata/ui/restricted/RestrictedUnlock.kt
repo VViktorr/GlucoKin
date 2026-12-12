@@ -38,7 +38,6 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -385,7 +384,7 @@ private fun PinPad(
                         IconButton(
                             onClick = { pin = pin.dropLast(1) },
                             enabled = pin.isNotEmpty(),
-                            shapes = IconButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.actionIconShapes(),
                             modifier = Modifier.size(56.dp),
                         ) {
                             Icon(Symbols.BackspaceFilled, contentDescription = deleteLabel)
@@ -401,7 +400,7 @@ private fun PinPad(
                         FilledIconButton(
                             onClick = { onSubmit(pin) },
                             enabled = keysEnabled && RestrictedModePin.isValid(pin),
-                            shapes = IconButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.actionIconShapes(),
                             modifier = Modifier.size(keySize),
                         ) {
                             Icon(Symbols.CheckFilled, contentDescription = confirmLabel)

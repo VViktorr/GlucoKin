@@ -2681,7 +2681,7 @@ fun SensorCard(
                                                                         },
                                                                         enabled = daysValue > 1,
                                                                         modifier = Modifier.size(40.dp),
-                                                                        shapes = IconButtonDefaults.shapes(),
+                                                                        shapes = tk.glucodata.ui.util.actionIconShapes(),
                                                                     ) {
                                                                         Icon(
                                                                             imageVector = Symbols.RemoveFilled,
@@ -2711,7 +2711,7 @@ fun SensorCard(
                                                                         },
                                                                         enabled = daysValue < 22,
                                                                         modifier = Modifier.size(40.dp),
-                                                                        shapes = IconButtonDefaults.shapes(),
+                                                                        shapes = tk.glucodata.ui.util.actionIconShapes(),
                                                                     ) {
                                                                         Icon(
                                                                             imageVector = Symbols.AddFilled,

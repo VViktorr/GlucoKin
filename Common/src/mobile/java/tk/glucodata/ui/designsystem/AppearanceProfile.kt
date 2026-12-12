@@ -39,9 +39,16 @@ internal data class Controls(
     val dialogDp: Int = 28,
     val sheetDp: Int = 28,
     val fieldDp: Int = 4,
-    val menuDp: Int = 4
+    val menuDp: Int = 4,
+    val barTitlePercent: Int = 100,
+    val barBold: Boolean = false,
+    val barSolid: Boolean = false,
+    val barDivider: Boolean = false,
+    val actionCorners: Int = -1,
+    val actionPressed: Int = 25
 ) {
     init {
+        require(barTitlePercent in 80..120 && actionCorners in -1..50 && actionPressed in 0..50)
         require(dialogDp in 0..40 && sheetDp in 0..40 && fieldDp in 0..24 && menuDp in 0..24)
         require(iconMotion in 0..2 && iconSpeed in 50..200 && readingSize in 75..120)
         require(readingFont.isEmpty() || FontCatalog.Family.values().any { it.name == readingFont })
@@ -111,6 +118,12 @@ internal data class AppearanceProfile(
         put("sheetDp", controls.sheetDp)
         put("fieldDp", controls.fieldDp)
         put("menuDp", controls.menuDp)
+        put("barTitlePercent", controls.barTitlePercent)
+        put("barBold", controls.barBold)
+        put("barSolid", controls.barSolid)
+        put("barDivider", controls.barDivider)
+        put("actionCorners", controls.actionCorners)
+        put("actionPressed", controls.actionPressed)
         put("areas", JSONObject().apply {
             styles.forEach { (area, skin) -> put(area.name, skin.name) }
         })
@@ -164,7 +177,13 @@ internal data class AppearanceProfile(
                 json.optInt("dialogDp", 28),
                 json.optInt("sheetDp", 28),
                 json.optInt("fieldDp", 4),
-                json.optInt("menuDp", 4)),
+                json.optInt("menuDp", 4),
+                json.optInt("barTitlePercent", 100),
+                json.optBoolean("barBold", false),
+                json.optBoolean("barSolid", false),
+                json.optBoolean("barDivider", false),
+                json.optInt("actionCorners", -1),
+                json.optInt("actionPressed", 25)),
             json.getBoolean("tile_feedback"), json.getBoolean("navigation_feedback"), json.getBoolean("chart_feedback")
         )
     }

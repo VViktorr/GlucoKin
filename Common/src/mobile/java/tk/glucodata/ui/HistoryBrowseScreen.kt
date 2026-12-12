@@ -5,7 +5,6 @@ package tk.glucodata.ui
 import tk.glucodata.ui.components.rememberAdaptiveModalSheetState
 
 import tk.glucodata.ui.components.IconButtonTooltip
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -669,7 +668,7 @@ fun HistoryBrowseScreen(
                                                 ?.takeIf { !quickAddAlwaysNow }
                                         )
                                     },
-                                    shapes = IconButtonDefaults.shapes()
+                                    shapes = tk.glucodata.ui.util.actionIconShapes()
                                 ) {
                                     Icon(
                                         imageVector = Symbols.AddFilled,
@@ -679,7 +678,7 @@ fun HistoryBrowseScreen(
                             }
                         }
                         IconButtonTooltip(stringResource(R.string.export_data)) {
-                            IconButton(onClick = { showExportSheet = true }, shapes = IconButtonDefaults.shapes()) {
+                            IconButton(onClick = { showExportSheet = true }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                                 Icon(
                                     imageVector = Symbols.CloudUploadFilled,
                                     contentDescription = stringResource(R.string.export_data)
@@ -687,7 +686,7 @@ fun HistoryBrowseScreen(
                             }
                         }
                         IconButtonTooltip(stringResource(R.string.import_data)) {
-                            IconButton(onClick = { importLauncher.launch(arrayOf("text/csv", "text/tab-separated-values", "text/plain", "*/*")) }, shapes = IconButtonDefaults.shapes()) {
+                            IconButton(onClick = { importLauncher.launch(arrayOf("text/csv", "text/tab-separated-values", "text/plain", "*/*")) }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                                 Icon(
                                     imageVector = Symbols.FolderOpenFilled,
                                     contentDescription = stringResource(R.string.import_data)

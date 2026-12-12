@@ -3,7 +3,6 @@
 package tk.glucodata.ui
 
 import tk.glucodata.ui.components.IconButtonTooltip
-import androidx.compose.material3.IconButtonDefaults
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlarmManager
@@ -182,7 +181,7 @@ fun CgmReadinessScreen(navController: NavController) {
                 onNavigateBack = { navController.popBackStack() },
                 actions = {
                     IconButtonTooltip(stringResource(R.string.refresh)) {
-                        IconButton(onClick = { refreshTick++ }, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = { refreshTick++ }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                             Icon(
                                 Symbols.RefreshFilled,
                                 contentDescription = stringResource(R.string.refresh)
@@ -473,7 +472,7 @@ private fun CgmReadinessSummaryCard(
                     )
                 }
                 IconButtonTooltip(stringResource(R.string.cgm_readiness_dismiss_action)) {
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp), shapes = IconButtonDefaults.shapes()) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp), shapes = tk.glucodata.ui.util.actionIconShapes()) {
                         Icon(
                             Symbols.CloseFilled,
                             contentDescription = stringResource(R.string.cgm_readiness_dismiss_action),

@@ -52,7 +52,7 @@ fun SelectionToolbar(
         modifier = modifier,
         leadingContent = {
             IconButtonTooltip(stringResource(R.string.cancel)) {
-                IconButton(onClick = onCancel, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = onCancel, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                     Icon(Symbols.CloseFilled, contentDescription = stringResource(R.string.cancel))
                 }
             }
@@ -63,7 +63,7 @@ fun SelectionToolbar(
     ) {
         val label = stringResource(if (allSelected) R.string.deselect_all else R.string.select_all)
         IconButtonTooltip(label) {
-            IconButton(onClick = onToggleSelectAll, shapes = IconButtonDefaults.shapes()) {
+            IconButton(onClick = onToggleSelectAll, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                 Icon(if (allSelected) Symbols.DeselectFilled else Symbols.SelectAllFilled, contentDescription = label)
             }
         }

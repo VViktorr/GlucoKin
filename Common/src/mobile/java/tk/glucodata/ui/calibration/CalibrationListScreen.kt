@@ -261,7 +261,7 @@ fun CalibrationListScreen(
                     onNavigateBack = { navController.navigateUp() },
                     actions = {
                         IconButtonTooltip(stringResource(R.string.calibration_model_table_action)) {
-                            IconButton(onClick = onOpenModelTable, shapes = IconButtonDefaults.shapes()) {
+                            IconButton(onClick = onOpenModelTable, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                                 Icon(
                                     imageVector = Symbols.AnalyticsFilled,
                                     contentDescription = stringResource(R.string.calibration_model_table_action)
@@ -269,7 +269,7 @@ fun CalibrationListScreen(
                             }
                         }
                         IconButtonTooltip(stringResource(R.string.calibration_import_export_action)) {
-                            IconButton(onClick = { showImportExportSheet = true }, shapes = IconButtonDefaults.shapes()) {
+                            IconButton(onClick = { showImportExportSheet = true }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                                 Icon(
                                     imageVector = Symbols.ImportExportFilled,
                                     contentDescription = stringResource(R.string.calibration_import_export_action)
@@ -1436,19 +1436,19 @@ private fun SelectionModeToolbar(
         onToggleSelectAll = onToggleSelectAll
     ) {
         IconButtonTooltip(stringResource(R.string.disable)) {
-            IconButton(onClick = onDisable, shapes = IconButtonDefaults.shapes()) {
+            IconButton(onClick = onDisable, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                 Icon(Symbols.BlockFilled, contentDescription = stringResource(R.string.disable))
             }
         }
         IconButtonTooltip(stringResource(R.string.enable)) {
-            IconButton(onClick = onEnable, shapes = IconButtonDefaults.shapes()) {
+            IconButton(onClick = onEnable, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                 Icon(Symbols.CheckCircleFilled, contentDescription = stringResource(R.string.enable))
             }
         }
         IconButtonTooltip(stringResource(R.string.delete)) {
             FilledTonalIconButton(
                 onClick = onDelete,
-                shapes = IconButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.actionIconShapes(),
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer

@@ -9,7 +9,6 @@ import tk.glucodata.ui.designsystem.radius
 import tk.glucodata.ui.designsystem.spacing
 
 import tk.glucodata.ui.components.IconButtonTooltip
-import androidx.compose.material3.IconButtonDefaults
 import android.view.HapticFeedbackConstants
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.AnimatedVisibility
@@ -510,7 +509,7 @@ private fun JournalHeader(
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButtonTooltip(stringResource(R.string.journal_food_library)) {
-                IconButton(onClick = onOpenFoodLibrary, modifier = Modifier.size(40.dp), shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = onOpenFoodLibrary, modifier = Modifier.size(40.dp), shapes = tk.glucodata.ui.util.actionIconShapes()) {
                     Icon(
                         imageVector = Symbols.RestaurantFilled,
                         contentDescription = stringResource(R.string.journal_food_library),
@@ -519,7 +518,7 @@ private fun JournalHeader(
                 }
             }
             IconButtonTooltip(stringResource(R.string.journal_insulin_library)) {
-                IconButton(onClick = onOpenInsulinLibrary, modifier = Modifier.size(40.dp), shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = onOpenInsulinLibrary, modifier = Modifier.size(40.dp), shapes = tk.glucodata.ui.util.actionIconShapes()) {
                     Icon(
                         imageVector = Symbols.VaccinesFilled,
                         contentDescription = stringResource(R.string.journal_insulin_library),

@@ -81,7 +81,7 @@ internal fun LumiflexCloudSettingsContent(
     AppScaffold(contentWindowInsets = WindowInsets(0.dp), topBar = {
         AppTopBar(stringResource(R.string.lumiflex_cloud_title), onBack, actions = {
             IconButtonTooltip(stringResource(R.string.lumiflex_help)) {
-                IconButton(onClick = { showHelp = true }, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = { showHelp = true }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                     Icon(Symbols.InfoFilled, stringResource(R.string.lumiflex_help))
                 }
             }

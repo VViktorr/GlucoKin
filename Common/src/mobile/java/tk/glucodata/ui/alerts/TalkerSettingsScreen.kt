@@ -12,7 +12,6 @@ import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import android.content.Context
 import android.media.AudioAttributes
@@ -397,7 +396,7 @@ fun TalkerSettingsScreen(navController: NavController) {
                                             Talker.previewVoice(index)
                                         }
                                     },
-                                    shapes = IconButtonDefaults.shapes()) {
+                                    shapes = tk.glucodata.ui.util.actionIconShapes()) {
                                         Icon(
                                             if (isPreviewing) Symbols.PauseFilled else Symbols.PlayArrowFilled,
                                             contentDescription = if (isPreviewing) stringResource(R.string.stop) else stringResource(R.string.preview)

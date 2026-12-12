@@ -53,7 +53,7 @@ internal fun AiDexSavedSensorsSection(
                         val label = stringResource(R.string.ottai_delete_saved)
                         IconButtonTooltip(label) {
                             IconButton(onClick = { onDelete(sensor.serial) }, enabled = enabled,
-                                shapes = IconButtonDefaults.shapes()) {
+                                shapes = tk.glucodata.ui.util.actionIconShapes()) {
                                 Icon(Symbols.DeleteFilled, label, tint = MaterialTheme.colorScheme.error)
                             }
                         }

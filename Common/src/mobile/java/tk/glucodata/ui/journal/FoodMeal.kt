@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -134,7 +133,7 @@ private fun FoodMealRow(
                 Spacer(modifier = Modifier.width(12.dp))
                 if (open) {
                     IconButtonTooltip(stringResource(R.string.remove)) {
-                        IconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = onRemove, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                             Icon(
                                 imageVector = Symbols.CloseFilled,
                                 contentDescription = stringResource(R.string.remove),

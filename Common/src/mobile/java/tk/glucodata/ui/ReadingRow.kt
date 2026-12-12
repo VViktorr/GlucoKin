@@ -474,7 +474,7 @@ fun ReadingRow(
                         FilledIconButton(
                             onClick = onLeadingActionClick,
                             modifier = modifier.size(24.dp).alpha(emphasis),
-                            shapes = IconButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.actionIconShapes(),
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(
                                     alpha = 0.38f + 0.18f * emphasis

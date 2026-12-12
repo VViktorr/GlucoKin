@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.HorizontalDivider
+import tk.glucodata.ui.designsystem.effectControls
+import tk.glucodata.ui.designsystem.toolbarTitleStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -49,9 +52,11 @@ fun AppTopBar(
     actions: @Composable RowScope.() -> Unit = {},
     below: @Composable () -> Unit = {},
 ) {
+    val options = effectControls()
     val titleContent: @Composable () -> Unit = {
         Text(
             text = title,
+            style = toolbarTitleStyle(LocalTextStyle.current, options),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -59,7 +64,7 @@ fun AppTopBar(
     val navigationIcon: @Composable () -> Unit = {
         if (onNavigateBack != null) {
             IconButtonTooltip(navigationContentDescription) {
-                IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = onNavigateBack, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                     Icon(
                         imageVector = Symbols.ArrowBackFilled,
                         contentDescription = navigationContentDescription,
@@ -73,7 +78,7 @@ fun AppTopBar(
     val containerColor by animateColorAsState(
         // Its own colour with no alpha, not Color.Transparent: fading through transparent black
         // dims the bar half way on a light theme.
-        targetValue = if (raised) raisedColor else raisedColor.copy(alpha = 0f),
+        targetValue = if (raised || options.barSolid) raisedColor else raisedColor.copy(alpha = 0f),
         animationSpec = ExpressiveMotion.defaultEffects(),
         label = "topBarContainer",
     )
@@ -108,5 +113,6 @@ fun AppTopBar(
             )
         }
         below()
+        if (options.barDivider) HorizontalDivider()
     }
 }

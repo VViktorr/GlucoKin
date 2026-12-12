@@ -404,7 +404,7 @@ private fun FoodEditorField(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     ),
-                    shapes = IconButtonDefaults.shapes()
+                    shapes = tk.glucodata.ui.util.actionIconShapes()
                 ) {
                     Icon(
                         imageVector = Symbols.RemoveFilled,
@@ -464,7 +464,7 @@ private fun FoodEditorField(
                         containerColor = accentColor.copy(alpha = 0.18f),
                         contentColor = accentColor
                     ),
-                    shapes = IconButtonDefaults.shapes()
+                    shapes = tk.glucodata.ui.util.actionIconShapes()
                 ) {
                     Icon(
                         imageVector = Symbols.AddFilled,

@@ -476,7 +476,7 @@ internal fun FoodSearchField(
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onQueryChange("")
                         },
-                        shapes = IconButtonDefaults.shapes()
+                        shapes = tk.glucodata.ui.util.actionIconShapes()
                     ) {
                         Icon(
                             imageVector = Symbols.CloseFilled,
@@ -491,7 +491,7 @@ internal fun FoodSearchField(
                     animationSpec = ExpressiveMotion.fastSpatial(), label = "foodScanRotation")
                 IconButtonTooltip(label) {
                     IconButton(onClick = { if (scanning) onClose?.invoke() else onScan?.invoke() },
-                        enabled = enabled, shapes = IconButtonDefaults.shapes(),
+                        enabled = enabled, shapes = tk.glucodata.ui.util.actionIconShapes(),
                         modifier = Modifier.semantics { contentDescription = label }) {
                         Crossfade(scanning, animationSpec = ExpressiveMotion.fastEffects(), label = "foodScanIcon",
                             modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = rotation }) { open ->
@@ -650,7 +650,7 @@ private fun FoodResultRow(
             if (added) {
                 IconButtonTooltip(stringResource(R.string.remove)) {
                     IconButton(onClick = onRemove, modifier = Modifier.size(48.dp),
-                        shapes = IconButtonDefaults.shapes()) {
+                        shapes = tk.glucodata.ui.util.actionIconShapes()) {
                         Icon(Symbols.RemoveFilled, contentDescription = stringResource(R.string.remove),
                             modifier = Modifier.size(20.dp))
                     }
@@ -668,7 +668,7 @@ private fun FoodResultRow(
                         if (added) stateDescription = countDescription
                     }, colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = buttonColor, contentColor = buttonContent),
-                        shapes = IconButtonDefaults.shapes()) {
+                        shapes = tk.glucodata.ui.util.actionIconShapes()) {
                         Icon(imageVector = Symbols.AddFilled, contentDescription = stringResource(R.string.journal_add_food),
                             modifier = Modifier.size(20.dp))
                     }

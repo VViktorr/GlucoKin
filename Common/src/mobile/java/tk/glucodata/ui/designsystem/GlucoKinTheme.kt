@@ -61,7 +61,13 @@ internal object Design {
         prefs.getInt("dialogDp", 28),
         prefs.getInt("sheetDp", 28),
         prefs.getInt("fieldDp", 4),
-        prefs.getInt("menuDp", 4)))
+        prefs.getInt("menuDp", 4),
+        prefs.getInt("barTitlePercent", 100),
+        prefs.getBoolean("barBold", false),
+        prefs.getBoolean("barSolid", false),
+        prefs.getBoolean("barDivider", false),
+        prefs.getInt("actionCorners", -1),
+        prefs.getInt("actionPressed", 25)))
         private set
     var styles by mutableStateOf(read())
         private set
@@ -100,7 +106,13 @@ internal object Design {
             .putInt("dialogDp", options.dialogDp)
             .putInt("sheetDp", options.sheetDp)
             .putInt("fieldDp", options.fieldDp)
-            .putInt("menuDp", options.menuDp).apply()
+            .putInt("menuDp", options.menuDp)
+            .putInt("barTitlePercent", options.barTitlePercent)
+            .putBoolean("barBold", options.barBold)
+            .putBoolean("barSolid", options.barSolid)
+            .putBoolean("barDivider", options.barDivider)
+            .putInt("actionCorners", options.actionCorners)
+            .putInt("actionPressed", options.actionPressed).apply()
         controls = options
         accent = color
         styles = values.toMap()

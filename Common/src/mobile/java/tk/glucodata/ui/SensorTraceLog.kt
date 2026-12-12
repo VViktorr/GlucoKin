@@ -486,7 +486,7 @@ private fun TraceLogAction(icon: ImageVector, label: Int, onClick: () -> Unit) {
             colors = IconButtonDefaults.iconButtonColors(
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
-            shapes = IconButtonDefaults.shapes(),
+            shapes = tk.glucodata.ui.util.actionIconShapes(),
         ) {
             Icon(icon, contentDescription = text)
         }

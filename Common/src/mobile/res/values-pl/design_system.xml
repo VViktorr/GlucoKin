@@ -104,4 +104,13 @@
     <string name="design_try_dialog">Podgląd okna</string>
     <string name="design_try_sheet">Podgląd panelu</string>
     <string name="design_try_menu">Podgląd menu</string>
+    <string name="design_toolbar">Górne paski i przyciski z ikonami</string>
+    <string name="design_bar_size">Rozmiar tytułu</string>
+    <string name="design_bar_bold">Pogrubiony tytuł</string>
+    <string name="design_bar_solid">Zawsze pokazuj tło paska</string>
+    <string name="design_bar_divider">Linia pod paskiem</string>
+    <string name="design_action_custom">Własny kształt przycisków z ikonami</string>
+    <string name="design_action_radius">Zaokrąglenie przycisku w spoczynku</string>
+    <string name="design_action_pressed">Zaokrąglenie podczas naciskania</string>
+    <string name="design_action_try">Przytrzymaj ikonę, aby sprawdzić jej kształt</string>
 </resources>

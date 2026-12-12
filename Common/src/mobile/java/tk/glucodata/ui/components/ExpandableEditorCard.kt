@@ -57,7 +57,7 @@ fun ExpandableEditorCard(
                 }
                 headerControls()
                 IconButtonTooltip(deleteLabel) {
-                    IconButton(onClick = onDelete, enabled = enabled, shapes = IconButtonDefaults.shapes(),
+                    IconButton(onClick = onDelete, enabled = enabled, shapes = tk.glucodata.ui.util.actionIconShapes(),
                         modifier = Modifier.semantics { contentDescription = deleteLabel }) {
                         if (deleting) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                         else Icon(Symbols.DeleteFilled, null)
@@ -65,7 +65,7 @@ fun ExpandableEditorCard(
                 }
                 val expandLabel = stringResource(if (expanded) R.string.show_less else R.string.show_more)
                 IconButtonTooltip(expandLabel) {
-                    IconButton(onClick = onToggleExpanded, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
+                    IconButton(onClick = onToggleExpanded, enabled = enabled, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                         Icon(if (expanded) Symbols.ExpandLessFilled else Symbols.ExpandMoreFilled, expandLabel)
                     }
                 }

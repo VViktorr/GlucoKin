@@ -4,7 +4,6 @@ package tk.glucodata.ui
 
 import androidx.compose.material3.TimePickerDefaults
 import tk.glucodata.ui.components.IconButtonTooltip
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
@@ -312,7 +311,7 @@ private fun PredictionModelBlockCard(
                 )
                 if (canEditStart) {
                     IconButtonTooltip(stringResource(R.string.predictive_edit_period_start)) {
-                        IconButton(onClick = onEditStart, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = onEditStart, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                             Icon(
                                 imageVector = Symbols.EditFilled,
                                 contentDescription = stringResource(R.string.predictive_edit_period_start)
@@ -322,7 +321,7 @@ private fun PredictionModelBlockCard(
                 }
                 if (canDelete) {
                     IconButtonTooltip(stringResource(R.string.delete)) {
-                        IconButton(onClick = onDelete, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = onDelete, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                             Icon(
                                 imageVector = Symbols.DeleteFilled,
                                 contentDescription = stringResource(R.string.delete),

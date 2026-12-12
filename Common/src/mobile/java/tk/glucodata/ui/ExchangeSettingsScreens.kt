@@ -8,7 +8,6 @@ import tk.glucodata.ui.components.RevealSettingsSearchAnchor
 import androidx.compose.foundation.lazy.rememberLazyListState
 import tk.glucodata.ui.components.AdaptiveButtonRow
 import tk.glucodata.ui.components.IconButtonTooltip
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import android.content.Intent
 import android.net.Uri
@@ -137,7 +136,7 @@ fun WatchSettingsScreen(navController: NavController) {
                 onNavigateBack = { navController.popBackStack() },
                 actions = {
                     IconButtonTooltip(stringResource(R.string.helpname)) {
-                        IconButton(onClick = { showHelp = true }, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = { showHelp = true }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                             Icon(Symbols.InfoFilled, contentDescription = stringResource(R.string.helpname))
                         }
                     }
@@ -595,7 +594,7 @@ fun WearOsConfigScreen(navController: NavController) {
                 onNavigateBack = { navController.popBackStack() },
                 actions = {
                     IconButtonTooltip(stringResource(R.string.refresh)) {
-                        IconButton(onClick = { refreshNodes() }, enabled = !refreshingNodes, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = { refreshNodes() }, enabled = !refreshingNodes, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                             Icon(Symbols.RefreshFilled, contentDescription = stringResource(R.string.refresh))
                         }
                     }
@@ -946,7 +945,7 @@ fun GarminStatusScreen(navController: NavController) {
                 onNavigateBack = { navController.popBackStack() },
                 actions = {
                     IconButtonTooltip(stringResource(R.string.refresh)) {
-                        IconButton(onClick = { refreshSnapshot() }, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = { refreshSnapshot() }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                             Icon(Symbols.RefreshFilled, contentDescription = stringResource(R.string.refresh))
                         }
                     }
@@ -1380,7 +1379,7 @@ fun WebServerSettingsScreen(navController: NavController) {
                 onNavigateBack = { navController.popBackStack() },
                 actions = {
                     IconButtonTooltip(stringResource(R.string.helpname)) {
-                        IconButton(onClick = { showHelp = true }, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = { showHelp = true }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                             Icon(Symbols.InfoFilled, contentDescription = stringResource(R.string.helpname))
                         }
                     }
@@ -1443,7 +1442,7 @@ fun WebServerSettingsScreen(navController: NavController) {
                     ),
                     trailingIcon = {
                         IconButtonTooltip(if (showSecret) stringResource(R.string.hide_password) else stringResource(R.string.show_password)) {
-                            IconButton(enabled = childEnabled, onClick = { showSecret = !showSecret }, shapes = IconButtonDefaults.shapes()) {
+                            IconButton(enabled = childEnabled, onClick = { showSecret = !showSecret }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                                 Icon(
                                     imageVector = if (showSecret) Symbols.VisibilityFilled else Symbols.VisibilityOffFilled,
                                     contentDescription = if (showSecret) stringResource(R.string.hide_password) else stringResource(R.string.show_password)
@@ -1795,7 +1794,7 @@ fun WebServerSettingsScreen(navController: NavController) {
                                 IconButton(
                                     enabled = childEnabled,
                                     onClick = { shareUrl(rootUrl) },
-                                    shapes = IconButtonDefaults.shapes()
+                                    shapes = tk.glucodata.ui.util.actionIconShapes()
                                 ) {
                                     Icon(Symbols.ShareFilled, contentDescription = stringResource(R.string.sendto))
                                 }

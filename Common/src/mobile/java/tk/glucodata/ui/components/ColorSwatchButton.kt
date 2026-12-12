@@ -31,7 +31,7 @@ fun ColorSwatchButton(
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = containerColor
         ),
-        shapes = IconButtonDefaults.shapes()
+        shapes = tk.glucodata.ui.util.actionIconShapes()
     ) {
         Surface(
             modifier = Modifier.size(22.dp),

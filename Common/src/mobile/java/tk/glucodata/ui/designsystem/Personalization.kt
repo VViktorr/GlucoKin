@@ -179,6 +179,9 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         OptionsGroup(R.string.design_geometry) {
                             ShapeOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
+                        OptionsGroup(R.string.design_toolbar) {
+                            ToolbarOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                        }
                         OptionsGroup(R.string.design_surfaces) {
                             SurfaceOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }

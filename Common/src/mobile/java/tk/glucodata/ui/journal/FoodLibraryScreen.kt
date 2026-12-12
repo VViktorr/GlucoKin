@@ -38,7 +38,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -288,7 +287,7 @@ internal fun FoodLibraryLayout(
                     IconButtonTooltip(label) {
                         IconButton(
                             onClick = { focusManager.clearFocus(); showTransfer = true },
-                            shapes = IconButtonDefaults.shapes()
+                            shapes = tk.glucodata.ui.util.actionIconShapes()
                         ) {
                             Icon(Symbols.ImportExportFilled, contentDescription = label)
                         }

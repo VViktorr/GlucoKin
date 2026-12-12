@@ -4,7 +4,6 @@ import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.RevealSettingsSearchAnchor
 import androidx.compose.foundation.lazy.rememberLazyListState
 import tk.glucodata.ui.components.IconButtonTooltip
-import androidx.compose.material3.IconButtonDefaults
 import android.widget.Toast
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -607,7 +606,7 @@ fun NightscoutSettingsScreen(navController: NavController) {
                             keyboardActions = KeyboardActions(onDone = { persistSettings(connectFollower = isActive && mode == NightscoutModePreference.Mode.FOLLOW) }),
                             trailingIcon = {
                                 IconButtonTooltip(if (showSecret) stringResource(R.string.hide_password) else stringResource(R.string.show_password)) {
-                                    IconButton(onClick = { showSecret = !showSecret }, shapes = IconButtonDefaults.shapes()) {
+                                    IconButton(onClick = { showSecret = !showSecret }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                                         Icon(
                                             imageVector = if (showSecret) Symbols.VisibilityOffFilled else Symbols.VisibilityFilled,
                                             contentDescription = if (showSecret) stringResource(R.string.hide_password) else stringResource(R.string.show_password)
@@ -1086,7 +1085,7 @@ fun NightscoutSettingsScreen(navController: NavController) {
 
 @Composable
 private fun NightscoutHelpButton(topic: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp), shapes = tk.glucodata.ui.util.actionIconShapes()) {
         Icon(
             Symbols.Help,
             contentDescription = "$topic: ${stringResource(R.string.help)}",

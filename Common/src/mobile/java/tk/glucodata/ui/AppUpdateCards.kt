@@ -4,7 +4,6 @@ package tk.glucodata.ui
 
 import androidx.compose.material3.LinearWavyProgressIndicator
 import tk.glucodata.ui.components.IconButtonTooltip
-import androidx.compose.material3.IconButtonDefaults
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -465,7 +464,7 @@ internal fun AppUpdateCard(
                     )
                     if (onDismiss != null) {
                         IconButtonTooltip(stringResource(R.string.cgm_readiness_dismiss_action)) {
-                            IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp), shapes = IconButtonDefaults.shapes()) {
+                            IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp), shapes = tk.glucodata.ui.util.actionIconShapes()) {
                                 Icon(
                                     Symbols.CloseFilled,
                                     contentDescription = stringResource(R.string.cgm_readiness_dismiss_action),

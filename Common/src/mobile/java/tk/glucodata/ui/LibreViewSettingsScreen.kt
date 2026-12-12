@@ -3,7 +3,6 @@ package tk.glucodata.ui
 import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.IconButtonTooltip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -300,7 +299,7 @@ fun LibreViewSettingsScreen(navController: NavController) {
                 trailingIcon = {
                     val image = if (showPassword) Symbols.VisibilityFilled else Symbols.VisibilityOffFilled
                     IconButtonTooltip(if (showPassword) stringResource(R.string.hide_password) else stringResource(R.string.show_password)) {
-                        IconButton(onClick = { showPassword = !showPassword }, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = { showPassword = !showPassword }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                             Icon(
                                 imageVector = image,
                                 contentDescription = if (showPassword) {

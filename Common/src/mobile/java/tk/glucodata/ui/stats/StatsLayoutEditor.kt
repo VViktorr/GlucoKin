@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -365,7 +364,7 @@ private fun EditorRow(
         }
         if (ring != null) {
             IconButtonTooltip(stringResource(R.string.stats_arrange_ring)) {
-                IconButton(onClick = onToggleRing, modifier = Modifier.size(38.dp), shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = onToggleRing, modifier = Modifier.size(38.dp), shapes = tk.glucodata.ui.util.actionIconShapes()) {
                     Icon(
                         imageVector = Symbols.DonutLargeFilled,
                         contentDescription = stringResource(R.string.stats_arrange_ring),

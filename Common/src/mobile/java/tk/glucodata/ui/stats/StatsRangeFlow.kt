@@ -32,7 +32,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -553,7 +552,7 @@ private fun TimeWindowControl(
             }
             Spacer(modifier = Modifier.width(8.dp))
             IconButtonTooltip(clearLabel) {
-                IconButton(onClick = onClear, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = onClear, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                     Icon(imageVector = Symbols.CloseFilled, contentDescription = clearLabel)
                 }
             }

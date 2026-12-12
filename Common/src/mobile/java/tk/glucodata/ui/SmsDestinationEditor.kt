@@ -4,7 +4,6 @@ package tk.glucodata.ui
 
 import androidx.compose.material3.FilterChipDefaults
 import tk.glucodata.ui.components.IconButtonTooltip
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -298,7 +297,7 @@ private fun SmsContactCard(
                     )
                 }
                 IconButtonTooltip(stringResource(R.string.sms_remove_contact)) {
-                    IconButton(onClick = onDelete, shapes = IconButtonDefaults.shapes()) {
+                    IconButton(onClick = onDelete, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                         Icon(
                             Symbols.DeleteFilled,
                             contentDescription = stringResource(R.string.sms_remove_contact)
@@ -306,7 +305,7 @@ private fun SmsContactCard(
                     }
                 }
                 IconButtonTooltip(if (expanded) stringResource(R.string.show_less) else stringResource(R.string.show_more)) {
-                    IconButton(onClick = onToggleExpanded, shapes = IconButtonDefaults.shapes()) {
+                    IconButton(onClick = onToggleExpanded, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                         Icon(
                             if (expanded) Symbols.ExpandLessFilled else Symbols.ExpandMoreFilled,
                             contentDescription = if (expanded) stringResource(R.string.show_less) else stringResource(R.string.show_more)

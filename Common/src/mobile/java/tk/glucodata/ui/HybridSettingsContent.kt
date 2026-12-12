@@ -150,7 +150,7 @@ internal fun HybridSettingsContent(
                 title = stringResource(R.string.clone_network_settings),
                 onNavigateBack = onBack,
                 actions = {
-                    IconButton(onClick = { showHelp = true }, shapes = IconButtonDefaults.shapes()) {
+                    IconButton(onClick = { showHelp = true }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                         Icon(Symbols.Help, stringResource(R.string.help))
                     }
                 },
@@ -391,7 +391,7 @@ private fun TurnServerSetting(
             isError = !draft.turnPasswordValid,
             visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
             trailingIcon = {
-                IconButton(onClick = { visible = !visible }, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = { visible = !visible }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                     Icon(
                         if (visible) Symbols.VisibilityOffFilled else Symbols.VisibilityFilled,
                         stringResource(if (visible) R.string.hide_password else R.string.show_password),

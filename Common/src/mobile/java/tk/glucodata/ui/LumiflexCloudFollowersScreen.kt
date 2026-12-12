@@ -74,7 +74,7 @@ internal fun LumiflexCloudFollowersContent(
     AppScaffold(contentWindowInsets = WindowInsets(0.dp), snackbarHost = { SnackbarHost(snackbar) }, topBar = {
         AppTopBar(stringResource(R.string.lumiflex_followers_title), back, actions = {
             IconButtonTooltip(stringResource(R.string.refresh)) {
-                IconButton(onClick = actions.refresh, enabled = !state.blocked, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = actions.refresh, enabled = !state.blocked, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                     Icon(Symbols.RefreshFilled, stringResource(R.string.refresh))
                 }
             }

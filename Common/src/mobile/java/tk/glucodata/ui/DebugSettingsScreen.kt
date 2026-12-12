@@ -331,7 +331,7 @@ fun DebugSettingsScreen(navController: NavController) {
                 onNavigateBack = { navController.popBackStack() },
                 actions = {
                     IconButtonTooltip(stringResource(R.string.debug_howto_title)) {
-                        IconButton(onClick = { showHowTo = !showHowTo }, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = { showHowTo = !showHowTo }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                             Icon(
                                 Symbols.Help,
                                 contentDescription = stringResource(R.string.debug_howto_title)
@@ -347,7 +347,7 @@ fun DebugSettingsScreen(navController: NavController) {
                             }
                             snapshot = LogSnapshot()
                         },
-                        shapes = IconButtonDefaults.shapes()) {
+                        shapes = tk.glucodata.ui.util.actionIconShapes()) {
                             Icon(Symbols.DeleteFilled, contentDescription = stringResource(R.string.clear))
                         }
                     }
@@ -476,7 +476,7 @@ private fun HowToReportCard(onDismiss: () -> Unit) {
                     modifier = Modifier.weight(1f)
                 )
                 IconButtonTooltip(stringResource(R.string.debug_dismiss_howto)) {
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp), shapes = IconButtonDefaults.shapes()) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp), shapes = tk.glucodata.ui.util.actionIconShapes()) {
                         Icon(
                             Symbols.CloseFilled,
                             contentDescription = stringResource(R.string.debug_dismiss_howto),

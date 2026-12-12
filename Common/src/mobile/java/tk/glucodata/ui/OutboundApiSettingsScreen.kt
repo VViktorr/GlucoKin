@@ -7,7 +7,6 @@ import tk.glucodata.ui.components.rememberExpandedModalSheetState
 import tk.glucodata.ui.components.ExpandableEditorCard
 import tk.glucodata.ui.components.AdaptiveTrailingRow
 import tk.glucodata.ui.components.IconButtonTooltip
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -480,7 +479,7 @@ private fun DestinationEditor(
             visualTransformation = if (showSecret) VisualTransformation.None else PasswordVisualTransformation(),
             trailingIcon = {
                 IconButtonTooltip(if (showSecret) stringResource(R.string.hide_password) else stringResource(R.string.show_password)) {
-                    IconButton(onClick = { onShowSecretChange(!showSecret) }, shapes = IconButtonDefaults.shapes()) {
+                    IconButton(onClick = { onShowSecretChange(!showSecret) }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                         Icon(
                             if (showSecret) Symbols.VisibilityOffFilled else Symbols.VisibilityFilled,
                             contentDescription = if (showSecret) stringResource(R.string.hide_password) else stringResource(R.string.show_password)
@@ -928,7 +927,7 @@ internal fun NumberStepper(
                             onClick = { onChange((value - 1).coerceAtLeast(range.first)) },
                             enabled = value > range.first,
                             modifier = Modifier.size(48.dp),
-                            shapes = IconButtonDefaults.shapes()
+                            shapes = tk.glucodata.ui.util.actionIconShapes()
                         ) {
                             Icon(
                                 Symbols.RemoveFilled,
@@ -948,7 +947,7 @@ internal fun NumberStepper(
                             onClick = { onChange((value + 1).coerceAtMost(range.last)) },
                             enabled = value < range.last,
                             modifier = Modifier.size(48.dp),
-                            shapes = IconButtonDefaults.shapes()
+                            shapes = tk.glucodata.ui.util.actionIconShapes()
                         ) {
                             Icon(
                                 Symbols.AddFilled,

@@ -41,7 +41,7 @@ fun AccountPasswordField(
         trailingIcon = {
             val description = stringResource(if (visible) R.string.hide_password else R.string.show_password)
             IconButtonTooltip(description) {
-                IconButton(onClick = { visible = !visible }, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = { visible = !visible }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                     Icon(if (visible) Symbols.VisibilityOffFilled else Symbols.VisibilityFilled, description)
                 }
             }

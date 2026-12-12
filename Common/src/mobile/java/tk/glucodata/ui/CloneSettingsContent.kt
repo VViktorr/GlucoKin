@@ -107,7 +107,7 @@ internal fun CloneSettingsContent(
                 onNavigateBack = onBack,
                 actions = {
                     IconButtonTooltip(stringResource(R.string.mirror_reconnect_all)) {
-                        IconButton(onClick = onRefresh, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = onRefresh, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                             Icon(Symbols.RefreshFilled, stringResource(R.string.mirror_reconnect_all))
                         }
                     }

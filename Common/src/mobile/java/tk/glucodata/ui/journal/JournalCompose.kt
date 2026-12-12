@@ -681,7 +681,7 @@ fun JournalEntrySheet(
                     }
                     existingEntry?.id?.let { entryId ->
                         IconButtonTooltip(stringResource(R.string.delete)) {
-                            IconButton(onClick = { onDelete?.invoke(entryId) }, shapes = IconButtonDefaults.shapes()) {
+                            IconButton(onClick = { onDelete?.invoke(entryId) }, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                                 Icon(
                                     imageVector = Symbols.DeleteFilled,
                                     contentDescription = stringResource(R.string.delete),

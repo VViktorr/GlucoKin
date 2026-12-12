@@ -19,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -146,7 +145,7 @@ internal fun PredictionInspectorContent(
         Row(verticalAlignment = Alignment.CenterVertically) {
             val previous = stringResource(R.string.prediction_inspector_previous)
             IconButtonTooltip(previous) {
-                IconButton(onClick = { onSelect(selected - 1) }, enabled = selected > 0, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = { onSelect(selected - 1) }, enabled = selected > 0, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                     Icon(Symbols.KeyboardArrowLeftFilled, contentDescription = previous)
                 }
             }
@@ -164,7 +163,7 @@ internal fun PredictionInspectorContent(
             }
             val next = stringResource(R.string.prediction_inspector_next)
             IconButtonTooltip(next) {
-                IconButton(onClick = { onSelect(selected + 1) }, enabled = selected < list.lastIndex, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = { onSelect(selected + 1) }, enabled = selected < list.lastIndex, shapes = tk.glucodata.ui.util.actionIconShapes()) {
                     Icon(Symbols.KeyboardArrowRightFilled, contentDescription = next)
                 }
             }

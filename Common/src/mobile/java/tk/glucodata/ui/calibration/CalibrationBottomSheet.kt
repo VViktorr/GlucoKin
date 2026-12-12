@@ -280,7 +280,7 @@ fun CalibrationBottomSheet(
                                         MaterialTheme.colorScheme.tertiary
                                 ),
                                 modifier = Modifier.size(48.dp),
-                                shapes = IconButtonDefaults.shapes()
+                                shapes = tk.glucodata.ui.util.actionIconShapes()
                             ) {
                                 Icon(
                                     if (editingEntity!!.isEnabled) Symbols.CloseFilled else Symbols.CheckFilled,
@@ -306,7 +306,7 @@ fun CalibrationBottomSheet(
                                 },
                                 colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error),
                                 modifier = Modifier.size(48.dp),
-                                shapes = IconButtonDefaults.shapes()
+                                shapes = tk.glucodata.ui.util.actionIconShapes()
                             ) {
                                 Icon(Symbols.DeleteFilled, contentDescription = stringResource(R.string.delete))
                             }
@@ -824,7 +824,7 @@ private fun CalibrationHeroSection(
                         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                     },
                     modifier = Modifier.size(valueButtonSize),
-                    shapes = IconButtonDefaults.shapes()
+                    shapes = tk.glucodata.ui.util.actionIconShapes()
                 ) {
                     Icon(Symbols.RemoveFilled, contentDescription = stringResource(R.string.outbound_api_decrease_value), modifier = Modifier.size(valueIconSize))
                 }
@@ -901,7 +901,7 @@ private fun CalibrationHeroSection(
                         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                     },
                     modifier = Modifier.size(valueButtonSize),
-                    shapes = IconButtonDefaults.shapes()
+                    shapes = tk.glucodata.ui.util.actionIconShapes()
                 ) {
                     Icon(Symbols.AddFilled, contentDescription = stringResource(R.string.outbound_api_increase_value), modifier = Modifier.size(valueIconSize))
                 }

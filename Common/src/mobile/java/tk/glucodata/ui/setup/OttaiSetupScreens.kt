@@ -63,7 +63,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
@@ -1363,7 +1362,7 @@ internal fun OttaiSavedSensorsStep(
                                 IconButton(
                                     onClick = { onDelete(sensor) },
                                     enabled = enabled,
-                                    shapes = IconButtonDefaults.shapes(),
+                                    shapes = tk.glucodata.ui.util.actionIconShapes(),
                                 ) {
                                     Icon(
                                         Symbols.DeleteFilled,

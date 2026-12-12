@@ -1,7 +1,6 @@
 package tk.glucodata.ui.setup
 
 import tk.glucodata.ui.components.IconButtonTooltip
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import android.Manifest
 import android.annotation.SuppressLint
@@ -451,7 +450,7 @@ fun InlineQrScannerCard(
                                     scannerError = throwable.message ?: throwable.javaClass.simpleName
                                 }
                             },
-                            shapes = IconButtonDefaults.shapes()
+                            shapes = tk.glucodata.ui.util.actionIconShapes()
                         ) {
                             Icon(
                                 imageVector = if (torchEnabled) Symbols.FlashOnFilled else Symbols.FlashOffFilled,
@@ -483,7 +482,7 @@ fun InlineQrScannerCard(
                             previewInstanceNonce++
                             onManualFallback()
                         },
-                        shapes = IconButtonDefaults.shapes()) {
+                        shapes = tk.glucodata.ui.util.actionIconShapes()) {
                             Icon(
                                 imageVector = Symbols.OpenInFullFilled,
                                 contentDescription = stringResource(R.string.scan_qr_button),
