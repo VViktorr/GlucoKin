@@ -14,6 +14,8 @@
         <item>Alarms</item>
         <item>Widgets</item>
         <item>Navigation</item>
+        <item>Settings</item>
+        <item>Journal</item>
     </string-array>
     <string name="design_sample">Sample preview</string>
     <string name="design_alarm_sample">Low glucose</string>

@@ -33,6 +33,7 @@ import androidx.compose.runtime.key
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -1230,7 +1231,16 @@ private fun NavGraphBuilder.gatedComposable(
     if (live.locked && !RestrictedModeRoutes.isOpenWhileLocked(route, live.config)) {
         Box(Modifier.fillMaxSize())
     } else {
-        content(entry)
+        val area = when {
+            route == "journal" || route == "settings/journal/history" -> Area.JOURNAL
+            route == "settings" || route.startsWith("settings/") || route == LANGUAGE_SETTINGS_ROUTE -> Area.SETTINGS
+            else -> null
+        }
+        if (area == null) content(entry) else StyledArea(area) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                content(this@composable, entry)
+            }
+        }
     }
 }
 

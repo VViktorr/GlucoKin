@@ -75,7 +75,9 @@ internal fun Personalization(close: () -> Unit) {
                     alarmColors(skin, tk.glucodata.ui.severityColorScheme(tk.glucodata.ui.AlarmSeverity.LOW))
                 else areaPalette(selected,skin)
                 MaterialTheme(colorScheme=preview,shapes=skin.shapes(),typography=skin.typography()) {
-                    StylePreview(selected,skin)
+                    CompositionLocalProvider(LocalSkin provides skin) {
+                        StylePreview(selected,skin)
+                    }
                 }
                 var choices by remember { mutableStateOf(false) }
                 val inherited = selected != Area.APP && selected !in draft

@@ -2,6 +2,10 @@
 
 package tk.glucodata.ui.journal
 
+import tk.glucodata.ui.designsystem.LocalSkin
+import tk.glucodata.ui.designsystem.radius
+import tk.glucodata.ui.designsystem.spacing
+
 import tk.glucodata.ui.components.IconButtonTooltip
 import androidx.compose.material3.IconButtonDefaults
 import android.view.HapticFeedbackConstants
@@ -639,14 +643,14 @@ private fun JournalMetricsPanel(
             activeInsulin?.let { summary ->
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(LocalSkin.current.radius(16.dp)),
                     color = journalTypeSelectedContainerColor(
                         JournalEntryType.INSULIN,
                         MaterialTheme.colorScheme.surfaceContainerHighest
                     ).copy(alpha = 0.68f)
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = LocalSkin.current.spacing, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
@@ -721,7 +725,7 @@ private fun JournalMetricsPanel(
 }
 
 @Composable
-private fun JournalMetricCard(
+internal fun JournalMetricCard(
     title: String,
     value: String,
     detail: String,
@@ -735,7 +739,7 @@ private fun JournalMetricCard(
         onClick = onClick ?: {},
         enabled = onClick != null,
         modifier = modifier.heightIn(min = 74.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(LocalSkin.current.radius(16.dp)),
         color = journalTypeSelectedContainerColor(
             type,
             MaterialTheme.colorScheme.surfaceContainerHighest
@@ -750,7 +754,7 @@ private fun JournalMetricCard(
         ) {
             Surface(
                 modifier = Modifier.size(34.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(LocalSkin.current.radius(12.dp)),
                 color = tint.copy(alpha = 0.18f)
             ) {
                 Box(contentAlignment = Alignment.Center) {

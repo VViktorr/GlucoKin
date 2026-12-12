@@ -1,6 +1,12 @@
 @file:OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 
 package tk.glucodata.ui.journal
+
+import tk.glucodata.ui.designsystem.Area
+import tk.glucodata.ui.designsystem.StyledArea
+import tk.glucodata.ui.designsystem.LocalSkin
+import tk.glucodata.ui.designsystem.radius
+import tk.glucodata.ui.designsystem.spacing
 import tk.glucodata.ui.components.rememberExpandedModalSheetState
 
 import tk.glucodata.data.journal.JournalActionOrder
@@ -386,7 +392,7 @@ fun JournalEntrySheet(
     onSaveEntries: ((List<JournalEntryInput>) -> Unit)? = null,
     onDelete: ((Long) -> Unit)? = null,
     sensorSerialProvider: () -> String?
-) {
+) = StyledArea(Area.JOURNAL) {
     val sheetState = rememberExpandedModalSheetState()
     val context = LocalContext.current
     val activeInsulinPresets = remember(insulinPresets) { insulinPresets.filter { !it.isArchived } }
@@ -589,7 +595,7 @@ fun JournalEntrySheet(
         sheetState = sheetState,
         dragHandle = { CompactSheetDragHandle() },
         containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = RoundedCornerShape(topStart = LocalSkin.current.radius(28.dp), topEnd = LocalSkin.current.radius(28.dp)),
         adaptiveHeight = true,
     ) {
         // Inside the sheet, for its own window's keyboard inset.
@@ -960,7 +966,7 @@ fun JournalEntrySheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp),
-                    shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(16.dp)),
+                    shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(LocalSkin.current.radius(16.dp))),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = saveContainerColor,
                         contentColor = saveContentColor,
@@ -1600,10 +1606,10 @@ private fun JournalDoseAssistCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.68f),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(LocalSkin.current.radius(20.dp))
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = LocalSkin.current.spacing, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1914,7 +1920,7 @@ private fun JournalActionRow(
             FilledTonalButton(
                 onClick = { onAction(action) },
                 modifier = Modifier.weight(1f),
-                shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(16.dp)),
+                shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(LocalSkin.current.radius(16.dp))),
                 contentPadding = ButtonDefaults.ContentPadding,
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1993,7 +1999,7 @@ private fun JournalTextField(
         singleLine = singleLine,
         maxLines = maxLines,
         textStyle = MaterialTheme.typography.bodyLarge,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(LocalSkin.current.radius(20.dp)),
         colors = TextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -2102,7 +2108,7 @@ private fun JournalPresetPill(
         modifier = modifier,
         onClick = onClick,
         color = containerColor,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(LocalSkin.current.radius(16.dp)),
         border = BorderStroke(1.dp, borderColor),
         tonalElevation = tonalElevation
     ) {
@@ -2390,7 +2396,7 @@ private fun JournalEntryChip(
     Surface(
         onClick = onClick,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(18.dp)
+        shape = RoundedCornerShape(LocalSkin.current.radius(18.dp))
     ) {
         Row(
             modifier = Modifier
@@ -2401,7 +2407,7 @@ private fun JournalEntryChip(
             Surface(
                 modifier = Modifier.size(32.dp),
                 color = tint.copy(alpha = 0.18f),
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(LocalSkin.current.radius(10.dp))
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -2464,7 +2470,7 @@ private fun JournalDateTimeCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(LocalSkin.current.radius(16.dp))
     ) {
         Row(
             modifier = Modifier
@@ -2583,7 +2589,7 @@ private fun JournalInsulinWindowCard(
                 if (expanded || paired) Modifier.fillMaxWidth() else Modifier.wrapContentWidth()
             ),
         color = cardColor,
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(LocalSkin.current.radius(16.dp))
     ) {
         Column {
             // The headers' 12dp padding puts each range where its pill's name starts
@@ -2673,7 +2679,7 @@ private fun JournalInsulinWindowHeader(
         // 16dp corners match the card's, so the open header reads as its tab.
         modifier = modifier
             .height(height)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(LocalSkin.current.radius(16.dp)))
             .background(containerColor)
             .semantics(mergeDescendants = true) {
                 this.contentDescription = windowDescription
@@ -2991,7 +2997,7 @@ internal fun JournalStepperField(
                         .weight(1f)
                         .heightIn(min = 64.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(LocalSkin.current.radius(16.dp))
                 ) {
                     BasicTextField(
                         value = field.value,

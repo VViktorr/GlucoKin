@@ -14,6 +14,8 @@
         <item>Alarmy</item>
         <item>Widżety</item>
         <item>Nawigacja</item>
+        <item>Ustawienia</item>
+        <item>Dziennik</item>
     </string-array>
     <string name="design_sample">Przykładowy podgląd</string>
     <string name="design_alarm_sample">Niski poziom glukozy</string>

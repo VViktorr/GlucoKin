@@ -2,6 +2,9 @@
 
 package tk.glucodata.ui.alerts
 
+import tk.glucodata.ui.designsystem.LocalSkin
+import tk.glucodata.ui.designsystem.radius
+
 import tk.glucodata.ui.components.ControlledRangeSlider
 
 import tk.glucodata.ui.components.ControlledSlider
@@ -715,7 +718,7 @@ fun CustomAlertCard(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = cardShape(position),
+        shape = cardShape(position, LocalSkin.current.radius(12.dp)),
         color = if (alert.enabled) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column {
@@ -1108,7 +1111,7 @@ internal fun ExpandableAlarmCard(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = cardShape(position),
+        shape = cardShape(position, LocalSkin.current.radius(12.dp)),
         color = if (enabled) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column {

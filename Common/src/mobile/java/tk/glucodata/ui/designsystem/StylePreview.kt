@@ -11,6 +11,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import tk.glucodata.ui.components.SettingsItem
+import tk.glucodata.ui.journal.JournalMetricCard
+import tk.glucodata.ui.symbols.Symbols
+import tk.glucodata.data.journal.JournalEntryType
 import tk.glucodata.R
 import tk.glucodata.WidgetAppearance
 
@@ -29,6 +33,7 @@ internal fun StylePreview(area: Area, skin: Skin) {
     val background = when {
         primary -> colors.primaryContainer
         widget -> colors.surfaceContainerHigh.copy(alpha = WidgetAppearance.resolve(skin.name,"opacity",92)/100f)
+        area == Area.SETTINGS || area == Area.JOURNAL -> colors.background
         area == Area.NAV -> colors.surfaceContainer
         else -> colors.surfaceContainerHigh
     }
@@ -37,6 +42,20 @@ internal fun StylePreview(area: Area, skin: Skin) {
         Column(Modifier.padding(skin.spacing), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.design_sample), style = MaterialTheme.typography.labelMedium)
             when (area) {
+                Area.SETTINGS -> SettingsItem(
+                    title = stringResource(R.string.design_title),
+                    subtitle = skin.label,
+                    icon = Symbols.SettingsAccessibilityFilled,
+                    iconTint = colors.primary
+                )
+                Area.JOURNAL -> JournalMetricCard(
+                    title = stringResource(R.string.journal_type_food),
+                    value = stringResource(R.string.unit_carbs_value, "42"),
+                    detail = stringResource(R.string.journal_events_today, 2),
+                    icon = Symbols.RestaurantFilled,
+                    type = JournalEntryType.CARBS,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Area.NAV -> Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
                     listOf("▥","≡","↗","◉","⚙").forEachIndexed { index, symbol ->
                         Surface(shape=RoundedCornerShape(50),
