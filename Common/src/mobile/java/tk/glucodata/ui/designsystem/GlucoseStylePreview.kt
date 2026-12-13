@@ -25,7 +25,7 @@ import java.util.Locale
 
 /** Samples depend on display settings only. No live reading or alarm is produced. */
 @Composable
-internal fun GlucoseStylePreview(skin: Skin, model: DashboardViewModel, options: Controls) {
+internal fun GlucoseStylePreview(skin: Skin, model: DashboardViewModel, options: Controls, sampleMg: Int? = null, sampleRate: Float = 0f) {
     val unit by model.unit.collectAsStateWithLifecycle()
     val low by model.targetLow.collectAsStateWithLifecycle()
     val high by model.targetHigh.collectAsStateWithLifecycle()
@@ -43,7 +43,7 @@ internal fun GlucoseStylePreview(skin: Skin, model: DashboardViewModel, options:
         Text(stringResource(R.string.design_sample) + " · " + unit,
             style = MaterialTheme.typography.labelMedium, color = colors.onSurface,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
-        val samples = listOf((low + veryLow) / 2f to -1.5f, (low + high) / 2f to 0f,
+        val samples = if (sampleMg != null) listOf(sampleMg / factor to sampleRate) else listOf((low + veryLow) / 2f to -1.5f, (low + high) / 2f to 0f,
             (high + veryHigh) / 2f to 1.5f)
         for ((value, rate) in samples) {
             val tone = GlucoseValueTone.heroTone(value, dark, mmol, low, high, veryLow, veryHigh)
@@ -59,6 +59,9 @@ internal fun GlucoseStylePreview(skin: Skin, model: DashboardViewModel, options:
                 TrendProjection.BORDERLINE -> Color(GlucoseRangeColors.valueBorderline(dark))
                 else -> ink
             }
+            val contrast = minOf(contrastRatio(ink, fill), contrastRatio(arrow, fill))
+            if (contrast < 4.5f) Text(stringResource(R.string.design_contrast_warning, contrast),
+                style = MaterialTheme.typography.bodySmall, color = colors.error)
             val base = skin.barRadius(options, glucose = true)
             Surface(color = fill, border = contentBorder(), shadowElevation = contentShadow(),
                 shape = RoundedCornerShape(
@@ -71,7 +74,13 @@ internal fun GlucoseStylePreview(skin: Skin, model: DashboardViewModel, options:
                     Text(String.format(Locale.getDefault(), if (mmol) "%.1f" else "%.0f", value),
                         color = ink, style = readingStyle(MaterialTheme.typography.titleLarge, options))
                     Spacer(Modifier.width(10.dp))
-                    Text(if (rate < 0f) "↘" else if (rate > 0f) "↗" else "→",
+                    Text(when {
+                        rate <= -2f -> "↓"
+                        rate < 0f -> "↘"
+                        rate >= 2f -> "↑"
+                        rate > 0f -> "↗"
+                        else -> "→"
+                    },
                         color = arrow, style = MaterialTheme.typography.titleLarge)
                 }
             }

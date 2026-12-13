@@ -21,7 +21,7 @@ import tk.glucodata.ui.sensorElapsedOverlay
 
 // Widgets read the local display snapshot. Alarm examples never schedule notifications.
 @Composable
-internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmodel.DashboardViewModel, alarm: AlarmSample, options: Controls) {
+internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmodel.DashboardViewModel, alarm: AlarmSample, options: Controls, sampleMg: Int? = null, rate: Float = 0f) {
     val colors = MaterialTheme.colorScheme
     val widget = area == Area.WIDGETS
     val primary = area == Area.BARS
@@ -95,7 +95,7 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
                         }
                     }
                 }
-                Area.CHART -> ChartStylePreview(skin, model)
+                Area.CHART -> ChartStylePreview(skin, model, sampleMg, rate)
                 Area.BARS -> Text("Libre 2   ·   6 d  6 h", style = MaterialTheme.typography.titleMedium)
                 Area.SENSORS -> {
                     Text("Libre 2   ·   6 d  6 h",style=MaterialTheme.typography.titleMedium)
@@ -118,7 +118,7 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
                         Text(stringResource(R.string.basal_snooze_minutes, 15), Modifier.padding(horizontal=16.dp,vertical=4.dp))
                     }
                 }
-                Area.HERO -> GlucoseStylePreview(skin, model, options)
+                Area.HERO -> GlucoseStylePreview(skin, model, options, sampleMg, rate)
                 Area.WIDGETS -> WidgetStylePreview(skin, options.amoled && LocalBaseDark.current)
                 Area.APP -> {
                     Text(skin.label,style=MaterialTheme.typography.titleLarge)

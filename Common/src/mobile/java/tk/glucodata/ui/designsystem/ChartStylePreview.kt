@@ -27,7 +27,7 @@ import java.util.Locale
 
 /** Illustrative single-sensor trace. No history query or live sensor subscription. */
 @Composable
-internal fun ChartStylePreview(skin: Skin, model: DashboardViewModel) {
+internal fun ChartStylePreview(skin: Skin, model: DashboardViewModel, sampleMg: Int? = null, rate: Float = 0f) {
     val unit by model.unit.collectAsStateWithLifecycle()
     val low by model.targetLow.collectAsStateWithLifecycle()
     val high by model.targetHigh.collectAsStateWithLifecycle()
@@ -60,8 +60,14 @@ internal fun ChartStylePreview(skin: Skin, model: DashboardViewModel) {
         color = if (dark) colors.onSurface else colors.onSurfaceVariant)
     Canvas(Modifier.fillMaxWidth().height(96.dp)) {
         if (size.minDimension <= 0f) return@Canvas
-        val span = limits.veryHigh - limits.veryLow
-        fun y(value: Float) = size.height * (.10f + .8f * (limits.veryHigh - value) / span)
+        val factor = if (mmol) 18.016f else 1f
+        val simulated = sampleMg?.let { current ->
+            (0..9).map { (current - rate * (9 - it) * 2f).coerceIn(50f, 300f) / factor }
+        }
+        val ceiling = maxOf(limits.veryHigh, simulated?.maxOrNull() ?: limits.veryHigh)
+        val floor = minOf(limits.veryLow, simulated?.minOrNull() ?: limits.veryLow)
+        val span = (ceiling - floor).coerceAtLeast(.01f)
+        fun y(value: Float) = size.height * (.10f + .8f * (ceiling - value) / span)
         val top = y(limits.high)
         val bottom = y(limits.low)
         drawRect(band, Offset(0f, top), Size(size.width, bottom - top))
@@ -74,7 +80,7 @@ internal fun ChartStylePreview(skin: Skin, model: DashboardViewModel) {
         )
         val brush = Brush.verticalGradient(*stops.toTypedArray(), startY = 0f, endY = size.height)
         val middle = (top + bottom) / 2f
-        val heights = listOf(middle, bottom, size.height * .94f, bottom, middle, top,
+        val heights = simulated?.map { y(it) } ?: listOf(middle, bottom, size.height * .94f, bottom, middle, top,
             size.height * .06f, top, middle, middle)
         val step = size.width / (heights.size - 1)
         val dots = GlucoseChartDots.streamEnabled

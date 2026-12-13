@@ -3,6 +3,8 @@ package tk.glucodata.ui.designsystem
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -54,6 +56,17 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
     val dark = phoneDarkTheme(profile.mode)
     var selected by rememberSaveable { mutableStateOf(Area.APP) }
     val skin = draft[selected] ?: draft[Area.APP] ?: Skin.CLASSIC
+    var group by remember { mutableIntStateOf(0) }
+    var sample by rememberSaveable { mutableIntStateOf(120) }
+    var slope by rememberSaveable { mutableIntStateOf(0) }
+    var simulate by rememberSaveable { mutableStateOf(false) }
+    val comparison = remember { MutableInteractionSource() }
+    val held by comparison.collectIsPressedAsState()
+    fun editSection(next: AppearanceProfile) {
+        if (next != profile) previousDraft = profile.encode()
+        profile = next
+        message = 0
+    }
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
     var message by remember { mutableIntStateOf(0) }
@@ -62,6 +75,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
         if (next != profile) previousDraft = profile.encode()
         profile = next
         selected = Area.APP
+        group = 0
         message = 0
         scope.launch { scroll.scrollTo(0) }
     }
@@ -104,12 +118,16 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     style = MaterialTheme.typography.headlineSmall)
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ProfileSearch(labels) { area, target ->
+                        selected = area
+                        group = target
+                    }
                     SavedThemes(profile, ::previewProfile)
                     previousDraft?.let { previous ->
                         TextButton(onClick = {
                             profile = initial.importProfile(previous)
                             previousDraft = null
-                            selected = Area.APP
+                            group = 0
                             message = 0
                         }) { Text(stringResource(R.string.theme_store_undo)) }
                     }
@@ -118,7 +136,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         OutlinedButton(onClick={ menu=true },modifier=Modifier.fillMaxWidth()) { Text(labels[selected.ordinal] + " ▾") }
                         StyledDropdownMenu(expanded=menu,onDismissRequest={ menu=false }) {
                             Area.entries.forEach { area ->
-                                DropdownMenuItem(text={ Text(labels[area.ordinal]) },onClick={ selected=area; menu=false })
+                                DropdownMenuItem(text={ Text(labels[area.ordinal]) },onClick={ selected=area; group=0; menu=false })
                             }
                         }
                     }
@@ -136,19 +154,37 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             }
                         }
                     }
-                    val previewDark = selected == Area.ALARMS || dark
-                    val previewOptions = if (selected == Area.ALARMS) Controls(corners = options.corners) else options
+                    val shown = if (held) initial else profile
+                    val shownSkin = shown.styles[selected] ?: shown.styles[Area.APP] ?: Skin.CLASSIC
+                    val previewDark = selected == Area.ALARMS || phoneDarkTheme(shown.mode)
+                    val previewOptions = if (selected == Area.ALARMS) Controls(corners = shown.controls.corners) else shown.controls
                     CompositionLocalProvider(LocalBaseDark provides previewDark, LocalAppDarkTheme provides previewDark,
-                        LocalCompactLists provides profile.compact, LocalSkin provides skin, LocalPreviewControls provides previewOptions) {
+                        LocalCompactLists provides shown.compact, LocalSkin provides shownSkin, LocalPreviewControls provides previewOptions) {
                         val preview = if (selected == Area.ALARMS)
-                            alarmColors(skin, tk.glucodata.ui.severityColorScheme(alarm.severity))
-                        else areaPalette(selected, skin, accent, options)
-                        MaterialTheme(colorScheme = preview, shapes = skin.shapes(previewOptions),
-                            typography = skin.typography(profile.font, previewOptions)) {
-                            StylePreview(selected, skin, model, alarm, previewOptions)
+                            alarmColors(shownSkin, tk.glucodata.ui.severityColorScheme(alarm.severity))
+                        else areaPalette(selected, shownSkin, shown.accent, previewOptions)
+                        MaterialTheme(colorScheme = preview, shapes = shownSkin.shapes(previewOptions),
+                            typography = shownSkin.typography(shown.font, previewOptions)) {
+                            StylePreview(selected, shownSkin, model, alarm, previewOptions,
+                                if (simulate) sample else null, slope / 10f)
+                            ContrastNotice()
                         }
                     }
-                    if (selected == Area.APP) DisplayOptions(profile) { profile = it; message = 0 }
+                    if (profile != initial) OutlinedButton(onClick = {}, interactionSource = comparison,
+                        modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(if (held) R.string.design_original else R.string.design_compare))
+                    }
+                    if (selected == Area.HERO || selected == Area.CHART) {
+                        ProfileToggle(R.string.design_simulate, simulate, options.checkmark) { simulate = it }
+                        if (simulate) {
+                            ProfileSlider(R.string.design_sim_value, sample, 300, " mg/dL", 50) { sample = it }
+                            Text(stringResource(R.string.design_sim_trend, slope / 10f))
+                            Slider(value = slope.toFloat(), onValueChange = { slope = it.toInt() },
+                                valueRange = -36f..36f, steps = 71)
+                        }
+                    }
+                    AreaTools(selected, labels, profile, ::editSection)
+                    if (selected == Area.APP && group == 0) DisplayOptions(profile) { profile = it; message = 0 }
                     Text(stringResource(R.string.design_style), style = MaterialTheme.typography.titleMedium)
                     var choices by remember { mutableStateOf(false) }
                     val inherited = selected != Area.APP && selected !in draft
@@ -175,33 +211,38 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                                 message = 0
                             }
                         }
-                        OptionsGroup(R.string.design_text_layout) {
+                        SearchableGroup(group, { group = 0 }, R.string.design_text_layout) {
                             TextAndLayout(profile, skin) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        OptionsGroup(R.string.design_geometry) {
+                        SearchableGroup(group, { group = 0 }, R.string.design_geometry) {
                             ShapeOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        OptionsGroup(R.string.design_fab) {
+                        SearchableGroup(group, { group = 0 }, R.string.design_fab) {
                             MaterialTheme(colorScheme = skin.appPalette(dark, tk.glucodata.ui.phoneColorScheme(dark), accent, options)) {
                                 FabOptions(options) { profile = profile.copy(controls = it); message = 0 }
                             }
                         }
-                        OptionsGroup(R.string.design_toolbar) {
+                        SearchableGroup(group, { group = 0 }, R.string.design_toolbar) {
                             ToolbarOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        OptionsGroup(R.string.design_surfaces) {
+                        SearchableGroup(group, { group = 0 }, R.string.design_surfaces) {
                             SurfaceOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        OptionsGroup(R.string.design_inputs) {
+                        SearchableGroup(group, { group = 0 }, R.string.design_inputs) {
                             InputOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        OptionsGroup(R.string.design_icon_motion) {
+                        SearchableGroup(group, { group = 0 }, R.string.design_icon_motion) {
                             IconOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        OptionsGroup(R.string.design_motion) {
+                        SearchableGroup(group, { group = 0 }, R.string.design_motion) {
+                            OutlinedButton(onClick = {
+                                editSection(profile.copy(controls = options.copy(
+                                    motion = 1, iconMotion = 0, fabSpin = false, controlSpeed = 200)))
+                            }) { Text(stringResource(R.string.design_reduce_motion)) }
+                            Text(stringResource(R.string.design_reduce_detail), style = MaterialTheme.typography.bodySmall)
                             MotionOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        OptionsGroup(R.string.haptics) {
+                        SearchableGroup(group, { group = 0 }, R.string.haptics) {
                             ProfileToggle(R.string.tile_feedback, profile.tileFeedback, options.checkmark) {
                                 profile = profile.copy(tileFeedback = it)
                             }

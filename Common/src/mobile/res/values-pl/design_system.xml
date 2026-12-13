@@ -67,7 +67,7 @@
     <string name="theme_store_name">Nazwa motywu</string>
     <string name="theme_store_exists">Motyw o tej nazwie już istnieje.</string>
     <string name="theme_store_manage">Zarządzaj motywem %1$s</string>
-    <string name="theme_store_undo">Cofnij wczytanie lub reset</string>
+    <string name="theme_store_undo">Cofnij zmianę profilu</string>
     <string name="theme_store_hint">Dotknij nazwy, aby zobaczyć podgląd. Aby zastosować motyw, wybierz „Zapisz” w panelu personalizacji. Kopie zapisane tutaj pozostają na telefonie po anulowaniu zmian.</string>
     <string name="design_switch_corners">Zaokrąglenie przełączników</string>
     <string name="design_switch_sample">Wypróbuj przełącznik</string>
@@ -120,4 +120,17 @@
     <string name="design_fab_bold">Mocny akcent</string>
     <string name="design_fab_soft">Dodatkowy</string>
     <string name="design_fab_alt">Kontrastowy akcent</string>
+    <string name="design_copy_skin">Kopiuj skórkę z…</string>
+    <string name="design_reset_section">Resetuj sekcję „%1$s”</string>
+    <string name="design_search">Szukaj w personalizacji</string>
+    <string name="design_no_matches">Brak pasujących ustawień</string>
+    <string name="design_all_options">Pokaż wszystkie grupy</string>
+    <string name="design_compare">Przytrzymaj, aby porównać</string>
+    <string name="design_original">Zapisany wygląd</string>
+    <string name="design_simulate">Symuluj glukozę i trend</string>
+    <string name="design_sim_value">Glukoza w podglądzie</string>
+    <string name="design_sim_trend">Trend w podglądzie · %1$+.1f mg/dL/min</string>
+    <string name="design_contrast_warning">Niski kontrast w podglądzie (%1$.1f∶1). Spróbuj innego akcentu lub skórki.</string>
+    <string name="design_reduce_motion">Ogranicz animacje</string>
+    <string name="design_reduce_detail">Wyłącza animacje ikon i obrót przycisku dziennika, skraca ruch kontrolek i wybiera standardowe przejścia.</string>
 </resources>
