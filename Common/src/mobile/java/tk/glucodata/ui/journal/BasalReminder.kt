@@ -100,13 +100,13 @@ internal object BasalReminder {
         val alarm = requireNotNull(c.getSystemService(AlarmManager::class.java))
         if (enabled) schedule(c,p) else alarm.cancel(intent(c,FIRE,p.id,""))
     }
-    fun schedule(c: Context,p: BasalPlan) {
+    fun schedule(c: Context,p: BasalPlan, afterMs: Long = Long.MIN_VALUE) {
         val now = ZonedDateTime.now()
         for (offset in 0L..7L) {
             val day = now.toLocalDate().plusDays(offset)
             for (slot in p.slots(day)) {
                 val at = day.atStartOfDay().plusMinutes(slot.toLong()).atZone(now.zone)
-                if (at.isAfter(now)) {
+                if (at.isAfter(now) && at.toInstant().toEpochMilli() > afterMs) {
                     set(c,p.id,p.occurrence(day,slot),at.toInstant().toEpochMilli(),FIRE)
                     return
                 }
@@ -255,14 +255,10 @@ internal object BasalReminder {
                 logTiming(kind, due, received, "superseded")
                 return
             }
-            if (System.currentTimeMillis() < due) {
-                logTiming(kind, due, received, "early-rearmed")
-                set(c,id,date,due,action)
-                return
-            }
             logTiming(kind, due, received, "received")
             if (action == FIRE) {
-                schedule(c,p)
+                // Early delivery consumes this slot too. Schedule only a later occurrence.
+                schedule(c,p, afterMs = due)
                 store.edit().remove("attempt$id").remove("repeat$id").remove("snoozed$id").apply()
             } else {
                 store.edit().remove("repeat$id").remove("snoozed$id").apply()
