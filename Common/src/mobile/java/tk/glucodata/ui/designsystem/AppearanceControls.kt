@@ -29,10 +29,12 @@ import tk.glucodata.ui.components.sliderDrawing
 
 @Composable
 internal fun ProfileToggle(label: Int, checked: Boolean, mark: Boolean, enabled: Boolean = true, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = change),
+    val interactions = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked,
+        interactionSource = interactions, indication = null, enabled = enabled, role = Role.Switch, onValueChange = change),
         verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(label), Modifier.weight(1f).padding(end = 8.dp))
-        StyledSwitch(checked, null, enabled = enabled, showCheckmark = mark)
+        StyledSwitch(checked, null, enabled = enabled, interactionSource = interactions, showCheckmark = mark)
     }
 }
 

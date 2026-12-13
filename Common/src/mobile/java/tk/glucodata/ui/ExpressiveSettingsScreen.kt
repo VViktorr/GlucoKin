@@ -711,7 +711,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.settings_sensor_connection_title),
                     subtitle = stringResource(R.string.settings_sensor_connection_desc),
                     icon = Symbols.BluetoothFilled,
-                    iconTint = advancedColor,
+                    iconTint = devicesColor,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/sensor-connection") }
                 )

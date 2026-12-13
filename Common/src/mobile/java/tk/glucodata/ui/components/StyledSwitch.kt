@@ -5,7 +5,8 @@ import tk.glucodata.ui.designsystem.effectControls
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.indication
+import androidx.compose.material3.ripple
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -86,7 +87,7 @@ private fun ShapedSwitch(
     val pressed by interactions.collectIsPressedAsState()
     // Rows with their own toggle keep sole ownership of the action and accessibility role.
     val input = if (onChange == null) modifier else modifier
-        .toggleable(value = checked, interactionSource = interactions, indication = LocalIndication.current,
+        .toggleable(value = checked, interactionSource = interactions, indication = null,
             enabled = enabled, role = Role.Switch, onValueChange = onChange)
         .heightIn(min = 48.dp)
     val shape = RoundedCornerShape(corners.coerceIn(0, 50))
@@ -119,7 +120,10 @@ private fun ShapedSwitch(
         Box(Modifier.size(52.dp, 32.dp).background(track, shape).border(2.dp, outline, shape),
             contentAlignment = Alignment.CenterStart) {
             Box(Modifier.offset(x = 16.dp + travel.coerceIn(0.dp, 20.dp) - diameter / 2f)
-                .size(diameter).background(thumb, shape), contentAlignment = Alignment.Center) {
+                .size(diameter)
+                .then(if (enabled && (onChange != null || source != null)) Modifier.indication(interactions,
+                    ripple(bounded = false, radius = 20.dp)) else Modifier)
+                .background(thumb, shape), contentAlignment = Alignment.Center) {
                 mark?.invoke()
             }
         }

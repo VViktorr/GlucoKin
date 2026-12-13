@@ -2,6 +2,15 @@ package tk.glucodata.ui.components
 
 // Filled and outline variants share their geometry and motion.
 internal enum class GlyphMotion {
+    Tray,
+    Cloud,
+    Phone,
+    Page,
+    External,
+    Hands,
+    Gauge,
+    Lid,
+    Diagonal,
     Rows,
     Pair,
     Bars,
@@ -35,20 +44,27 @@ internal enum class GlyphMotion {
 }
 
 internal fun motionFor(glyph: String): GlyphMotion = when (glyph) {
+    "Download", "FileDownload", "Upload", "FileUpload" -> GlyphMotion.Tray
+    "CloudUpload", "CloudDownload", "Backup" -> GlyphMotion.Cloud
+    "MobileArrowDown", "MobileArrowUpRight", "SystemUpdate" -> GlyphMotion.Phone
+    "FirstPage", "LastPage" -> GlyphMotion.Page
+    "FileExport", "OpenInNew" -> GlyphMotion.External
+    "AccessTime", "Schedule" -> GlyphMotion.Hands
+    "Speed" -> GlyphMotion.Gauge
+    "Delete" -> GlyphMotion.Lid
+    "OpenInFull" -> GlyphMotion.Diagonal
     "List", "ClearAll", "Tune" -> GlyphMotion.Rows
     "DragHandle", "Dns" -> GlyphMotion.Pair
     "BarChart" -> GlyphMotion.Bars
     "GraphicEq" -> GlyphMotion.Equalizer
     "MoreHoriz" -> GlyphMotion.Dots
-    "ArrowForward", "ArrowRightAlt", "KeyboardArrowRight", "ChevronRight", "LastPage",
-    "Send", "PlayArrow", "TrendingFlat", "FileExport", "DirectionsCar",
+    "ArrowForward", "ArrowRightAlt", "KeyboardArrowRight", "ChevronRight",
+    "Send", "PlayArrow", "TrendingFlat", "DirectionsCar",
     "DirectionsRun" -> GlyphMotion.Forward
-    "ArrowBack", "KeyboardArrowLeft", "FirstPage", "Backspace" -> GlyphMotion.Back
-    "ArrowUpward", "ArrowDropUp", "ExpandLess", "Upload", "FileUpload",
-    "Backup", "CloudUpload" -> GlyphMotion.Up
-    "ArrowDownward", "ArrowDropDown", "ExpandMore", "Download", "FileDownload",
-    "CloudDownload", "MobileArrowDown", "SystemUpdate" -> GlyphMotion.Down
-    "TrendingUp", "OpenInNew", "MobileArrowUpRight" -> GlyphMotion.Rise
+    "ArrowBack", "KeyboardArrowLeft", "Backspace" -> GlyphMotion.Back
+    "ArrowUpward", "ArrowDropUp", "ExpandLess" -> GlyphMotion.Up
+    "ArrowDownward", "ArrowDropDown", "ExpandMore" -> GlyphMotion.Down
+    "TrendingUp" -> GlyphMotion.Rise
     "TrendingDown" -> GlyphMotion.Fall
     "SwapHoriz", "SyncAlt" -> GlyphMotion.Exchange
     "ImportExport", "UnfoldMore" -> GlyphMotion.Vertical
@@ -74,16 +90,16 @@ internal fun motionFor(glyph: String): GlyphMotion = when (glyph) {
     "Medication", "Vaccines", "MusicNote", "TipsAndUpdates", "LightMode",
     "WbTwilight", "Palette", "DarkMode", "Bedtime", "Routine",
     "AutoAwesome" -> GlyphMotion.Lift
-    "Timer", "Schedule", "AccessTime", "Speed", "HourglassEmpty",
+    "Timer", "HourglassEmpty",
     "Watch" -> GlyphMotion.Time
     "Remove", "ChangeHistory", "Functions", "Add", "AddCircle",
     "BookmarkAdd", "PersonAdd", "Close" -> GlyphMotion.Grow
-    "Fullscreen", "OpenInFull", "WidthFull", "WidthNormal", "CropSquare",
+    "Fullscreen", "WidthFull", "WidthNormal", "CropSquare",
     "DeveloperMode", "SettingsEthernet" -> GlyphMotion.Split
     "SpaceDashboard", "Layers", "ContentCopy", "Devices", "PictureInPicture",
     "Group", "PeopleAlt", "Share", "Hub", "Lan",
     "Link" -> GlyphMotion.Expand
-    "DateRange", "Event", "EventBusy", "Delete", "DeleteForever",
+    "DateRange", "Event", "EventBusy", "DeleteForever",
     "DeleteSweep", "Save", "FolderOpen", "Storefront", "Message",
     "Sms", "Label", "Badge", "AccountCircle", "Person",
     "ChildCare", "MedicalServices", "Restaurant", "Calculate", "MonitorWeight",

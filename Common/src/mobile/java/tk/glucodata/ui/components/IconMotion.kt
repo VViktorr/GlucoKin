@@ -62,7 +62,12 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
     }
     val motion = remember(glyph) { motionFor(glyph) }
     val divider = remember(motion) {
-        if (motion == GlyphMotion.Exchange || motion == GlyphMotion.Vertical) Path() else null
+        when (motion) {
+            GlyphMotion.Exchange, GlyphMotion.Vertical, GlyphMotion.Tray, GlyphMotion.Page,
+            GlyphMotion.External, GlyphMotion.Phone, GlyphMotion.Cloud, GlyphMotion.Hands,
+            GlyphMotion.Gauge, GlyphMotion.Lid -> Path()
+            else -> null
+        }
     }
     return observed.graphicsLayer {
         val t = progress.value
@@ -113,13 +118,16 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
                 scaleX = 1f + .22f * wave
                 scaleY = scaleX
             }
+            GlyphMotion.Diagonal -> {
+                scaleX = 1f + .18f * wave
+                scaleY = scaleX
+            }
             GlyphMotion.Split -> scaleX = 1f - .28f * wave
             GlyphMotion.Expand -> {
                 scaleX = 1f + .15f * wave
                 scaleY = 1f + .15f * wave
                 translationY = -.07f * dy
             }
-            GlyphMotion.Wave -> alpha = 1f - .24f * wave
             GlyphMotion.Signal -> alpha = 1f - .26f * wave
             else -> Unit // Parts animated in the drawing pass below.
         }
@@ -134,6 +142,11 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
         val h = size.height
         // Slice along gaps in the glyph. The original vector, tint and hit area stay intact.
         when (motion) {
+            GlyphMotion.Tray, GlyphMotion.Page, GlyphMotion.External, GlyphMotion.Phone,
+            GlyphMotion.Cloud, GlyphMotion.Hands, GlyphMotion.Gauge, GlyphMotion.Lid -> {
+                drawMovingPart(motion, glyph, pulse, requireNotNull(divider))
+                return@drawWithContent
+            }
             GlyphMotion.Exchange, GlyphMotion.Vertical -> {
                 // Both arrowheads extend beyond the centre line. Keep each with its shaft.
                 val horizontal = motion == GlyphMotion.Exchange
