@@ -76,7 +76,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Icon
+import tk.glucodata.ui.components.AppIcon as Icon
 import androidx.navigation.NavBackStackEntry
 import tk.glucodata.InsulinPenManager
 import tk.glucodata.RestrictedMode

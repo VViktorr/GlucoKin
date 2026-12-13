@@ -134,4 +134,6 @@
     <string name="design_contrast_warning">Niski kontrast w podglądzie (%1$.1f∶1). Spróbuj innego akcentu lub skórki.</string>
     <string name="design_reduce_motion">Ogranicz animacje</string>
     <string name="design_reduce_detail">Wyłącza animacje ikon i obrót przycisku dziennika, skraca ruch kontrolek i wybiera standardowe przejścia.</string>
+    <string name="design_icons_previous">Poprzednie ikony</string>
+    <string name="design_icons_next">Następne ikony</string>
 </resources>

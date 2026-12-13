@@ -2,6 +2,7 @@ package tk.glucodata.ui.designsystem
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import tk.glucodata.ui.components.AppIcon as Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,7 +22,7 @@ internal fun toolbarTitleStyle(base: TextStyle, options: Controls): TextStyle {
     return base.copy(
         fontSize = if (base.fontSize == TextUnit.Unspecified) base.fontSize else base.fontSize * factor,
         lineHeight = if (base.lineHeight == TextUnit.Unspecified) base.lineHeight else base.lineHeight * factor,
-        fontWeight = if (options.barBold) FontWeight.Bold else base.fontWeight
+        fontWeight = if (options.barBold || options.boldHeadings) FontWeight.Bold else base.fontWeight
     )
 }
 

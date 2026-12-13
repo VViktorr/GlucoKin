@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import tk.glucodata.ui.components.AppIcon as Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,7 +70,7 @@ fun ExpandableSettingsCard(
         border = settingsCardBorder(),
         shadowElevation = settingsCardShadow(),
         modifier = modifier.fillMaxWidth(),
-        shape = cardShape(position, LocalSkin.current.radius(12.dp)),
+        shape = cardShape(position, settingsRadius()),
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Column {
@@ -148,8 +149,8 @@ fun DisclosingSwitchCard(
     Surface(
         border = settingsCardBorder(),
         shadowElevation = settingsCardShadow(),
-        modifier = Modifier.fillMaxWidth().settingsSearchAnchor(searchAnchor, cardShape(position, LocalSkin.current.radius(12.dp))),
-        shape = cardShape(position, LocalSkin.current.radius(12.dp)),
+        modifier = Modifier.fillMaxWidth().settingsSearchAnchor(searchAnchor, cardShape(position, settingsRadius())),
+        shape = cardShape(position, settingsRadius()),
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Column {
@@ -206,6 +207,8 @@ fun SectionLabel(text: String, isError: Boolean = false, topPadding: Dp = 24.dp,
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
+        fontWeight = if (tk.glucodata.ui.designsystem.effectControls().boldHeadings)
+            androidx.compose.ui.text.font.FontWeight.Bold else null,
         color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
         modifier = modifier.padding(top = topPadding, bottom = 8.dp)
     )
@@ -303,7 +306,7 @@ fun SettingsItem(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
     val iconPress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val shape = if (animatePosition) animatedCardShape(position, LocalSkin.current.radius(12.dp)) else cardShape(position, LocalSkin.current.radius(12.dp))
+    val shape = if (animatePosition) animatedCardShape(position, settingsRadius()) else cardShape(position, settingsRadius())
     Surface(
         border = settingsCardBorder(),
         shadowElevation = settingsCardShadow(),
@@ -471,7 +474,7 @@ fun MasterSwitchCard(
                 role = Role.Switch,
                 onValueChange = onCheckedChange,
             ),
-        shape = cardShape(CardPosition.SINGLE, LocalSkin.current.radius(12.dp)),
+        shape = cardShape(CardPosition.SINGLE, settingsRadius()),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         AdaptiveTrailingRow(
@@ -519,7 +522,7 @@ fun SettingsControlsCard(
         border = settingsCardBorder(),
         shadowElevation = settingsCardShadow(),
         modifier = modifier.fillMaxWidth(),
-        shape = if (animatePosition) animatedCardShape(position, LocalSkin.current.radius(12.dp)) else cardShape(position, LocalSkin.current.radius(12.dp)),
+        shape = if (animatePosition) animatedCardShape(position, settingsRadius()) else cardShape(position, settingsRadius()),
         color = containerColor
     ) {
         // A slider's touch target leaves ~14dp under its track and a choice keeps 12dp
@@ -672,7 +675,7 @@ fun DangerItem(
         shadowElevation = settingsCardShadow(),
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = cardShape(position, LocalSkin.current.radius(12.dp)),
+        shape = cardShape(position, settingsRadius()),
         color = containerColor
     ) {
         Row(
@@ -712,3 +715,6 @@ internal fun settingsCardBorder(): androidx.compose.foundation.BorderStroke? {
 @Composable
 internal fun settingsCardShadow(): Dp =
     (LocalPreviewControls.current ?: Design.controls).settingsShadowDp.dp
+
+@Composable
+private fun settingsRadius() = LocalSkin.current.radius(12.dp, tk.glucodata.ui.designsystem.effectControls().corners)

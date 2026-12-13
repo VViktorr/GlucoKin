@@ -6,6 +6,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import tk.glucodata.ui.components.AppIcon as Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import tk.glucodata.FontCatalog
 import tk.glucodata.R
+import tk.glucodata.ui.symbols.Symbols
 import tk.glucodata.composeFamily
 import tk.glucodata.ui.ThemeMode
 import tk.glucodata.ui.components.StyledSwitch
@@ -136,11 +138,22 @@ internal fun ShapeOptions(options: Controls, change: (Controls) -> Unit) {
 @Composable
 internal fun OptionsGroup(label: Int, content: @Composable () -> Unit) {
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = !open }, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(label), Modifier.weight(1f))
-        Text(if (open) "▴" else "▾")
+    val (icon, summary) = when (label) {
+        R.string.design_text_layout -> Symbols.WidthFullFilled to R.string.design_text_size
+        R.string.design_geometry -> Symbols.CropSquareFilled to R.string.design_corners
+        R.string.design_fab -> Symbols.AddCircle to R.string.design_fab_scale
+        R.string.design_toolbar -> Symbols.SpaceDashboardFilled to R.string.design_bar_size
+        R.string.design_surfaces -> Symbols.LayersFilled to R.string.design_dialog_radius
+        R.string.design_inputs -> Symbols.TuneFilled to R.string.design_slider_height
+        R.string.design_icon_motion -> Symbols.AutoAwesomeFilled to R.string.design_icon_speed
+        R.string.design_motion -> Symbols.SpeedFilled to R.string.design_speed
+        else -> Symbols.VibrationFilled to R.string.tile_feedback
     }
-    if (open) content()
+    tk.glucodata.ui.components.ExpandableSettingsCard(
+        title = stringResource(label), summary = stringResource(summary), icon = icon,
+        expanded = open, onExpandedChange = { open = it },
+        position = tk.glucodata.ui.components.CardPosition.SINGLE, content = content
+    )
 }
 
 @Composable

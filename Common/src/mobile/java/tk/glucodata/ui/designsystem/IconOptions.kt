@@ -32,38 +32,45 @@ internal fun IconOptions(options: Controls, change: (Controls) -> Unit) {
             }
         }
     }
-    if (options.iconMotion == 0) return
-    ProfileSlider(R.string.design_icon_speed, options.iconSpeed, 200, "%", 50) {
-        change(options.copy(iconSpeed = it))
+    if (options.iconMotion != 0) {
+        ProfileSlider(R.string.design_icon_speed, options.iconSpeed, 200, "%", 50) {
+            change(options.copy(iconSpeed = it))
+        }
+        Text(stringResource(R.string.design_icon_try), style = MaterialTheme.typography.bodyMedium)
     }
-    Text(stringResource(R.string.design_icon_try), style = MaterialTheme.typography.bodyMedium)
     CompositionLocalProvider(LocalPreviewControls provides options) {
-        var previewDark by remember { mutableStateOf(false) }
-        val samples = listOf(
-            Symbols.NotificationsActiveFilled to R.string.alarms,
-            Symbols.VaccinesFilled to R.string.basal_title,
-            Symbols.MedicationFilled to R.string.design_medication_icon,
-            Symbols.BluetoothFilled to R.string.design_bluetooth_icon,
-            Symbols.PaletteFilled to R.string.design_title,
-            Symbols.SettingsFilled to R.string.settings,
-            Symbols.LightModeFilled to R.string.design_mode
-        )
-        samples.chunked(3).forEach { group ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                group.forEach sample@{ (icon, label) ->
-                    if (icon == Symbols.LightModeFilled) {
-                        IconButton(onClick = { previewDark = !previewDark }) {
-                            ModeIcon(previewDark, options, stringResource(label))
-                        }
-                        return@sample
-                    }
-                    var count by remember(icon) { mutableIntStateOf(0) }
-                    IconButton(onClick = { count++ }) {
-                        IconTile(icon, MaterialTheme.colorScheme.primary,
-                            contentDescription = stringResource(label), motionTrigger = count)
-                    }
+        IconSamples()
+    }
+}
+
+// Load only the visible page of the Material Symbols catalog.
+@Composable
+private fun IconSamples() {
+    val pageSize = 12
+    val pages = (symbolCount + pageSize - 1) / pageSize
+    var page by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
+    val start = page * pageSize
+    val end = minOf(start + pageSize, symbolCount)
+    for (row in start until end step 4) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            for (index in row until minOf(row + 4, end)) key(index) {
+                val icon = sampleSymbol(index)
+                var plays by remember { mutableIntStateOf(0) }
+                IconButton(onClick = { plays++ }) {
+                    IconTile(icon, MaterialTheme.colorScheme.primary,
+                        contentDescription = icon.name.removeSuffix("Filled"), motionTrigger = plays)
                 }
             }
+        }
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween) {
+        IconButton(onClick = { page-- }, enabled = page > 0) {
+            tk.glucodata.ui.components.AppIcon(Symbols.ArrowBackFilled, stringResource(R.string.design_icons_previous))
+        }
+        Text("${start + 1}–$end / $symbolCount", style = MaterialTheme.typography.labelLarge)
+        IconButton(onClick = { page++ }, enabled = page + 1 < pages) {
+            tk.glucodata.ui.components.AppIcon(Symbols.ArrowForwardFilled, stringResource(R.string.design_icons_next))
         }
     }
 }

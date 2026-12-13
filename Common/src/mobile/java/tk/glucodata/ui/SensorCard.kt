@@ -110,7 +110,7 @@ import tk.glucodata.drivers.ManagedSensorCalibrationSource
 import tk.glucodata.drivers.anytime.AnytimeCalibrationPolicy
 import tk.glucodata.drivers.sibionics.SibionicsSensitivity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.material3.Icon
+import tk.glucodata.ui.components.AppIcon as Icon
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tk.glucodata.ui.components.CardPosition

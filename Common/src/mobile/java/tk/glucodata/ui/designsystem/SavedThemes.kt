@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import tk.glucodata.ui.components.AppIcon as Icon
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -32,9 +33,9 @@ internal fun SavedThemes(draft: AppearanceProfile, preview: (AppearanceProfile) 
     var input by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf(false) }
     var revision by remember { mutableIntStateOf(0) }
-    OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.theme_store_title))
-    }
+    tk.glucodata.ui.components.SettingsItem(title = stringResource(R.string.theme_store_title),
+        icon = tk.glucodata.ui.symbols.Symbols.FolderOpenFilled, iconTint = MaterialTheme.colorScheme.primary,
+        onClick = { open = true }, trailingContent = { Icon(tk.glucodata.ui.symbols.Symbols.ChevronRightFilled, null) })
     if (!open) return
     val names = remember(revision, prefs) { prefs.all.keys.sortedWith(String.CASE_INSENSITIVE_ORDER) }
     fun begin(operation: ThemeAction, name: String = "") {

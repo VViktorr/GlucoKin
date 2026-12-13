@@ -25,7 +25,10 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import tk.glucodata.ui.components.iconMotion
+import tk.glucodata.ui.components.AppScaffold
+import tk.glucodata.ui.components.AppTopBar
+import tk.glucodata.ui.components.SettingsItem
+import tk.glucodata.ui.components.scrollsUnderTopBar
 import tk.glucodata.ui.symbols.Symbols
 import tk.glucodata.FontCatalog
 import tk.glucodata.ui.ThemeMode
@@ -113,11 +116,9 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
         }
     }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        ProfileSurface(options) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
-                Text(stringResource(R.string.design_title), Modifier.padding(vertical = 12.dp),
-                    style = MaterialTheme.typography.headlineSmall)
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
+        ProfileSurface(profile, close) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll.scrollsUnderTopBar()).padding(vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ProfileSearch(labels) { area, target ->
                         selected = area
@@ -134,7 +135,9 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     }
                     var menu by remember { mutableStateOf(false) }
                     Box {
-                        OutlinedButton(onClick={ menu=true },modifier=Modifier.fillMaxWidth()) { Text(labels[selected.ordinal] + " ▾") }
+                        SettingsItem(title = labels[selected.ordinal], icon = Symbols.SpaceDashboardFilled,
+                            iconTint = MaterialTheme.colorScheme.primary, onClick = { menu = true },
+                            trailingContent = { tk.glucodata.ui.components.AppIcon(Symbols.ExpandMoreFilled, null) })
                         StyledDropdownMenu(expanded=menu,onDismissRequest={ menu=false }) {
                             Area.entries.forEach { area ->
                                 DropdownMenuItem(text={ Text(labels[area.ordinal]) },onClick={ selected=area; group=0; menu=false })
@@ -158,14 +161,13 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     InteractivePreview(selected, profile, initial, model, alarm)
                     AreaTools(selected, labels, profile, ::editSection)
                     if (selected == Area.APP && group == 0) DisplayOptions(profile) { profile = it; message = 0 }
-                    Text(stringResource(R.string.design_style), style = MaterialTheme.typography.titleMedium)
                     var choices by remember { mutableStateOf(false) }
                     val inherited = selected != Area.APP && selected !in draft
                     Box {
-                        OutlinedButton(onClick={ choices=true },modifier=Modifier.fillMaxWidth()) {
-                            val prefix = if (inherited) stringResource(R.string.design_inherit) + " · " else ""
-                            Text(prefix + skin.label + " ▾")
-                        }
+                        val prefix = if (inherited) stringResource(R.string.design_inherit) + " · " else ""
+                        SettingsItem(title = stringResource(R.string.design_style), subtitle = prefix + skin.label,
+                            icon = Symbols.PaletteFilled, iconTint = MaterialTheme.colorScheme.primary,
+                            onClick = { choices = true }, trailingContent = { tk.glucodata.ui.components.AppIcon(Symbols.ExpandMoreFilled, null) })
                         StyledDropdownMenu(expanded=choices,onDismissRequest={ choices=false }) {
                             if (selected != Area.APP) DropdownMenuItem(
                                 text={ Text(stringResource(R.string.design_inherit)) },
@@ -344,9 +346,19 @@ private fun InteractivePreview(
 }
 
 @Composable
-private fun ProfileSurface(options: Controls, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalPreviewControls provides options) {
-        Surface(Modifier.fillMaxSize(), content = content)
+private fun ProfileSurface(profile: AppearanceProfile, close: () -> Unit, content: @Composable () -> Unit) {
+    val options = profile.controls
+    val skin = profile.styles[Area.SETTINGS] ?: profile.styles[Area.APP] ?: Skin.CLASSIC
+    val dark = phoneDarkTheme(profile.mode)
+    CompositionLocalProvider(LocalPreviewControls provides options, LocalSkin provides skin,
+        LocalAppDarkTheme provides dark, LocalBaseDark provides dark, LocalCompactLists provides profile.compact) {
+        val colors = areaPalette(Area.SETTINGS, skin, profile.accent, options)
+        MaterialTheme(colorScheme = colors, shapes = skin.shapes(options),
+            typography = skin.typography(profile.font, options), motionScheme = skin.controlMotion(options)) {
+            AppScaffold(modifier = Modifier.fillMaxSize().imePadding(),
+                topBar = { AppTopBar(title = stringResource(R.string.design_title), onNavigateBack = close) }
+            ) { padding -> Box(Modifier.fillMaxSize().padding(padding)) { content() } }
+        }
     }
 }
 
@@ -362,13 +374,9 @@ private fun AccentPicker(value: Accent, dark: Boolean, seed: Int, select: (Accen
     var open by remember { mutableStateOf(false) }
     Text(stringResource(R.string.design_accent), style = MaterialTheme.typography.labelLarge)
     Box {
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Symbols.PaletteFilled, null, Modifier.size(24.dp)
-                .iconMotion(Symbols.PaletteFilled.name, value to seed, MaterialTheme.colorScheme.primary))
-            Spacer(Modifier.width(8.dp))
-            AccentSwatch(value, dark, seed)
-            Text(labels[value.ordinal] + " ▾")
-        }
+        SettingsItem(title = labels[value.ordinal], icon = Symbols.PaletteFilled,
+            iconTint = MaterialTheme.colorScheme.primary, onClick = { open = true },
+            trailingContent = { AccentSwatch(value, dark, seed) })
         StyledDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Accent.entries.forEach { option ->
                 DropdownMenuItem(

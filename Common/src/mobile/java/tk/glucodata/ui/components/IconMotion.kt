@@ -5,6 +5,12 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -22,25 +28,39 @@ import kotlin.math.sin
 
 private val paintCenters = floatArrayOf(260f, 460f, 380f, 300f, 580f, 300f, 700f, 460f)
 
-// A change of state plays once. Do not animate initial composition or recycled rows.
+// Observe the initial pass without consuming the gesture from a button or a scrolling list.
+@Composable
+internal fun AppIcon(
+    imageVector: ImageVector, contentDescription: String?, modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current
+) {
+    androidx.compose.material3.Icon(imageVector, contentDescription,
+        modifier.iconMotion(imageVector.name, null, tint), tint)
+}
+
 @Composable
 internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modifier {
     val controls = effectControls()
-    if (trigger == null || controls.iconMotion == 0) return this
+    if (controls.iconMotion == 0) return this
     val detailed = controls.iconMotion == 2
     val glyph = remember(name) { name.removeSuffix("Filled") }
-    val progress = remember(name, detailed) { Animatable(1f) }
-    val last = remember(name, detailed) { mutableStateOf(trigger) }
-    LaunchedEffect(trigger, progress) {
-        if (last.value == trigger) return@LaunchedEffect
-        last.value = trigger
-        progress.snapTo(0f)
-        progress.animateTo(1f, tween(48000 / controls.iconSpeed, easing = LinearEasing))
+    val progress = remember(name) { Animatable(1f) }
+    var tap by remember(name) { mutableIntStateOf(0) }
+    val observed = if (trigger != null) this else pointerInput(name) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            tap++
+        }
     }
-    return graphicsLayer {
+    LaunchedEffect(progress, trigger, tap, detailed, controls.iconSpeed) {
+        progress.snapTo(0f)
+        progress.animateTo(1f, tween(58000 / controls.iconSpeed, easing = LinearEasing))
+    }
+    val direction = if ((glyph.hashCode() and 1) == 0) 1f else -1f
+    return observed.graphicsLayer {
         val t = progress.value
         val wave = if (t >= 1f) 0f else sin(PI * t).toFloat()
-        scaleX = 1f + .10f * wave
+        scaleX = 1f + (if (detailed) .16f else .12f) * wave
         scaleY = scaleX
         translationX = 0f
         translationY = 0f
@@ -60,7 +80,37 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
                 scaleY = scaleX
                 translationY = -size.height * .08f * wave
             }
-            "Bluetooth", "Sensors" -> alpha = 1f - .35f * wave
+            "Bluetooth", "Sensors", "BluetoothConnected", "BluetoothSearching", "Wifi", "Nfc" ->
+                alpha = 1f - .35f * wave
+            "ArrowBack", "FirstPage", "KeyboardArrowLeft", "Backspace" -> translationX = -size.width * .20f * wave
+            "ArrowForward", "ChevronRight", "LastPage", "KeyboardArrowRight", "Send", "ArrowRightAlt" ->
+                translationX = size.width * .20f * wave
+            "Download", "CloudDownload", "FileDownload", "ExpandMore", "ArrowDownward", "ArrowDropDown",
+            "TrendingDown", "MobileArrowDown", "WaterDrop" -> translationY = size.height * .19f * wave
+            "Upload", "CloudUpload", "FileUpload", "ExpandLess", "ArrowUpward", "ArrowDropUp",
+            "TrendingUp", "Backup", "OpenInNew" -> translationY = -size.height * .19f * wave
+            "Sync", "Autorenew", "Repeat", "RestartAlt", "Restore", "History", "Update" ->
+                rotationZ = 75f * wave
+            "Add", "AddCircle", "Close", "ClearAll" -> rotationZ = 45f * wave
+            "Vibration", "VolumeUp", "NotificationsPaused", "AlarmOff", "Snooze", "Doorbell" ->
+                translationX = size.width * .13f * wave * sin(PI * 8 * t).toFloat()
+            "Edit", "EditNote", "Search", "ContentCopy", "Share" -> {
+                translationX = size.width * .14f * wave
+                translationY = -size.height * .14f * wave
+                rotationZ = -12f * wave
+            }
+            "BarChart", "Analytics", "AreaChart", "Timeline", "ShowChart", "Insights" -> {
+                scaleY = 1f - .32f * wave
+                translationY = size.height * .16f * wave
+            }
+            "Check", "CheckCircle", "DoneAll", "Save", "VerifiedUser" -> {
+                scaleX = 1f + .22f * wave
+                scaleY = scaleX
+            }
+            else -> {
+                translationY = -size.height * .11f * wave
+                rotationZ = direction * 13f * wave * sin(PI * 2 * t).toFloat()
+            }
         }
     }.drawWithContent {
         val t = progress.value
@@ -115,7 +165,7 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
                         pivot - Offset(0f, r), pivot + Offset(0f, r), r * .32f)
                 }
             }
-            "Bluetooth", "Sensors" -> {
+            "Bluetooth", "Sensors", "BluetoothConnected", "BluetoothSearching", "Wifi", "Nfc" -> {
                 for (i in 0..1) {
                     val phase = ((t - i * .24f) / .76f).coerceIn(0f, 1f)
                     if (phase > 0f && phase < 1f) {
