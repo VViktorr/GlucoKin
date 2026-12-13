@@ -52,6 +52,10 @@ jobs:
       - name: Record R8 mapping status
         run: |
           mapping="Common/build/outputs/mapping/${{ matrix.variant }}Debug/mapping.txt"
+          # Common/proguard-rules.my redirects -printmapping to this file.
+          if [ -s Common/printmappingout.txt ]; then
+            mapping=Common/printmappingout.txt
+          fi
           if [ -s "$mapping" ]; then
             echo "R8 mapping generated for ${{ matrix.variant }}Debug ($GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
           else
