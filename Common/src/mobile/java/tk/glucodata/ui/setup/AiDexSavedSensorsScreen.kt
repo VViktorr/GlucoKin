@@ -104,13 +104,13 @@ internal fun AiDexSavedSensorsScreen(
                         status = if (removed) context.getString(R.string.ottai_delete_done, serial)
                             else context.getString(R.string.error)
                     }
-                } }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding,
+                } }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
                     Text(stringResource(R.string.delete))
                 }
             },
             dismissButton = {
-                OutlinedButton(onClick = { pendingDelete = null }, shapes = ButtonDefaults.shapes(),
+                OutlinedButton(onClick = { pendingDelete = null }, shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding) { Text(stringResource(R.string.cancel)) }
             },
         )

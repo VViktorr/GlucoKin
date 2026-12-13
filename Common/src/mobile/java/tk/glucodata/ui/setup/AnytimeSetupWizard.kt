@@ -462,7 +462,7 @@ private fun AnytimeScanStep(
                     OutlinedButton(
                         onClick = onShowManualQrEntry,
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Text(stringResource(R.string.enter_code_manually))
@@ -584,7 +584,7 @@ private fun AnytimeCt5CredentialsCard(
                             exportLauncher.launch("anytime_ct5_${exportRecord?.sensorId.orEmpty()}.json")
                         },
                         modifier = Modifier.heightIn(min = 48.dp),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding,
                     ) {
                         Icon(Symbols.FileUploadFilled, contentDescription = null)
@@ -596,7 +596,7 @@ private fun AnytimeCt5CredentialsCard(
                             importLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
                         },
                         modifier = Modifier.heightIn(min = 48.dp),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding,
                     ) {
                         Icon(Symbols.FileDownloadFilled, contentDescription = null)
@@ -610,7 +610,7 @@ private fun AnytimeCt5CredentialsCard(
                         importLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                 ) {
                     Icon(Symbols.FileDownloadFilled, contentDescription = null)
@@ -650,12 +650,12 @@ private fun AnytimeManualQrEntryDialog(
             )
         },
         confirmButton = {
-            Button(onClick = { onConfirm(normalizeAnytimeQrCode(text)) }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
+            Button(onClick = { onConfirm(normalizeAnytimeQrCode(text)) }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
                 Text(stringResource(R.string.ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+            TextButton(onClick = onDismiss, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                 Text(stringResource(R.string.cancel))
             }
         }

@@ -163,7 +163,7 @@ private fun SmsNoticeCard(text: String, action: String?, onAction: () -> Unit) {
                 color = MaterialTheme.colorScheme.onErrorContainer
             )
             if (action != null) {
-                TextButton(onClick = onAction, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(action) }
+                TextButton(onClick = onAction, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(action) }
             }
         }
     }
@@ -223,7 +223,7 @@ private fun SmsContactsSection(policy: SmsPolicy, onChange: (SmsPolicy) -> Unit)
                     expandedId = added.id
                 },
                 modifier = Modifier.fillMaxWidth(),
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding
             ) {
                 Icon(Symbols.PersonAddFilled, contentDescription = null)

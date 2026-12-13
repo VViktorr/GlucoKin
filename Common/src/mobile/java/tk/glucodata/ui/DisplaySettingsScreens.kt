@@ -962,7 +962,7 @@ fun FloatingGlucoseSettingsScreen(
                 OutlinedButton(
                     onClick = { repository.resetPosition() },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Text(stringResource(R.string.floating_reset_position))

@@ -223,14 +223,14 @@ fun GlucoseMeterSettingsScreen(navController: NavController) {
                         meters = GlucoseMeterManager.configuredMeters()
                         pendingForget = null
                     },
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Text(stringResource(R.string.glucose_meter_forget))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingForget = null }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { pendingForget = null }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -270,14 +270,14 @@ fun GlucoseMeterSettingsScreen(navController: NavController) {
                         pendingSatellite = null
                     },
                     enabled = GlucoseMeterManager.isSatelliteCodeValid(satelliteCode),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Text(stringResource(R.string.pair))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingSatellite = null }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { pendingSatellite = null }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -423,7 +423,7 @@ internal fun GlucoseMeterSettingsContent(
                 OutlinedButton(
                     onClick = onStopScan,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                 ) {
                     Text(stringResource(R.string.stop))
@@ -432,7 +432,7 @@ internal fun GlucoseMeterSettingsContent(
                 Button(
                     onClick = onStartScan,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                 ) {
                     Icon(
@@ -743,7 +743,7 @@ private fun MeterEditor(
             onClick = save,
             enabled = canSave,
             modifier = Modifier.fillMaxWidth().bringIntoViewRequester(saveInView),
-            shapes = ButtonDefaults.shapes(),
+            shapes = tk.glucodata.ui.util.appButtonShapes(),
             contentPadding = ButtonDefaults.ContentPadding,
         ) {
             Text(stringResource(R.string.save))

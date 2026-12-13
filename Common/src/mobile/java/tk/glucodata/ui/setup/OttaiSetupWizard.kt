@@ -898,7 +898,7 @@ fun OttaiSetupWizard(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                     ),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                 ) {
                     Text(stringResource(R.string.ottai_cloud_unbind_confirm))
@@ -908,7 +908,7 @@ fun OttaiSetupWizard(
                 OutlinedButton(
                     onClick = { pendingCloudUnbind = null },
                     enabled = !busy,
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                 ) {
                     Text(stringResource(R.string.cancel))
@@ -949,7 +949,7 @@ fun OttaiSetupWizard(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                     ),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                 ) {
                     Text(stringResource(R.string.delete))
@@ -958,7 +958,7 @@ fun OttaiSetupWizard(
             dismissButton = {
                 OutlinedButton(
                     onClick = { pendingDelete = null },
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                 ) {
                     Text(stringResource(R.string.cancel))
@@ -1765,7 +1765,7 @@ private fun OttaiSearchStep(
                     TextButton(
                         onClick = onScanQr,
                         enabled = enabled,
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.TextButtonContentPadding,
                     ) {
                         Icon(Symbols.QrCodeScannerFilled, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1819,7 +1819,7 @@ private fun OttaiSearchStep(
                             }
                         },
                         modifier = Modifier.heightIn(min = ui.buttonHeight),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding,
                     ) {
                         Text(stringResource(buttonRes))

@@ -13,10 +13,10 @@ import androidx.compose.ui.graphics.Color
 internal val AppButtonShape get() = RoundedCornerShape(tk.glucodata.ui.designsystem.Design.controls.buttons)
 
 @Composable
-internal fun appButtonShapes() = ButtonDefaults.shapes(
-    shape = AppButtonShape,
-    pressedShape = AppButtonShape
-)
+internal fun appButtonShapes() = with(effectControls()) {
+    val outline = RoundedCornerShape(buttons)
+    ButtonDefaults.shapes(shape = outline, pressedShape = outline)
+}
 
 @Composable
 internal fun appIconButtonShapes() = actionIconShapes(matchButton = true)

@@ -73,7 +73,7 @@ internal fun LumiflexCloudSettingsContent(
             title = { Text(stringResource(R.string.lumiflex_cloud_title)) },
             text = { Text(stringResource(R.string.lumiflex_session_note)) },
             confirmButton = {
-                TextButton(onClick = { showHelp = false }, shapes = ButtonDefaults.shapes()) {
+                TextButton(onClick = { showHelp = false }, shapes = tk.glucodata.ui.util.appButtonShapes()) {
                     Text(stringResource(android.R.string.ok))
                 }
             })
@@ -98,7 +98,7 @@ internal fun LumiflexCloudSettingsContent(
             )
             if (signedIn) {
                 AdaptiveTrailingRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), trailingContent = {
-                    OutlinedButton(onClick = onSignOut, shapes = ButtonDefaults.shapes()) {
+                    OutlinedButton(onClick = onSignOut, shapes = tk.glucodata.ui.util.appButtonShapes()) {
                         Text(stringResource(R.string.lumiflex_sign_out))
                     }
                 }) {
@@ -132,7 +132,7 @@ internal fun LumiflexCloudSettingsContent(
                         LumiflexPhoneField(state.phone, onPhone, !state.busy)
                         Button(onClick = onRequestCode,
                             enabled = !state.busy && state.resendSeconds == 0 && LumiflexCloudClient.registrationPhone(state.phone) != null,
-                            shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                            shapes = tk.glucodata.ui.util.appButtonShapes(), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                             if (state.sendingCode) {
                                 CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                                 Spacer(Modifier.width(8.dp))
@@ -147,11 +147,11 @@ internal fun LumiflexCloudSettingsContent(
                                 modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !state.busy,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                             Button(onClick = onVerifyCode, enabled = !state.busy && state.code.isNotBlank(),
-                                shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                                shapes = tk.glucodata.ui.util.appButtonShapes(), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                                 Text(stringResource(if (state.busy) R.string.lumiflex_working else R.string.lumiflex_verify_phone))
                             }
                         }
-                        TextButton(onClick = { onRegistration(false) }, enabled = !state.busy, shapes = ButtonDefaults.shapes(),
+                        TextButton(onClick = { onRegistration(false) }, enabled = !state.busy, shapes = tk.glucodata.ui.util.appButtonShapes(),
                             modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.lumiflex_back_to_sign_in)) }
                     }
                 }
@@ -180,7 +180,7 @@ internal fun LumiflexCloudSettingsContent(
                             Button(onClick = if (setup) onSetPassword else onSignIn,
                                 enabled = !state.busy && state.password.isNotBlank() &&
                                     (setup || if (emailLogin) state.account.isNotBlank() else LumiflexCloudClient.registrationPhone(state.account) != null),
-                                shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 56.dp)) {
+                                shapes = tk.glucodata.ui.util.appButtonShapes(), modifier = Modifier.heightIn(min = 56.dp)) {
                                 if (state.busy) {
                                     CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                                     Spacer(Modifier.width(8.dp))
@@ -188,7 +188,7 @@ internal fun LumiflexCloudSettingsContent(
                                 Text(stringResource(if (state.busy) R.string.lumiflex_working else if (setup) R.string.lumiflex_set_password else R.string.lumiflex_sign_in))
                             }
                             if (!signedIn) OutlinedButton(onClick = { onRegistration(true) }, enabled = !state.busy,
-                                shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 56.dp)) {
+                                shapes = tk.glucodata.ui.util.appButtonShapes(), modifier = Modifier.heightIn(min = 56.dp)) {
                                 Text(stringResource(R.string.lumiflex_create_account))
                             }
                         }
@@ -261,7 +261,7 @@ internal fun LumiflexCloudSettingsContent(
                         Spacer(Modifier.height(16.dp))
                         AdaptiveButtonRow(Modifier.fillMaxWidth()) {
                             FilledTonalButton(onClick = onSync, enabled = state.enabled && usable && !working,
-                                shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 56.dp)) {
+                                shapes = tk.glucodata.ui.util.appButtonShapes(), modifier = Modifier.heightIn(min = 56.dp)) {
                                 if (working) {
                                     CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                                     Spacer(Modifier.width(8.dp))
@@ -270,7 +270,7 @@ internal fun LumiflexCloudSettingsContent(
                             }
                             if (!state.followMode && state.sync.boundSensors.isEmpty()) {
                                 OutlinedButton(onClick = onBind, enabled = state.enabled && usable && !working,
-                                    shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 56.dp)) {
+                                    shapes = tk.glucodata.ui.util.appButtonShapes(), modifier = Modifier.heightIn(min = 56.dp)) {
                                     Text(stringResource(R.string.lumiflex_bind_sensor))
                                 }
                             }

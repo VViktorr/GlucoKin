@@ -175,7 +175,7 @@ internal fun FoodEditorForm(
                                 MaterialTheme.colorScheme.onErrorContainer
                             }
                         ),
-                        shapes = ButtonDefaults.shapes()
+                        shapes = tk.glucodata.ui.util.appButtonShapes()
                     ) {
                         Icon(
                             imageVector = if (archived) Symbols.CheckCircleFilled else Symbols.BlockFilled,
@@ -306,7 +306,7 @@ internal fun FoodEditorForm(
                     onClick = onSave,
                     enabled = canSave,
                     modifier = Modifier.fillMaxWidth(),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Text(text = stringResource(R.string.save))
@@ -315,7 +315,7 @@ internal fun FoodEditorForm(
                     OutlinedButton(
                         onClick = it,
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Text(

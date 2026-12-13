@@ -208,7 +208,7 @@ fun HistoryExportSheet(
                         csvLauncher.launch(fileName)
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     androidx.compose.material3.Icon(
@@ -225,7 +225,7 @@ fun HistoryExportSheet(
                         textLauncher.launch(fileName)
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     androidx.compose.material3.Icon(
@@ -598,7 +598,7 @@ fun ExportDataSettingsSheet(
                     onClick = ::exportCsv,
                     enabled = !isExporting,
                     modifier = Modifier.fillMaxWidth(),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Icon(
@@ -614,7 +614,7 @@ fun ExportDataSettingsSheet(
                     onClick = ::exportReadableReport,
                     enabled = !isExporting,
                     modifier = Modifier.fillMaxWidth(),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Icon(
@@ -655,7 +655,7 @@ fun ExportDataSettingsSheet(
                     onClick = ::saveToFilePicker,
                     enabled = !isExporting,
                     modifier = Modifier.fillMaxWidth(),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Icon(
@@ -670,7 +670,7 @@ fun ExportDataSettingsSheet(
                     onClick = ::shareExport,
                     enabled = !isExporting,
                     modifier = Modifier.fillMaxWidth(),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Icon(
@@ -861,7 +861,7 @@ fun ScheduledBackupSettingsSheet(
                                 modifier = Modifier
                                     .align(Alignment.End)
                                     .padding(top = 8.dp),
-                                shapes = ButtonDefaults.shapes(),
+                                shapes = tk.glucodata.ui.util.appButtonShapes(),
                                 contentPadding = ButtonDefaults.ContentPadding
                             ) {
                                 Text(stringResource(R.string.scheduled_backup_acknowledge))
@@ -976,7 +976,7 @@ fun ScheduledBackupSettingsSheet(
                 onClick = ::runNow,
                 enabled = config.destination != null && !isRunningNow && !isTestingBackup,
                 modifier = Modifier.fillMaxWidth(),
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding
             ) {
                 if (isRunningNow) {
@@ -999,7 +999,7 @@ fun ScheduledBackupSettingsSheet(
                 },
                 enabled = !isRunningNow && !isTestingBackup,
                 modifier = Modifier.fillMaxWidth(),
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding
             ) {
                 if (isTestingBackup) {
@@ -1029,12 +1029,12 @@ fun ScheduledBackupSettingsSheet(
                         persist(config.copy(hour = pickerState.hour, minute = pickerState.minute))
                         showTimePicker = false
                     },
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) { Text(stringResource(android.R.string.ok)) }
             },
             dismissButton = {
-                OutlinedButton(onClick = { showTimePicker = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
+                OutlinedButton(onClick = { showTimePicker = false }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
                     Text(stringResource(android.R.string.cancel))
                 }
             },
@@ -1046,7 +1046,7 @@ fun ScheduledBackupSettingsSheet(
         AlertDialog(
             onDismissRequest = { backupTestMessage = null },
             confirmButton = {
-                Button(onClick = { backupTestMessage = null }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
+                Button(onClick = { backupTestMessage = null }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
                     Text(stringResource(android.R.string.ok))
                 }
             },

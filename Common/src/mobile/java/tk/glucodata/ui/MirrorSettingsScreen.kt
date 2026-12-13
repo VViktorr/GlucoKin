@@ -635,10 +635,10 @@ fun MirrorSettingsScreen(navController: NavController) {
                     }
                     scannedQrPayload = null
                 },
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding) { Text(stringResource(R.string.mirror_connect_action)) }
             },
-            dismissButton = { OutlinedButton(onClick = { scannedQrPayload = null }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) { Text(stringResource(R.string.cancel)) } }
+            dismissButton = { OutlinedButton(onClick = { scannedQrPayload = null }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) { Text(stringResource(R.string.cancel)) } }
         )
     }
 
@@ -661,11 +661,11 @@ fun MirrorSettingsScreen(navController: NavController) {
             confirmButton = {
                 Button(
                     onClick = { getReadings(device); pendingNearby = null },
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                 ) { Text(stringResource(R.string.mirror_connect_action)) }
             },
-            dismissButton = { OutlinedButton(onClick = { pendingNearby = null }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) { Text(stringResource(R.string.cancel)) } }
+            dismissButton = { OutlinedButton(onClick = { pendingNearby = null }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) { Text(stringResource(R.string.cancel)) } }
         )
     }
 
@@ -874,11 +874,11 @@ fun MirrorConnectionCard(
                     onClick = { onDelete(); showDeleteConfirm = false },
                     enabled = controlsEnabled,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { OutlinedButton(onClick = { showDeleteConfirm = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) { Text(stringResource(R.string.cancel)) } }
+            dismissButton = { OutlinedButton(onClick = { showDeleteConfirm = false }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) { Text(stringResource(R.string.cancel)) } }
         )
     }
 
@@ -972,7 +972,7 @@ fun MirrorConnectionCard(
                         },
                         enabled = cardTestState != ConnTestState.TESTING,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = when (cardTestState) {
                                 ConnTestState.SUCCESS -> StatusPalette.success()
@@ -1056,7 +1056,7 @@ fun MirrorConnectionCard(
                     onClick = onSendHistory,
                     enabled = controlsEnabled,
                     modifier = Modifier.fillMaxWidth(),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
                 ) {
                     Icon(Symbols.HistoryFilled, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1467,7 +1467,7 @@ fun MirrorEditSheet(pos: Int, sheetState: SheetState, onDismiss: () -> Unit) {
                         },
                         enabled = testState != ConnTestState.TESTING,
                         modifier = Modifier.weight(1f),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         if (testState == ConnTestState.TESTING) {
@@ -1520,11 +1520,11 @@ fun MirrorEditSheet(pos: Int, sheetState: SheetState, onDismiss: () -> Unit) {
                         },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) { Text(stringResource(R.string.delete)) }
                 }
-                Button(onClick = { if (save()) onDismiss() }, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
+                Button(onClick = { if (save()) onDismiss() }, modifier = Modifier.weight(1f), shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
                     Text(stringResource(R.string.save))
                 }
             }

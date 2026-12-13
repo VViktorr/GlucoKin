@@ -269,9 +269,9 @@ private fun CheckForUpdatesButton(
         }
     }
     if (emphasised) {
-        Button(onClick = onClick, enabled = !checking, modifier = modifier, content = content, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding)
+        Button(onClick = onClick, enabled = !checking, modifier = modifier, content = content, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding)
     } else {
-        OutlinedButton(onClick = onClick, enabled = !checking, modifier = modifier, content = content, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding)
+        OutlinedButton(onClick = onClick, enabled = !checking, modifier = modifier, content = content, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding)
     }
 }
 
@@ -352,19 +352,19 @@ private fun UpdateSourceDialog(
                 )
                 if (!isDefault) {
                     Spacer(Modifier.height(4.dp))
-                    TextButton(onClick = { onSave(null) }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                    TextButton(onClick = { onSave(null) }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                         Text(stringResource(R.string.app_updates_source_reset))
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(enabled = valid, onClick = { onSave(text) }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+            TextButton(enabled = valid, onClick = { onSave(text) }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                 Text(stringResource(R.string.app_updates_action_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = onDismiss, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
         }
     )
 }
@@ -387,7 +387,7 @@ private fun UpdateWatchAction(sending: Boolean, onClick: () -> Unit) {
     androidx.compose.material3.TextButton(
         onClick = onClick,
         enabled = !sending,
-        shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+        shapes = tk.glucodata.ui.util.appButtonShapes(),
     ) {
         Text(stringResource(if (sending) R.string.app_updates_checking_title else R.string.wear_app_update_send))
     }

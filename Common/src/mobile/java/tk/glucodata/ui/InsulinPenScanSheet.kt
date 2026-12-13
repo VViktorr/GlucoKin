@@ -139,7 +139,7 @@ fun InsulinPenScanSheetHost() {
                             offered.map(PenDose::relativeSeconds).toSet()
                         }
                     },
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding
                 ) {
                     Text(
@@ -207,7 +207,7 @@ fun InsulinPenScanSheetHost() {
                 },
                 enabled = selected.isNotEmpty() && chosenInsulin != null,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding,
             ) {
                 Text(stringResource(R.string.insulin_pen_add_doses, selected.size))

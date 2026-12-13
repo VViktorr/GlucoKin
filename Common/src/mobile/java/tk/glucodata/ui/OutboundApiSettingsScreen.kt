@@ -186,12 +186,12 @@ fun OutboundApiSettingsScreen(navController: NavController) {
                 )
             },
             confirmButton = {
-                TextButton(onClick = { deleteDestination(destination) }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { deleteDestination(destination) }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.delete))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { pendingDelete = null }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -249,7 +249,7 @@ fun OutboundApiSettingsScreen(navController: NavController) {
                         onClick = { showAddSheet = true },
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                        shapes = ButtonDefaults.shapes()
+                        shapes = tk.glucodata.ui.util.appButtonShapes()
                     ) {
                         Icon(Symbols.AddFilled, contentDescription = null)
                         Text(
@@ -344,13 +344,13 @@ private fun DestinationCard(
                         confirmTestSms = false
                         onSendTest()
                     },
-            shapes = ButtonDefaults.shapes(),
+            shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding) {
                         Text(stringResource(R.string.sms_send_test))
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { confirmTestSms = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                    TextButton(onClick = { confirmTestSms = false }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                         Text(stringResource(R.string.cancel))
                     }
                 }
@@ -362,7 +362,7 @@ private fun DestinationCard(
             onClick = { if (destination.isSms()) confirmTestSms = true else onSendTest() },
             enabled = destination.isReady(),
             modifier = Modifier.fillMaxWidth(),
-            shapes = ButtonDefaults.shapes(),
+            shapes = tk.glucodata.ui.util.appButtonShapes(),
             contentPadding = ButtonDefaults.ContentPadding
         ) {
             Icon(
@@ -615,7 +615,7 @@ private fun PresetSummaryRow(
         AdaptiveTrailingRow(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             trailingContent = {
-                TextButton(onClick = onChangePreset, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = onChangePreset, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.outbound_api_change_preset))
                 }
             }
@@ -670,7 +670,7 @@ private fun TriggerPicker(
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
-        TextButton(onClick = { showSheet = true }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+        TextButton(onClick = { showSheet = true }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
             Text(stringResource(R.string.outbound_api_change_trigger))
         }
     }

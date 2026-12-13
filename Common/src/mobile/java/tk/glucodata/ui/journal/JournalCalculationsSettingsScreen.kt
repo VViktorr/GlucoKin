@@ -251,7 +251,7 @@ fun JournalCalculationsSettingsScreen(
                         viewModel.setJournalBodyWeightKg(parsedWeight)
                         showBodyWeightDialog = false
                     },
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding
                 ) {
                     Text(stringResource(R.string.save))
@@ -266,13 +266,13 @@ fun JournalCalculationsSettingsScreen(
                                 bodyWeightText = ""
                                 showBodyWeightDialog = false
                             },
-                            shapes = ButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.appButtonShapes(),
                             contentPadding = ButtonDefaults.TextButtonContentPadding
                         ) {
                             Text(stringResource(R.string.clear))
                         }
                     }
-                    TextButton(onClick = { showBodyWeightDialog = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                    TextButton(onClick = { showBodyWeightDialog = false }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                         Text(stringResource(R.string.cancel))
                     }
                 }

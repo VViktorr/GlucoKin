@@ -284,7 +284,7 @@ fun RestrictedModeSettingsScreen(navController: NavController) {
                         showPinOptions = false
                         navController.navigate("settings/restricted-mode/pin")
                     },
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) { Text(stringResource(R.string.restricted_change_pin)) }
             },
@@ -294,7 +294,7 @@ fun RestrictedModeSettingsScreen(navController: NavController) {
                         RestrictedMode.setPin(context, null)
                         showPinOptions = false
                     },
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) { Text(stringResource(R.string.restricted_remove_pin)) }
             },
@@ -324,7 +324,7 @@ private fun FullModeCard(onLock: () -> Unit, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(16.dp))
             FilledTonalButton(
                 onClick = onLock,
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding,
                 modifier = Modifier.heightIn(min = 40.dp),
             ) {
@@ -389,7 +389,7 @@ private fun HandoverHint(enabled: Boolean, onTurnOn: () -> Unit) {
         if (!enabled) {
             TextButton(
                 onClick = onTurnOn,
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) { Text(stringResource(R.string.restricted_turn_on_handover)) }
         }

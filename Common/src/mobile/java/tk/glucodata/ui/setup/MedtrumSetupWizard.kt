@@ -252,7 +252,7 @@ fun MedtrumSetupWizard(
                     OutlinedButton(
                         onClick = { serialNumber?.let { requestPermissionsAndAttach(it) } },
                         enabled = isValid,
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = ui.buttonHeight),
@@ -293,7 +293,7 @@ fun MedtrumSetupWizard(
                     }
                     OutlinedButton(
                         onClick = onComplete,
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = ui.buttonHeight),

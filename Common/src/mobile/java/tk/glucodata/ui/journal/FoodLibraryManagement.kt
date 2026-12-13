@@ -252,13 +252,13 @@ internal fun FoodManagementDialogs(foods: List<JournalFood>, management: FoodLib
             TextButton(onClick = {
                 actions.onDelete(deleting.mapTo(HashSet()) { it.id }) {}
                 management.deletingIds = emptySet(); management.cancel()
-            }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+            }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                 Text(stringResource(R.string.delete))
             }
         },
         dismissButton = {
             TextButton(onClick = { management.deletingIds = emptySet() },
-                shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                 Text(stringResource(R.string.cancel))
             }
         }

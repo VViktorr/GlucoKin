@@ -517,7 +517,7 @@ internal fun AppUpdateFilledAction(label: String, accent: Color, onClick: () -> 
     Button(
         onClick = onClick,
         colors = ButtonDefaults.buttonColors(containerColor = accent),
-        shapes = ButtonDefaults.shapes(),
+        shapes = tk.glucodata.ui.util.appButtonShapes(),
         contentPadding = ButtonDefaults.ContentPadding
     ) {
         Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -526,7 +526,7 @@ internal fun AppUpdateFilledAction(label: String, accent: Color, onClick: () -> 
 
 @Composable
 internal fun AppUpdateTextAction(label: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+    TextButton(onClick = onClick, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
         Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

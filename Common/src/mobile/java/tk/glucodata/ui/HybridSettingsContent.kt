@@ -251,7 +251,7 @@ internal fun HybridSettingsContent(
                     Modifier.verticalScroll(rememberScrollState()),
                 )
             },
-            confirmButton = { TextButton(onClick = { showHelp = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.ok)) } },
+            confirmButton = { TextButton(onClick = { showHelp = false }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.ok)) } },
         )
     }
 }
@@ -269,7 +269,7 @@ private fun ApplyRow(visible: Boolean, onApply: () -> Unit) {
         exit = shrinkVertically() + fadeOut(),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Button(onClick = onApply, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
+            Button(onClick = onApply, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
                 Icon(Symbols.SyncFilled, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.clone_apply))

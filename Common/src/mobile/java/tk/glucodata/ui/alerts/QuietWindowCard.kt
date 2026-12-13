@@ -160,7 +160,7 @@ fun QuietWindowCard(
                         Button(
                             onClick = { QuietWindow.end(context) },
                             modifier = inset.fillMaxWidth().heightIn(min = 56.dp),
-                            shapes = ButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.appButtonShapes(),
                             contentPadding = ButtonDefaults.ContentPadding
                         ) {
                             Text(stringResource(R.string.quiet_window_end_now))
@@ -186,7 +186,7 @@ fun QuietWindowCard(
                                     FilledTonalButton(
                                         onClick = start,
                                         modifier = Modifier.weight(1f),
-                                        shapes = ButtonDefaults.shapes(),
+                                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                                         contentPadding = ButtonDefaults.ContentPadding
                                     ) {
                                         Text(label)
@@ -249,13 +249,13 @@ fun QuietWindowCard(
                     )
                     showTimePicker = false
                 },
-                                        shapes = ButtonDefaults.shapes(),
+                                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.ok))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showTimePicker = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { showTimePicker = false }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -354,7 +354,7 @@ private fun QuietWindowAdvanced() {
                     OutlinedButton(
                         onClick = { requestAddQuietWindowTile(context) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Icon(Symbols.AddCircle, contentDescription = null)

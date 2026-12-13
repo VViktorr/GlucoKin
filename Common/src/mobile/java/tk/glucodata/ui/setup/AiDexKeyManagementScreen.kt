@@ -319,7 +319,7 @@ internal fun AiDexKeyManagementScreen(
                                 } },
                                 enabled = !busy,
                                 modifier = Modifier.heightIn(min = 48.dp),
-                                shapes = ButtonDefaults.shapes(),
+                                shapes = tk.glucodata.ui.util.appButtonShapes(),
                                 contentPadding = ButtonDefaults.ContentPadding,
                             ) {
                                 Icon(Symbols.FileUploadFilled, contentDescription = null)
@@ -330,7 +330,7 @@ internal fun AiDexKeyManagementScreen(
                                 onClick = { importLauncher.launch(arrayOf("application/json", "text/*", "*/*")) },
                                 enabled = !busy,
                                 modifier = Modifier.heightIn(min = 48.dp),
-                                shapes = ButtonDefaults.shapes(),
+                                shapes = tk.glucodata.ui.util.appButtonShapes(),
                                 contentPadding = ButtonDefaults.ContentPadding,
                             ) {
                                 Icon(Symbols.FileDownloadFilled, contentDescription = null)
@@ -343,7 +343,7 @@ internal fun AiDexKeyManagementScreen(
                             onClick = { importLauncher.launch(arrayOf("application/json", "text/*", "*/*")) },
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            shapes = ButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.appButtonShapes(),
                             contentPadding = ButtonDefaults.ContentPadding,
                         ) {
                             Icon(Symbols.FileDownloadFilled, contentDescription = null)
@@ -395,7 +395,7 @@ internal fun AiDexKeyManagementScreen(
                             },
                             enabled = !busy && (useBloodControl || signedIn) && normalizedSerial != null,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            shapes = ButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.appButtonShapes(),
                             contentPadding = ButtonDefaults.ContentPadding,
                         ) {
                             if (busy) {
@@ -418,7 +418,7 @@ internal fun AiDexKeyManagementScreen(
                         Button(onClick = { onConnect(connectSensor) },
                             enabled = !busy && connectionAllowedFor == connectSensor.serial,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
+                            shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
                             Text(stringResource(R.string.ottai_connect_saved))
                         }
                     }
@@ -457,7 +457,7 @@ internal fun AiDexKeyManagementScreen(
                                 },
                                 enabled = !busy,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                shapes = ButtonDefaults.shapes(),
+                                shapes = tk.glucodata.ui.util.appButtonShapes(),
                                 contentPadding = ButtonDefaults.ContentPadding,
                             ) {
                                 Text(stringResource(R.string.mq_account_sign_out_action))
@@ -512,7 +512,7 @@ internal fun AiDexKeyManagementScreen(
                                     },
                                     enabled = !busy && normalizedPhone != null,
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                    shapes = ButtonDefaults.shapes(),
+                                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                                     contentPadding = ButtonDefaults.ContentPadding,
                                 ) {
                                     Text(stringResource(R.string.ottai_send_code))
@@ -576,7 +576,7 @@ internal fun AiDexKeyManagementScreen(
                                     (if (loginMethod == AiDexAccountLoginMethod.SMS) code.isNotBlank()
                                     else password.isNotBlank()),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                shapes = ButtonDefaults.shapes(),
+                                shapes = tk.glucodata.ui.util.appButtonShapes(),
                                 contentPadding = ButtonDefaults.ContentPadding,
                             ) {
                                 Text(stringResource(R.string.ottai_login_button))

@@ -38,11 +38,11 @@ internal fun AiDexSavedSensorsSection(
                     listOfNotNull(presence, stringResource(R.string.aidex_key_saved)).joinToString(" · "),
                     detail = null, position = ottaiRowPosition(index, sensors.size)) {
                     FilledTonalButton(onClick = { onSelect(sensor.serial) }, enabled = enabled,
-                        shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
+                        shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
                         Text(stringResource(R.string.ottai_select))
                     }
                     OutlinedButton(onClick = { onExport(sensor.serial) }, enabled = enabled,
-                        shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
+                        shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
                         Icon(Symbols.FileUploadFilled, null, Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.export))

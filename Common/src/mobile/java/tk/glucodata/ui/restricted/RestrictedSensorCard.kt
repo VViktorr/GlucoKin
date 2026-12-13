@@ -550,7 +550,7 @@ internal fun RestrictedSensorDetails(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 40.dp),
-            shapes = ButtonDefaults.shapes(),
+            shapes = tk.glucodata.ui.util.appButtonShapes(),
             contentPadding = ButtonDefaults.ContentPadding,
             colors = ButtonDefaults.filledTonalButtonColors(
                 containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -583,14 +583,14 @@ internal fun RestrictedSensorDetails(
                             Toast.makeText(context, R.string.disconnect_sensor_failed, Toast.LENGTH_LONG).show()
                         }
                     },
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) { Text(stringResource(R.string.disconnect)) }
             },
             dismissButton = {
                 TextButton(
                     onClick = { confirmDisconnect = false },
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) { Text(stringResource(R.string.cancel)) }
             },
@@ -621,7 +621,7 @@ internal fun RestrictedSensorsLockedState(onUnlock: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         FilledTonalButton(
             onClick = onUnlock,
-            shapes = ButtonDefaults.shapes(),
+            shapes = tk.glucodata.ui.util.appButtonShapes(),
             contentPadding = ButtonDefaults.ContentPadding,
             modifier = Modifier.heightIn(min = 40.dp),
         ) {

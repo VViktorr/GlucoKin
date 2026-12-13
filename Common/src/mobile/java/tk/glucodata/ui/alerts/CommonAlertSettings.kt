@@ -77,7 +77,7 @@ fun CommonAlertSettings(
                     .fillMaxWidth()
                     .padding(horizontal = sectionHorizontalPadding),
                 contentPadding = PaddingValues(vertical = 8.dp),
-                shapes = ButtonDefaults.shapes()
+                shapes = tk.glucodata.ui.util.appButtonShapes()
             ) {
                 Icon(Symbols.PlayArrowFilled, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
@@ -362,7 +362,7 @@ fun CommonAlertSettings(
                             .padding(horizontal = sectionHorizontalPadding)
                             .padding(bottom = 16.dp),
                         contentPadding = PaddingValues(vertical = 8.dp),
-                        shapes = ButtonDefaults.shapes()
+                        shapes = tk.glucodata.ui.util.appButtonShapes()
                     ) {
                         Icon(Symbols.RestartAltFilled, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))

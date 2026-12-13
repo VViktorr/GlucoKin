@@ -27,7 +27,7 @@ internal fun ScanFilterHeader(
         trailingContent = {
             TextButton(
                 onClick = onToggleFilter,
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) {
                 Text(

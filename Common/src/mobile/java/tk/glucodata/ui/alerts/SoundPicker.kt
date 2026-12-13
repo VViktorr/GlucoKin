@@ -311,7 +311,7 @@ fun SoundPicker(
                 stopSound()
                 onDismiss()
             },
-            shapes = ButtonDefaults.shapes(),
+            shapes = tk.glucodata.ui.util.appButtonShapes(),
             contentPadding = ButtonDefaults.TextButtonContentPadding) {
                 Text(stringResource(R.string.cancel))
             }

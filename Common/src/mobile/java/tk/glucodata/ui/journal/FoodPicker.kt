@@ -504,7 +504,7 @@ internal fun FoodSearchField(
             if (active && !scanning && onClose != null) {
                 TextButton(
                     onClick = onClose,
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding
                 ) {
                     Text(text = stringResource(R.string.close))
@@ -727,7 +727,7 @@ private fun FoodSearchActions(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 56.dp),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Icon(
@@ -749,7 +749,7 @@ private fun FoodSearchActions(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp),
-            shapes = ButtonDefaults.shapes(),
+            shapes = tk.glucodata.ui.util.appButtonShapes(),
             contentPadding = ButtonDefaults.ContentPadding
         ) {
             Icon(imageVector = Symbols.EditNoteFilled, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -809,7 +809,7 @@ internal fun FoodBarcodeScanner(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 56.dp),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Icon(Symbols.EditNoteFilled, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -829,7 +829,7 @@ internal fun FoodBarcodeScanner(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 56.dp),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Text(text = stringResource(R.string.food_try_again))

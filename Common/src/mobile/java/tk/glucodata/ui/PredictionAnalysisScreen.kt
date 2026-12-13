@@ -134,14 +134,14 @@ fun PredictionAnalysisScreen(navController: NavController, dashboardViewModel: D
                 TextButton(
                     onClick = { confirmClear = false; viewModel.clearRecorded() },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = {
                 TextButton(
                     onClick = { confirmClear = false },
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) { Text(stringResource(R.string.cancel)) }
             },
@@ -270,7 +270,7 @@ private fun EmptyAnalysisCard(recording: Boolean, onTurnOn: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = onTurnOn,
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.prediction_analysis_turn_on)) }
         }

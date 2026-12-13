@@ -257,7 +257,7 @@ fun DexcomShareSettingsScreen(navController: NavController) {
                     .fillMaxWidth()
                     .heightIn(min = 56.dp),
                 enabled = hasCredentials && !testing,
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding,
             ) {
                 if (testing) {
@@ -292,7 +292,7 @@ fun DexcomShareSettingsScreen(navController: NavController) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp),
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding,
             ) {
                 Text(stringResource(R.string.save))

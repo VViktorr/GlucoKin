@@ -427,7 +427,7 @@ internal fun AiDexScanStep(
                                     }
                                 },
                                 modifier = Modifier.heightIn(min = ui.buttonHeight),
-                                shapes = ButtonDefaults.shapes(),
+                                shapes = tk.glucodata.ui.util.appButtonShapes(),
                                 contentPadding = ButtonDefaults.ContentPadding
                             ) {
                                 Text(stringResource(buttonRes))

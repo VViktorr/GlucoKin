@@ -113,7 +113,7 @@ fun GlucosePaletteResetAllButton(modifier: Modifier = Modifier) {
             TextButton(
                 onClick = { GlucosePaletteState.clearOverrides(context) },
                 modifier = Modifier.align(Alignment.End),
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding
             ) {
                 Text(stringResource(R.string.glucose_palette_reset_all))
@@ -301,7 +301,7 @@ fun ExpressiveColorPickerDialog(
         confirmButton = {
             TextButton(
                 onClick = { onConfirm(composedColor) },
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding
             ) {
                 Text(stringResource(R.string.save))
@@ -310,11 +310,11 @@ fun ExpressiveColorPickerDialog(
         dismissButton = {
             Row {
                 if (onReset != null) {
-                    TextButton(onClick = onReset, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                    TextButton(onClick = onReset, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                         Text(stringResource(R.string.glucose_palette_reset))
                     }
                 }
-                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = onDismiss, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.cancel))
                 }
             }

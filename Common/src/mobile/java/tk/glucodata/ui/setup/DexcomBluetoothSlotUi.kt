@@ -150,7 +150,7 @@ internal fun DexcomBluetoothSlotDialog(
             Button(
                 onClick = { onConfirm(selected) },
                 enabled = selected != currentSlot,
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding,
             ) {
                 Text(stringResource(R.string.dexcom_slot_change_action))
@@ -159,7 +159,7 @@ internal fun DexcomBluetoothSlotDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) {
                 Text(stringResource(R.string.cancel))

@@ -201,7 +201,7 @@ fun GlobalAlertSettingsCard(
                                 disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                             ),
-                            shapes = ButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.appButtonShapes(),
                             contentPadding = ButtonDefaults.ContentPadding
                         ) {
                             Icon(Symbols.DoneAllFilled, contentDescription = null)

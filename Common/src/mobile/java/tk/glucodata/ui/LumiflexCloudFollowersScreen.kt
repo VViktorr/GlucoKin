@@ -97,7 +97,7 @@ internal fun LumiflexCloudFollowersContent(
                     style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(16.dp))
                 FilledTonalButton(onClick = actions.refresh, enabled = !state.blocked,
-                    shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    shapes = tk.glucodata.ui.util.appButtonShapes(), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Text(stringResource(R.string.clone_history_try_again))
                 }
                 Spacer(Modifier.height(24.dp))
@@ -135,12 +135,12 @@ internal fun LumiflexCloudFollowersContent(
             text = { Text(stringResource(R.string.lumiflex_remove_follower_confirm,
                 row.readerAlias.ifBlank { lumiflexAccountLabel(row.readerUserName) })) },
             confirmButton = {
-                TextButton(onClick = { removeId = null; actions.remove(row.userAuthorizationId) }, shapes = ButtonDefaults.shapes(),
+                TextButton(onClick = { removeId = null; actions.remove(row.userAuthorizationId) }, shapes = tk.glucodata.ui.util.appButtonShapes(),
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                     Text(stringResource(R.string.lumiflex_remove))
                 }
             }, dismissButton = {
-                TextButton(onClick = { removeId = null }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.cancel)) }
+                TextButton(onClick = { removeId = null }, shapes = tk.glucodata.ui.util.appButtonShapes()) { Text(stringResource(R.string.cancel)) }
             })
     }
     if (discard) AlertDialog(onDismissRequest = { discard = false }, modifier = Modifier.testTag("follower-discard-confirm"),
@@ -151,9 +151,9 @@ internal fun LumiflexCloudFollowersContent(
                 discard = false
                 if (leaving) onBack()
                 else state.followers.find { it.userAuthorizationId == pendingId }?.let(actions.edit) ?: actions.dismissEditor()
-            }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.app_updates_action_discard)) }
+            }, shapes = tk.glucodata.ui.util.appButtonShapes()) { Text(stringResource(R.string.app_updates_action_discard)) }
         }, dismissButton = {
-            TextButton(onClick = { discard = false }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = { discard = false }, shapes = tk.glucodata.ui.util.appButtonShapes()) { Text(stringResource(R.string.cancel)) }
         })
 }
 
@@ -174,7 +174,7 @@ internal fun LumiflexInviteForm(state: LumiflexFollowersUiState, actions: Lumifl
         OutlinedTextField(state.alias, actions.alias, modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.lumiflex_nickname_optional)) }, singleLine = true, enabled = !state.busy)
         FollowerError(state.inviteError)
-        Button(onClick = actions.invite, enabled = state.canInvite, shapes = ButtonDefaults.shapes(),
+        Button(onClick = actions.invite, enabled = state.canInvite, shapes = tk.glucodata.ui.util.appButtonShapes(),
             modifier = Modifier.fillMaxWidth()) {
             if (state.operation == FollowerOperation.INVITE) FollowerButtonProgress(true)
             else { Icon(Symbols.PersonAddFilled, null); Spacer(Modifier.width(8.dp)) }
@@ -212,7 +212,7 @@ internal fun ColumnScope.LumiflexFollowerEditor(
             { actions.editChanged(row.copy(hideState = if (it) 1 else 0)) }, enabled = !state.blocked)
     }
     FollowerError(state.editorError)
-    Button(onClick = actions.save, enabled = !state.blocked && state.editorDirty, shapes = ButtonDefaults.shapes(),
+    Button(onClick = actions.save, enabled = !state.blocked && state.editorDirty, shapes = tk.glucodata.ui.util.appButtonShapes(),
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), contentPadding = ButtonDefaults.ContentPadding) {
         if (state.operation == FollowerOperation.SAVE) FollowerButtonProgress(true)
         else { Icon(Symbols.SaveFilled, null); Spacer(Modifier.width(8.dp)) }

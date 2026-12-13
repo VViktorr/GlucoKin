@@ -157,7 +157,7 @@ internal fun RestrictedFullModeCard(modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 56.dp),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                 ) {
                     Text(title)
                 }
@@ -171,7 +171,7 @@ internal fun RestrictedFullModeCard(modifier: Modifier = Modifier) {
                             {
                                 TextButton(
                                     onClick = launchBiometrics,
-                                    shapes = ButtonDefaults.shapes(),
+                                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                                 ) {
                                     Icon(
@@ -454,7 +454,7 @@ private fun DigitKey(digit: String, size: androidx.compose.ui.unit.Dp, enabled: 
     FilledTonalButton(
         onClick = onClick,
         enabled = enabled,
-        shapes = ButtonDefaults.shapes(),
+        shapes = tk.glucodata.ui.util.appButtonShapes(),
         contentPadding = PaddingValues(0.dp),
         modifier = Modifier.sizeIn(minWidth = size, minHeight = size),
     ) {

@@ -155,7 +155,7 @@ internal fun Libre3ManagedDriverSection() {
         if (receiverSaveFailed) {
             TextButton(
                 onClick = { reload++ },
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) { Text(stringResource(R.string.ottai_retry)) }
         }
@@ -193,7 +193,7 @@ internal fun Libre3ManagedDriverSection() {
                 TextButton(
                     onClick = { download(source) },
                     enabled = !busy,
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Icon(Symbols.DownloadFilled, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
@@ -203,7 +203,7 @@ internal fun Libre3ManagedDriverSection() {
             TextButton(
                 onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                 enabled = !busy,
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) {
                 Icon(Symbols.FolderOpenFilled, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
@@ -212,7 +212,7 @@ internal fun Libre3ManagedDriverSection() {
             TextButton(
                 onClick = { showCustomSource = true },
                 enabled = !busy,
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) {
                 Icon(Symbols.TuneFilled, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
@@ -223,7 +223,7 @@ internal fun Libre3ManagedDriverSection() {
                     onClick = { confirmRemove = true },
                     enabled = !busy,
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Icon(Symbols.DeleteFilled, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
@@ -262,14 +262,14 @@ internal fun Libre3ManagedDriverSection() {
                         }
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) { Text(stringResource(R.string.libre3_managed_identity_remove)) }
             },
             dismissButton = {
                 TextButton(
                     onClick = { confirmRemove = false },
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) { Text(stringResource(R.string.cancel)) }
             },
@@ -334,7 +334,7 @@ private fun Libre3IdentitySourceDialog(
                 if (customSource != null) {
                     TextButton(
                         onClick = { onSave(null) },
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.TextButtonContentPadding,
                     ) { Text(stringResource(R.string.app_updates_source_reset)) }
                 }
@@ -346,14 +346,14 @@ private fun Libre3IdentitySourceDialog(
                     val source = Libre3IdentitySource.custom(url.trim(), digest.trim())
                     if (source == null) showError = true else onSave(source)
                 },
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) { Text(stringResource(R.string.libre3_managed_source_save)) }
         },
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) { Text(stringResource(R.string.cancel)) }
         },

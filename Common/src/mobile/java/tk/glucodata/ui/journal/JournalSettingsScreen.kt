@@ -640,7 +640,7 @@ private fun InsulinChartStylePickerDialog(
                         .padding(horizontal = 24.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                    TextButton(onClick = onDismiss, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                         Text(stringResource(R.string.cancel))
                     }
                 }
@@ -660,7 +660,7 @@ private fun JournalHistoryButton(onClick: () -> Unit) {
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         ),
-        shapes = ButtonDefaults.shapes()
+        shapes = tk.glucodata.ui.util.appButtonShapes()
     ) {
         Icon(
             imageVector = Symbols.HistoryFilled,
@@ -985,7 +985,7 @@ private fun JournalInsulinPresetSheet(
                                 containerColor = containerColor,
                                 contentColor = contentColor
                             ),
-                            shapes = ButtonDefaults.shapes()
+                            shapes = tk.glucodata.ui.util.appButtonShapes()
                         ) {
                             Icon(
                                 imageVector = if (archived) Symbols.CheckCircleFilled else Symbols.BlockFilled,
@@ -1204,7 +1204,7 @@ private fun JournalInsulinPresetSheet(
                                 modifier = Modifier
                                     .heightIn(min = 32.dp)
                                     .widthIn(max = 132.dp),
-                                shapes = ButtonDefaults.shapes()
+                                shapes = tk.glucodata.ui.util.appButtonShapes()
                             ) {
                                 Icon(
                                     imageVector = Symbols.RestoreFilled,
@@ -1324,7 +1324,7 @@ private fun JournalInsulinPresetSheet(
                             selectedPointIndex = insertedIndex
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Icon(
@@ -1339,7 +1339,7 @@ private fun JournalInsulinPresetSheet(
                         onClick = { saveDraft() },
                         enabled = canSave && hasChanges,
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Text(text = stringResource(R.string.save))
@@ -1349,7 +1349,7 @@ private fun JournalInsulinPresetSheet(
                             OutlinedButton(
                                 onClick = it,
                                 modifier = Modifier.fillMaxWidth(),
-                                shapes = ButtonDefaults.shapes(),
+                                shapes = tk.glucodata.ui.util.appButtonShapes(),
                                 contentPadding = ButtonDefaults.ContentPadding
                             ) {
                                 Text(

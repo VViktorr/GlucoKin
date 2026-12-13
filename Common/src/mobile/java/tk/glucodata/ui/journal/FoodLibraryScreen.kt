@@ -336,7 +336,7 @@ internal fun FoodLibraryTransferSheet(
                 OutlinedButton(
                     onClick = onImport,
                     modifier = Modifier.heightIn(min = 56.dp),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Icon(Symbols.FileDownloadFilled, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -347,7 +347,7 @@ internal fun FoodLibraryTransferSheet(
                     onClick = onExport,
                     enabled = canExport,
                     modifier = Modifier.heightIn(min = 56.dp),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Icon(Symbols.FileUploadFilled, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -588,7 +588,7 @@ private fun FoodOnlineButton(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp),
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding
             ) {
                 Icon(Symbols.PublicFilled, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -693,7 +693,7 @@ private fun FoodBrowseRow(
                     FilledTonalButton(
                         onClick = onSave,
                         modifier = Modifier.align(Alignment.End),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Icon(Symbols.BookmarkAddFilled, contentDescription = null, modifier = Modifier.size(18.dp))

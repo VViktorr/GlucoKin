@@ -248,7 +248,7 @@ fun LibreSetupWizard(
                         TextButton(
                             onClick = ::leaveLibreViewStep,
                             enabled = !isSendingNow && !isFetchingAccountId && !isResendingData,
-                            shapes = ButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.appButtonShapes(),
                             contentPadding = ButtonDefaults.TextButtonContentPadding
                         ) {
                             Text(stringResource(R.string.libre_setup_done))
@@ -303,7 +303,7 @@ fun LibreSetupWizard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = ui.buttonHeight),
-                            shapes = ButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.appButtonShapes(),
                             contentPadding = ButtonDefaults.ContentPadding
                         ) {
                             Icon(Symbols.NfcFilled, contentDescription = null)
@@ -459,7 +459,7 @@ fun LibreSetupWizard(
                                         onClick = { saveManualAccountId() },
                                         modifier = Modifier.fillMaxWidth(),
                                         enabled = !isBusy,
-                                        shapes = ButtonDefaults.shapes(),
+                                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                                         contentPadding = ButtonDefaults.ContentPadding
                                     ) {
                                         Text(saveText)
@@ -535,7 +535,7 @@ fun LibreSetupWizard(
                             },
                             modifier = Modifier.fillMaxWidth(),
                             enabled = canSendData,
-                            shapes = ButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.appButtonShapes(),
                             contentPadding = ButtonDefaults.ContentPadding
                         ) {
                             if (isSendingNow) {
@@ -578,7 +578,7 @@ fun LibreSetupWizard(
                             },
                             modifier = Modifier.fillMaxWidth(),
                             enabled = canSendData,
-                            shapes = ButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.appButtonShapes(),
                             contentPadding = ButtonDefaults.ContentPadding
                         ) {
                             if (isResendingData) {
@@ -625,7 +625,7 @@ fun LibreSetupWizard(
                             },
                             modifier = Modifier.fillMaxWidth(),
                             enabled = hasCredentials && !isBusy,
-                            shapes = ButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.appButtonShapes(),
                             contentPadding = ButtonDefaults.ContentPadding
                         ) {
                             if (isFetchingAccountId) {

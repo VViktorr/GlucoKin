@@ -442,7 +442,7 @@ fun DebugSettingsScreen(navController: NavController) {
                 Button(
                     onClick = { shareLog() },
                     modifier = Modifier.weight(1f),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Icon(Symbols.ShareFilled, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -450,7 +450,7 @@ fun DebugSettingsScreen(navController: NavController) {
                     Text(stringResource(R.string.debug_share_log))
                 }
                 OutlinedButton(onClick = { pendingExport = logType
-                    saveLauncher.launch(logType.exportName()) }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
+                    saveLauncher.launch(logType.exportName()) }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
                     Icon(Symbols.SaveFilled, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.save))

@@ -628,7 +628,7 @@ fun NightscoutSettingsScreen(navController: NavController) {
                             onClick = { testConnection() },
                             enabled = isActive && testState !is TestState.Testing,
                             modifier = actionModifier.heightIn(min = 56.dp),
-                            shapes = ButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.appButtonShapes(),
                             contentPadding = ButtonDefaults.ContentPadding
                         ) {
                             if (testState is TestState.Testing) {
@@ -647,7 +647,7 @@ fun NightscoutSettingsScreen(navController: NavController) {
                             onClick = { refreshToken() },
                             enabled = isActive && tokenState !is TokenState.Refreshing,
                             modifier = actionModifier.heightIn(min = 56.dp),
-                            shapes = ButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.appButtonShapes(),
                             contentPadding = ButtonDefaults.ContentPadding
                         ) {
                             if (tokenState is TokenState.Refreshing) {
@@ -983,7 +983,7 @@ fun NightscoutSettingsScreen(navController: NavController) {
                             disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                         ),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Icon(Symbols.SendFilled, contentDescription = null)
@@ -1004,7 +1004,7 @@ fun NightscoutSettingsScreen(navController: NavController) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 56.dp),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Icon(Symbols.RefreshFilled, contentDescription = null)
@@ -1077,7 +1077,7 @@ fun NightscoutSettingsScreen(navController: NavController) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { help = null }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.close)) }
+                TextButton(onClick = { help = null }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.close)) }
             }
         )
     }

@@ -98,13 +98,13 @@ internal fun ClearHistoryDialog(
                 ) {
                     TextButton(
                         onClick = onDismiss,
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.TextButtonContentPadding
                     ) { Text(stringResource(R.string.cancel)) }
                     TextButton(
                         onClick = { onConfirm(scope) },
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.TextButtonContentPadding
                     ) { Text(stringResource(R.string.clear)) }
                 }

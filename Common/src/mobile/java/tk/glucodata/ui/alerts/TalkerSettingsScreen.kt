@@ -612,7 +612,7 @@ fun TalkerSettingsScreen(navController: NavController) {
                 },
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                shapes = ButtonDefaults.shapes()
+                shapes = tk.glucodata.ui.util.appButtonShapes()
             ) {
                 Icon(Symbols.PlayArrowFilled, contentDescription = null)
                 Spacer(Modifier.size(8.dp))
@@ -1015,7 +1015,7 @@ private fun VoiceBluetoothAudioCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp),
-                                shapes = ButtonDefaults.shapes(),
+                                shapes = tk.glucodata.ui.util.appButtonShapes(),
                                 contentPadding = ButtonDefaults.ContentPadding,
                             ) {
                                 Icon(
@@ -1032,7 +1032,7 @@ private fun VoiceBluetoothAudioCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp),
-                                shapes = ButtonDefaults.shapes(),
+                                shapes = tk.glucodata.ui.util.appButtonShapes(),
                                 contentPadding = ButtonDefaults.ContentPadding,
                             ) {
                                 Icon(
@@ -1139,7 +1139,7 @@ private fun VoiceBluetoothAudioCard(
                             .fillMaxWidth()
                             .padding(top = 8.dp)
                             .heightIn(min = 48.dp),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding,
                     ) {
                         Icon(Symbols.VolumeUpFilled, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1163,12 +1163,12 @@ private fun ScheduleTimePickerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = { onConfirm(state.hour, state.minute) }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+            TextButton(onClick = { onConfirm(state.hour, state.minute) }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                 Text(stringResource(android.R.string.ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+            TextButton(onClick = onDismiss, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                 Text(stringResource(android.R.string.cancel))
             }
         },

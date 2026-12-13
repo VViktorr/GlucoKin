@@ -307,7 +307,7 @@ fun MQFollowerSettingsContent(onBack: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = signedIn && !isBusy,
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding,
             ) {
                 Text(refreshLabel)
@@ -479,13 +479,13 @@ private fun IncomingRequestCard(
                 OutlinedButton(
                     onClick = onReject,
                     enabled = enabled,
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                 ) { Text(stringResource(R.string.mq_friend_request_reject_action)) }
                 FilledTonalButton(
                     onClick = onApprove,
                     enabled = enabled,
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                 ) { Text(stringResource(R.string.mq_friend_request_approve_action)) }
             }

@@ -182,7 +182,7 @@ internal fun VoiceAudioDeviceSheet(
                                 onClick = {
                                     permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
                                 },
-                                shapes = ButtonDefaults.shapes(),
+                                shapes = tk.glucodata.ui.util.appButtonShapes(),
                                 contentPadding = ButtonDefaults.ContentPadding,
                             ) {
                                 Text(stringResource(R.string.voice_bt_grant_permission))
@@ -269,7 +269,7 @@ internal fun VoiceAudioDeviceSheet(
                 if (deviceList.hiddenNonAudioPairedCount > 0 || includeAllPaired) {
                     TextButton(
                         onClick = { includeAllPaired = !includeAllPaired },
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.TextButtonContentPadding,
                     ) {
                         Text(

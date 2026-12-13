@@ -405,7 +405,7 @@ private fun WatchForwardingPickerDialog(
                         .padding(horizontal = 24.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
+                    TextButton(onClick = onDismiss, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
                 }
             }
         }
@@ -821,7 +821,7 @@ fun WearOsConfigScreen(navController: NavController) {
                         },
                         enabled = selectedAppInstalled,
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding,
                     ) {
                         Icon(Symbols.SyncFilled, contentDescription = null)
@@ -847,7 +847,7 @@ fun WearOsConfigScreen(navController: NavController) {
                         },
                         enabled = selectedAppInstalled,
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding,
                     ) {
                         Icon(Symbols.RefreshFilled, contentDescription = null)
@@ -873,7 +873,7 @@ fun WearOsConfigScreen(navController: NavController) {
                         },
                         enabled = selectedAppInstalled,
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding,
                     ) {
                         Icon(Symbols.SettingsFilled, contentDescription = null)
@@ -883,7 +883,7 @@ fun WearOsConfigScreen(navController: NavController) {
                     TextButton(
                         onClick = { uriHandler.openUri("https://www.juggluco.nl/JugglucoWearOS/intro/index.html") },
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.TextButtonContentPadding,
                     ) {
                         Text(stringResource(R.string.helpname))
@@ -1023,7 +1023,7 @@ fun GarminStatusScreen(navController: NavController) {
                             refreshSnapshot()
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Icon(Symbols.RefreshFilled, contentDescription = null)
@@ -1041,7 +1041,7 @@ fun GarminStatusScreen(navController: NavController) {
                             refreshSnapshot()
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Icon(Symbols.SyncFilled, contentDescription = null)
@@ -1059,7 +1059,7 @@ fun GarminStatusScreen(navController: NavController) {
                             refreshSnapshot()
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Icon(Symbols.PlayArrowFilled, contentDescription = null)
@@ -1086,7 +1086,7 @@ fun GarminStatusScreen(navController: NavController) {
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Icon(Symbols.OpenInNewFilled, contentDescription = null)
@@ -1096,7 +1096,7 @@ fun GarminStatusScreen(navController: NavController) {
                     OutlinedButton(
                         onClick = { uriHandler.openUri("https://www.juggluco.nl/Jugglucohelp/garminconfig.html") },
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Icon(Symbols.InfoFilled, contentDescription = null)
@@ -1637,7 +1637,7 @@ fun WebServerSettingsScreen(navController: NavController) {
                                             onClick = onPrimary,
                                             enabled = primaryEnabled,
                                             modifier = Modifier.weight(1f),
-                                            shapes = ButtonDefaults.shapes(),
+                                            shapes = tk.glucodata.ui.util.appButtonShapes(),
                                             contentPadding = ButtonDefaults.ContentPadding
                                         ) { Text(primaryLabel) }
                                     } else {
@@ -1645,7 +1645,7 @@ fun WebServerSettingsScreen(navController: NavController) {
                                             onClick = onPrimary,
                                             enabled = primaryEnabled,
                                             modifier = Modifier.weight(1f),
-                                            shapes = ButtonDefaults.shapes(),
+                                            shapes = tk.glucodata.ui.util.appButtonShapes(),
                                             contentPadding = ButtonDefaults.ContentPadding
                                         ) { Text(primaryLabel) }
                                     }
@@ -1653,14 +1653,14 @@ fun WebServerSettingsScreen(navController: NavController) {
                                         onClick = { showCertificateExport = true },
                                         enabled = primaryEnabled && installed != null,
                                         modifier = Modifier.weight(1f),
-                                        shapes = ButtonDefaults.shapes(),
+                                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                                         contentPadding = ButtonDefaults.ContentPadding
                                     ) { Text(stringResource(R.string.webserver_cert_export)) }
                                     OutlinedButton(
                                         onClick = { showCertificateImport = true },
                                         enabled = primaryEnabled,
                                         modifier = Modifier.weight(1f),
-                                        shapes = ButtonDefaults.shapes(),
+                                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                                         contentPadding = ButtonDefaults.ContentPadding
                                     ) { Text(stringResource(R.string.webserver_cert_import)) }
                                 }
@@ -1805,19 +1805,19 @@ fun WebServerSettingsScreen(navController: NavController) {
                             OutlinedButton(
                                 onClick = { openUrl(currentUrl) },
                                 enabled = childEnabled,
-                                shapes = ButtonDefaults.shapes(),
+                                shapes = tk.glucodata.ui.util.appButtonShapes(),
                                 contentPadding = ButtonDefaults.ContentPadding
                             ) { Text(stringResource(R.string.webserver_endpoint_current)) }
                             OutlinedButton(
                                 onClick = { openUrl(entriesUrl) },
                                 enabled = childEnabled,
-                                shapes = ButtonDefaults.shapes(),
+                                shapes = tk.glucodata.ui.util.appButtonShapes(),
                                 contentPadding = ButtonDefaults.ContentPadding
                             ) { Text(stringResource(R.string.webserver_endpoint_entries)) }
                             OutlinedButton(
                                 onClick = { openUrl(reportUrl) },
                                 enabled = childEnabled,
-                                shapes = ButtonDefaults.shapes(),
+                                shapes = tk.glucodata.ui.util.appButtonShapes(),
                                 contentPadding = ButtonDefaults.ContentPadding
                             ) { Text(stringResource(R.string.webserver_endpoint_report)) }
                         }
@@ -1839,7 +1839,7 @@ fun WebServerSettingsScreen(navController: NavController) {
                     OutlinedButton(
                         onClick = { exportCertificate(includePrivateKey = false) },
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Icon(Symbols.ShieldFilled, contentDescription = null)
@@ -1850,7 +1850,7 @@ fun WebServerSettingsScreen(navController: NavController) {
                     OutlinedButton(
                         onClick = { exportCertificate(includePrivateKey = true) },
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Icon(Symbols.KeyFilled, contentDescription = null)
@@ -1865,7 +1865,7 @@ fun WebServerSettingsScreen(navController: NavController) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showCertificateExport = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { showCertificateExport = false }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.close))
                 }
             }
@@ -1884,7 +1884,7 @@ fun WebServerSettingsScreen(navController: NavController) {
                     OutlinedButton(
                         onClick = { privateKeyPicker.launch(arrayOf("*/*")) },
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Icon(Symbols.KeyFilled, contentDescription = null)
@@ -1894,7 +1894,7 @@ fun WebServerSettingsScreen(navController: NavController) {
                     OutlinedButton(
                         onClick = { fullChainPicker.launch(arrayOf("*/*")) },
                         modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Icon(Symbols.ShieldFilled, contentDescription = null)
@@ -1904,7 +1904,7 @@ fun WebServerSettingsScreen(navController: NavController) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showCertificateImport = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { showCertificateImport = false }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.close))
                 }
             }
@@ -1923,12 +1923,12 @@ fun WebServerSettingsScreen(navController: NavController) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showHelp = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { showHelp = false }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.close))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { uriHandler.openUri("https://www.juggluco.nl/Juggluco/webserver.html") }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { uriHandler.openUri("https://www.juggluco.nl/Juggluco/webserver.html") }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.helpname))
                 }
             }
@@ -1956,7 +1956,7 @@ private fun InAppHelpDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+            TextButton(onClick = onDismiss, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                 Text(stringResource(R.string.close))
             }
         }

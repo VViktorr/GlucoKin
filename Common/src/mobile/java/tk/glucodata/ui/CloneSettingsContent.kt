@@ -217,7 +217,7 @@ internal fun CloneSettingsContent(
                 OutlinedButton(
                     onClick = onAddManually,
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp - CloneListGap).heightIn(min = 48.dp),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
                 ) {
                     Icon(Symbols.AddFilled, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
@@ -461,7 +461,7 @@ private fun CloneGetPanel(
     Button(
         onClick = onScan,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        shapes = ButtonDefaults.shapes(),
+        shapes = tk.glucodata.ui.util.appButtonShapes(),
         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
     ) {
         Icon(Symbols.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -498,7 +498,7 @@ private fun CloneGetPanel(
                 Spacer(Modifier.width(12.dp))
                 FilledTonalButton(
                     onClick = { onConnectNearby(device) },
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                 ) {
                     Text(stringResource(R.string.mirror_connect_action))
