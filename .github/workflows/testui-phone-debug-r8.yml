@@ -1,4 +1,5 @@
 name: GlucoKin — testUI Phone Fast Debug
+# Phone build for personalization update f025ea4
 
 on:
   push:
