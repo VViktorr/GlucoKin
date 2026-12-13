@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package tk.glucodata.ui.designsystem
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -311,6 +313,7 @@ private fun InteractivePreview(
             alarmColors(shownSkin, tk.glucodata.ui.severityColorScheme(alarm.severity))
         else areaPalette(selected, shownSkin, shown.accent, previewOptions)
         MaterialTheme(colorScheme = preview, shapes = shownSkin.shapes(previewOptions),
+            motionScheme = shownSkin.controlMotion(previewOptions),
             typography = shownSkin.typography(shown.font, previewOptions)) {
             StylePreview(selected, shownSkin, model, alarm, previewOptions,
                 if (simulate) sample else null, slope / 10f)

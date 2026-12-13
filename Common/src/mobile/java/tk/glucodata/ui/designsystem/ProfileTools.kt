@@ -5,6 +5,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -125,7 +126,8 @@ internal fun ProfileSearch(labels: Array<String>, select: (Area, Int) -> Unit) {
 internal fun ContrastNotice() {
     val c = MaterialTheme.colorScheme
     val ratio = minOf(contrastRatio(c.onSurface, c.surface), contrastRatio(c.onPrimary, c.primary),
-        contrastRatio(c.onPrimaryContainer, c.primaryContainer), contrastRatio(c.onSurface, c.surfaceContainerHigh))
+        contrastRatio(c.onPrimaryContainer, c.primaryContainer.compositeOver(c.surface)),
+        contrastRatio(c.onSurface, c.surfaceContainerHigh.compositeOver(c.surface)))
     if (ratio < 4.5f) Text(stringResource(R.string.design_contrast_warning, ratio),
         color = c.error, style = MaterialTheme.typography.bodyMedium)
 }

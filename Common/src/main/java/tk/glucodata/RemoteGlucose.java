@@ -149,6 +149,18 @@ class RemoteGlucose {
       return baseForegroundColor;
    }
 
+   private String previewSkin;
+
+   private String widgetSkin() {
+      return previewSkin == null ? WidgetAppearance.skin(Applic.app) : previewSkin;
+   }
+
+   final Bitmap previewBitmap(CurrentDisplaySource.Snapshot snapshot, String delta, String skin) {
+      previewSkin = skin;
+      widgetRemote(snapshot, delta);
+      return glucoseBitmap;
+   }
+
    private void drawWidgetBackground() {
       canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR);
       String mode = basicWidgetString("background", "TRANSPARENT");
@@ -160,7 +172,7 @@ class RemoteGlucose {
          boolean night = (Applic.app.getResources().getConfiguration().uiMode
                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-         baseColor = WidgetAppearance.surface(WidgetAppearance.skin(Applic.app), night);
+         baseColor = WidgetAppearance.surface(widgetSkin(), night);
       } else if ("RANGE".equals(mode)) {
          baseColor = baseForegroundColor;
       }
@@ -189,7 +201,7 @@ class RemoteGlucose {
       try {
          var json = basicWidgetConfig();
          int saved = json == null ? fallback : json.optInt(key, fallback);
-         return WidgetAppearance.resolve(WidgetAppearance.skin(Applic.app), key, saved, WidgetAppearance.overrides(json));
+         return WidgetAppearance.resolve(widgetSkin(), key, saved, WidgetAppearance.overrides(json));
       } catch (Throwable t) {
          return fallback;
       }
@@ -246,7 +258,7 @@ class RemoteGlucose {
             & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
             == android.content.res.Configuration.UI_MODE_NIGHT_YES;
       final int glucoseColor = "SURFACE".equals(basicWidgetString("background", "TRANSPARENT"))
-            ? WidgetAppearance.foreground(WidgetAppearance.skin(Applic.app), night, baseForegroundColor)
+            ? WidgetAppearance.foreground(widgetSkin(), night, baseForegroundColor)
             : baseForegroundColor;
       final float useglsize = glucosesize * basicWidgetInt("glucoseScale", 100) / 100.0f;
       final float detailScale = basicWidgetInt("detailScale", 100) / 100.0f;

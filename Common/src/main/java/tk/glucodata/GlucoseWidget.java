@@ -57,6 +57,12 @@ private static void setSize(int widthdip, int heightdip) {
         if (density <= 0.0f) {
             density = 1.0f;
         }
+        remote = newRenderer(widthdip, heightdip, density);
+        width = widthdip;
+        height = heightdip;
+    }
+}
+private static RemoteGlucose newRenderer(int widthdip, int heightdip, float density) {
         final float widthpx = widthdip * density;
         final float heightpx = heightdip * density;
         // Size against both axes. The old widget only followed width, which made
@@ -75,12 +81,19 @@ private static void setSize(int widthdip, int heightdip) {
             }
         } catch (Throwable ignored) {}
         final float fontsize = Math.max(1.0f, Math.min(widthDrivenSize, heightDrivenSize) * textScale);
-        remote = new RemoteGlucose(fontsize, widthpx, heightpx,
+        return new RemoteGlucose(fontsize, widthpx, heightpx,
                 Applic.unit == 1 ? 0.30f : 0.32f, 2, true);
-        width = widthdip;
-        height = heightdip;
-    }
 }
+
+// The settings preview owns a separate canvas. Never resize or update a launcher instance.
+public static android.graphics.Bitmap preview(String skin, float density) {
+    var frame = loadFrame();
+    var snapshot = frame.getSnapshot();
+    if (snapshot == null || System.currentTimeMillis() - snapshot.getTimeMillis() > oldage) return null;
+    return newRenderer(DEFAULT_WIDGET_WIDTH_DP, DEFAULT_WIDGET_HEIGHT_DP, density)
+            .previewBitmap(snapshot, frame.getDeltaText(), skin);
+}
+
 @Override
 public void onAppWidgetOptionsChanged(Context context, AppWidgetManager appWidgetManager, int appWidgetId, Bundle widgetInfo) {
    worker.execute(() -> {

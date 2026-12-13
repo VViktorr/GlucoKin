@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -61,7 +62,8 @@ internal fun GlucoseStylePreview(skin: Skin, model: DashboardViewModel, options:
                 TrendProjection.BORDERLINE -> Color(GlucoseRangeColors.valueBorderline(dark))
                 else -> ink
             }
-            val contrast = minOf(contrastRatio(ink, fill), contrastRatio(arrow, fill))
+            val backdrop = fill.compositeOver(colors.surfaceContainerHigh.compositeOver(colors.surface))
+            val contrast = minOf(contrastRatio(ink, backdrop), contrastRatio(arrow, backdrop))
             if (contrast < 4.5f) Text(stringResource(R.string.design_contrast_warning, contrast),
                 style = MaterialTheme.typography.bodySmall, color = colors.error)
             val base = skin.barRadius(options, glucose = true)
