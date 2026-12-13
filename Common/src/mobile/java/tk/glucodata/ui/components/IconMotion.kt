@@ -65,7 +65,7 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
         when (motion) {
             GlyphMotion.Exchange, GlyphMotion.Vertical, GlyphMotion.Tray, GlyphMotion.Page,
             GlyphMotion.External, GlyphMotion.Phone, GlyphMotion.Cloud, GlyphMotion.Hands,
-            GlyphMotion.Gauge, GlyphMotion.Lid -> Path()
+            GlyphMotion.Custom, GlyphMotion.Gauge, GlyphMotion.Lid -> Path()
             else -> null
         }
     }
@@ -140,6 +140,10 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
         val pulse = sin(PI * t).toFloat()
         val w = size.width
         val h = size.height
+        if (motion == GlyphMotion.Custom) {
+            drawCustomGlyph(glyph, t, pulse, tint, requireNotNull(divider))
+            return@drawWithContent
+        }
         // Slice along gaps in the glyph. The original vector, tint and hit area stay intact.
         when (motion) {
             GlyphMotion.Tray, GlyphMotion.Page, GlyphMotion.External, GlyphMotion.Phone,
