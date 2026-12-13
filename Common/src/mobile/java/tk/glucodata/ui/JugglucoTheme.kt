@@ -6,7 +6,6 @@ import tk.glucodata.ui.designsystem.*
 
 import androidx.compose.runtime.remember
 import android.app.Activity
-import tk.glucodata.composeFamily
 import tk.glucodata.rememberAppFont
 import tk.glucodata.FontCatalog
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -236,7 +235,7 @@ internal fun rememberAppTypography(selectedAppFont: FontCatalog.Family = remembe
     val context = LocalContext.current
     return remember(context, selectedAppFont) {
         if (selectedAppFont == FontCatalog.Family.IBM_PLEX) tk.glucodata.ui.theme.AppTypography
-        else tk.glucodata.ui.theme.appTypography(selectedAppFont.composeFamily(context))
+        else tk.glucodata.ui.theme.appTypography(tk.glucodata.ui.theme.phoneFontFamily(selectedAppFont))
     }
 }
 internal fun Density.withFontScaleAtMost(max: Float): Density =

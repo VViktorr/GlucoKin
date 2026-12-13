@@ -27,6 +27,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import tk.glucodata.ui.components.AppScaffold
 import tk.glucodata.ui.components.AppTopBar
+import tk.glucodata.ui.components.SectionLabel
 import tk.glucodata.ui.components.SettingsItem
 import tk.glucodata.ui.components.scrollsUnderTopBar
 import tk.glucodata.ui.symbols.Symbols
@@ -65,7 +66,6 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
     val dark = phoneDarkTheme(profile.mode)
     var selected by rememberSaveable { mutableStateOf(Area.APP) }
     val skin = draft[selected] ?: draft[Area.APP] ?: Skin.CLASSIC
-    var group by remember { mutableIntStateOf(0) }
     var message by remember { mutableIntStateOf(0) }
     fun editSection(next: AppearanceProfile) {
         if (next != profile) previousDraft = profile.encode()
@@ -79,7 +79,6 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
         if (next != profile) previousDraft = profile.encode()
         profile = next
         selected = Area.APP
-        group = 0
         message = 0
         scope.launch { scroll.scrollTo(0) }
     }
@@ -119,17 +118,12 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
         ProfileSurface(profile, close) {
             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll.scrollsUnderTopBar()).padding(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProfileSearch(labels) { area, target ->
-                        selected = area
-                        group = target
-                    }
-                    SavedThemes(profile, ::previewProfile)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SectionLabel(stringResource(R.string.design_section_target), topPadding = 0.dp)
                     previousDraft?.let { previous ->
                         TextButton(onClick = {
                             profile = initial.importProfile(previous)
                             previousDraft = null
-                            group = 0
                             message = 0
                         }) { Text(stringResource(R.string.theme_store_undo)) }
                     }
@@ -140,16 +134,17 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             trailingContent = { tk.glucodata.ui.components.AppIcon(Symbols.ExpandMoreFilled, null) })
                         StyledDropdownMenu(expanded=menu,onDismissRequest={ menu=false }) {
                             Area.entries.forEach { area ->
-                                DropdownMenuItem(text={ Text(labels[area.ordinal]) },onClick={ selected=area; group=0; menu=false })
+                                DropdownMenuItem(text={ Text(labels[area.ordinal]) },onClick={ selected=area; menu=false })
                             }
                         }
                     }
                     if (selected == Area.ALARMS) {
                         var expanded by remember { mutableStateOf(false) }
                         Box {
-                            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-                                Text(stringResource(alarm.title) + " ▾")
-                            }
+                            SettingsItem(title = stringResource(alarm.title), icon = Symbols.AlarmFilled,
+                                onClick = { expanded = true }, trailingContent = {
+                                    tk.glucodata.ui.components.AppIcon(Symbols.ExpandMoreFilled, null)
+                                })
                             StyledDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                                 AlarmSample.entries.forEach { option ->
                                     DropdownMenuItem(text = { Text(stringResource(option.title)) },
@@ -159,8 +154,8 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         }
                     }
                     InteractivePreview(selected, profile, initial, model, alarm)
-                    AreaTools(selected, labels, profile, ::editSection)
-                    if (selected == Area.APP && group == 0) DisplayOptions(profile) { profile = it; message = 0 }
+                    SectionLabel(stringResource(R.string.design_section_look))
+                    if (selected == Area.APP) DisplayOptions(profile) { profile = it; message = 0 }
                     var choices by remember { mutableStateOf(false) }
                     val inherited = selected != Area.APP && selected !in draft
                     Box {
@@ -186,30 +181,31 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                                 message = 0
                             }
                         }
-                        SearchableGroup(group, { group = 0 }, R.string.design_text_layout) {
+                        OptionsGroup(R.string.design_text_layout) {
                             TextAndLayout(profile, skin) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        SearchableGroup(group, { group = 0 }, R.string.design_geometry) {
+                        SectionLabel(stringResource(R.string.design_section_controls))
+                        OptionsGroup(R.string.design_geometry) {
                             ShapeOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        SearchableGroup(group, { group = 0 }, R.string.design_fab) {
+                        OptionsGroup(R.string.design_fab) {
                             MaterialTheme(colorScheme = skin.appPalette(dark, tk.glucodata.ui.phoneColorScheme(dark), accent, options)) {
                                 FabOptions(options) { profile = profile.copy(controls = it); message = 0 }
                             }
                         }
-                        SearchableGroup(group, { group = 0 }, R.string.design_toolbar) {
+                        OptionsGroup(R.string.design_toolbar) {
                             ToolbarOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        SearchableGroup(group, { group = 0 }, R.string.design_surfaces) {
+                        OptionsGroup(R.string.design_surfaces) {
                             SurfaceOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        SearchableGroup(group, { group = 0 }, R.string.design_inputs) {
+                        OptionsGroup(R.string.design_inputs) {
                             InputOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        SearchableGroup(group, { group = 0 }, R.string.design_icon_motion) {
+                        OptionsGroup(R.string.design_icon_motion) {
                             IconOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        SearchableGroup(group, { group = 0 }, R.string.design_motion) {
+                        OptionsGroup(R.string.design_motion) {
                             OutlinedButton(onClick = {
                                 editSection(profile.copy(controls = options.copy(
                                     motion = 1, iconMotion = 0, fabSpin = false, controlSpeed = 200)))
@@ -217,7 +213,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             Text(stringResource(R.string.design_reduce_detail), style = MaterialTheme.typography.bodySmall)
                             MotionOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        SearchableGroup(group, { group = 0 }, R.string.haptics) {
+                        OptionsGroup(R.string.haptics) {
                             ProfileToggle(R.string.tile_feedback, profile.tileFeedback, options.checkmark) {
                                 profile = profile.copy(tileFeedback = it)
                             }
@@ -260,7 +256,9 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         if (radius >= 0) ProfileSlider(R.string.design_base_radius, radius, 32, " dp", change = ::setRadius)
                         if (glucose) Text(stringResource(R.string.design_trend), style = MaterialTheme.typography.bodySmall)
                     }
-                    HorizontalDivider()
+                    SectionLabel(stringResource(R.string.design_section_manage))
+                    SavedThemes(profile, ::previewProfile)
+                    AreaTools(selected, labels, profile, ::editSection)
                     TextButton(onClick = {
                         previewProfile(AppearanceProfile(ThemeMode.SYSTEM, FontCatalog.Family.IBM_PLEX, false))
                     }) {
@@ -372,9 +370,8 @@ private fun AccentPicker(value: Accent, dark: Boolean, seed: Int, select: (Accen
     )
     val labels = stringArrayResource(R.array.design_accents)
     var open by remember { mutableStateOf(false) }
-    Text(stringResource(R.string.design_accent), style = MaterialTheme.typography.labelLarge)
     Box {
-        SettingsItem(title = labels[value.ordinal], icon = Symbols.PaletteFilled,
+        SettingsItem(title = stringResource(R.string.design_accent), subtitle = labels[value.ordinal], icon = Symbols.PaletteFilled,
             iconTint = MaterialTheme.colorScheme.primary, onClick = { open = true },
             trailingContent = { AccentSwatch(value, dark, seed) })
         StyledDropdownMenu(expanded = open, onDismissRequest = { open = false }) {

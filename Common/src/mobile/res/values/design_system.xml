@@ -122,9 +122,6 @@
     <string name="design_fab_alt">Contrasting accent</string>
     <string name="design_copy_skin">Copy skin from…</string>
     <string name="design_reset_section">Reset section “%1$s”</string>
-    <string name="design_search">Search appearance settings</string>
-    <string name="design_no_matches">No matching settings</string>
-    <string name="design_all_options">Show all groups</string>
     <string name="design_compare">Hold to compare</string>
     <string name="design_original">Saved appearance</string>
     <string name="design_simulate">Simulate glucose and trend</string>
@@ -136,4 +133,8 @@
     <string name="design_reduce_detail">Turns off icon animations and journal button rotation, shortens control animations and selects standard transitions.</string>
     <string name="design_icons_previous">Previous icons</string>
     <string name="design_icons_next">Next icons</string>
+    <string name="design_section_target">Customize</string>
+    <string name="design_section_look">Appearance</string>
+    <string name="design_section_controls">Controls and motion</string>
+    <string name="design_section_manage">Theme management</string>
 </resources>

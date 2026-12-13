@@ -20,13 +20,16 @@ import tk.glucodata.R
 import tk.glucodata.ui.symbols.Symbols
 import tk.glucodata.composeFamily
 import tk.glucodata.ui.ThemeMode
+import tk.glucodata.ui.components.SettingsItem
+import tk.glucodata.ui.components.SettingsSwitchItem
+import tk.glucodata.ui.components.CardPosition
 import tk.glucodata.ui.components.StyledSwitch
 import tk.glucodata.ui.components.StyledCheckbox
 import tk.glucodata.ui.components.sliderDrawing
 
 @Composable
 internal fun ProfileToggle(label: Int, checked: Boolean, mark: Boolean, enabled: Boolean = true, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = change),
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = change),
         verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(label), Modifier.weight(1f).padding(end = 8.dp))
         StyledSwitch(checked, null, enabled = enabled, showCheckmark = mark)
@@ -47,13 +50,10 @@ internal fun DisplayOptions(profile: AppearanceProfile, update: (AppearanceProfi
         ThemeMode.DARK to R.string.theme_dark)
     var modeMenu by remember { mutableStateOf(false) }
     var fonts by remember { mutableStateOf(false) }
-    Text(stringResource(R.string.design_mode), style = MaterialTheme.typography.titleMedium)
     Box {
-        OutlinedButton({ modeMenu = true }, Modifier.fillMaxWidth()) {
-            ModeIcon(tk.glucodata.ui.phoneDarkTheme(profile.mode), options)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(modes.getValue(profile.mode)) + " ▾")
-        }
+        SettingsItem(title = stringResource(R.string.design_mode), subtitle = stringResource(modes.getValue(profile.mode)),
+            icon = Symbols.WbTwilightFilled, position = CardPosition.TOP, onClick = { modeMenu = true },
+            trailingContent = { ModeIcon(tk.glucodata.ui.phoneDarkTheme(profile.mode), options) })
         StyledDropdownMenu(modeMenu, { modeMenu = false }) {
             modes.forEach { (mode, label) ->
                 DropdownMenuItem(text = { Text(stringResource(label)) },
@@ -61,15 +61,14 @@ internal fun DisplayOptions(profile: AppearanceProfile, update: (AppearanceProfi
             }
         }
     }
-    ProfileToggle(R.string.design_black, profile.mode != ThemeMode.LIGHT && options.amoled,
-        options.checkmark, profile.mode != ThemeMode.LIGHT) {
-        update(profile.copy(controls = options.copy(amoled = it)))
-    }
-    Text(stringResource(R.string.app_font_title), style = MaterialTheme.typography.titleMedium)
+    SettingsSwitchItem(title = stringResource(R.string.design_black), position = CardPosition.BOTTOM,
+        icon = Symbols.DarkModeFilled, enabled = profile.mode != ThemeMode.LIGHT,
+        checked = profile.mode != ThemeMode.LIGHT && options.amoled,
+        onCheckedChange = { update(profile.copy(controls = options.copy(amoled = it))) })
     Box {
-        OutlinedButton({ fonts = true }, Modifier.fillMaxWidth()) {
-            Text(profile.font.displayName(context) + " ▾", fontFamily = profile.font.composeFamily(context))
-        }
+        SettingsItem(title = stringResource(R.string.app_font_title), subtitle = profile.font.displayName(context),
+            icon = Symbols.WidthFullFilled, position = CardPosition.TOP, onClick = { fonts = true },
+            trailingContent = { Icon(Symbols.ExpandMoreFilled, null) })
         StyledDropdownMenu(fonts, { fonts = false }) {
             FontCatalog.Family.values().forEach { family ->
                 DropdownMenuItem(text = { Text(family.displayName(context), fontFamily = family.composeFamily(context)) },
@@ -77,7 +76,8 @@ internal fun DisplayOptions(profile: AppearanceProfile, update: (AppearanceProfi
             }
         }
     }
-    ProfileToggle(R.string.compact_lists, profile.compact, options.checkmark) { update(profile.copy(compact = it)) }
+    SettingsSwitchItem(title = stringResource(R.string.compact_lists), position = CardPosition.BOTTOM,
+        icon = Symbols.ListFilled, checked = profile.compact, onCheckedChange = { update(profile.copy(compact = it)) })
 }
 
 @Composable
@@ -167,14 +167,14 @@ internal fun TextAndLayout(profile: AppearanceProfile, skin: Skin, change: (Cont
             Text(stringResource(R.string.design_example), style = type.bodyMedium)
         }
     }
+    ProfileToggle(R.string.design_bold, options.boldHeadings, options.checkmark) {
+        change(options.copy(boldHeadings = it))
+    }
     ProfileSlider(R.string.design_text_size, options.textPercent, 120, "%", 90) {
         change(options.copy(textPercent = it))
     }
     ProfileSlider(R.string.design_heading_size, options.headingPercent, 120, "%", 90) {
         change(options.copy(headingPercent = it))
-    }
-    ProfileToggle(R.string.design_bold, options.boldHeadings, options.checkmark) {
-        change(options.copy(boldHeadings = it))
     }
     ProfileSlider(R.string.design_padding, options.paddingPercent, 125, "%", 75) {
         change(options.copy(paddingPercent = it))

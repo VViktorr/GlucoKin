@@ -122,9 +122,6 @@
     <string name="design_fab_alt">Kontrastowy akcent</string>
     <string name="design_copy_skin">Kopiuj skórkę z…</string>
     <string name="design_reset_section">Resetuj sekcję „%1$s”</string>
-    <string name="design_search">Szukaj w personalizacji</string>
-    <string name="design_no_matches">Brak pasujących ustawień</string>
-    <string name="design_all_options">Pokaż wszystkie grupy</string>
     <string name="design_compare">Przytrzymaj, aby porównać</string>
     <string name="design_original">Zapisany wygląd</string>
     <string name="design_simulate">Symuluj glukozę i trend</string>
@@ -136,4 +133,8 @@
     <string name="design_reduce_detail">Wyłącza animacje ikon i obrót przycisku dziennika, skraca ruch kontrolek i wybiera standardowe przejścia.</string>
     <string name="design_icons_previous">Poprzednie ikony</string>
     <string name="design_icons_next">Następne ikony</string>
+    <string name="design_section_target">Co chcesz zmienić?</string>
+    <string name="design_section_look">Wygląd</string>
+    <string name="design_section_controls">Elementy i animacje</string>
+    <string name="design_section_manage">Zarządzanie motywami</string>
 </resources>

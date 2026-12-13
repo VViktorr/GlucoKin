@@ -13,6 +13,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.CornerRadius
@@ -56,61 +60,68 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
         progress.snapTo(0f)
         progress.animateTo(1f, tween(58000 / controls.iconSpeed, easing = LinearEasing))
     }
-    val direction = if ((glyph.hashCode() and 1) == 0) 1f else -1f
+    val motion = remember(glyph) { motionFor(glyph) }
+    val divider = remember(motion) {
+        if (motion == GlyphMotion.Exchange || motion == GlyphMotion.Vertical) Path() else null
+    }
     return observed.graphicsLayer {
         val t = progress.value
         val wave = if (t >= 1f) 0f else sin(PI * t).toFloat()
-        scaleX = 1f + (if (detailed) .16f else .12f) * wave
+        scaleX = if (detailed) 1f else 1f + .12f * wave
         scaleY = scaleX
         translationX = 0f
         translationY = 0f
         rotationZ = 0f
+        compositingStrategy = if (detailed && t < 1f &&
+            (motion == GlyphMotion.Draw || motion == GlyphMotion.Scan || motion == GlyphMotion.Reveal))
+            androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto
         alpha = 1f
-        if (detailed) when (glyph) {
-            "AddAlert", "NotificationsActive", "Notifications", "Alarm" ->
-                rotationZ = 24f * wave * sin(PI * 4 * t).toFloat()
-            "Settings", "SettingsAccessibility", "Refresh" -> rotationZ = 42f * wave
-            "Palette", "DarkMode", "LightMode" -> rotationZ = -25f * wave
-            "Medication", "Pill" -> {
-                translationY = -size.height * .09f * wave
-                rotationZ = 18f * wave
+        val dx = size.width * wave
+        val dy = size.height * wave
+        if (detailed) when (motion) {
+            GlyphMotion.Forward -> translationX = .22f * dx
+            GlyphMotion.Back -> translationX = -.22f * dx
+            GlyphMotion.Up -> translationY = -.20f * dy
+            GlyphMotion.Down -> translationY = .20f * dy
+            GlyphMotion.Rise, GlyphMotion.Fall -> {
+                translationX = .16f * dx
+                translationY = (if (motion == GlyphMotion.Rise) -.16f else .16f) * dy
             }
-            "Vaccines" -> {
-                scaleX = 1f - .16f * wave
-                scaleY = scaleX
-                translationY = -size.height * .08f * wave
+            GlyphMotion.Spin -> rotationZ = 360f * t * t * (3f - 2f * t)
+            GlyphMotion.Ring -> {
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, .22f)
+                rotationZ = 22f * wave * sin(PI * 4 * t).toFloat()
             }
-            "Bluetooth", "Sensors", "BluetoothConnected", "BluetoothSearching", "Wifi", "Nfc" ->
-                alpha = 1f - .35f * wave
-            "ArrowBack", "FirstPage", "KeyboardArrowLeft", "Backspace" -> translationX = -size.width * .20f * wave
-            "ArrowForward", "ChevronRight", "LastPage", "KeyboardArrowRight", "Send", "ArrowRightAlt" ->
-                translationX = size.width * .20f * wave
-            "Download", "CloudDownload", "FileDownload", "ExpandMore", "ArrowDownward", "ArrowDropDown",
-            "TrendingDown", "MobileArrowDown", "WaterDrop" -> translationY = size.height * .19f * wave
-            "Upload", "CloudUpload", "FileUpload", "ExpandLess", "ArrowUpward", "ArrowDropUp",
-            "TrendingUp", "Backup", "OpenInNew" -> translationY = -size.height * .19f * wave
-            "Sync", "Autorenew", "Repeat", "RestartAlt", "Restore", "History", "Update" ->
-                rotationZ = 75f * wave
-            "Add", "AddCircle", "Close", "ClearAll" -> rotationZ = 45f * wave
-            "Vibration", "VolumeUp", "NotificationsPaused", "AlarmOff", "Snooze", "Doorbell" ->
-                translationX = size.width * .13f * wave * sin(PI * 8 * t).toFloat()
-            "Edit", "EditNote", "Search", "ContentCopy", "Share" -> {
-                translationX = size.width * .14f * wave
-                translationY = -size.height * .14f * wave
-                rotationZ = -12f * wave
+            GlyphMotion.Vibrate -> translationX = dx * .10f * sin(PI * 8 * t).toFloat()
+            GlyphMotion.Lift -> if (glyph != "Vaccines") translationY = -.10f * dy
+            GlyphMotion.Drop -> {
+                translationY = .15f * dy
+                scaleY = 1f + .10f * wave
+                scaleX = 1f - .10f * wave
             }
-            "BarChart", "Analytics", "AreaChart", "Timeline", "ShowChart", "Insights" -> {
-                scaleY = 1f - .32f * wave
-                translationY = size.height * .16f * wave
+            GlyphMotion.Lens -> {
+                translationX = dx * .18f * sin(PI * 2 * t).toFloat()
+                translationY = -.14f * dy
             }
-            "Check", "CheckCircle", "DoneAll", "Save", "VerifiedUser" -> {
+            GlyphMotion.Pen -> {
+                translationX = size.width * .15f * sin(PI * 2 * t).toFloat()
+                translationY = -.12f * dy * sin(PI * 6 * t).toFloat()
+            }
+            GlyphMotion.Blink -> scaleY = 1f - .87f * wave * wave * wave
+            GlyphMotion.Time -> rotationZ = if (glyph == "HourglassEmpty") 360f * t else 28f * wave
+            GlyphMotion.Grow -> {
                 scaleX = 1f + .22f * wave
                 scaleY = scaleX
             }
-            else -> {
-                translationY = -size.height * .11f * wave
-                rotationZ = direction * 13f * wave * sin(PI * 2 * t).toFloat()
+            GlyphMotion.Split -> scaleX = 1f - .28f * wave
+            GlyphMotion.Expand -> {
+                scaleX = 1f + .15f * wave
+                scaleY = 1f + .15f * wave
+                translationY = -.07f * dy
             }
+            GlyphMotion.Wave -> alpha = 1f - .24f * wave
+            GlyphMotion.Signal -> alpha = 1f - .26f * wave
+            else -> Unit // Parts animated in the drawing pass below.
         }
     }.drawWithContent {
         val t = progress.value
@@ -121,6 +132,102 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
         val pulse = sin(PI * t).toFloat()
         val w = size.width
         val h = size.height
+        // Slice along gaps in the glyph. The original vector, tint and hit area stay intact.
+        when (motion) {
+            GlyphMotion.Exchange, GlyphMotion.Vertical -> {
+                // Both arrowheads extend beyond the centre line. Keep each with its shaft.
+                val horizontal = motion == GlyphMotion.Exchange
+                val mask = requireNotNull(divider)
+                mask.reset()
+                mask.moveTo(0f, 0f)
+                mask.lineTo(w, 0f)
+                when {
+                    horizontal -> {
+                        mask.lineTo(w, h * .58f)
+                        mask.lineTo(w * .5f, h * .58f)
+                        mask.lineTo(w * .5f, h * .42f)
+                        mask.lineTo(0f, h * .42f)
+                    }
+                    glyph == "UnfoldMore" -> {
+                        mask.lineTo(w, h * .5f)
+                        mask.lineTo(0f, h * .5f)
+                    }
+                    else -> {
+                        mask.lineTo(w, h * .42f)
+                        mask.lineTo(w * .50f, h * .42f)
+                        mask.lineTo(w * .50f, h * .58f)
+                        mask.lineTo(0f, h * .58f)
+                    }
+                }
+                mask.close()
+                for (i in 0..1) {
+                    val shift = if (i == 0) .09f * pulse else -.09f * pulse
+                    translate(if (horizontal) w * shift else 0f, if (horizontal) 0f else -h * shift) {
+                        clipPath(mask, if (i == 0) ClipOp.Intersect else ClipOp.Difference) {
+                            this@drawWithContent.drawContent()
+                        }
+                    }
+                }
+                return@drawWithContent
+            }
+            GlyphMotion.Rows, GlyphMotion.Pair -> {
+                val rows = if (motion == GlyphMotion.Rows) 3 else 2
+                val gap = if (glyph == "Tune") .25f else 1f / 6f
+                for (i in 0 until rows) {
+                    val top = if (i == 0) 0f else h * (.5f + (i - rows * .5f) * gap)
+                    val bottom = if (i == rows - 1) h else h * (.5f + (i + 1 - rows * .5f) * gap)
+                    val phase = ((t - .13f * i) / .74f).coerceIn(0f, 1f)
+                    val offset = -sin(2 * PI * phase).toFloat()
+                    clipRect(top = top, bottom = bottom) {
+                        translate(left = offset * w * .115f) { this@drawWithContent.drawContent() }
+                    }
+                }
+                return@drawWithContent
+            }
+            GlyphMotion.Bars, GlyphMotion.Equalizer, GlyphMotion.Dots -> {
+                val count = when (motion) {
+                    GlyphMotion.Equalizer -> 5
+                    else -> 3
+                }
+                val spacing = if (count == 5) w / 6f else w / 4f
+                for (i in 0 until count) {
+                    val left = if (i == 0) 0f else w * .5f + (i - count * .5f) * spacing
+                    val right = if (i == count - 1) w else w * .5f + (i + 1 - count * .5f) * spacing
+                    val phase = ((t - .08f * i) / .68f).coerceIn(0f, 1f)
+                    val beat = sin(PI * phase).toFloat()
+                    clipRect(left = left, right = right) {
+                        when (motion) {
+                            GlyphMotion.Bars, GlyphMotion.Equalizer ->
+                                scale(1f, 1f - .70f * beat, Offset(w / 2, if (count == 5) h / 2 else h * 5 / 6)) {
+                                    this@drawWithContent.drawContent()
+                                }
+                            else -> translate(top = -h * beat * .14f) {
+                                this@drawWithContent.drawContent()
+                            }
+                        }
+                    }
+                }
+                return@drawWithContent
+            }
+            GlyphMotion.Draw, GlyphMotion.Reveal, GlyphMotion.Scan -> {
+                val horizontal = motion == GlyphMotion.Draw
+                val edge = t * t * (3f - 2f * t)
+                clipRect(right = if (horizontal) w * edge else w, bottom = if (horizontal) h else h * edge) {
+                    this@drawWithContent.drawContent()
+                }
+                clipRect(left = if (horizontal) w * edge else 0f, top = if (horizontal) 0f else h * edge) {
+                    this@drawWithContent.drawContent()
+                    drawRect(tint.copy(alpha = .65f * pulse), blendMode = androidx.compose.ui.graphics.BlendMode.DstOut)
+                }
+                if (motion == GlyphMotion.Scan)
+                    drawLine(tint.copy(alpha = tint.alpha * pulse), Offset(.08f * w, h * edge),
+                        Offset(.92f * w, h * edge), w / 16f, StrokeCap.Round)
+                return@drawWithContent
+            }
+            GlyphMotion.Signal -> drawCircle(tint.copy(alpha = tint.alpha * .45f * pulse),
+                w * (.30f + .18f * t), style = Stroke(w * .045f))
+            else -> Unit
+        }
         // Material Symbols use a 960-unit viewport. Only clip the needle,
         // keeping the syringe body and the vial on the right unchanged.
         if (glyph == "Vaccines") {
@@ -165,7 +272,8 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
                         pivot - Offset(0f, r), pivot + Offset(0f, r), r * .32f)
                 }
             }
-            "Bluetooth", "Sensors", "BluetoothConnected", "BluetoothSearching", "Wifi", "Nfc" -> {
+            "Bluetooth", "Sensors", "BluetoothConnected", "BluetoothSearching", "Wifi", "Nfc",
+            "BluetoothAudio", "Radio", "VolumeUp", "RecordVoiceOver", "Headphones" -> {
                 for (i in 0..1) {
                     val phase = ((t - i * .24f) / .76f).coerceIn(0f, 1f)
                     if (phase > 0f && phase < 1f) {
