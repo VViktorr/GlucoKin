@@ -1436,7 +1436,7 @@ fun SensorCard(
                         Icon(
                             imageVector = Symbols.TuneFilled,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.tertiary
+                            tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
@@ -1612,7 +1612,7 @@ fun SensorCard(
                         }
                         Surface(
                             shape = shape,
-                            color = if (selected) MaterialTheme.colorScheme.secondaryContainer
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer
                                 else MaterialTheme.colorScheme.surfaceContainer,
                         ) {
                             Row(
@@ -2970,15 +2970,15 @@ fun SensorCard(
                                     modifier = Modifier.size(DeviceHeaderButtonDefaults.Width, DeviceHeaderButtonDefaults.Height),
                                     shapes = IconButtonDefaults.shapes(shape = DeviceHeaderButtonDefaults.Shape),
                                     colors = IconButtonDefaults.filledIconButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                     ),
                                 ) {
                                     Icon(
                                         imageVector = Symbols.PhoneAndroidFilled,
                                         contentDescription = stringResource(R.string.return_sensor_to_phone),
                                         modifier = Modifier.size(24.dp),
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     )
                                 }
                             }
@@ -3006,15 +3006,15 @@ fun SensorCard(
                                     modifier = Modifier.size(DeviceHeaderButtonDefaults.Width, DeviceHeaderButtonDefaults.Height),
                                     shapes = IconButtonDefaults.shapes(shape = DeviceHeaderButtonDefaults.Shape),
                                     colors = IconButtonDefaults.filledIconButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                     ),
                                 ) {
                                     Icon(
                                         imageVector = if (sensor.isCloneSource) Symbols.BluetoothFilled else Symbols.SwapHorizFilled,
                                         contentDescription = label,
                                         modifier = Modifier.size(24.dp),
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     )
                                 }
                             }

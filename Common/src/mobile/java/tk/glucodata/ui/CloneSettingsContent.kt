@@ -406,8 +406,8 @@ private fun CloneSendPanel(
                 onOptionSelected = { if (it != send.kind) onKind(it) },
                 labelText = kindLabel,
                 label = { kind -> Text(kindLabel(kind)) },
-                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 unselectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 modifier = Modifier.fillMaxWidth(),
             )

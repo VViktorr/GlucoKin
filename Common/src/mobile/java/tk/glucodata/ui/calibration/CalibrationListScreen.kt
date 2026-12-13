@@ -1654,7 +1654,7 @@ private fun ClearOptionsBottomSheet(
                         Icon(
                             Symbols.CloseFilled,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary
+                            tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {

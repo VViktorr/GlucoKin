@@ -56,7 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -658,12 +657,7 @@ private fun FoodBrowseRow(
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // No wash: the food is not the person's own yet.
-                IconTile(
-                    icon = Symbols.RestaurantFilled,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    containerColor = Color.Transparent
-                )
+                IconTile(icon = Symbols.RestaurantFilled, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(IconTileDefaults.Gap))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(

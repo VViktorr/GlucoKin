@@ -63,7 +63,7 @@ internal fun AiDexAlgorithmSheet(serial: String, selection: Int, onSelect: (Int)
                     val selected = mode and 8 == base
                     Surface(shape = if (index == 0) RoundedCornerShape(12.dp, 12.dp, 4.dp, 4.dp)
                         else RoundedCornerShape(4.dp, 4.dp, 12.dp, 12.dp),
-                        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer) {
+                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer) {
                         Row(Modifier.fillMaxWidth().selectable(selected = selected, role = Role.RadioButton,
                             onClick = {
                                 val next = if (base == 0) 0 else 8 or (mode and 1)

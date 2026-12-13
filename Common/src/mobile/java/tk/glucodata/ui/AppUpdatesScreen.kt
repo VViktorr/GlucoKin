@@ -288,7 +288,7 @@ private fun UnsupportedCard(state: AppUpdateUiState) {
                 UpdateEligibility.installerPackage(context).orEmpty()
             }
             AppUpdateCard(
-                accent = MaterialTheme.colorScheme.secondary,
+                accent = MaterialTheme.colorScheme.primary,
                 title = stringResource(R.string.app_updates_unsupported_store_title),
                 body = stringResource(R.string.app_updates_unsupported_store_body, installer),
                 icon = Symbols.StorefrontFilled
@@ -296,7 +296,7 @@ private fun UnsupportedCard(state: AppUpdateUiState) {
         }
 
         else -> AppUpdateCard(
-            accent = MaterialTheme.colorScheme.secondary,
+            accent = MaterialTheme.colorScheme.primary,
             title = stringResource(R.string.app_updates_unsupported_debug_title),
             body = stringResource(R.string.app_updates_unsupported_debug_body),
             icon = Symbols.DeveloperModeFilled
