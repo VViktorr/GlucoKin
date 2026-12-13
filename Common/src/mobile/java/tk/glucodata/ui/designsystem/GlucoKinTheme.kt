@@ -218,8 +218,8 @@ internal fun Skin.shapes(options: Controls = Design.controls): Shapes {
 internal fun areaPalette(area: Area, skin: Skin = Design.skin(area), accent: Accent = Design.accent, options: Controls = Design.controls): ColorScheme {
     val dark = LocalBaseDark.current
     val colors = skin.appPalette(dark, phoneColorScheme(dark), accent, options)
-    if (area != Area.NAV || skin == Skin.CLASSIC) return colors
-    return colors.copy(surfaceContainer = colors.surfaceContainerHigh,
+    if (area != Area.NAV) return colors
+    return colors.copy(surfaceContainer = if (skin == Skin.CLASSIC) colors.surfaceContainer else colors.surfaceContainerHigh,
         secondaryContainer = colors.primaryContainer, onSecondaryContainer = colors.onPrimaryContainer)
 }
 

@@ -76,11 +76,9 @@ internal fun SettingsSearchField(
  * What fits best comes first and looks it: the results that are what was typed (by name,
  * or by another name, which then follows a "·") lead, and the ones found only through what
  * is around them (the place they live in, their description) follow in a second, labelled
- * stack. Within both, the places
- * (screens, dialogs) keep the tinted icon tile of their Settings-tab group, and the settings
- * inside a screen are quieter: a bare glyph and a muted title, so the typed words, marked
- * in primary, are what stands out. Tapping one opens the screen or dialog that holds it;
- * for a setting inside a screen, that screen scrolls to its row and marks it.
+ * stack. Results and favorites use the same icon accent as their settings rows.
+ * Inner matches retain a muted title. Tapping one opens the screen or dialog that holds it.
+ * For a setting inside a screen, that screen scrolls to its row and marks it.
  */
 @Composable
 internal fun SettingsSearchResults(
@@ -142,8 +140,7 @@ private fun ResultStack(
                     }
                 },
                 icon = result.entry.icon,
-                // No tile for a setting inside a screen: the tinted tile is what the places wear.
-                iconTint = if (inner) null else toneColor(result.entry.tone),
+                iconTint = toneColor(result.entry.tone),
                 position = when {
                     results.size == 1 -> CardPosition.SINGLE
                     index == 0 -> CardPosition.TOP
@@ -166,10 +163,5 @@ private fun marked(text: String, query: String, mark: SpanStyle, base: Color? = 
 }
 
 @Composable
-private fun toneColor(tone: SettingsSearchTone): Color = when (tone) {
-    SettingsSearchTone.PRIMARY -> MaterialTheme.colorScheme.primary
-    SettingsSearchTone.SECONDARY -> MaterialTheme.colorScheme.secondary
-    SettingsSearchTone.TERTIARY -> MaterialTheme.colorScheme.tertiary
-    SettingsSearchTone.NEUTRAL -> MaterialTheme.colorScheme.onSurfaceVariant
-    SettingsSearchTone.ERROR -> MaterialTheme.colorScheme.error
-}
+internal fun toneColor(tone: SettingsSearchTone): Color =
+    if (tone == SettingsSearchTone.ERROR) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary

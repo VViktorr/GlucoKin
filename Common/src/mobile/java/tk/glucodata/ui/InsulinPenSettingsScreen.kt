@@ -221,7 +221,7 @@ fun InsulinPenSettingsScreen(navController: NavController) {
                         title = stringResource(R.string.insulin_pens_none),
                         subtitle = stringResource(R.string.insulin_pens_none_desc),
                         icon = Symbols.VaccinesFilled,
-                        iconTint = MaterialTheme.colorScheme.secondary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                     )
                 }
             } else {

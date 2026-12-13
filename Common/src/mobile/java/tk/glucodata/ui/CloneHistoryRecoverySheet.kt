@@ -454,7 +454,7 @@ private fun CloneHistoryCategoryRow(
         title = title,
         subtitle = subtitle,
         icon = icon,
-        iconTint = MaterialTheme.colorScheme.secondary,
+        iconTint = MaterialTheme.colorScheme.primary,
         position = position,
         onClick = { onCheckedChange(!checked) }.takeIf { enabled },
         modifier = Modifier.semantics {

@@ -442,7 +442,7 @@ internal fun FoodLibraryContent(
                 checked = onlineEnabled,
                 onCheckedChange = actions.onOnlineEnabledChange,
                 icon = Symbols.PublicFilled,
-                iconTint = MaterialTheme.colorScheme.tertiary,
+                iconTint = MaterialTheme.colorScheme.primary,
                 enabled = libraryEnabled,
                 position = CardPosition.SINGLE
             )

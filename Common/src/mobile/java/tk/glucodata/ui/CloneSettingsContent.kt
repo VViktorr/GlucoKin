@@ -198,7 +198,7 @@ internal fun CloneSettingsContent(
                         enabled = controlsEnabled,
                         onCheckedChange = onBackgroundChanged,
                         icon = Symbols.BatterySaverFilled,
-                        iconTint = MaterialTheme.colorScheme.secondary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.TOP,
                     )
                 }
@@ -208,7 +208,7 @@ internal fun CloneSettingsContent(
                     title = stringResource(R.string.clone_network_settings),
                     subtitle = stringResource(R.string.clone_network_summary),
                     icon = Symbols.HubFilled,
-                    iconTint = MaterialTheme.colorScheme.secondary,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     position = if (hasConnections) CardPosition.BOTTOM else CardPosition.SINGLE,
                     animatePosition = true,
                     onClick = onNetworkSettings,

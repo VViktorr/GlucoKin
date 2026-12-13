@@ -1773,7 +1773,7 @@ fun SensorCard(
                                 GlucoseUncertaintyDisplay.setRibbonEnabled(context, enabled)
                             },
                             icon = Symbols.InsightsFilled,
-                            iconTint = MaterialTheme.colorScheme.tertiary,
+                            iconTint = MaterialTheme.colorScheme.primary,
                             position = CardPosition.BOTTOM,
                         )
                     }

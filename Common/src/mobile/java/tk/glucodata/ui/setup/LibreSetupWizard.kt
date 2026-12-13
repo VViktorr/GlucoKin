@@ -401,7 +401,7 @@ fun LibreSetupWizard(
                             checked = isRussia,
                             onCheckedChange = { isRussia = it },
                             icon = Symbols.PublicFilled,
-                            iconTint = MaterialTheme.colorScheme.secondary,
+                            iconTint = MaterialTheme.colorScheme.primary,
                             position = CardPosition.SINGLE
                         )
 
@@ -420,7 +420,7 @@ fun LibreSetupWizard(
                                 }
                             },
                             icon = Symbols.KeyFilled,
-                            iconTint = MaterialTheme.colorScheme.secondary,
+                            iconTint = MaterialTheme.colorScheme.primary,
                             position = CardPosition.SINGLE,
                             enabled = !isBusy
                         )
@@ -675,7 +675,7 @@ private fun LibreSetupAdvancedSection(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconTile(icon = Symbols.TuneFilled, tint = MaterialTheme.colorScheme.secondary)
+            IconTile(icon = Symbols.TuneFilled, tint = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

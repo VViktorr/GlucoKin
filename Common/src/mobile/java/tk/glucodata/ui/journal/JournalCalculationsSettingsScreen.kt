@@ -153,7 +153,7 @@ fun JournalCalculationsSettingsScreen(
                             null
                         },
                         icon = Symbols.MonitorWeightFilled,
-                        iconTint = MaterialTheme.colorScheme.tertiary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.MIDDLE
                     )
                     SettingsSwitchItem(
@@ -163,7 +163,7 @@ fun JournalCalculationsSettingsScreen(
                         checked = journalFoodMacrosEnabled,
                         onCheckedChange = { viewModel.setJournalFoodMacrosEnabled(it) },
                         icon = Symbols.RestaurantFilled,
-                        iconTint = MaterialTheme.colorScheme.secondary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.MIDDLE,
                         enabled = journalEnabled
                     )
@@ -174,7 +174,7 @@ fun JournalCalculationsSettingsScreen(
                         checked = journalEiobDisplayEnabled,
                         onCheckedChange = { viewModel.setJournalEiobDisplayEnabled(it) },
                         icon = Symbols.VaccinesFilled,
-                        iconTint = MaterialTheme.colorScheme.tertiary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.BOTTOM,
                         enabled = journalEnabled
                     )
@@ -203,7 +203,7 @@ fun JournalCalculationsSettingsScreen(
                             checked = stateDoseHintCorrectInRange,
                             onCheckedChange = { viewModel.setStateDoseHintCorrectInRange(it) },
                             icon = Symbols.CenterFocusStrongFilled,
-                            iconTint = MaterialTheme.colorScheme.secondary,
+                            iconTint = MaterialTheme.colorScheme.primary,
                             position = if (stateDoseHintEnabled) CardPosition.MIDDLE else CardPosition.BOTTOM,
                             enabled = journalEnabled && stateDoseHintEnabled
                         )

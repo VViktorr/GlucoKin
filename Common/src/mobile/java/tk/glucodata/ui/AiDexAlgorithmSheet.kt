@@ -97,7 +97,7 @@ internal fun AiDexAlgorithmSheet(serial: String, selection: Int, onSelect: (Int)
                         subtitle = stringResource(R.string.sibionics_uncertainty_ribbon_desc),
                         subtitleStyle = MaterialTheme.typography.bodySmall, checked = ribbon,
                         onCheckedChange = { ribbon = it; GlucoseUncertaintyDisplay.setRibbonEnabled(context, it) },
-                        icon = Symbols.InsightsFilled, iconTint = MaterialTheme.colorScheme.tertiary,
+                        icon = Symbols.InsightsFilled, iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.BOTTOM)
                 }
             }

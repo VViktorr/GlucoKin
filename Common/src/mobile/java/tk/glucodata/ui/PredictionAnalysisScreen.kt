@@ -211,7 +211,7 @@ internal fun PredictionAnalysisContent(
                 subtitle = stringResource(R.string.prediction_analysis_past_summary),
                 onClick = onOpenPastForecasts,
                 icon = Symbols.TimelineFilled,
-                iconTint = MaterialTheme.colorScheme.secondary,
+                iconTint = MaterialTheme.colorScheme.primary,
             )
         }
         if (current != null && current.storedForecasts > 0) {
@@ -259,7 +259,7 @@ private fun EmptyAnalysisCard(recording: Boolean, onTurnOn: () -> Unit) {
         Icon(
             imageVector = Symbols.InsightsFilled,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.secondary,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(24.dp),
         )
         Spacer(Modifier.height(12.dp))

@@ -107,7 +107,7 @@ fun SensorConnectionSettingsScreen(navController: NavController) {
                 SectionLabel(stringResource(R.string.settings_bluetooth_section))
             }
             item(key = "bluetooth") {
-                val bluetoothColor = MaterialTheme.colorScheme.onSurfaceVariant
+                val bluetoothColor = MaterialTheme.colorScheme.primary
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     SettingsSwitchItem(
                         title = stringResource(R.string.settings_turbo_title),

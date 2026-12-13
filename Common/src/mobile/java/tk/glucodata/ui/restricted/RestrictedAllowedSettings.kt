@@ -41,7 +41,7 @@ internal fun RestrictedAllowedSettings(
     onOpen: (route: String) -> Unit,
 ) {
     val alertColor = MaterialTheme.colorScheme.error
-    val displayColor = MaterialTheme.colorScheme.secondary
+    val displayColor = MaterialTheme.colorScheme.primary
     val generalColor = MaterialTheme.colorScheme.primary
     val rows = buildList {
         if (config.allowAlarmSettings) {

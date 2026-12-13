@@ -50,12 +50,31 @@ private fun Skin.resolvePalette(dark: Boolean, base: ColorScheme, accent: Accent
         surfaceContainerLow = Color(0xff080808), surfaceContainer = Color(0xff101010),
         surfaceContainerHigh = Color(0xff161616), surfaceContainerHighest = Color(0xff202020)
     ) else styled
-    if (accent == Accent.DEFAULT || this == Skin.CONTRAST) return scheme
+    if (this == Skin.CONTRAST) return scheme
+    if (accent == Accent.DEFAULT) return scheme.copy(surfaceTint = scheme.primary)
     val primary = accent.color(dark, options.customAccent, scheme.surface)
     val onPrimary = if (dark) Color.Black else Color.White
     val container = lerp(onPrimary, primary, if (dark) .27f else .16f)
     val ink = if (dark) Color.White else Color.Black
+    // Remove the wallpaper hue from neutral surfaces without flattening their elevation.
+    // Preserve glass opacity and leave true black untouched in AMOLED mode.
+    fun toned(c: Color): Color {
+        if (options.amoled && dark) return c
+        val level = c.red * .2126f + c.green * .7152f + c.blue * .0722f
+        val neutral = Color(level, level, level)
+        val amount = minOf(.065f, level * .32f, (1f - level) * .32f)
+        return lerp(neutral, primary, amount).copy(alpha = c.alpha)
+    }
     return scheme.copy(
+        background = toned(scheme.background), surface = toned(scheme.surface),
+        surfaceDim = toned(scheme.surfaceDim), surfaceBright = toned(scheme.surfaceBright),
+        surfaceContainerLowest = toned(scheme.surfaceContainerLowest),
+        surfaceContainerLow = toned(scheme.surfaceContainerLow),
+        surfaceContainer = toned(scheme.surfaceContainer),
+        surfaceContainerHigh = toned(scheme.surfaceContainerHigh),
+        surfaceContainerHighest = toned(scheme.surfaceContainerHighest),
+        surfaceVariant = toned(scheme.surfaceVariant),
+        outline = toned(scheme.outline), outlineVariant = toned(scheme.outlineVariant),
         primary = primary, onPrimary = onPrimary, inversePrimary = accent.color(!dark, options.customAccent, scheme.inverseSurface),
         primaryContainer = container, onPrimaryContainer = ink,
         secondaryContainer = container, onSecondaryContainer = ink,

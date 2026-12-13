@@ -125,7 +125,7 @@ fun AppUpdatesScreen(navController: NavController) {
                     )
                 } ?: stringResource(R.string.app_updates_latest_none),
                 icon = Symbols.NewReleasesFilled,
-                iconTint = MaterialTheme.colorScheme.secondary,
+                iconTint = MaterialTheme.colorScheme.primary,
                 position = CardPosition.BOTTOM
             )
 
@@ -198,7 +198,7 @@ fun AppUpdatesScreen(navController: NavController) {
                 subtitle = stringResource(R.string.app_updates_auto_desc),
                 checked = state.autoCheckEnabled,
                 icon = Symbols.NotificationsActiveFilled,
-                iconTint = MaterialTheme.colorScheme.secondary,
+                iconTint = MaterialTheme.colorScheme.primary,
                 position = CardPosition.TOP,
                 onCheckedChange = { AppUpdateController.setAutoCheckEnabled(context, it) }
             )
@@ -207,7 +207,7 @@ fun AppUpdatesScreen(navController: NavController) {
                 searchAnchor = SettingsSearchAnchors.forRow(R.string.app_updates_source_title),
                 subtitle = state.updateSource,
                 icon = Symbols.LinkFilled,
-                iconTint = MaterialTheme.colorScheme.secondary,
+                iconTint = MaterialTheme.colorScheme.primary,
                 position = CardPosition.BOTTOM,
                 onClick = { showSourceDialog = true }
             )
@@ -314,7 +314,7 @@ private fun InstalledVersionRow(position: CardPosition) {
             BuildConfig.VERSION_CODE
         ),
         icon = Symbols.SmartphoneFilled,
-        iconTint = MaterialTheme.colorScheme.secondary,
+        iconTint = MaterialTheme.colorScheme.primary,
         position = position
     )
 }

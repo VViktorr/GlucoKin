@@ -57,7 +57,7 @@ fun PhoneAppsSettingsScreen(
         xdripEnabled, patchedLibreEnabled, glucodataBroadcastEnabled, broadcastComputedTrend
     )
 
-    val appColor = MaterialTheme.colorScheme.tertiary
+    val appColor = MaterialTheme.colorScheme.primary
 
     AppScaffold(
         contentWindowInsets = WindowInsets(0.dp),

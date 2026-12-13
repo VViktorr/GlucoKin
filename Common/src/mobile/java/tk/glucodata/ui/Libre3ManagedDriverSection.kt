@@ -174,7 +174,7 @@ internal fun Libre3ManagedDriverSection() {
         expanded = showCredentials,
         onExpandedChange = { showCredentials = it },
         position = CardPosition.SINGLE,
-        iconTint = MaterialTheme.colorScheme.secondary,
+        iconTint = MaterialTheme.colorScheme.primary,
     ) {
         Text(
             text = stringResource(R.string.libre3_managed_identity_desc),

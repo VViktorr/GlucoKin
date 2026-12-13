@@ -795,7 +795,7 @@ fun NightscoutSettingsScreen(navController: NavController) {
                                     if (it) JournalTreatmentUploadAccess.sendAsFollower()
                                 },
                                 icon = Symbols.MedicationFilled,
-                                iconTint = MaterialTheme.colorScheme.tertiary,
+                                iconTint = MaterialTheme.colorScheme.primary,
                                 enabled = isActive,
                                 position = CardPosition.BOTTOM
                             )
@@ -897,7 +897,7 @@ fun NightscoutSettingsScreen(navController: NavController) {
                                         if (it) Natives.wakeuploader()
                                     },
                                     icon = Symbols.MedicationFilled,
-                                    iconTint = MaterialTheme.colorScheme.tertiary,
+                                    iconTint = MaterialTheme.colorScheme.primary,
                                     enabled = isActive,
                                     position = CardPosition.MIDDLE
                                 )
@@ -911,7 +911,7 @@ fun NightscoutSettingsScreen(navController: NavController) {
                                     JournalTreatmentUploader.setReceiveTreatments(it)
                                 },
                                 icon = Symbols.CloudDownloadFilled,
-                                iconTint = MaterialTheme.colorScheme.secondary,
+                                iconTint = MaterialTheme.colorScheme.primary,
                                 enabled = isActive,
                                 position = CardPosition.MIDDLE,
                                 searchAnchor = SettingsSearchAnchors.NIGHTSCOUT_RECEIVE_TREATMENTS
@@ -926,7 +926,7 @@ fun NightscoutSettingsScreen(navController: NavController) {
                                     if (it) Natives.wakeuploader()
                                 },
                                 icon = Symbols.CloudUploadFilled,
-                                iconTint = MaterialTheme.colorScheme.secondary,
+                                iconTint = MaterialTheme.colorScheme.primary,
                                 enabled = isActive,
                                 position = CardPosition.MIDDLE,
                                 searchAnchor = SettingsSearchAnchors.NIGHTSCOUT_UPLOAD_IOB
@@ -944,7 +944,7 @@ fun NightscoutSettingsScreen(navController: NavController) {
                                 if (it) Natives.wakeuploader()
                             },
                             icon = Symbols.CloudUploadFilled,
-                            iconTint = MaterialTheme.colorScheme.secondary,
+                            iconTint = MaterialTheme.colorScheme.primary,
                             enabled = isActive,
                             position = if (journalEnabled) CardPosition.MIDDLE else CardPosition.TOP
                         )
@@ -957,7 +957,7 @@ fun NightscoutSettingsScreen(navController: NavController) {
                                 testState = TestState.Idle
                             },
                             icon = Symbols.ApiFilled,
-                            iconTint = MaterialTheme.colorScheme.secondary,
+                            iconTint = MaterialTheme.colorScheme.primary,
                             enabled = isActive,
                             position = CardPosition.BOTTOM,
                             searchAnchor = SettingsSearchAnchors.NIGHTSCOUT_V3
@@ -1027,7 +1027,7 @@ fun NightscoutSettingsScreen(navController: NavController) {
                             testState = TestState.Idle
                         },
                         icon = Symbols.ApiFilled,
-                        iconTint = MaterialTheme.colorScheme.secondary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         enabled = isActive,
                         position = CardPosition.SINGLE
                     )

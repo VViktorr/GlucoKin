@@ -457,13 +457,7 @@ fun ExpressiveSettingsScreen(
         "reset" to Symbols.WarningFilled,
     )
 
-    val generalColor = MaterialTheme.colorScheme.primary
-    val displayColor = MaterialTheme.colorScheme.secondary
-    val devicesColor = MaterialTheme.colorScheme.primary
-    val advancedColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val everydayColor = MaterialTheme.colorScheme.primary
-    val sharingColor = MaterialTheme.colorScheme.tertiary
-    val backupColor = MaterialTheme.colorScheme.secondary
+    val settingsAccent = MaterialTheme.colorScheme.primary
 
     LazyColumn(
         modifier = Modifier
@@ -536,7 +530,7 @@ fun ExpressiveSettingsScreen(
             pinnedSettings.forEach { result ->
                 item {
                     SettingsItem(title = result.title, subtitle = result.location,
-                        icon = result.entry.icon, onClick = { openSearchResult(result) },
+                        icon = result.entry.icon, iconTint = toneColor(result.entry.tone), onClick = { openSearchResult(result) },
                         trailingContent = { favoriteButton(result) })
                 }
             }
@@ -564,7 +558,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.design_title),
                     subtitle = listOf(themeLabel, Design.skin(Area.APP).label, appFont.displayName(context)).joinToString(" · "),
                     icon = Symbols.PaletteFilled,
-                    iconTint = displayColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { showDesign = true }
                 )
@@ -574,7 +568,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.languagename),
                     subtitle = currentLangName,
                     icon = Symbols.LanguageFilled,
-                    iconTint = displayColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate(LANGUAGE_SETTINGS_ROUTE) }
                 )
@@ -584,7 +578,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.settings_unit_title),
                     subtitle = unit,
                     icon = Symbols.StraightenFilled,
-                    iconTint = displayColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { showUnitDialog = true }
                 )
@@ -594,7 +588,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.settings_dashboard_charts_title),
                     subtitle = stringResource(R.string.settings_dashboard_charts_desc),
                     icon = Symbols.PaletteFilled,
-                    iconTint = displayColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/display-colors") }
                 )
@@ -604,7 +598,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.widget_settings_title),
                     subtitle = stringResource(R.string.widget_settings_subtitle),
                     icon = Symbols.SpaceDashboardFilled,
-                    iconTint = displayColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/widgets") }
                 )
@@ -614,7 +608,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.notification_settings_title),
                     subtitle = stringResource(R.string.notification_settings_subtitle),
                     icon = Symbols.ClearAllFilled,
-                    iconTint = displayColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/notification-display") }
                 )
@@ -632,7 +626,7 @@ fun ExpressiveSettingsScreen(
                     },
                     onClick = { navController.navigate("settings/live-update") },
                     icon = Symbols.NotificationsActiveFilled,
-                    iconTint = displayColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE
                 )
             }
@@ -660,7 +654,7 @@ fun ExpressiveSettingsScreen(
                     },
                     onClick = { navController.navigate("settings/floating-display") },
                     icon = Symbols.PictureInPictureFilled,
-                    iconTint = displayColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE
                 )
             }
@@ -682,7 +676,7 @@ fun ExpressiveSettingsScreen(
                     },
                     onClick = { navController.navigate("settings/aod-display") },
                     icon = Symbols.ScreenLockPortraitFilled,
-                    iconTint = displayColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE
                 )
             }
@@ -711,7 +705,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.settings_sensor_connection_title),
                     subtitle = stringResource(R.string.settings_sensor_connection_desc),
                     icon = Symbols.BluetoothFilled,
-                    iconTint = devicesColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/sensor-connection") }
                 )
@@ -721,7 +715,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.meterlist),
                     subtitle = stringResource(R.string.glucose_meters_desc),
                     icon = Symbols.BloodtypeFilled,
-                    iconTint = devicesColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/glucose-meters") }
                 )
@@ -734,7 +728,7 @@ fun ExpressiveSettingsScreen(
                     onCheckedChange = { tk.glucodata.InsulinPenManager.setEnabled(it) },
                     onClick = { navController.navigate("settings/insulin-pens") },
                     icon = Symbols.VaccinesFilled,
-                    iconTint = devicesColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE
                 )
             }
@@ -743,7 +737,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.watches),
                     subtitle = stringResource(R.string.settings_watch_desc),
                     icon = Symbols.WatchFilled,
-                    iconTint = devicesColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/watch") }
                 )
@@ -754,7 +748,7 @@ fun ExpressiveSettingsScreen(
                         title = stringResource(R.string.libre3_managed_title),
                         subtitle = stringResource(R.string.libre3_managed_settings_desc),
                         icon = Symbols.NfcFilled,
-                        iconTint = devicesColor,
+                        iconTint = settingsAccent,
                         position = CardPosition.SINGLE,
                         onClick = { navController.navigate("settings/libre3") }
                     )
@@ -776,7 +770,7 @@ fun ExpressiveSettingsScreen(
                     },
                     onClick = { navController.navigate("settings/calibrations") },
                     icon = Symbols.WaterDropFilled,
-                    iconTint = everydayColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE
                 )
             }
@@ -788,7 +782,7 @@ fun ExpressiveSettingsScreen(
                     onCheckedChange = { viewModel.setDataSmoothingEnabled(it) },
                     onClick = { navController.navigate("settings/data-smoothing") },
                     icon = Symbols.TrendingUpFilled,
-                    iconTint = displayColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE
                 )
             }
@@ -800,7 +794,7 @@ fun ExpressiveSettingsScreen(
                     onCheckedChange = { viewModel.setPredictiveSimulationEnabled(it) },
                     onClick = { navController.navigate("settings/predictive-simulation") },
                     icon = Symbols.ShowChartFilled,
-                    iconTint = displayColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE
                 )
             }
@@ -819,7 +813,7 @@ fun ExpressiveSettingsScreen(
                     onCheckedChange = { CalibrationManager.setFreezeDisplayedValues(it) },
                     onClick = { showSealGraceDialog = true },
                     icon = Symbols.LockFilled,
-                    iconTint = advancedColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE
                 )
             }
@@ -834,7 +828,7 @@ fun ExpressiveSettingsScreen(
                     onCheckedChange = { viewModel.setJournalEnabled(it) },
                     onClick = { navController.navigate("settings/journal") },
                     icon = Symbols.EditNoteFilled,
-                    iconTint = everydayColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE
                 )
             }
@@ -846,7 +840,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.settings_phone_apps_title),
                     subtitle = phoneAppsLabel,
                     icon = Symbols.PhoneAndroidFilled,
-                    iconTint = sharingColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/phone-apps") }
                 )
@@ -862,7 +856,7 @@ fun ExpressiveSettingsScreen(
                     },
                     onClick = { navController.navigate("settings/nightscout") },
                     icon = Symbols.CloudUploadFilled,
-                    iconTint = sharingColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE
                 )
             }
@@ -872,7 +866,7 @@ fun ExpressiveSettingsScreen(
                         title = stringResource(R.string.libreview_config),
                         subtitle = stringResource(R.string.libreview_desc),
                         icon = Symbols.CloudFilled,
-                        iconTint = sharingColor,
+                        iconTint = settingsAccent,
                         position = CardPosition.SINGLE,
                         onClick = { navController.navigate("settings/libreview") }
                     )
@@ -884,7 +878,7 @@ fun ExpressiveSettingsScreen(
                         title = stringResource(R.string.dexcom_share_title),
                         subtitle = stringResource(R.string.dexcom_share_desc),
                         icon = Symbols.CloudUploadFilled,
-                        iconTint = sharingColor,
+                        iconTint = settingsAccent,
                         position = CardPosition.SINGLE,
                         onClick = { navController.navigate("settings/dexcom-share") }
                     )
@@ -896,7 +890,7 @@ fun ExpressiveSettingsScreen(
                         title = stringResource(R.string.lumiflex_cloud_title),
                         subtitle = stringResource(R.string.lumiflex_cloud_subtitle),
                         icon = Symbols.CloudUploadFilled,
-                        iconTint = sharingColor,
+                        iconTint = settingsAccent,
                         position = CardPosition.SINGLE,
                         onClick = { navController.navigate("settings/lumiflex") }
                     )
@@ -908,7 +902,7 @@ fun ExpressiveSettingsScreen(
                         title = stringResource(R.string.mq_account_title),
                         subtitle = stringResource(R.string.settings_mq_account_desc),
                         icon = Symbols.AccountCircleFilled,
-                        iconTint = sharingColor,
+                        iconTint = settingsAccent,
                         position = CardPosition.SINGLE,
                         onClick = { navController.navigate("settings/mq-account") }
                     )
@@ -920,7 +914,7 @@ fun ExpressiveSettingsScreen(
                         title = stringResource(R.string.ottai_setup_title),
                         subtitle = stringResource(R.string.settings_ottai_desc),
                         icon = Symbols.SensorsFilled,
-                        iconTint = sharingColor,
+                        iconTint = settingsAccent,
                         position = CardPosition.SINGLE,
                         onClick = { navController.navigate("settings/ottai") }
                     )
@@ -931,7 +925,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.mirror),
                     subtitle = stringResource(R.string.settings_mirror_desc),
                     icon = Symbols.DevicesFilled,
-                    iconTint = sharingColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/mirror") }
                 )
@@ -947,7 +941,7 @@ fun ExpressiveSettingsScreen(
                     },
                     onClick = { navController.navigate("settings/webserver") },
                     icon = Symbols.DnsFilled,
-                    iconTint = sharingColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE
                 )
             }
@@ -956,7 +950,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.outbound_api_title),
                     subtitle = stringResource(R.string.outbound_api_desc),
                     icon = Symbols.WebhookFilled,
-                    iconTint = sharingColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/outbound-api") }
                 )
@@ -969,7 +963,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.scheduled_backup_title),
                     subtitle = scheduledBackupSummary(scheduledBackupConfig),
                     icon = Symbols.BackupFilled,
-                    iconTint = backupColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { showScheduledBackupDialog = true }
                 )
@@ -979,7 +973,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.settings_export_title),
                     subtitle = stringResource(R.string.export_data_settings_desc),
                     icon = Symbols.UploadFilled,
-                    iconTint = backupColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { showExportDialog = true }
                 )
@@ -989,7 +983,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.settings_import_title),
                     subtitle = stringResource(R.string.import_data_settings_desc),
                     icon = Symbols.FolderOpenFilled,
-                    iconTint = backupColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { importLauncher.launch(importMimeTypes) }
                 )
@@ -1002,7 +996,7 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.cgm_readiness_title),
                     subtitle = stringResource(R.string.cgm_readiness_settings_desc),
                     icon = Symbols.SecurityFilled,
-                    iconTint = advancedColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/cgm-readiness") }
                 )
@@ -1012,14 +1006,14 @@ fun ExpressiveSettingsScreen(
                     title = stringResource(R.string.debug_logs),
                     subtitle = stringResource(R.string.debug_logs_desc),
                     icon = Symbols.BugReportFilled,
-                    iconTint = advancedColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onClick = { navController.navigate("settings/debug") }
                 )
             }
             item(key = "app_updates_title") {
                 AppUpdatesSettingsItem(
-                    iconTint = generalColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                     onOpen = { navController.navigate("settings/app-updates") }
                 )
@@ -1034,7 +1028,7 @@ fun ExpressiveSettingsScreen(
                     },
                     onClick = { navController.navigate("settings/restricted-mode") },
                     icon = Symbols.ChildCareFilled,
-                    iconTint = advancedColor,
+                    iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
                 )
             }
@@ -1370,7 +1364,7 @@ fun PredictiveSimulationSettingsScreen(
                             navController.navigate("settings/predictive-simulation/model-profile")
                         },
                         icon = Symbols.ScheduleFilled,
-                        iconTint = MaterialTheme.colorScheme.secondary
+                        iconTint = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -1415,7 +1409,7 @@ internal fun PredictionAnalysisSettingsGroup(
                 checked = analysisEnabled,
                 onCheckedChange = onAnalysisEnabledChange,
                 icon = Symbols.HistoryFilled,
-                iconTint = MaterialTheme.colorScheme.secondary,
+                iconTint = MaterialTheme.colorScheme.primary,
                 position = CardPosition.TOP,
                 searchAnchor = SettingsSearchAnchors.PREDICTION_RECORD,
             )
@@ -1424,7 +1418,7 @@ internal fun PredictionAnalysisSettingsGroup(
                 subtitle = accuracySummary,
                 onClick = onOpenAccuracy,
                 icon = Symbols.InsightsFilled,
-                iconTint = MaterialTheme.colorScheme.secondary,
+                iconTint = MaterialTheme.colorScheme.primary,
                 position = CardPosition.MIDDLE,
             )
             SettingsSwitchItem(
@@ -1443,7 +1437,7 @@ internal fun PredictionAnalysisSettingsGroup(
                 checked = adaptiveEnabled,
                 onCheckedChange = onAdaptiveEnabledChange,
                 icon = Symbols.AutoAwesomeFilled,
-                iconTint = MaterialTheme.colorScheme.tertiary,
+                iconTint = MaterialTheme.colorScheme.primary,
                 position = CardPosition.BOTTOM,
                 enabled = predictionEnabled,
                 searchAnchor = SettingsSearchAnchors.PREDICTION_ADAPTIVE,
@@ -1655,7 +1649,8 @@ private fun UnitPickerDialog(isMmol: Boolean, onSelect: (Int) -> Unit, onDismiss
 @Composable
 private fun ThemePickerDialog(current: ThemeMode, onSelect: (ThemeMode) -> Unit, onDismiss: () -> Unit) {
     var choice by rememberSaveable(current) { mutableStateOf(current) }
-    val palette = phoneColorScheme(phoneDarkTheme(choice))
+    val dark = phoneDarkTheme(choice)
+    val palette = Design.skin(Area.APP).appPalette(dark, phoneColorScheme(dark), Design.accent, Design.controls)
     val layout by tk.glucodata.ui.stats.StatsLayoutStore.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(context) { tk.glucodata.ui.stats.StatsLayoutStore.ensureLoaded(context) }

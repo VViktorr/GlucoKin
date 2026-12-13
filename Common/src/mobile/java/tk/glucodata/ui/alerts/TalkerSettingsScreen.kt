@@ -302,7 +302,7 @@ fun TalkerSettingsScreen(navController: NavController) {
                         Talker.setChimeBeforeGlucose(activity, it)
                     },
                     icon = Symbols.DoorbellFilled,
-                    iconTint = MaterialTheme.colorScheme.tertiary,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     position = CardPosition.MIDDLE,
                     enabled = readingSpeechConfigured,
                     searchAnchor = SettingsSearchAnchors.VOICE_CHIME
@@ -316,7 +316,7 @@ fun TalkerSettingsScreen(navController: NavController) {
                         Talker.setSpeakTwice(activity, it)
                     },
                     icon = Symbols.RepeatFilled,
-                    iconTint = MaterialTheme.colorScheme.tertiary,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     position = CardPosition.MIDDLE,
                     enabled = readingSpeechConfigured,
                     searchAnchor = SettingsSearchAnchors.forRow(R.string.voice_speak_twice_title)
@@ -375,7 +375,7 @@ fun TalkerSettingsScreen(navController: NavController) {
                     title = stringResource(R.string.talker),
                     value = selectedVoiceLabel,
                     icon = Symbols.RecordVoiceOverFilled,
-                    iconTint = MaterialTheme.colorScheme.secondary,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     position = CardPosition.TOP,
                     enabled = voiceNames.isNotEmpty(),
                     expanded = voiceMenuExpanded,
@@ -421,7 +421,7 @@ fun TalkerSettingsScreen(navController: NavController) {
                     checked = uiState.mediaSound,
                     onCheckedChange = { persist(uiState.copy(mediaSound = it, overrideSilent = false)) },
                     icon = Symbols.MusicNoteFilled,
-                    iconTint = MaterialTheme.colorScheme.tertiary,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     position = CardPosition.MIDDLE
                 )
                 SettingsSwitchItem(
@@ -464,7 +464,7 @@ fun TalkerSettingsScreen(navController: NavController) {
                     valueLabel = formatTalkerRatio(uiState.speed),
                     sliderValue = talkerRatioToSliderProgress(uiState.speed),
                     icon = Symbols.GraphicEqFilled,
-                    iconTint = MaterialTheme.colorScheme.secondary,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     position = CardPosition.MIDDLE,
                     onValueChange = { uiState = uiState.copy(speed = talkerSliderProgressToRatio(it)) },
                     onValueChangeFinished = { persist(uiState) }
@@ -475,7 +475,7 @@ fun TalkerSettingsScreen(navController: NavController) {
                     valueLabel = formatTalkerRatio(uiState.pitch),
                     sliderValue = talkerRatioToSliderProgress(uiState.pitch),
                     icon = Symbols.TuneFilled,
-                    iconTint = MaterialTheme.colorScheme.tertiary,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     position = CardPosition.MIDDLE,
                     onValueChange = { uiState = uiState.copy(pitch = talkerSliderProgressToRatio(it)) },
                     onValueChangeFinished = { persist(uiState) }
@@ -548,7 +548,7 @@ fun TalkerSettingsScreen(navController: NavController) {
                         title = stringResource(R.string.voice_schedule_from),
                         subtitle = SpeakSchedule.formatMinutes(scheduleStart),
                         icon = Symbols.ScheduleFilled,
-                        iconTint = MaterialTheme.colorScheme.secondary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.MIDDLE,
                         onClick = { showStartPicker = true }
                     )
@@ -556,7 +556,7 @@ fun TalkerSettingsScreen(navController: NavController) {
                         title = stringResource(R.string.voice_schedule_until),
                         subtitle = SpeakSchedule.formatMinutes(scheduleEnd),
                         icon = Symbols.ScheduleFilled,
-                        iconTint = MaterialTheme.colorScheme.tertiary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.BOTTOM,
                         onClick = { showEndPicker = true }
                     )
@@ -589,7 +589,7 @@ fun TalkerSettingsScreen(navController: NavController) {
                         VoiceReadings.setShowOnDashboard(activity, it)
                     },
                     icon = Symbols.SpaceDashboardFilled,
-                    iconTint = MaterialTheme.colorScheme.secondary,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     position = CardPosition.TOP
                 )
                 SettingsSwitchItem(
@@ -602,7 +602,7 @@ fun TalkerSettingsScreen(navController: NavController) {
                         VoiceReadings.setShowInNotification(activity, it)
                     },
                     icon = Symbols.NotificationsFilled,
-                    iconTint = MaterialTheme.colorScheme.secondary,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     position = CardPosition.BOTTOM
                 )
             }
@@ -634,7 +634,7 @@ private fun TalkerSummaryCard(
     StyledSettingsCard(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
         ),
         radius = 28.dp,
     ) {
@@ -651,13 +651,13 @@ private fun TalkerSummaryCard(
                 Surface(
                     modifier = Modifier.size(52.dp),
                     shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f)
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             Symbols.RecordVoiceOverFilled,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                 }

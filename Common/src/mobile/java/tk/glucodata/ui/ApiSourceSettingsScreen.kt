@@ -406,7 +406,7 @@ fun ApiSourceSettingsScreen(navController: NavController) {
 
 @Composable
 private fun SourceIcon(enabled: Boolean) {
-    val tint = if (enabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
+    val tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         modifier = Modifier.size(42.dp),
         shape = cardShape(CardPosition.SINGLE, radius = 12.dp),
@@ -500,13 +500,13 @@ private fun SourcePresetPickerSheet(
                         Surface(
                             modifier = Modifier.size(42.dp),
                             shape = cardShape(CardPosition.SINGLE, radius = 12.dp),
-                            color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f)
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = preset.icon,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.tertiary,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(24.dp)
                                 )
                             }
