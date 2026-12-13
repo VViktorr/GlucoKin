@@ -2,6 +2,8 @@
 
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.util.appButtonShapes
 import android.accessibilityservice.AccessibilityServiceInfo
@@ -720,6 +722,8 @@ private fun GlucoseChartDotSettings() {
     val effects = MaterialTheme.motionScheme
 
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier.fillMaxWidth(),
         shape = cardShape(CardPosition.MIDDLE),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,

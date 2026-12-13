@@ -8,6 +8,8 @@
 
 package tk.glucodata.ui.setup
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.StyledRadioButton
 import android.content.Intent
@@ -154,6 +156,8 @@ internal fun OttaiCard(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = modifier.fillMaxWidth(),
         shape = if (hero) OttaiHeroShape else OttaiCardShape,
         color = containerColor,
@@ -1021,6 +1025,8 @@ internal fun OttaiQrStep(
             .padding(top = 8.dp, bottom = 32.dp),
     ) {
         Surface(
+            border = settingsCardBorder(),
+            shadowElevation = settingsCardShadow(),
             modifier = Modifier.fillMaxWidth(),
             shape = OttaiHeroShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,

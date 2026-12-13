@@ -1,5 +1,7 @@
 package tk.glucodata.ui.journal
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.settingsSearchAnchor
 import tk.glucodata.ui.components.RevealSettingsSearchAnchor
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -292,6 +294,8 @@ private fun DoseHintHorizonItem(
     onHorizonChange: (Float) -> Unit
 ) {
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier
             .fillMaxWidth()
             .settingsSearchAnchor(

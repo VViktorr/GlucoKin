@@ -1,5 +1,7 @@
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.StyledRadioButton
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.animateColorAsState
@@ -166,6 +168,8 @@ private fun LanguageOptionRow(
     val content = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
     val supporting = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier.fillMaxWidth(),
         shape = cardShape(position),
         color = container,

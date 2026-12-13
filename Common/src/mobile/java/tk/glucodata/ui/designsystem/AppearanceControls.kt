@@ -1,5 +1,7 @@
 package tk.glucodata.ui.designsystem
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.StyledRadioButton
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -91,6 +93,10 @@ internal fun ShapeOptions(options: Controls, change: (Controls) -> Unit) {
     ProfileSlider(R.string.design_settings_shadow, options.settingsShadowDp, 6, " dp") {
         change(options.copy(settingsShadowDp = it))
     }
+    CompositionLocalProvider(LocalPreviewControls provides options) {
+        SettingsItem(title = stringResource(R.string.design_settings_card_example),
+            icon = Symbols.SettingsFilled, modifier = Modifier.padding(10.dp))
+    }
     ProfileSlider(R.string.design_content_border, options.contentBorderDp, 3, " dp") {
         change(options.copy(contentBorderDp = it))
     }
@@ -162,7 +168,10 @@ internal fun OptionsGroup(label: Int, content: @Composable () -> Unit) {
 internal fun TextAndLayout(profile: AppearanceProfile, skin: Skin, change: (Controls) -> Unit) {
     val options = profile.controls
     val type = skin.typography(profile.font, options)
-    Surface(shape = RoundedCornerShape(skin.radius(16.dp, options.corners)),
+    Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
+        shape = RoundedCornerShape(skin.radius(16.dp, options.corners)),
         color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.fillMaxWidth().padding(skin.spacingFor(options))) {
             Text(stringResource(R.string.design_sample), style = type.titleMedium)

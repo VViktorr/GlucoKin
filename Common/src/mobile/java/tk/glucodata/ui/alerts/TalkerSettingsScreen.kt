@@ -2,6 +2,8 @@
 
 package tk.glucodata.ui.alerts
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.ControlledSlider
 
@@ -751,6 +753,8 @@ private fun NumericInputCard(
     onDone: () -> Unit
 ) {
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier.fillMaxWidth(),
         shape = cardShape(position),
         color = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -806,6 +810,8 @@ private fun SliderCard(
     onValueChangeFinished: () -> Unit
 ) {
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier.fillMaxWidth(),
         shape = cardShape(position),
         color = MaterialTheme.colorScheme.surfaceContainerHigh

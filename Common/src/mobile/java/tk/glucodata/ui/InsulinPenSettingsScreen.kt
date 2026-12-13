@@ -5,6 +5,8 @@
 
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.ControlledSlider
 
 import tk.glucodata.ui.SettingsSearchAnchors
@@ -167,6 +169,8 @@ fun InsulinPenSettingsScreen(navController: NavController) {
                     val pendingDurationMinutes =
                         PenImportNotificationPolicy.durationMinutesForSliderIndex(notificationDurationIndex)
                     Surface(
+                        border = settingsCardBorder(),
+                        shadowElevation = settingsCardShadow(),
                         modifier = Modifier.fillMaxWidth(),
                         shape = cardShape(CardPosition.BOTTOM),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,

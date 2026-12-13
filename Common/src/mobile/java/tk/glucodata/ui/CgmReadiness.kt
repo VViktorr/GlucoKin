@@ -2,6 +2,10 @@
 
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.settingsOnlyBorder
+import tk.glucodata.ui.components.settingsOnlyShadow
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.IconButtonTooltip
 import android.Manifest
 import android.annotation.SuppressLint
@@ -369,7 +373,7 @@ private fun CgmReadinessHero(snapshot: CgmReadinessSnapshot) {
         } else {
             color.copy(alpha = 0.12f)
         },
-        border = BorderStroke(maxOf(1.dp, tk.glucodata.ui.designsystem.effectControls().settingsBorderDp.dp), color.copy(alpha = 0.24f))
+        border = settingsCardBorder(BorderStroke(1.dp, color.copy(alpha = 0.24f)))
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -442,12 +446,8 @@ private fun CgmReadinessSummaryCard(
         } else {
             MaterialTheme.colorScheme.surfaceContainerHigh
         },
-        border = if (elevated) {
-            null
-        } else {
-            BorderStroke(1.dp, primaryColor.copy(alpha = 0.24f))
-        },
-        shadowElevation = if (elevated) 1.dp else 0.dp
+        border = settingsOnlyBorder(if (elevated) null else BorderStroke(1.dp, primaryColor.copy(alpha = 0.24f))),
+        shadowElevation = maxOf(settingsOnlyShadow(), if (elevated) 1.dp else 0.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.Top) {
@@ -523,7 +523,8 @@ private fun CgmReadinessDetailRow(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, color.copy(alpha = 0.18f))
+        border = settingsCardBorder(BorderStroke(1.dp, color.copy(alpha = 0.18f))),
+        shadowElevation = settingsCardShadow()
     ) {
         Row(
             modifier = Modifier.padding(16.dp),

@@ -172,7 +172,10 @@ private fun ManagedFoodRow(
             }
         }
     ) {
-        Surface(shape = shape,
+        Surface(
+            border = tk.glucodata.ui.components.settingsOnlyBorder(),
+            shadowElevation = tk.glucodata.ui.components.settingsOnlyShadow(),
+            shape = shape,
             color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier.fillMaxWidth()) {
             Row(

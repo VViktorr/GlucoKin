@@ -2,6 +2,8 @@
 
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import android.text.format.Formatter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -241,6 +243,8 @@ internal fun PredictionAnalysisContent(
 @Composable
 private fun AnalysisCard(content: @Composable ColumnScope.() -> Unit) {
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier.fillMaxWidth(),
         shape = AnalysisCardShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -325,7 +329,10 @@ private fun TypicalErrorCard(model: ModelAccuracy, isMmol: Boolean) {
 @Composable
 private fun HorizonTile(minutes: Int, stats: HorizonAccuracy?, isMmol: Boolean, modifier: Modifier) {
     val enough = stats != null && stats.count >= PredictionAccuracy.MIN_RELIABLE_COUNT
-    Surface(modifier = modifier, shape = TileShape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+    Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
+        modifier = modifier, shape = TileShape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
         Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = stringResource(R.string.prediction_analysis_minutes, minutes),

@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package tk.glucodata.ui
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.rememberExpandedModalSheetState
 
 import tk.glucodata.ui.components.AdaptiveTrailingRow
@@ -199,6 +201,8 @@ fun ApiSourceSettingsScreen(navController: NavController) {
             item("api_source_card") {
                 SectionLabel(stringResource(R.string.api_source_title), topPadding = 0.dp)
                 Surface(
+                    border = settingsCardBorder(),
+                    shadowElevation = settingsCardShadow(),
                     modifier = Modifier.fillMaxWidth(),
                     shape = cardShape(CardPosition.SINGLE),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -425,6 +429,8 @@ private fun SourcePresetRow(
     onChangePreset: () -> Unit
 ) {
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier.fillMaxWidth(),
         shape = cardShape(CardPosition.SINGLE, radius = 10.dp),
         color = MaterialTheme.colorScheme.surfaceContainer
@@ -478,6 +484,8 @@ private fun SourcePresetPickerSheet(
             )
             presets.forEach { preset ->
                 Surface(
+                    border = settingsCardBorder(),
+                    shadowElevation = settingsCardShadow(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onPreset(preset.id) },

@@ -168,6 +168,8 @@ internal fun CloneSettingsContent(
             if (pairMode != null) {
                 item(key = "pair_panel") {
                     Surface(
+                        border = settingsCardBorder(),
+                        shadowElevation = settingsCardShadow(),
                         modifier = Modifier.animateItem().fillMaxWidth().padding(top = 8.dp),
                         shape = MaterialTheme.shapes.extraLarge,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,

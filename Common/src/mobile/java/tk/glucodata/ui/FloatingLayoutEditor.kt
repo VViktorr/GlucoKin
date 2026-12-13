@@ -1,5 +1,7 @@
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -158,6 +160,8 @@ private fun FloatingLayoutPreview(
     val barHeight = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
     val shape = cardShape(CardPosition.TOP)
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier

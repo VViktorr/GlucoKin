@@ -2,6 +2,8 @@
 
 package tk.glucodata.ui.alerts
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.designsystem.LocalSkin
 import tk.glucodata.ui.designsystem.radius
 
@@ -2193,9 +2195,10 @@ internal fun SoundSelector(
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(bottom = 8.dp)
         )
-        OutlinedCard(
+        androidx.compose.material3.Card(
+            colors = androidx.compose.material3.CardDefaults.outlinedCardColors(),
             shape = tk.glucodata.ui.designsystem.profileCardShape(12.dp),
-            border = tk.glucodata.ui.components.settingsCardBorder() ?: androidx.compose.material3.CardDefaults.outlinedCardBorder(enabled = true),
+            border = tk.glucodata.ui.components.settingsCardBorder(),
             elevation = androidx.compose.material3.CardDefaults.outlinedCardElevation(defaultElevation = tk.glucodata.ui.components.settingsCardShadow()),
             onClick = onSoundClick,
             modifier = Modifier.fillMaxWidth()
@@ -2246,6 +2249,8 @@ internal fun ExpressiveToggleCard(
     iconTint: Color = MaterialTheme.colorScheme.primary
 ) {
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = modifier.fillMaxWidth(),
         shape = tk.glucodata.ui.designsystem.profileCardShape(16.dp),
         color = if (checked) 

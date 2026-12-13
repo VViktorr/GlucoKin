@@ -101,6 +101,8 @@ private fun FoodMealRow(
     val food = item.food
     val shape = cardShape(position, FoodGroupRadius)
     Surface(
+        border = tk.glucodata.ui.components.settingsOnlyBorder(),
+        shadowElevation = tk.glucodata.ui.components.settingsOnlyShadow(),
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = shape

@@ -34,8 +34,7 @@ internal fun StyledSettingsCard(
         }
         medium * (controls.corners / 100f)
     }
-    val outline = if (border == null) settingsCardBorder() else
-        BorderStroke(maxOf(border.width, controls.settingsBorderDp.dp), border.brush)
+    val outline = settingsCardBorder(border)
     Card(
         modifier = modifier,
         colors = colors,

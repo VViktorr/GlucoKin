@@ -1483,6 +1483,8 @@ private fun PredictiveSimulationSettingsCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier
             .fillMaxWidth()
             .settingsSearchAnchor(searchAnchor, cardShape(CardPosition.SINGLE))

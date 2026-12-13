@@ -81,7 +81,8 @@
     <string name="design_content_border">Dashboard, sensor, statistics and journal card border</string>
     <string name="design_content_shadow">Dashboard, sensor, statistics and journal card shadow</string>
     <string name="design_speed">Switch and card animation speed</string>
-    <string name="design_card_example">Sample card</string>
+    <string name="design_settings_card_example">Sample settings card</string>
+    <string name="design_card_example">Sample content card</string>
     <string name="design_icon_motion">Icon animations</string>
     <string name="design_icon_off">Off</string>
     <string name="design_icon_pulse">Subtle pulse</string>

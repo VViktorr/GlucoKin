@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
 package tk.glucodata.ui.journal
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.StyledRadioButton
 import tk.glucodata.ui.components.rememberExpandedModalSheetState
 
@@ -793,6 +795,8 @@ private fun JournalPresetRow(
     }
 
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
         color = if (isDisabled) {
@@ -1095,6 +1099,8 @@ private fun JournalInsulinPresetSheet(
                 val isSteadyState = draft.curveEvidence == JournalCurveEvidence.SOURCE_STEADY_STATE
                 val isReferenceOnly = draft.curveEvidence == JournalCurveEvidence.SOURCE_REFERENCE
                 Surface(
+                    border = settingsCardBorder(),
+                    shadowElevation = settingsCardShadow(),
                     modifier = Modifier.fillMaxWidth(),
                     color = when {
                         isUnverified -> MaterialTheme.colorScheme.surfaceContainerHighest
@@ -1385,6 +1391,8 @@ private fun JournalCompactSwitchRow(
     icon: ImageVector
 ) {
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         onClick = { onCheckedChange(!checked) },
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1741,6 +1749,8 @@ private fun JournalCurvePreview(
     val guideColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f)
 
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface

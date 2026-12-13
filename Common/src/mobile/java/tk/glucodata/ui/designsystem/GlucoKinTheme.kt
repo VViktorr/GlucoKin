@@ -162,6 +162,7 @@ internal fun Skin.typography(font: tk.glucodata.FontCatalog.Family = tk.glucodat
 }
 
 internal val LocalPreviewControls = staticCompositionLocalOf<Controls?> { null }
+internal val LocalArea = staticCompositionLocalOf { Area.APP }
 internal val LocalSkin = staticCompositionLocalOf { Skin.CLASSIC }
 internal val LocalBaseDark = staticCompositionLocalOf { false }
 
@@ -227,7 +228,7 @@ internal fun StyledArea(area: Area, content: @Composable () -> Unit) {
     val skin = Design.skin(area)
     val dark = LocalBaseDark.current
     val colors = areaPalette(area)
-    CompositionLocalProvider(LocalSkin provides skin,LocalAppDarkTheme provides dark, LocalContentColor provides colors.onSurface) {
+    CompositionLocalProvider(LocalArea provides area, LocalSkin provides skin, LocalAppDarkTheme provides dark, LocalContentColor provides colors.onSurface) {
         MaterialTheme(colorScheme=colors,shapes=skin.shapes(),typography=skin.typography(),
             motionScheme=skin.controlMotion(),
             content=content)

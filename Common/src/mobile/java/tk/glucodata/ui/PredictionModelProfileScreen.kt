@@ -2,6 +2,8 @@
 
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import androidx.compose.material3.TimePickerDefaults
 import tk.glucodata.ui.components.IconButtonTooltip
 import androidx.compose.material3.ButtonDefaults
@@ -102,6 +104,8 @@ fun PredictionModelProfileScreen(
 
             item(key = "explanation") {
                 Surface(
+                    border = settingsCardBorder(),
+                    shadowElevation = settingsCardShadow(),
                     shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.56f)
                 ) {
@@ -247,6 +251,8 @@ private fun DoseTargetCard(
     }
 
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -294,6 +300,8 @@ private fun PredictionModelBlockCard(
     val sensitivityRange = if (isMmol) 0.6f..10f else 10f..180f
 
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh

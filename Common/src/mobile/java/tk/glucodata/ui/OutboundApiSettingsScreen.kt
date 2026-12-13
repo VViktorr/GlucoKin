@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package tk.glucodata.ui
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.rememberExpandedModalSheetState
 
@@ -575,6 +577,8 @@ private fun DeliverySection(
 ) {
     SettingsSubsectionTitle(stringResource(R.string.outbound_api_delivery))
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier.fillMaxWidth(),
         shape = cardShape(CardPosition.SINGLE, radius = 16.dp),
         color = MaterialTheme.colorScheme.surfaceContainer
@@ -608,6 +612,8 @@ private fun PresetSummaryRow(
     onChangePreset: () -> Unit
 ) {
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier.fillMaxWidth(),
         shape = cardShape(CardPosition.SINGLE, radius = 10.dp),
         color = MaterialTheme.colorScheme.surfaceContainer
@@ -770,6 +776,8 @@ private fun BubbleRefreshSection(
 ) {
     SettingsSubsectionTitle(stringResource(R.string.outbound_api_bubble_title))
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier.fillMaxWidth(),
         shape = cardShape(CardPosition.SINGLE, radius = 18.dp),
         color = MaterialTheme.colorScheme.surfaceContainer
@@ -975,6 +983,8 @@ private fun TriggerModeRow(
     onClick: () -> Unit
 ) {
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
@@ -1196,6 +1206,8 @@ private fun PresetSheetRow(
     onClick: () -> Unit
 ) {
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),

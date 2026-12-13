@@ -1,5 +1,7 @@
 package tk.glucodata.ui.alerts
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.ButtonDefaults
 import android.app.StatusBarManager
@@ -102,6 +104,8 @@ fun QuietWindowCard(
     val accent = if (state.active) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
 
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         // A search result for the quiet window opens the card as well as pointing at it.
         modifier = Modifier
             .fillMaxWidth()

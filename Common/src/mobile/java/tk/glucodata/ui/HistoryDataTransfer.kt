@@ -1,5 +1,7 @@
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.StyledCheckbox
 import tk.glucodata.ui.components.ControlledSlider
 
@@ -832,6 +834,8 @@ fun ScheduledBackupSettingsSheet(
 
             config.integrityWarning?.let {
                 Surface(
+                    border = settingsCardBorder(),
+                    shadowElevation = settingsCardShadow(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 16.dp),

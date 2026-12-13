@@ -887,7 +887,10 @@ fun SelectTypeStep(
                         onClick = { onTypeSelected(type) },
                         shape = cardShape,
                         color = containerColor,
-                        border = androidx.compose.foundation.BorderStroke(2.dp, borderColor),
+                        border = tk.glucodata.ui.components.settingsCardBorder(
+                            if (isSelected || borderColor.alpha > 0f) androidx.compose.foundation.BorderStroke(2.dp, borderColor) else null
+                        ),
+                        shadowElevation = tk.glucodata.ui.components.settingsCardShadow(),
                         tonalElevation = if (isSelected) 0.dp else 1.dp
                     ) {
                         Row(

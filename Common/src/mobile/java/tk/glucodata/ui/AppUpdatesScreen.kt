@@ -2,6 +2,8 @@
 
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import androidx.compose.material3.ButtonDefaults
 import android.text.format.DateUtils
 import android.text.format.Formatter
@@ -214,6 +216,8 @@ fun AppUpdatesScreen(navController: NavController) {
             if (notes.isNotEmpty()) {
                 SectionLabel(stringResource(R.string.app_updates_notes_title))
                 Surface(
+                    border = settingsCardBorder(),
+                    shadowElevation = settingsCardShadow(),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh

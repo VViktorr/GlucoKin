@@ -1,5 +1,7 @@
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.ControlledSlider
 
 import androidx.compose.foundation.Canvas
@@ -182,7 +184,10 @@ internal fun PredictionInspectorContent(
 
         val current = moment?.takeIf { it.originTime == origin }
         if (current != null) {
-            Surface(shape = InspectorCardShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Surface(
+                border = settingsCardBorder(),
+                shadowElevation = settingsCardShadow(),
+                shape = InspectorCardShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     ForecastChart(current, isMmol, timeFormat, targetLowMgdl, targetHighMgdl)
                     Spacer(Modifier.height(12.dp))
@@ -302,7 +307,10 @@ private fun OutcomeTable(moment: ForecastMoment, isMmol: Boolean) {
         moment.standard?.let { stringResource(R.string.prediction_analysis_model_standard) to it },
         moment.adaptive?.let { stringResource(R.string.prediction_analysis_model_adaptive) to it },
     )
-    Surface(shape = InspectorCardShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
+        shape = InspectorCardShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row {
                 HeaderCell(stringResource(R.string.prediction_inspector_in), Modifier.weight(0.8f))

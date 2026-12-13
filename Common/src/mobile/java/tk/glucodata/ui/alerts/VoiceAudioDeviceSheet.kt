@@ -2,6 +2,8 @@
 
 package tk.glucodata.ui.alerts
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.StyledCheckbox
 import android.Manifest
 import android.content.Context
@@ -165,6 +167,8 @@ internal fun VoiceAudioDeviceSheet(
             } else {
                 if (!deviceList.hasBluetoothPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     Surface(
+                        border = settingsCardBorder(),
+                        shadowElevation = settingsCardShadow(),
                         modifier = Modifier.fillMaxWidth(),
                         shape = cardShape(CardPosition.SINGLE, radius = 16.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -342,6 +346,8 @@ private fun SelectableAudioDeviceRow(
     val statusText = if (macSuffix != null) "$baseStatus · $macSuffix" else baseStatus
 
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)

@@ -81,7 +81,8 @@
     <string name="design_content_border">Obramowanie kart pulpitu, czujników, statystyk i dziennika</string>
     <string name="design_content_shadow">Cień kart pulpitu, czujników, statystyk i dziennika</string>
     <string name="design_speed">Szybkość animacji przełączników i kart</string>
-    <string name="design_card_example">Przykładowa karta</string>
+    <string name="design_settings_card_example">Przykładowa karta ustawień</string>
+    <string name="design_card_example">Przykładowa karta treści</string>
     <string name="design_icon_motion">Animacje ikon</string>
     <string name="design_icon_off">Wyłączone</string>
     <string name="design_icon_pulse">Delikatny puls</string>

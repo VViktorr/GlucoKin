@@ -1,8 +1,9 @@
 package tk.glucodata.ui.components
 
 import tk.glucodata.ui.designsystem.controlStiffness
-import tk.glucodata.ui.designsystem.Design
-import tk.glucodata.ui.designsystem.LocalPreviewControls
+import tk.glucodata.ui.designsystem.Area
+import tk.glucodata.ui.designsystem.LocalArea
+import tk.glucodata.ui.designsystem.effectControls
 import tk.glucodata.ui.designsystem.LocalSkin
 import tk.glucodata.ui.designsystem.radius
 import tk.glucodata.ui.designsystem.spacing
@@ -705,8 +706,12 @@ fun DangerItem(
 enum class DangerSeverity { LOW, MEDIUM, HIGH }
 
 @Composable
-internal fun settingsCardBorder(): androidx.compose.foundation.BorderStroke? {
-    val width = (LocalPreviewControls.current ?: Design.controls).settingsBorderDp
+internal fun settingsCardBorder(
+    status: androidx.compose.foundation.BorderStroke? = null
+): androidx.compose.foundation.BorderStroke? {
+    val width = effectControls().settingsBorderDp
+    // A status outline carries meaning even when decorative borders are disabled.
+    if (status != null) return androidx.compose.foundation.BorderStroke(maxOf(width.dp, status.width), status.brush)
     return if (width == 0) null else androidx.compose.foundation.BorderStroke(
         width.dp, MaterialTheme.colorScheme.outlineVariant
     )
@@ -714,7 +719,16 @@ internal fun settingsCardBorder(): androidx.compose.foundation.BorderStroke? {
 
 @Composable
 internal fun settingsCardShadow(): Dp =
-    (LocalPreviewControls.current ?: Design.controls).settingsShadowDp.dp
+    effectControls().settingsShadowDp.dp
 
 @Composable
 private fun settingsRadius() = LocalSkin.current.radius(12.dp, tk.glucodata.ui.designsystem.effectControls().corners)
+
+// Shared banners and rows also appear outside Settings. Preserve their original styling there.
+@Composable
+internal fun settingsOnlyBorder(status: androidx.compose.foundation.BorderStroke? = null) =
+    if (LocalArea.current == Area.SETTINGS) settingsCardBorder(status) else status
+
+@Composable
+internal fun settingsOnlyShadow() =
+    if (LocalArea.current == Area.SETTINGS) settingsCardShadow() else 0.dp

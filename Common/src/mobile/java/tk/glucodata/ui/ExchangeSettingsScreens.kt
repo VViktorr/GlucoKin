@@ -2,6 +2,8 @@
 
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.StyledRadioButton
 import tk.glucodata.ui.util.appButtonShapes
 import tk.glucodata.ui.components.RevealSettingsSearchAnchor
@@ -1529,6 +1531,8 @@ fun WebServerSettingsScreen(navController: NavController) {
 
                     AnimatedVisibility(visible = sslExpanded) {
                         Surface(
+                            border = settingsCardBorder(),
+                            shadowElevation = settingsCardShadow(),
                             modifier = Modifier.fillMaxWidth(),
                             shape = cardShape(CardPosition.MIDDLE),
                             color = MaterialTheme.colorScheme.surfaceContainer
@@ -1695,6 +1699,8 @@ fun WebServerSettingsScreen(navController: NavController) {
                     }
 
                     Surface(
+                        border = settingsCardBorder(),
+                        shadowElevation = settingsCardShadow(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .alpha(if (childEnabled) 1f else 0.6f),
@@ -1756,6 +1762,8 @@ fun WebServerSettingsScreen(navController: NavController) {
 
             item("web_url_card") {
                 Surface(
+                    border = settingsCardBorder(),
+                    shadowElevation = settingsCardShadow(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .alpha(childAlpha),

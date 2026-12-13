@@ -2,6 +2,8 @@
 
 package tk.glucodata.ui
 
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import androidx.compose.material3.FilterChipDefaults
 import tk.glucodata.ui.components.IconButtonTooltip
 import androidx.compose.material3.ButtonDefaults
@@ -106,6 +108,8 @@ internal fun SmsDestinationEditor(
         runCatching { SmsWatchdog.previewText(context, destination.id) }.getOrDefault("")
     }
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier.fillMaxWidth(),
         shape = cardShape(CardPosition.SINGLE, radius = 16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -147,6 +151,8 @@ private fun SmsPermissionNotice() {
 @Composable
 private fun SmsNoticeCard(text: String, action: String?, onAction: () -> Unit) {
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier.fillMaxWidth(),
         shape = cardShape(CardPosition.SINGLE, radius = 16.dp),
         color = MaterialTheme.colorScheme.errorContainer
@@ -181,6 +187,8 @@ private fun SmsContactsSection(policy: SmsPolicy, onChange: (SmsPolicy) -> Unit)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (policy.contacts.isEmpty()) {
             Surface(
+                border = settingsCardBorder(),
+                shadowElevation = settingsCardShadow(),
                 modifier = Modifier.fillMaxWidth(),
                 shape = cardShape(CardPosition.SINGLE, radius = 16.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer
@@ -251,6 +259,8 @@ private fun SmsContactCard(
     val valid = SmsContact.isPlausibleNumber(numberText)
 
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier.fillMaxWidth(),
         shape = cardShape(CardPosition.SINGLE, radius = 16.dp),
         color = MaterialTheme.colorScheme.surfaceContainer
@@ -642,6 +652,8 @@ private fun SmsLimitsSection(policy: SmsPolicy, onChange: (SmsPolicy) -> Unit) {
 @Composable
 private fun SmsCard(content: @Composable () -> Unit) {
     Surface(
+        border = settingsCardBorder(),
+        shadowElevation = settingsCardShadow(),
         modifier = Modifier.fillMaxWidth(),
         shape = cardShape(CardPosition.SINGLE, radius = 18.dp),
         color = MaterialTheme.colorScheme.surfaceContainer
