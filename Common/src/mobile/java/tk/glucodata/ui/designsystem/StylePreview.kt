@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import tk.glucodata.ui.components.SettingsItem
+import tk.glucodata.ui.components.settingsCardBorder
+import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.journal.JournalMetricCard
 import tk.glucodata.ui.symbols.Symbols
 import tk.glucodata.data.journal.JournalEntryType
@@ -42,8 +44,16 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
     }
     val contentCard = area == Area.BARS || area == Area.SENSORS || area == Area.STATS
     Surface(color = background, contentColor = ink,
-        border = if (contentCard) contentBorder() else null,
-        shadowElevation = if (contentCard) contentShadow() else 0.dp,
+        border = when {
+            area == Area.APP -> settingsCardBorder()
+            contentCard -> contentBorder()
+            else -> null
+        },
+        shadowElevation = when {
+            area == Area.APP -> settingsCardShadow()
+            contentCard -> contentShadow()
+            else -> 0.dp
+        },
         shape = if (area == Area.STATS) profileCardShape(28.dp, 16.dp) else RoundedCornerShape(radius),
         modifier = Modifier.fillMaxWidth()) {
         val sample = if (area == Area.BARS) Modifier.fillMaxWidth().sensorElapsedOverlay(
