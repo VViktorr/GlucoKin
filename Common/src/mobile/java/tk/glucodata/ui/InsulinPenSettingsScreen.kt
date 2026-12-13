@@ -48,7 +48,7 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Icon
+import tk.glucodata.ui.components.AppIcon as Icon
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.graphics.Color

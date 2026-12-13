@@ -1,10 +1,24 @@
 package tk.glucodata.ui.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.indication
+import androidx.compose.material3.ripple
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.SwitchColors
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import tk.glucodata.ui.components.AppIcon as Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -23,28 +37,74 @@ fun StyledSwitch(
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    interactionSource: MutableInteractionSource? = null
+    interactionSource: MutableInteractionSource? = null,
 ) {
     val colors = SwitchDefaults.colors(
         checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
         checkedIconColor = MaterialTheme.colorScheme.primary
     )
-    Switch(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        modifier = modifier,
-        enabled = enabled,
-        interactionSource = interactionSource,
-        colors = colors,
-        thumbContent = if (checked) {
-            {
-                Icon(
-                    imageVector = Symbols.CheckFilled,
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                    tint = if (enabled) colors.checkedIconColor else colors.disabledCheckedIconColor
-                )
+    val mark: (@Composable () -> Unit)? = if (checked) {
+        {
+            Icon(Symbols.CheckFilled, null, Modifier.size(SwitchDefaults.IconSize),
+                tint = if (enabled) colors.checkedIconColor else colors.disabledCheckedIconColor)
+        }
+    } else null
+    AnimatedSwitchTrack(checked, onCheckedChange, modifier, enabled, interactionSource, colors, mark)
+}
+
+@Composable
+private fun AnimatedSwitchTrack(
+    checked: Boolean,
+    onChange: ((Boolean) -> Unit)?,
+    modifier: Modifier,
+    enabled: Boolean,
+    source: MutableInteractionSource?,
+    colors: SwitchColors,
+    mark: (@Composable () -> Unit)?
+) {
+    val interactions = source ?: remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
+    // Rows with their own toggle keep sole ownership of the action and accessibility role.
+    val input = if (onChange == null) modifier else modifier
+        .toggleable(value = checked, interactionSource = interactions, indication = null,
+            enabled = enabled, role = Role.Switch, onValueChange = onChange)
+        .heightIn(min = 48.dp)
+    val shape = RoundedCornerShape(50)
+    val stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+    val track by animateColorAsState(when {
+        checked && enabled -> colors.checkedTrackColor
+        checked -> colors.disabledCheckedTrackColor
+        enabled -> colors.uncheckedTrackColor
+        else -> colors.disabledUncheckedTrackColor
+    }, animationSpec = androidx.compose.animation.core.spring(stiffness = stiffness), label = "SwitchTrack")
+    val thumb by animateColorAsState(when {
+        checked && enabled -> colors.checkedThumbColor
+        checked -> colors.disabledCheckedThumbColor
+        enabled -> colors.uncheckedThumbColor
+        else -> colors.disabledUncheckedThumbColor
+    }, animationSpec = androidx.compose.animation.core.spring(stiffness = stiffness), label = "SwitchThumb")
+    val outline = when {
+        checked && enabled -> colors.checkedBorderColor
+        checked -> colors.disabledCheckedBorderColor
+        enabled -> colors.uncheckedBorderColor
+        else -> colors.disabledUncheckedBorderColor
+    }
+    val diameter by animateDpAsState(when {
+        pressed && enabled -> 28.dp
+        checked || mark != null -> 24.dp
+        else -> 16.dp
+    }, animationSpec = androidx.compose.animation.core.spring(stiffness = stiffness), label = "SwitchSize")
+    val travel by animateDpAsState(if (checked) 20.dp else 0.dp, animationSpec = androidx.compose.animation.core.spring(stiffness = stiffness), label = "SwitchPosition")
+    Box(input, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(52.dp, 32.dp).background(track, shape).border(2.dp, outline, shape),
+            contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.offset(x = 16.dp + travel.coerceIn(0.dp, 20.dp) - diameter / 2f)
+                .size(diameter)
+                .then(if (enabled && (onChange != null || source != null)) Modifier.indication(interactions,
+                    ripple(bounded = false, radius = 20.dp)) else Modifier)
+                .background(thumb, shape), contentAlignment = Alignment.Center) {
+                mark?.invoke()
             }
-        } else null
-    )
+        }
+    }
 }

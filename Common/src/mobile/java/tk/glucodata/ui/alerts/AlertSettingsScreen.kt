@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import tk.glucodata.ui.components.AppIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -728,7 +729,7 @@ fun CustomAlertCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Colored icon container (Identical to AlertCard)
-                IconTile(icon = icon, tint = accentColor)
+                IconTile(icon = icon, tint = accentColor, motionTrigger = isExpanded to alert.enabled)
 
                 // Title and subtitle
                 Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
@@ -1124,7 +1125,7 @@ internal fun ExpandableAlarmCard(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconTile(icon = icon, tint = accentColor)
+                    IconTile(icon = icon, tint = accentColor, motionTrigger = isExpanded to enabled)
 
                     // Title and subtitle
                     Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {

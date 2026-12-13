@@ -30,6 +30,7 @@ fun IconTile(
     modifier: Modifier = Modifier,
     containerColor: Color = tint.copy(alpha = IconTileDefaults.ContainerAlpha),
     contentDescription: String? = null,
+    motionTrigger: Any? = null,
 ) {
     Surface(
         modifier = modifier.size(IconTileDefaults.Size),
@@ -41,7 +42,7 @@ fun IconTile(
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                modifier = Modifier.size(IconTileDefaults.GlyphSize),
+                modifier = Modifier.size(IconTileDefaults.GlyphSize).iconMotion(icon.name, motionTrigger, tint),
             )
         }
     }
