@@ -283,11 +283,11 @@ fun InsulinPenSettingsScreen(navController: NavController) {
                     InsulinPenManager.forget(pen.serial)
                     forgetTarget = null
                 },
-                                shapes = ButtonDefaults.shapes(),
+                                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.remove)) }
             },
             dismissButton = {
-                TextButton(onClick = { forgetTarget = null }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { forgetTarget = null }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -331,10 +331,10 @@ private fun DuplicateCleanupDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.remove)) }
+            TextButton(onClick = onConfirm, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.remove)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = onDismiss, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
         },
     )
 }
@@ -366,7 +366,9 @@ private fun HowToScanCard() {
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = RoundedCornerShape(28.dp),
+        shape = tk.glucodata.ui.designsystem.profileCardShape(28.dp),
+        shadowElevation = tk.glucodata.ui.components.settingsCardShadow(),
+        border = tk.glucodata.ui.components.settingsCardBorder(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -459,7 +461,7 @@ private fun PenDetailSheet(
                 onClick = onArmFullRead,
                 enabled = readingEnabled && !fullReadArmed,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding,
             ) {
                 Text(
@@ -486,7 +488,7 @@ private fun PenDetailSheet(
                 onClick = { onCleanup(found) },
                 enabled = found.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding,
             ) {
                 Text(
@@ -510,7 +512,7 @@ private fun PenDetailSheet(
             )
 
             Spacer(Modifier.size(8.dp))
-            TextButton(onClick = onForget, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+            TextButton(onClick = onForget, modifier = Modifier.fillMaxWidth(), shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                 Text(
                     stringResource(R.string.insulin_pen_forget),
                     color = MaterialTheme.colorScheme.error,

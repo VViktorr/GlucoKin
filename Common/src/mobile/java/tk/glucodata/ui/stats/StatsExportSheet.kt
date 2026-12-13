@@ -662,7 +662,7 @@ internal fun StatsExportSheetContent(
                 FilledTonalButton(
                     onClick = { buildRequest()?.let(onSavePdf) },
                     enabled = canExport,
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                     modifier = Modifier
                         .heightIn(min = 56.dp)
@@ -679,7 +679,7 @@ internal fun StatsExportSheetContent(
                 Button(
                     onClick = { buildRequest()?.let(onSharePdf) },
                     enabled = canExport,
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                     modifier = Modifier
                         .heightIn(min = 56.dp)

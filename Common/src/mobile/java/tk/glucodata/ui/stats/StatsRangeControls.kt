@@ -192,7 +192,7 @@ fun StatsRangeSelectorControl(
                 val custom = selectedRange == null
                 FilledTonalButton(
                     onClick = onCustomRangeClick,
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = if (custom) MaterialTheme.colorScheme.primaryContainer
                             else MaterialTheme.colorScheme.surfaceContainerHigh,

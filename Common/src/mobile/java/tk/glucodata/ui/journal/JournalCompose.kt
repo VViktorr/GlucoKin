@@ -993,7 +993,7 @@ fun JournalEntrySheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp),
-                    shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(LocalSkin.current.radius(16.dp))),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = saveContainerColor,
                         contentColor = saveContentColor,
@@ -1039,13 +1039,13 @@ fun JournalEntrySheet(
                     }
                     showDatePicker = false
                 },
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(text = stringResource(R.string.ok))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { showDatePicker = false }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(text = stringResource(R.string.cancel))
                 }
             }
@@ -1084,7 +1084,7 @@ fun JournalEntrySheet(
                     )
                     showTimePicker = false
                 },
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(text = stringResource(R.string.ok))
                 }
@@ -1096,12 +1096,12 @@ fun JournalEntrySheet(
                             draft = draft.copy(timestamp = System.currentTimeMillis())
                             showTimePicker = false
                         },
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.TextButtonContentPadding
                     ) {
                         Text(text = stringResource(R.string.now))
                     }
-                    TextButton(onClick = { showTimePicker = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                    TextButton(onClick = { showTimePicker = false }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                         Text(text = stringResource(R.string.cancel))
                     }
                 }
@@ -1738,7 +1738,7 @@ private fun JournalDoseAssistCard(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     }
                 ),
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding
             ) {
                 Icon(
@@ -1951,7 +1951,7 @@ private fun JournalActionRow(
             FilledTonalButton(
                 onClick = { onAction(action) },
                 modifier = Modifier.weight(1f),
-                shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(LocalSkin.current.radius(16.dp))),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding,
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

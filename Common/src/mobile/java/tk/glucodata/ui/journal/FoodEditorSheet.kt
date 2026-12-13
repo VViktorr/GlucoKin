@@ -340,7 +340,7 @@ private fun FoodNameField(
     Surface(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(28.dp)
+        shape = tk.glucodata.ui.designsystem.profileFieldShape(28.dp)
     ) {
         Column(
             modifier = Modifier
@@ -386,7 +386,7 @@ private fun FoodEditorField(
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(28.dp)
+        shape = tk.glucodata.ui.designsystem.profileFieldShape(28.dp)
     ) {
         Row(
             modifier = Modifier

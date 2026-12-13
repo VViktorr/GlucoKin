@@ -70,12 +70,9 @@ import tk.glucodata.ui.symbols.Symbols
  * Expressive card shape used across the stats screen: the large radius sits on the
  * leading-top and trailing-bottom corners so stacked cards lean the same way.
  */
-internal fun statsCardShape(large: Dp, small: Dp) = RoundedCornerShape(
-    topStart = large,
-    topEnd = small,
-    bottomStart = small,
-    bottomEnd = large
-)
+@Composable
+internal fun statsCardShape(large: Dp, small: Dp) =
+    tk.glucodata.ui.designsystem.profileCardShape(large, small)
 
 // ------------------------------------------------------------ risk index card
 

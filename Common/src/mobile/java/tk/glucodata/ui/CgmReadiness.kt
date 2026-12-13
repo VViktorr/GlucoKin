@@ -362,13 +362,14 @@ private fun CgmReadinessHero(snapshot: CgmReadinessSnapshot) {
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = tk.glucodata.ui.designsystem.profileCardShape(28.dp),
+        shadowElevation = tk.glucodata.ui.components.settingsCardShadow(),
         color = if (ready) {
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.56f)
         } else {
             color.copy(alpha = 0.12f)
         },
-        border = BorderStroke(1.dp, color.copy(alpha = 0.24f))
+        border = BorderStroke(maxOf(1.dp, tk.glucodata.ui.designsystem.effectControls().settingsBorderDp.dp), color.copy(alpha = 0.24f))
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -498,13 +499,13 @@ private fun CgmReadinessSummaryCard(
                     Button(
                         onClick = { onAction(action) },
                         colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Text(stringResource(labelRes))
                     }
                 }
-                OutlinedButton(onClick = onOpenReadiness, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
+                OutlinedButton(onClick = onOpenReadiness, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
                     Text(stringResource(R.string.cgm_readiness_review_action))
                 }
             }
@@ -547,7 +548,7 @@ private fun CgmReadinessDetailRow(
                 )
                 if (item.action != null && item.actionLabelRes != null) {
                     Spacer(Modifier.height(12.dp))
-                    FilledTonalButton(onClick = { onAction(item.action) }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ContentPadding) {
+                    FilledTonalButton(onClick = { onAction(item.action) }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.ContentPadding) {
                         Text(stringResource(item.actionLabelRes))
                         Spacer(Modifier.width(8.dp))
                         Icon(

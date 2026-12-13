@@ -646,7 +646,7 @@ fun AddCustomAlertButton(text: String, onClick: () -> Unit) {
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
         ),
-        shapes = ButtonDefaults.shapes(),
+        shapes = tk.glucodata.ui.util.appButtonShapes(),
         contentPadding = ButtonDefaults.ContentPadding
     ) {
         Icon(Symbols.AddFilled, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -820,7 +820,7 @@ fun CustomAlertCard(
                             contentColor = MaterialTheme.colorScheme.error
                         ),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Icon(Symbols.DeleteFilled, null, modifier = Modifier.size(18.dp))
@@ -958,7 +958,7 @@ private fun GroupFootnote(
         }
         TextButton(
             onClick = onClick,
-            shapes = ButtonDefaults.shapes(),
+            shapes = tk.glucodata.ui.util.appButtonShapes(),
             contentPadding = ButtonDefaults.TextButtonContentPadding
         ) {
             Text(value)
@@ -1663,14 +1663,14 @@ private fun SameDirectionSuppressionDialog(
         confirmButton = {
             FilledTonalButton(
                 onClick = { onSave(minutes) },
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding
             ) {
                 Text(stringResource(R.string.save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+            TextButton(onClick = onDismiss, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                 Text(stringResource(R.string.cancel))
             }
         }
@@ -1738,14 +1738,14 @@ private fun PreemptiveSnoozeDialog(
                     onDismiss()
                 },
                 enabled = snoozeLow || snoozeHigh,
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.ContentPadding
             ) {
                 Text(stringResource(R.string.snooze))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+            TextButton(onClick = onDismiss, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                 Text(stringResource(R.string.cancel))
             }
         }
@@ -1990,7 +1990,7 @@ private fun TimeChip(
     // Time chip button
     Surface(
         onClick = { showTimePicker = true },
-        shape = RoundedCornerShape(12.dp),
+        shape = tk.glucodata.ui.designsystem.profileFieldShape(12.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
     ) {
@@ -2026,13 +2026,13 @@ private fun TimeChip(
                     onTimeChange(timePickerState.hour, timePickerState.minute)
                     showTimePicker = false
                 },
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.ok))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showTimePicker = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+                TextButton(onClick = { showTimePicker = false }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -2193,6 +2193,9 @@ internal fun SoundSelector(
             modifier = Modifier.padding(bottom = 8.dp)
         )
         OutlinedCard(
+            shape = tk.glucodata.ui.designsystem.profileCardShape(12.dp),
+            border = tk.glucodata.ui.components.settingsCardBorder() ?: androidx.compose.material3.CardDefaults.outlinedCardBorder(enabled = true),
+            elevation = androidx.compose.material3.CardDefaults.outlinedCardElevation(defaultElevation = tk.glucodata.ui.components.settingsCardShadow()),
             onClick = onSoundClick,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -2243,7 +2246,7 @@ internal fun ExpressiveToggleCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = tk.glucodata.ui.designsystem.profileCardShape(16.dp),
         color = if (checked) 
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f) 
         else 

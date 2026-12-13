@@ -110,7 +110,9 @@ private fun SensorCard(
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge, // More "bubbly" M3 Expressive
+        shape = tk.glucodata.ui.designsystem.profileCardShape(28.dp),
+        border = tk.glucodata.ui.designsystem.contentBorder(),
+        shadowElevation = tk.glucodata.ui.designsystem.contentShadow(),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 1.dp,
         interactionSource = interactionSource
@@ -193,6 +195,9 @@ private fun SetupAlternativeCard(
     modifier: Modifier = Modifier
 ) {
     OutlinedCard(
+        shape = tk.glucodata.ui.designsystem.profileCardShape(12.dp),
+        border = tk.glucodata.ui.designsystem.contentBorder() ?: androidx.compose.material3.CardDefaults.outlinedCardBorder(enabled = true),
+        elevation = androidx.compose.material3.CardDefaults.outlinedCardElevation(defaultElevation = tk.glucodata.ui.designsystem.contentShadow()),
         onClick = onClick,
         modifier = modifier.fillMaxWidth()
     ) {

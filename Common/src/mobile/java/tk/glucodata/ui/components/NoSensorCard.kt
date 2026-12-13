@@ -47,7 +47,7 @@ fun NoSensorCard(
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant
             ),
-            shape = MaterialTheme.shapes.large
+            shape = tk.glucodata.ui.designsystem.profileCardShape(16.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -58,7 +58,7 @@ fun NoSensorCard(
             ) {
                 // Icon
                 Surface(
-                    shape = MaterialTheme.shapes.large,
+                    shape = tk.glucodata.ui.designsystem.profileCardShape(16.dp),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
                     modifier = Modifier.size(80.dp)
                 ) {
@@ -94,7 +94,7 @@ fun NoSensorCard(
                 Button(
                     onClick = onAddSensor,
                     modifier = Modifier.fillMaxWidth(),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding
                 ) {
                     Icon(

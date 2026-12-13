@@ -80,7 +80,7 @@ internal fun ChoicePickerDialog(
                 ) {
                     TextButton(
                         onClick = onDismiss,
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.TextButtonContentPadding,
                     ) {
                         Text(stringResource(R.string.cancel))

@@ -457,7 +457,7 @@ fun StatsScreen(
                     ) {
                         FilledTonalButton(
                             onClick = openExportSheet,
-                            shapes = ButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.appButtonShapes(),
                             contentPadding = ButtonDefaults.ContentPadding,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -964,7 +964,8 @@ private fun sharePdfReport(context: Context, uri: Uri) {
  * Every Statistics card: extra-large corners on the leading-top and trailing-bottom, large on
  * the other two. One shape, so the cards read as a set; they used four slightly different ones.
  */
-internal val StatsCardShape = RoundedCornerShape(topStart = 28.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 28.dp)
+internal val StatsCardShape: RoundedCornerShape
+    @Composable get() = statsCardShape(28.dp, 16.dp)
 
 @Composable
 private fun HeaderBlock(

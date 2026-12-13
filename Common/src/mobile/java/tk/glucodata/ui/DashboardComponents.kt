@@ -1175,7 +1175,7 @@ private fun NoSensorHeroContent(
         )
     }
     val addButton: @Composable () -> Unit = {
-        Button(onClick = onAddSensorClick, shapes = ButtonDefaults.shapes()) {
+        Button(onClick = onAddSensorClick, shapes = tk.glucodata.ui.util.appButtonShapes()) {
             Text(stringResource(R.string.add_sensor), maxLines = 1)
         }
     }
@@ -2052,7 +2052,7 @@ fun CalibrationsCard(
             onClick = onAddCalibration,
             enabled = isCalibrationEnabled,
             modifier = Modifier.fillMaxWidth(),
-            shapes = androidx.compose.material3.ButtonDefaults.shapes(shape = RoundedCornerShape(28.dp)),
+            shapes = tk.glucodata.ui.util.appButtonShapes(),
             contentPadding = androidx.compose.material3.ButtonDefaults.ContentPadding,
 //            elevation = androidx.compose.material3.ButtonDefaults.filledTonalButtonElevation(defaultElevation = 2.dp)
         ) {
@@ -2211,7 +2211,7 @@ fun CalibrationsCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(12.dp),
-                        shapes = androidx.compose.material3.ButtonDefaults.shapes(shape = RoundedCornerShape(28.dp)),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = androidx.compose.material3.ButtonDefaults.ContentPadding,
                         colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -2543,7 +2543,7 @@ private fun DashboardClearOptionsBottomSheet(
             Spacer(modifier = Modifier.height(24.dp))
             
             if (disabledCount > 0) {
-                androidx.compose.material3.Surface(onClick = onClearDisabled, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                androidx.compose.material3.Surface(onClick = onClearDisabled, shape = tk.glucodata.ui.designsystem.profileCardShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                     Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Symbols.CloseFilled, null, tint = MaterialTheme.colorScheme.secondary)
                         Spacer(modifier = Modifier.width(16.dp))
@@ -2556,7 +2556,7 @@ private fun DashboardClearOptionsBottomSheet(
                 Spacer(modifier = Modifier.height(8.dp))
             }
             
-            androidx.compose.material3.Surface(onClick = onClearAll, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f), modifier = Modifier.fillMaxWidth()) {
+            androidx.compose.material3.Surface(onClick = onClearAll, shape = tk.glucodata.ui.designsystem.profileCardShape(12.dp), color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f), modifier = Modifier.fillMaxWidth()) {
                 Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Symbols.DeleteFilled, null, tint = MaterialTheme.colorScheme.error)
                     Spacer(modifier = Modifier.width(16.dp))
@@ -2568,7 +2568,7 @@ private fun DashboardClearOptionsBottomSheet(
             }
             
             Spacer(modifier = Modifier.height(16.dp))
-            androidx.compose.material3.TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth(), shapes = androidx.compose.material3.ButtonDefaults.shapes(), contentPadding = androidx.compose.material3.ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
+            androidx.compose.material3.TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth(), shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = androidx.compose.material3.ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
         }
     }
 }

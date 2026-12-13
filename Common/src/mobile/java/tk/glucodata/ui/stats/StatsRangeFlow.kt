@@ -531,7 +531,7 @@ private fun TimeWindowControl(
         ) {
             FilledTonalButton(
                 onClick = { onEditingChange(!editing) },
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 // Shrinks and wraps before it can push Clear off the line.
                 modifier = Modifier.weight(1f, fill = false).heightIn(min = 32.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp)

@@ -500,12 +500,12 @@ fun CalibrationListScreen(
                                     selectedIds = emptySet()
                                 }
                             },
-                            shapes = ButtonDefaults.shapes(),
+                            shapes = tk.glucodata.ui.util.appButtonShapes(),
                             contentPadding = ButtonDefaults.TextButtonContentPadding
                         ) { Text(stringResource(R.string.delete)) }
                     },
                     dismissButton = {
-                        TextButton(onClick = { showBulkDeleteConfirmation = false }, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
+                        TextButton(onClick = { showBulkDeleteConfirmation = false }, shapes = tk.glucodata.ui.util.appButtonShapes(), contentPadding = ButtonDefaults.TextButtonContentPadding) { Text(stringResource(R.string.cancel)) }
                     }
                 )
             }
@@ -1528,7 +1528,7 @@ private fun CalibrationImportExportBottomSheet(
             TextButton(
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth(),
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding
             ) {
                 Text(stringResource(R.string.cancel))
@@ -1698,7 +1698,7 @@ private fun ClearOptionsBottomSheet(
             TextButton(
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth(),
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding
             ) {
                 Text(stringResource(R.string.cancel))

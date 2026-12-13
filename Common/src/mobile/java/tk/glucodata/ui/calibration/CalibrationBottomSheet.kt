@@ -353,7 +353,7 @@ fun CalibrationBottomSheet(
                                     onClick = { selectedTimestamp = System.currentTimeMillis() },
                                     contentPadding = PaddingValues(horizontal = 16.dp),
                                     modifier = Modifier.heightIn(min = 32.dp),
-                                    shapes = ButtonDefaults.shapes()
+                                    shapes = tk.glucodata.ui.util.appButtonShapes()
                                 ) {
                                     Text(stringResource(R.string.now))
                                 }
@@ -486,7 +486,7 @@ fun CalibrationBottomSheet(
                             }
                         },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        shapes = ButtonDefaults.shapes(),
+                        shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
                         Text(stringResource(R.string.cancel))
@@ -532,7 +532,7 @@ fun CalibrationBottomSheet(
                         }
                     },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     contentPadding = ButtonDefaults.ContentPadding,
                 ) {
                     Text(if (editingEntity != null) stringResource(R.string.update) else stringResource(R.string.save))
@@ -707,7 +707,7 @@ private fun CalibrationHistoryList(
             TextButton(
                 onClick = onSeeAll,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                shapes = ButtonDefaults.shapes(),
+                shapes = tk.glucodata.ui.util.appButtonShapes(),
                 contentPadding = ButtonDefaults.TextButtonContentPadding
             ) {
                 Icon(Symbols.HistoryFilled, contentDescription = null, modifier = Modifier.size(18.dp))

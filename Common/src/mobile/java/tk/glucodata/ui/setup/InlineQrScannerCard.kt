@@ -348,7 +348,9 @@ fun InlineQrScannerCard(
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(28.dp),
+        shape = tk.glucodata.ui.designsystem.profileCardShape(28.dp),
+        shadowElevation = tk.glucodata.ui.components.settingsCardShadow(),
+        border = tk.glucodata.ui.components.settingsCardBorder(),
         tonalElevation = 3.dp,
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {

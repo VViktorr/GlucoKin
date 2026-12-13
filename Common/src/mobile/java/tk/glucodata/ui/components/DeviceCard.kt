@@ -212,7 +212,7 @@ private fun DeviceFacts(
     val discloses = details.isNotEmpty() || detailsContent != null
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = tk.glucodata.ui.designsystem.profileCardShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
@@ -355,7 +355,7 @@ private fun DeviceActionRow(actions: List<DeviceAction>) {
                     onClick = action.onClick,
                     enabled = action.enabled,
                     modifier = sizing,
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     contentPadding = padding,
                     content = content,
@@ -364,7 +364,7 @@ private fun DeviceActionRow(actions: List<DeviceAction>) {
                     onClick = action.onClick,
                     enabled = action.enabled,
                     modifier = sizing,
-                    shapes = ButtonDefaults.shapes(),
+                    shapes = tk.glucodata.ui.util.appButtonShapes(),
                     colors = if (action.tone == DeviceActionTone.Selected) {
                         ButtonDefaults.filledTonalButtonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
