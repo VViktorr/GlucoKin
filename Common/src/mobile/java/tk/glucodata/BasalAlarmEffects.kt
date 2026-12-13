@@ -10,7 +10,8 @@ import tk.glucodata.alerts.*
 // Only fixed event names and timings. Never include a medication, dose or plan ID.
 internal fun logReminderTiming(message: String) {
     if (!BuildConfig.DEBUG) return
-    android.util.Log.i("BasalReminder", message)
+    // Keep timing in minified debug builds where R8 strips Log.i.
+    android.util.Log.println(android.util.Log.INFO, "BasalReminder", message)
     if (Log.doLog) Log.i("BasalReminder", message)
 }
 
