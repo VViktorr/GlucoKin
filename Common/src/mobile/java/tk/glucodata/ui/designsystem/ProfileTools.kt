@@ -70,6 +70,25 @@ private val searchGroups = mapOf(
     R.string.haptics to listOf(R.string.tile_feedback, R.string.navigation_feedback, R.string.chart_feedback)
 )
 
+private data class SearchEntry(val title: String, val area: Area, val group: Int, val terms: List<String>)
+
+private fun searchIndex(resources: android.content.res.Resources, labels: Array<String>): List<SearchEntry> = buildList {
+    for (area in Area.entries) {
+        val extra = when (area) {
+            Area.APP -> listOf(R.string.design_mode,R.string.design_accent,R.string.design_black,R.string.design_style,R.string.app_font_title,R.string.compact_lists)
+            Area.CHART -> listOf(R.string.design_simulate, R.string.design_sim_trend)
+            Area.HERO -> listOf(R.string.design_simulate,R.string.design_reading_font,R.string.design_reading_size,R.string.design_reading_bold,R.string.design_custom_radius,R.string.design_trend)
+            Area.BARS -> listOf(R.string.design_custom_radius,R.string.design_base_radius)
+            Area.NAV -> listOf(R.string.design_nav_labels,R.string.design_nav_size,R.string.design_active_label)
+            else -> emptyList()
+        }
+        add(SearchEntry(labels[area.ordinal],area,0,extra.map { resources.getString(it) }))
+    }
+    for ((id,children) in searchGroups) {
+        add(SearchEntry(resources.getString(id),Area.APP,id,children.map { resources.getString(it) }))
+    }
+}
+
 @Composable
 internal fun ProfileSearch(labels: Array<String>, select: (Area, Int) -> Unit) {
     var input by rememberSaveable { mutableStateOf("") }
@@ -80,24 +99,19 @@ internal fun ProfileSearch(labels: Array<String>, select: (Area, Int) -> Unit) {
     val term = input.trim()
     if (term.isEmpty()) return
     val resources = androidx.compose.ui.platform.LocalContext.current.resources
-    val hits = mutableListOf<Triple<String,Area,Int>>()
-    for (area in Area.entries) {
-        val extra = when (area) {
-            Area.APP -> listOf(R.string.design_mode,R.string.design_accent,R.string.design_black,R.string.design_style,R.string.app_font_title,R.string.compact_lists)
-            Area.CHART -> listOf(R.string.design_simulate, R.string.design_sim_trend)
-            Area.HERO -> listOf(R.string.design_simulate,R.string.design_reading_font,R.string.design_reading_size,R.string.design_reading_bold,R.string.design_custom_radius,R.string.design_trend)
-            Area.BARS -> listOf(R.string.design_custom_radius,R.string.design_base_radius)
-            Area.NAV -> listOf(R.string.design_nav_labels,R.string.design_nav_size,R.string.design_active_label)
-            else -> emptyList()
-        }
-        if (labels[area.ordinal].contains(term,true) || extra.any { resources.getString(it).contains(term,true) })
-            hits.add(Triple(labels[area.ordinal],area,0))
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val index = remember(resources, configuration, labels.toList()) {
+        searchIndex(resources, labels)
     }
-    for ((id,children) in searchGroups) {
-        val title = resources.getString(id)
-        val match = children.map { resources.getString(it) }.firstOrNull { it.contains(term,true) }
-        if (title.contains(term,true) || match != null)
-            hits.add(Triple(if (match == null) title else "$title · $match",Area.APP,id))
+    val hits = remember(index,term) {
+        index.mapNotNull { entry ->
+            val match = entry.terms.firstOrNull { it.contains(term,true) }
+            when {
+                entry.title.contains(term,true) -> Triple(entry.title, entry.area, entry.group)
+                match != null -> Triple(entry.title + " · " + match.substringBefore('%').trimEnd(' ', '·'),entry.area,entry.group)
+                else -> null
+            }
+        }
     }
     if (hits.isEmpty()) Text(stringResource(R.string.design_no_matches))
     for ((label,area,id) in hits) TextButton(onClick = {

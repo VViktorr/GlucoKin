@@ -130,6 +130,7 @@
     <string name="design_simulate">Simulate glucose and trend</string>
     <string name="design_sim_value">Preview glucose</string>
     <string name="design_sim_trend">Preview trend · %1$+.1f mg/dL/min</string>
+    <string name="design_sim_trend_mmol">Preview trend · %1$+.3f mmol/L/min</string>
     <string name="design_contrast_warning">Low preview contrast (%1$.1f∶1). Try another accent or skin.</string>
     <string name="design_reduce_motion">Reduce motion</string>
     <string name="design_reduce_detail">Turns off icon animations and journal button rotation, shortens control animations and selects standard transitions.</string>

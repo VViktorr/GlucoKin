@@ -37,7 +37,7 @@ internal fun ChartStylePreview(skin: Skin, model: DashboardViewModel, sampleMg: 
     val sensor by model.sensorName.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
     val dark = LocalBaseDark.current
-    val mmol = unit == "mmol/L"
+    val mmol = tk.glucodata.ui.util.GlucoseFormatter.isMmol(unit)
     val limits = chartRangeThresholds(mmol, low, high, veryLow, veryHigh)
     @Suppress("UNUSED_VARIABLE")
     val revision = GlucosePaletteState.revision
@@ -60,9 +60,8 @@ internal fun ChartStylePreview(skin: Skin, model: DashboardViewModel, sampleMg: 
         color = if (dark) colors.onSurface else colors.onSurfaceVariant)
     Canvas(Modifier.fillMaxWidth().height(96.dp)) {
         if (size.minDimension <= 0f) return@Canvas
-        val factor = if (mmol) 18.016f else 1f
         val simulated = sampleMg?.let { current ->
-            (0..9).map { (current - rate * (9 - it) * 2f).coerceIn(50f, 300f) / factor }
+            (0..9).map { tk.glucodata.ui.util.GlucoseFormatter.displayFromMgDl((current - rate * (9 - it) * 2f).coerceIn(50f, 300f), mmol) }
         }
         val ceiling = maxOf(limits.veryHigh, simulated?.maxOrNull() ?: limits.veryHigh)
         val floor = minOf(limits.veryLow, simulated?.minOrNull() ?: limits.veryLow)

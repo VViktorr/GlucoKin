@@ -19,6 +19,8 @@ import tk.glucodata.GlucoseRangeColors
 import tk.glucodata.GlucoseValueTone
 import tk.glucodata.R
 import tk.glucodata.TrendProjection
+import tk.glucodata.logic.TrendEngine
+import tk.glucodata.ui.components.TrendIndicator
 import tk.glucodata.ui.GlucosePaletteState
 import tk.glucodata.ui.viewmodel.DashboardViewModel
 import java.util.Locale
@@ -34,7 +36,7 @@ internal fun GlucoseStylePreview(skin: Skin, model: DashboardViewModel, options:
     val colorValue by model.glucoseValueRangeColorsEnabled.collectAsStateWithLifecycle()
     val forecast by model.glucoseArrowForecastColorsEnabled.collectAsStateWithLifecycle()
     val dark = LocalBaseDark.current
-    val mmol = unit == "mmol/L"
+    val mmol = tk.glucodata.ui.util.GlucoseFormatter.isMmol(unit)
     val factor = if (mmol) 18.016f else 1f
     val colors = MaterialTheme.colorScheme
     @Suppress("UNUSED_VARIABLE")
@@ -43,7 +45,7 @@ internal fun GlucoseStylePreview(skin: Skin, model: DashboardViewModel, options:
         Text(stringResource(R.string.design_sample) + " · " + unit,
             style = MaterialTheme.typography.labelMedium, color = colors.onSurface,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
-        val samples = if (sampleMg != null) listOf(sampleMg / factor to sampleRate) else listOf((low + veryLow) / 2f to -1.5f, (low + high) / 2f to 0f,
+        val samples = if (sampleMg != null) listOf(tk.glucodata.ui.util.GlucoseFormatter.displayFromMgDl(sampleMg.toFloat(), mmol) to sampleRate) else listOf((low + veryLow) / 2f to -1.5f, (low + high) / 2f to 0f,
             (high + veryHigh) / 2f to 1.5f)
         for ((value, rate) in samples) {
             val tone = GlucoseValueTone.heroTone(value, dark, mmol, low, high, veryLow, veryHigh)
@@ -74,14 +76,13 @@ internal fun GlucoseStylePreview(skin: Skin, model: DashboardViewModel, options:
                     Text(String.format(Locale.getDefault(), if (mmol) "%.1f" else "%.0f", value),
                         color = ink, style = readingStyle(MaterialTheme.typography.titleLarge, options))
                     Spacer(Modifier.width(10.dp))
-                    Text(when {
-                        rate <= -2f -> "↓"
-                        rate < 0f -> "↘"
-                        rate >= 2f -> "↑"
-                        rate > 0f -> "↗"
-                        else -> "→"
-                    },
-                        color = arrow, style = MaterialTheme.typography.titleLarge)
+                    TrendIndicator(
+                        trendResult = TrendEngine.TrendResult(TrendEngine.stateFor(rate), rate,
+                            acceleration = 0f, confidence = 1f),
+                        modifier = Modifier.size(26.dp),
+                        color = arrow,
+                        animate = false
+                    )
                 }
             }
         }

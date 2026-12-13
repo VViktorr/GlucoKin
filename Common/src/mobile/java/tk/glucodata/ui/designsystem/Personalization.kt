@@ -8,6 +8,10 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import tk.glucodata.ui.util.GlucoseFormatter
+import tk.glucodata.ui.components.sliderDrawing
+import kotlin.math.roundToInt
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,11 +61,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
     var selected by rememberSaveable { mutableStateOf(Area.APP) }
     val skin = draft[selected] ?: draft[Area.APP] ?: Skin.CLASSIC
     var group by remember { mutableIntStateOf(0) }
-    var sample by rememberSaveable { mutableIntStateOf(120) }
-    var slope by rememberSaveable { mutableIntStateOf(0) }
-    var simulate by rememberSaveable { mutableStateOf(false) }
-    val comparison = remember { MutableInteractionSource() }
-    val held by comparison.collectIsPressedAsState()
+    var message by remember { mutableIntStateOf(0) }
     fun editSection(next: AppearanceProfile) {
         if (next != profile) previousDraft = profile.encode()
         profile = next
@@ -69,7 +69,6 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
     }
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
-    var message by remember { mutableIntStateOf(0) }
     val scroll = rememberScrollState()
     fun previewProfile(next: AppearanceProfile) {
         if (next != profile) previousDraft = profile.encode()
@@ -154,35 +153,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             }
                         }
                     }
-                    val shown = if (held) initial else profile
-                    val shownSkin = shown.styles[selected] ?: shown.styles[Area.APP] ?: Skin.CLASSIC
-                    val previewDark = selected == Area.ALARMS || phoneDarkTheme(shown.mode)
-                    val previewOptions = if (selected == Area.ALARMS) Controls(corners = shown.controls.corners) else shown.controls
-                    CompositionLocalProvider(LocalBaseDark provides previewDark, LocalAppDarkTheme provides previewDark,
-                        LocalCompactLists provides shown.compact, LocalSkin provides shownSkin, LocalPreviewControls provides previewOptions) {
-                        val preview = if (selected == Area.ALARMS)
-                            alarmColors(shownSkin, tk.glucodata.ui.severityColorScheme(alarm.severity))
-                        else areaPalette(selected, shownSkin, shown.accent, previewOptions)
-                        MaterialTheme(colorScheme = preview, shapes = shownSkin.shapes(previewOptions),
-                            typography = shownSkin.typography(shown.font, previewOptions)) {
-                            StylePreview(selected, shownSkin, model, alarm, previewOptions,
-                                if (simulate) sample else null, slope / 10f)
-                            ContrastNotice()
-                        }
-                    }
-                    if (profile != initial) OutlinedButton(onClick = {}, interactionSource = comparison,
-                        modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(if (held) R.string.design_original else R.string.design_compare))
-                    }
-                    if (selected == Area.HERO || selected == Area.CHART) {
-                        ProfileToggle(R.string.design_simulate, simulate, options.checkmark) { simulate = it }
-                        if (simulate) {
-                            ProfileSlider(R.string.design_sim_value, sample, 300, " mg/dL", 50) { sample = it }
-                            Text(stringResource(R.string.design_sim_trend, slope / 10f))
-                            Slider(value = slope.toFloat(), onValueChange = { slope = it.toInt() },
-                                valueRange = -36f..36f, steps = 71)
-                        }
-                    }
+                    InteractivePreview(selected, profile, initial, model, alarm)
                     AreaTools(selected, labels, profile, ::editSection)
                     if (selected == Area.APP && group == 0) DisplayOptions(profile) { profile = it; message = 0 }
                     Text(stringResource(R.string.design_style), style = MaterialTheme.typography.titleMedium)
@@ -312,6 +283,59 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     }) { Text(stringResource(R.string.save)) }
                 }
             }
+        }
+    }
+}
+
+// Keep slider ticks and press-to-compare local to the preview.
+@Composable
+private fun InteractivePreview(
+    selected: Area,
+    profile: AppearanceProfile,
+    initial: AppearanceProfile,
+    model: tk.glucodata.ui.viewmodel.DashboardViewModel,
+    alarm: AlarmSample
+) {
+    var sample by rememberSaveable { mutableIntStateOf(120) }
+    var slope by rememberSaveable { mutableIntStateOf(0) }
+    var simulate by rememberSaveable { mutableStateOf(false) }
+    val comparison = remember { MutableInteractionSource() }
+    val held by comparison.collectIsPressedAsState()
+    val shown = if (held) initial else profile
+    val shownSkin = shown.styles[selected] ?: shown.styles[Area.APP] ?: Skin.CLASSIC
+    val previewDark = selected == Area.ALARMS || phoneDarkTheme(shown.mode)
+    val previewOptions = if (selected == Area.ALARMS) Controls(corners = shown.controls.corners) else shown.controls
+    CompositionLocalProvider(LocalBaseDark provides previewDark, LocalAppDarkTheme provides previewDark,
+        LocalCompactLists provides shown.compact, LocalSkin provides shownSkin, LocalPreviewControls provides previewOptions) {
+        val preview = if (selected == Area.ALARMS)
+            alarmColors(shownSkin, tk.glucodata.ui.severityColorScheme(alarm.severity))
+        else areaPalette(selected, shownSkin, shown.accent, previewOptions)
+        MaterialTheme(colorScheme = preview, shapes = shownSkin.shapes(previewOptions),
+            typography = shownSkin.typography(shown.font, previewOptions)) {
+            StylePreview(selected, shownSkin, model, alarm, previewOptions,
+                if (simulate) sample else null, slope / 10f)
+            ContrastNotice()
+        }
+    }
+    if (profile != initial) OutlinedButton(onClick = {}, interactionSource = comparison,
+        modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(if (held) R.string.design_original else R.string.design_compare))
+    }
+    if (selected == Area.HERO || selected == Area.CHART) {
+        ProfileToggle(R.string.design_simulate, simulate, profile.controls.checkmark) { simulate = it }
+        if (simulate) {
+            val unit by model.unit.collectAsStateWithLifecycle()
+            val mmol = GlucoseFormatter.isMmol(unit)
+            val value = GlucoseFormatter.formatFromMgDl(sample.toFloat(), mmol)
+            Text(stringResource(R.string.design_sim_value) + " · " + value + " " + unit)
+            Slider(value = sample.toFloat(), onValueChange = { sample = it.roundToInt() },
+                modifier = Modifier.sliderDrawing(), valueRange = 50f..300f)
+            val rate = slope / 10f
+            Text(if (mmol) stringResource(R.string.design_sim_trend_mmol, GlucoseFormatter.mgToMmol(rate))
+                else stringResource(R.string.design_sim_trend, rate))
+            Slider(value = slope.toFloat(), onValueChange = { slope = it.roundToInt() },
+                modifier = Modifier.sliderDrawing(),
+                valueRange = -36f..36f, steps = 71)
         }
     }
 }
