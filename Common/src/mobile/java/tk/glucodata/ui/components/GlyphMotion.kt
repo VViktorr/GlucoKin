@@ -2,7 +2,7 @@ package tk.glucodata.ui.components
 
 // Filled and outline variants share their geometry and motion.
 internal enum class GlyphMotion {
-    Custom,
+    Custom, Details, Actions, Marks, Connections,
     Tray,
     Cloud,
     Phone,
@@ -40,13 +40,13 @@ internal enum class GlyphMotion {
     Grow,
     Split,
     Expand,
-    Reveal,
-    Signal
+    Reveal
 }
 
 internal fun motionFor(glyph: String): GlyphMotion = when (glyph) {
-    "Restaurant", "Pause", "SpaceDashboard", "Tune", "ShowChart",
-    "Share", "LightMode", "Key", "Lock", "History" -> GlyphMotion.Custom
+    "Restaurant", "Pause", "SpaceDashboard", "Tune",
+    "ShowChart", "Share", "LightMode", "Key",
+    "Lock", "History" -> GlyphMotion.Custom
     "Download", "FileDownload", "Upload", "FileUpload" -> GlyphMotion.Tray
     "CloudUpload", "CloudDownload", "Backup" -> GlyphMotion.Cloud
     "MobileArrowDown", "MobileArrowUpRight", "SystemUpdate" -> GlyphMotion.Phone
@@ -71,48 +71,51 @@ internal fun motionFor(glyph: String): GlyphMotion = when (glyph) {
     "TrendingDown" -> GlyphMotion.Fall
     "SwapHoriz", "SyncAlt" -> GlyphMotion.Exchange
     "ImportExport", "UnfoldMore" -> GlyphMotion.Vertical
-    "TrackChanges", "DataSaverOff", "DonutLarge", "Api", "Settings",
-    "SettingsAccessibility", "SettingsBackupRestore", "Sync", "Refresh", "Autorenew",
-    "RestartAlt", "Restore", "Update", "Repeat",
-    "Webhook", "Public", "Language" -> GlyphMotion.Spin
-    "Notifications", "NotificationsActive", "AddAlert", "Alarm", "Doorbell",
+    "TrackChanges", "DonutLarge", "Api", "SettingsBackupRestore",
+    "Sync", "Restore", "Update", "Repeat",
+    "Public", "Language", "BluetoothConnected", "BluetoothSearching",
+    "BluetoothAudio", "Wifi", "Nfc" -> GlyphMotion.Connections
+    "DataSaverOff", "Settings", "Refresh", "Autorenew",
+    "RestartAlt", "Webhook" -> GlyphMotion.Spin
+    "SettingsAccessibility", "Alarm", "Bluetooth", "VolumeUp",
+    "EditNote", "MusicNote", "DarkMode", "Bedtime",
+    "AutoAwesome", "Timer", "Watch", "BookmarkAdd",
+    "PersonAdd", "Fullscreen", "ContentCopy", "Devices",
+    "PictureInPicture", "Group", "PeopleAlt", "AccountCircle",
+    "Person", "ChildCare", "Cloud", "CloudQueue",
+    "BugReport" -> GlyphMotion.Actions
+    "Notifications", "NotificationsActive", "AddAlert", "Doorbell",
     "Snooze" -> GlyphMotion.Ring
     "Vibration" -> GlyphMotion.Vibrate
-    "Bluetooth", "BluetoothConnected", "BluetoothSearching", "BluetoothAudio", "Sensors",
-    "Wifi", "Nfc", "Radio", "VolumeUp", "RecordVoiceOver",
-    "Headphones" -> GlyphMotion.Wave
-    "Check", "DoneAll", "CheckCircle", "VerifiedUser",
-    "Timeline", "Insights", "Analytics", "AreaChart", "EditNote",
-    "PlaylistAdd", "FactCheck", "LegendToggle", "AltRoute" -> GlyphMotion.Draw
-    "QrCode", "QrCodeScanner", "Fingerprint", "NetworkCheck", "CenterFocusStrong",
-    "SelectAll", "Deselect", "Image", "PhotoCamera" -> GlyphMotion.Scan
+    "Sensors", "Radio", "RecordVoiceOver", "Headphones" -> GlyphMotion.Wave
+    "Check", "CheckCircle", "LocationOn", "SettingsEthernet",
+    "Save", "Label", "Badge", "MedicalServices",
+    "HealthAndSafety", "Shield", "Security", "Smartphone",
+    "PhoneAndroid", "ScreenLockPortrait", "TouchApp", "RadioButtonUnchecked",
+    "Stop", "Warning", "WarningAmber", "Error",
+    "Info", "Help", "NewReleases", "FlashOn",
+    "FlashOff", "BluetoothDisabled", "AlarmOff", "NotificationsPaused",
+    "VolumeOff", "SignalWifiOff", "LinkOff", "KeyOff",
+    "Block", "DoNotDisturbOn" -> GlyphMotion.Marks
+    "DoneAll", "VerifiedUser", "Timeline", "Insights",
+    "Analytics", "AreaChart", "PlaylistAdd", "FactCheck",
+    "LegendToggle", "AltRoute" -> GlyphMotion.Draw
+    "QrCode", "QrCodeScanner", "Fingerprint", "NetworkCheck",
+    "CenterFocusStrong", "SelectAll", "Deselect", "Image" -> GlyphMotion.Scan
+    "PhotoCamera", "DateRange", "Event", "EventBusy",
+    "DeleteForever", "DeleteSweep", "FolderOpen", "Storefront",
+    "Message", "Sms", "Calculate", "MonitorWeight",
+    "BatterySaver", "Science", "Straighten", "Password" -> GlyphMotion.Details
     "Edit" -> GlyphMotion.Pen
     "Search" -> GlyphMotion.Lens
     "Visibility", "VisibilityOff" -> GlyphMotion.Blink
-    "WaterDrop", "Bloodtype", "LocationOn", "PushPin" -> GlyphMotion.Drop
-    "Medication", "Vaccines", "MusicNote", "TipsAndUpdates",
-    "WbTwilight", "Palette", "DarkMode", "Bedtime", "Routine",
-    "AutoAwesome" -> GlyphMotion.Lift
-    "Timer", "HourglassEmpty",
-    "Watch" -> GlyphMotion.Time
-    "Remove", "ChangeHistory", "Functions", "Add", "AddCircle",
-    "BookmarkAdd", "PersonAdd", "Close" -> GlyphMotion.Grow
-    "Fullscreen", "WidthFull", "WidthNormal", "CropSquare",
-    "DeveloperMode", "SettingsEthernet" -> GlyphMotion.Split
-    "Layers", "ContentCopy", "Devices", "PictureInPicture",
-    "Group", "PeopleAlt", "Hub", "Lan",
-    "Link" -> GlyphMotion.Expand
-    "DateRange", "Event", "EventBusy", "DeleteForever",
-    "DeleteSweep", "Save", "FolderOpen", "Storefront", "Message",
-    "Sms", "Label", "Badge", "AccountCircle", "Person",
-    "ChildCare", "MedicalServices", "Calculate", "MonitorWeight",
-    "HealthAndSafety", "Shield", "Security", "Smartphone", "PhoneAndroid",
-    "ScreenLockPortrait", "BatterySaver", "Cloud",
-    "CloudQueue", "BugReport", "Science", "Straighten" -> GlyphMotion.Reveal
-    "Password", "TouchApp", "RadioButtonUnchecked", "Stop", "Warning",
-    "WarningAmber", "Error", "Info", "Help", "NewReleases",
-    "FlashOn", "FlashOff", "BluetoothDisabled", "AlarmOff", "NotificationsPaused",
-    "VolumeOff", "SignalWifiOff", "LinkOff", "KeyOff", "Block",
-    "DoNotDisturbOn" -> GlyphMotion.Signal
+    "WaterDrop", "Bloodtype", "PushPin" -> GlyphMotion.Drop
+    "Medication", "Vaccines", "TipsAndUpdates", "WbTwilight",
+    "Palette", "Routine" -> GlyphMotion.Lift
+    "HourglassEmpty" -> GlyphMotion.Time
+    "Remove", "ChangeHistory", "Functions", "Add",
+    "AddCircle", "Close" -> GlyphMotion.Grow
+    "WidthFull", "WidthNormal", "CropSquare", "DeveloperMode" -> GlyphMotion.Split
+    "Layers", "Hub", "Lan", "Link" -> GlyphMotion.Expand
     else -> GlyphMotion.Reveal
 }

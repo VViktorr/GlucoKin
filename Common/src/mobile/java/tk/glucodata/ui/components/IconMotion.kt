@@ -65,6 +65,7 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
         when (motion) {
             GlyphMotion.Exchange, GlyphMotion.Vertical, GlyphMotion.Tray, GlyphMotion.Page,
             GlyphMotion.External, GlyphMotion.Phone, GlyphMotion.Cloud, GlyphMotion.Hands,
+            GlyphMotion.Details, GlyphMotion.Actions, GlyphMotion.Marks, GlyphMotion.Connections,
             GlyphMotion.Custom, GlyphMotion.Gauge, GlyphMotion.Lid -> Path()
             else -> null
         }
@@ -113,7 +114,7 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
                 translationY = -.12f * dy * sin(PI * 6 * t).toFloat()
             }
             GlyphMotion.Blink -> scaleY = 1f - .87f * wave * wave * wave
-            GlyphMotion.Time -> rotationZ = if (glyph == "HourglassEmpty") 360f * t else 28f * wave
+            GlyphMotion.Time -> rotationZ = 360f * t
             GlyphMotion.Grow -> {
                 scaleX = 1f + .22f * wave
                 scaleY = scaleX
@@ -128,7 +129,6 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
                 scaleY = 1f + .15f * wave
                 translationY = -.07f * dy
             }
-            GlyphMotion.Signal -> alpha = 1f - .26f * wave
             else -> Unit // Parts animated in the drawing pass below.
         }
     }.drawWithContent {
@@ -140,12 +140,14 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
         val pulse = sin(PI * t).toFloat()
         val w = size.width
         val h = size.height
-        if (motion == GlyphMotion.Custom) {
-            drawCustomGlyph(glyph, t, pulse, tint, requireNotNull(divider))
-            return@drawWithContent
-        }
+
         // Slice along gaps in the glyph. The original vector, tint and hit area stay intact.
         when (motion) {
+            GlyphMotion.Connections -> return@drawWithContent drawConnection(glyph, t, pulse, tint, requireNotNull(divider))
+            GlyphMotion.Custom -> return@drawWithContent drawCustomGlyph(glyph, t, pulse, tint, requireNotNull(divider))
+            GlyphMotion.Details -> return@drawWithContent drawSymbolDetails(glyph, t, pulse, tint, requireNotNull(divider))
+            GlyphMotion.Actions -> return@drawWithContent drawSymbolAction(glyph, t, pulse, tint, requireNotNull(divider))
+            GlyphMotion.Marks -> return@drawWithContent drawSymbolMark(glyph, name.endsWith("Filled"), t, pulse, tint, requireNotNull(divider))
             GlyphMotion.Tray, GlyphMotion.Page, GlyphMotion.External, GlyphMotion.Phone,
             GlyphMotion.Cloud, GlyphMotion.Hands, GlyphMotion.Gauge, GlyphMotion.Lid -> {
                 drawMovingPart(motion, glyph, pulse, requireNotNull(divider))
@@ -189,7 +191,7 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
             }
             GlyphMotion.Rows, GlyphMotion.Pair -> {
                 val rows = if (motion == GlyphMotion.Rows) 3 else 2
-                val gap = if (glyph == "Tune") .25f else 1f / 6f
+                val gap = 1f / 6f
                 for (i in 0 until rows) {
                     val top = if (i == 0) 0f else h * (.5f + (i - rows * .5f) * gap)
                     val bottom = if (i == rows - 1) h else h * (.5f + (i + 1 - rows * .5f) * gap)
@@ -241,8 +243,6 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
                         Offset(.92f * w, h * edge), w / 16f, StrokeCap.Round)
                 return@drawWithContent
             }
-            GlyphMotion.Signal -> drawCircle(tint.copy(alpha = tint.alpha * .45f * pulse),
-                w * (.30f + .18f * t), style = Stroke(w * .045f))
             else -> Unit
         }
         // Material Symbols use a 960-unit viewport. Only clip the needle,
@@ -289,8 +289,7 @@ internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modi
                         pivot - Offset(0f, r), pivot + Offset(0f, r), r * .32f)
                 }
             }
-            "Bluetooth", "Sensors", "BluetoothConnected", "BluetoothSearching", "Wifi", "Nfc",
-            "BluetoothAudio", "Radio", "VolumeUp", "RecordVoiceOver", "Headphones" -> {
+            "Sensors", "Radio", "RecordVoiceOver", "Headphones" -> {
                 for (i in 0..1) {
                     val phase = ((t - i * .24f) / .76f).coerceIn(0f, 1f)
                     if (phase > 0f && phase < 1f) {
