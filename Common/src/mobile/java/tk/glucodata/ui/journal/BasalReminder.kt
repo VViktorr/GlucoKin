@@ -95,7 +95,7 @@ internal object BasalReminder {
             .putInt("hours${p.id}",p.hours).putInt("weekday${p.id}",p.weekday)
             .putBoolean("medication${p.id}", p.medication)
         else {
-            for (field in listOf("name", "minute", "hours", "weekday", "dose", "medication", "attempt", "delivered"))
+            for (field in listOf("name", "minute", "hours", "weekday", "dose", "medication", "attempt", "delivered", "alarmClock"))
                 edit.remove("$field${p.id}")
         }
         edit.apply()
@@ -124,15 +124,35 @@ internal object BasalReminder {
             }
         }
     }
+    fun usesAlarmClock(c: Context, id: Long) = prefs(c).getBoolean("alarmClock$id", false)
+
+    fun changeAlarmClock(c: Context, id: Long, enabled: Boolean): Boolean {
+        val active = plan(c,id)
+        if (active != null && !canEnable(c)) return false
+        prefs(c).edit().putBoolean("alarmClock$id",enabled).apply()
+        // The same FIRE PendingIntent replaces the next alarm without touching snoozes.
+        if (active != null) schedule(c,active)
+        return true
+    }
+
     private fun set(c: Context,id: Long,day: String,at: Long,action: String) {
-        requireNotNull(c.getSystemService(AlarmManager::class.java)).setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,at,intent(c,action,id,day,at))
+        val manager = requireNotNull(c.getSystemService(AlarmManager::class.java))
+        val operation = intent(c,action,id,day,at)
+        val clock = action == FIRE && usesAlarmClock(c,id)
+        if (clock) {
+            val show = c.packageManager.getLaunchIntentForPackage(c.packageName)?.let { launch ->
+                PendingIntent.getActivity(c,0,launch,PendingIntent.FLAG_IMMUTABLE)
+            }
+            manager.setAlarmClock(AlarmManager.AlarmClockInfo(at,show),operation)
+        } else {
+            manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,operation)
+        }
         val kind = when {
             action == FIRE -> "scheduled"
             prefs(c).getBoolean("snoozed$id",false) -> "snooze"
             else -> "retry"
         }
-        logReminderTiming("$kind armed due=${localStamp(at)}")
+        logReminderTiming("$kind armed due=${localStamp(at)} alarmClock=$clock")
     }
     // Resolve the original local slot, not the next one after delivery. A late
     // broadcast must still belong to its own day, including around midnight.

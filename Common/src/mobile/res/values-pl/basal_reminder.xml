@@ -33,4 +33,6 @@
     <string name="basal_record_dose">Zapisz również podaną dawkę</string>
     <string name="basal_schedule_hint">Harmonogram jest zapisany. Zaznacz tylko wtedy, gdy chcesz dodać podaną dawkę do historii.</string>
     <string name="basal_save_dose">Zapisz podaną dawkę</string>
+    <string name="basal_clock_mode">Tryb budzika systemowego</string>
+    <string name="basal_clock_detail">Android może pokazać godzinę przypomnienia jako najbliższy budzik. Tryb dotyczy tylko głównego alarmu. Drzemki i ponowienia działają jak wcześniej.</string>
 </resources>

@@ -474,6 +474,10 @@ internal fun BasalAlarmCard(plan: BasalPlan, initiallyOpen: Boolean, enabled: Bo
 private fun BasalAlarmControls(plan: BasalPlan) {
     val context = LocalContext.current
     var options by remember(plan.id) { mutableStateOf(BasalAlertOptions.read(context,plan.id)) }
+    var clock by remember(plan.id) { mutableStateOf(BasalReminder.usesAlarmClock(context,plan.id)) }
+    fun setClock(value: Boolean) {
+        if (value != clock && BasalReminder.changeAlarmClock(context,plan.id,value)) clock = value
+    }
     var pickSound by rememberSaveable { mutableStateOf(false) }
     if (pickSound) SoundPicker(currentUri = options.customSoundUri,alertTypeId = options.type.id,
         soundVolumePercent = options.soundVolumePercent,intensityProfile = options.hapticProfile.name,
@@ -489,13 +493,26 @@ private fun BasalAlarmControls(plan: BasalPlan) {
     if (options.deliveryMode != tk.glucodata.alerts.AlertDeliveryMode.NOTIFICATION_ONLY) {
         BasalScreenAccess()
     }
+    Row(Modifier.fillMaxWidth().toggleable(value = clock, role = androidx.compose.ui.semantics.Role.Switch,
+        onValueChange = { setClock(it) }).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.basal_clock_mode), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.basal_clock_detail), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        tk.glucodata.ui.components.StyledSwitch(checked = clock, onCheckedChange = null)
+    }
     CommonAlertSettings(
         config = options,
         onConfigChange = { update(it) },
         onPickSound = { pickSound = true },
         onTest = { BasalReminder.test(context, plan) },
-        onReset = { update(BasalAlertOptions.defaults) },
-        isModified = options != BasalAlertOptions.defaults
+        onReset = {
+            update(BasalAlertOptions.defaults)
+            setClock(false)
+        },
+        isModified = clock || options != BasalAlertOptions.defaults
     )
 }
 

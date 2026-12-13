@@ -33,4 +33,6 @@
     <string name="basal_record_dose">Record a dose I have taken</string>
     <string name="basal_schedule_hint">The schedule is saved. Only select this to add a dose to your history.</string>
     <string name="basal_save_dose">Save administered dose</string>
+    <string name="basal_clock_mode">System alarm clock mode</string>
+    <string name="basal_clock_detail">Android may show the reminder as your next alarm. This mode applies only to the scheduled alarm. Snoozes and retries are unchanged.</string>
 </resources>
