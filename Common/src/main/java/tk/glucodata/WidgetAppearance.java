@@ -6,7 +6,7 @@ public final class WidgetAppearance {
 
     public static String skin(android.content.Context context) {
         var prefs = context.getSharedPreferences("glucokin_design", android.content.Context.MODE_PRIVATE);
-        String style = prefs.getString("WIDGETS", prefs.getString("APP", "CLASSIC"));
+        String style = text(prefs, "WIDGETS", text(prefs, "APP", "CLASSIC"));
         if ("AMOLED".equals(style)) style = "CLASSIC";
         return renderSkin(style, useBlackSurface(context));
     }
@@ -16,11 +16,24 @@ public final class WidgetAppearance {
                 ? "AMOLED" : style;
     }
 
+    private static String text(android.content.SharedPreferences prefs, String key, String fallback) {
+        try {
+            String value = prefs.getString(key, fallback);
+            return value == null ? fallback : value;
+        } catch (ClassCastException invalidPreference) {
+            return fallback;
+        }
+    }
+
     public static boolean useBlackSurface(android.content.Context context) {
         var prefs = context.getSharedPreferences("glucokin_design", android.content.Context.MODE_PRIVATE);
-        if (!prefs.getBoolean("amoled", "AMOLED".equals(prefs.getString("APP", null)))) return false;
-        String mode = context.getSharedPreferences(context.getPackageName() + "_preferences", 0)
-                .getString("theme_mode", "SYSTEM");
+        try {
+            if (!prefs.getBoolean("amoled", "AMOLED".equals(text(prefs, "APP", "CLASSIC")))) return false;
+        } catch (ClassCastException invalidPreference) {
+            return false;
+        }
+        String mode = text(context.getSharedPreferences(context.getPackageName() + "_preferences", 0),
+                "theme_mode", "SYSTEM");
         if ("LIGHT".equals(mode)) return false;
         if ("DARK".equals(mode)) return true;
         return (context.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)

@@ -98,7 +98,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
         }
     }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize()) {
+        ProfileSurface(options) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
                 Text(stringResource(R.string.design_title), Modifier.padding(vertical = 12.dp),
                     style = MaterialTheme.typography.headlineSmall)
@@ -137,13 +137,15 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         }
                     }
                     val previewDark = selected == Area.ALARMS || dark
+                    val previewOptions = if (selected == Area.ALARMS) Controls(corners = options.corners) else options
                     CompositionLocalProvider(LocalBaseDark provides previewDark, LocalAppDarkTheme provides previewDark,
-                        LocalCompactLists provides profile.compact, LocalSkin provides skin, LocalPreviewControls provides options) {
+                        LocalCompactLists provides profile.compact, LocalSkin provides skin, LocalPreviewControls provides previewOptions) {
                         val preview = if (selected == Area.ALARMS)
                             alarmColors(skin, tk.glucodata.ui.severityColorScheme(alarm.severity))
                         else areaPalette(selected, skin, accent, options)
-                        MaterialTheme(colorScheme = preview, shapes = skin.shapes(if (selected == Area.ALARMS) Controls() else options), typography = skin.typography(profile.font, if (selected == Area.ALARMS) Controls() else options)) {
-                            StylePreview(selected, skin, model, alarm, options)
+                        MaterialTheme(colorScheme = preview, shapes = skin.shapes(previewOptions),
+                            typography = skin.typography(profile.font, previewOptions)) {
+                            StylePreview(selected, skin, model, alarm, previewOptions)
                         }
                     }
                     if (selected == Area.APP) DisplayOptions(profile) { profile = it; message = 0 }
@@ -270,6 +272,13 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ProfileSurface(options: Controls, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalPreviewControls provides options) {
+        Surface(Modifier.fillMaxSize(), content = content)
     }
 }
 

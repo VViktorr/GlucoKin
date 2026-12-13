@@ -23,57 +23,68 @@ internal enum class Area { APP, HERO, BARS, CHART, SENSORS, STATS, ALARMS, WIDGE
 
 internal object Design {
     private val prefs get() = Applic.app.getSharedPreferences("glucokin_design", Context.MODE_PRIVATE)
-    private fun read() = Area.entries.mapNotNull { area ->
-        val name = prefs.getString(area.name, null)
+    private fun read(values: Map<String, *>) = Area.entries.mapNotNull { area ->
+        val name = values[area.name] as? String
         val skin = if (name == "AMOLED") Skin.CLASSIC else Skin.entries.find { it.name == name }
         skin?.let { area to it }
     }.toMap()
-    var accent by mutableStateOf(Accent.entries.firstOrNull {
-        it.name == prefs.getString("accent", null)
-    } ?: Accent.DEFAULT)
+    // Validate each saved option independently so one outdated preference cannot
+    // prevent the theme from loading. Imported profiles still use strict validation.
+    private fun readControls(values: Map<String, *>): Controls {
+        val defaults = Controls()
+        return Controls(
+            corners = (values["corners"] as? Int)?.takeIf { it in 0..150 } ?: defaults.corners,
+            buttons = (values["buttons"] as? Int)?.takeIf { it in 0..50 } ?: defaults.buttons,
+            checkmark = (values["checkmark"] as? Boolean) ?: defaults.checkmark,
+            amoled = (values["amoled"] as? Boolean) ?: (values["APP"] == "AMOLED"),
+            glucoseRadius = (values["glucoseRadius"] as? Int)?.takeIf { it in -1..32 } ?: defaults.glucoseRadius,
+            sensorRadius = (values["sensorRadius"] as? Int)?.takeIf { it in -1..32 } ?: defaults.sensorRadius,
+            textPercent = (values["textPercent"] as? Int)?.takeIf { it in 90..120 } ?: defaults.textPercent,
+            headingPercent = (values["headingPercent"] as? Int)?.takeIf { it in 90..120 } ?: defaults.headingPercent,
+            paddingPercent = (values["paddingPercent"] as? Int)?.takeIf { it in 75..125 } ?: defaults.paddingPercent,
+            boldHeadings = (values["boldHeadings"] as? Boolean) ?: defaults.boldHeadings,
+            offMark = (values["offMark"] as? Boolean) ?: defaults.offMark,
+            motion = (values["motion"] as? Int)?.takeIf { it in 0..2 } ?: defaults.motion,
+            customAccent = (values["customAccent"] as? Int)?.or(0xFF000000.toInt()) ?: defaults.customAccent,
+            navLabels = (values["navLabels"] as? Boolean) ?: defaults.navLabels,
+            switchCorners = (values["switchCorners"] as? Int)?.takeIf { it in 0..50 } ?: defaults.switchCorners,
+            tileIconDp = (values["tileIconDp"] as? Int)?.takeIf { it in 18..32 } ?: defaults.tileIconDp,
+            navIconDp = (values["navIconDp"] as? Int)?.takeIf { it in 18..28 } ?: defaults.navIconDp,
+            sliderPercent = (values["sliderPercent"] as? Int)?.takeIf { it in 65..115 } ?: defaults.sliderPercent,
+            choicePercent = (values["choicePercent"] as? Int)?.takeIf { it in 85..115 } ?: defaults.choicePercent,
+            settingsBorderDp = (values["settingsBorderDp"] as? Int)?.takeIf { it in 0..3 } ?: defaults.settingsBorderDp,
+            settingsShadowDp = (values["settingsShadowDp"] as? Int)?.takeIf { it in 0..6 } ?: defaults.settingsShadowDp,
+            contentBorderDp = (values["contentBorderDp"] as? Int)?.takeIf { it in 0..3 } ?: defaults.contentBorderDp,
+            contentShadowDp = (values["contentShadowDp"] as? Int)?.takeIf { it in 0..6 } ?: defaults.contentShadowDp,
+            controlSpeed = (values["controlSpeed"] as? Int)?.takeIf { it in 50..200 } ?: defaults.controlSpeed,
+            iconMotion = (values["iconMotion"] as? Int)?.takeIf { it in 0..2 } ?: defaults.iconMotion,
+            iconSpeed = (values["iconSpeed"] as? Int)?.takeIf { it in 50..200 } ?: defaults.iconSpeed,
+            selectedLabelOnly = (values["selectedLabelOnly"] as? Boolean) ?: defaults.selectedLabelOnly,
+            readingSize = (values["readingSize"] as? Int)?.takeIf { it in 75..120 } ?: defaults.readingSize,
+            readingBold = (values["readingBold"] as? Boolean) ?: defaults.readingBold,
+            readingFont = (values["readingFont"] as? String)?.takeIf { name -> tk.glucodata.FontCatalog.Family.values().any { it.name == name } } ?: defaults.readingFont,
+            customSurfaces = (values["customSurfaces"] as? Boolean) ?: defaults.customSurfaces,
+            dialogDp = (values["dialogDp"] as? Int)?.takeIf { it in 0..40 } ?: defaults.dialogDp,
+            sheetDp = (values["sheetDp"] as? Int)?.takeIf { it in 0..40 } ?: defaults.sheetDp,
+            fieldDp = (values["fieldDp"] as? Int)?.takeIf { it in 0..24 } ?: defaults.fieldDp,
+            menuDp = (values["menuDp"] as? Int)?.takeIf { it in 0..24 } ?: defaults.menuDp,
+            barTitlePercent = (values["barTitlePercent"] as? Int)?.takeIf { it in 80..120 } ?: defaults.barTitlePercent,
+            barBold = (values["barBold"] as? Boolean) ?: defaults.barBold,
+            barSolid = (values["barSolid"] as? Boolean) ?: defaults.barSolid,
+            barDivider = (values["barDivider"] as? Boolean) ?: defaults.barDivider,
+            actionCorners = (values["actionCorners"] as? Int)?.takeIf { it in -1..50 } ?: defaults.actionCorners,
+            actionPressed = (values["actionPressed"] as? Int)?.takeIf { it in 0..50 } ?: defaults.actionPressed,
+            fabTone = (values["fabTone"] as? Int)?.takeIf { it in 0..3 } ?: defaults.fabTone,
+            fabScale = (values["fabScale"] as? Int)?.takeIf { it in 80..120 } ?: defaults.fabScale,
+            fabSpin = (values["fabSpin"] as? Boolean) ?: defaults.fabSpin,
+        )
+    }
+
+    var accent by mutableStateOf(prefs.all["accent"]?.let { name -> Accent.entries.firstOrNull { it.name == name } } ?: Accent.DEFAULT)
         private set
-    var controls by mutableStateOf(Controls(prefs.getInt("corners", 100), prefs.getInt("buttons", 50),
-        prefs.getBoolean("checkmark", true), prefs.getBoolean("amoled", prefs.getString("APP", null) == "AMOLED"),
-        prefs.getInt("glucoseRadius", -1), prefs.getInt("sensorRadius", -1),
-        prefs.getInt("textPercent", 100),
-        prefs.getInt("headingPercent", 100),
-        prefs.getInt("paddingPercent", 100),
-        prefs.getBoolean("boldHeadings", false),
-        prefs.getBoolean("offMark", false),
-        prefs.getInt("motion", 0),
-        prefs.getInt("customAccent", 0xFF00897B.toInt()), prefs.getBoolean("navLabels", true),
-        prefs.getInt("switchCorners", 50),
-        prefs.getInt("tileIconDp", 24),
-        prefs.getInt("navIconDp", 24),
-        prefs.getInt("sliderPercent", 100),
-        prefs.getInt("choicePercent", 100),
-        prefs.getInt("settingsBorderDp", 0),
-        prefs.getInt("settingsShadowDp", 0),
-        prefs.getInt("contentBorderDp", 0),
-        prefs.getInt("contentShadowDp", 0),
-        prefs.getInt("controlSpeed", 100),
-        prefs.getInt("iconMotion", 2),
-        prefs.getInt("iconSpeed", 100),
-        prefs.getBoolean("selectedLabelOnly", false),
-        prefs.getInt("readingSize", 100),
-        prefs.getBoolean("readingBold", false),
-        prefs.getString("readingFont", "").orEmpty(),
-        prefs.getBoolean("customSurfaces", false),
-        prefs.getInt("dialogDp", 28),
-        prefs.getInt("sheetDp", 28),
-        prefs.getInt("fieldDp", 4),
-        prefs.getInt("menuDp", 4),
-        prefs.getInt("barTitlePercent", 100),
-        prefs.getBoolean("barBold", false),
-        prefs.getBoolean("barSolid", false),
-        prefs.getBoolean("barDivider", false),
-        prefs.getInt("actionCorners", -1),
-        prefs.getInt("actionPressed", 25),
-        prefs.getInt("fabTone", 0),
-        prefs.getInt("fabScale", 100),
-        prefs.getBoolean("fabSpin", false)))
+    var controls by mutableStateOf(readControls(prefs.all))
         private set
-    var styles by mutableStateOf(read())
+    var styles by mutableStateOf(read(prefs.all))
         private set
     fun skin(area: Area) = styles[area] ?: styles[Area.APP] ?: Skin.CLASSIC
     fun save(values: Map<Area,Skin>, color: Accent, options: Controls) {

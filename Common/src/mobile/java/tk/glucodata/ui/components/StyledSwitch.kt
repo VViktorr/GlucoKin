@@ -40,9 +40,9 @@ fun StyledSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
-    showCheckmark: Boolean = tk.glucodata.ui.designsystem.Design.controls.checkmark,
-    showOffMark: Boolean = tk.glucodata.ui.designsystem.Design.controls.offMark,
-    cornerPercent: Int = tk.glucodata.ui.designsystem.Design.controls.switchCorners
+    showCheckmark: Boolean = tk.glucodata.ui.designsystem.effectControls().checkmark,
+    showOffMark: Boolean = tk.glucodata.ui.designsystem.effectControls().offMark,
+    cornerPercent: Int = tk.glucodata.ui.designsystem.effectControls().switchCorners
 ) {
     val colors = SwitchDefaults.colors(
         checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
