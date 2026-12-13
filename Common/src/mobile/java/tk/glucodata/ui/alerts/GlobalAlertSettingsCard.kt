@@ -116,8 +116,7 @@ fun GlobalAlertSettingsCard(
             } else {
                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
             }
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        )
     ) {
         Column {
             Row(

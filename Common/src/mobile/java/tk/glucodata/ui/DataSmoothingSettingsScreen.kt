@@ -220,8 +220,7 @@ internal fun DataSmoothingSettingsContent(
                             MaterialTheme.colorScheme.surfaceContainerLowest
                         }
                     ),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    radius = 28.dp
                 ) {
                     Column(
                         modifier = Modifier
@@ -374,8 +373,7 @@ private fun FewerReadingsCard(
                 MaterialTheme.colorScheme.surfaceContainerLowest
             }
         ),
-        shape = MaterialTheme.shapes.extraLarge,
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        radius = 28.dp
     ) {
         // A control card, as the window card above: one column on one surface. The heading
         // spans the card so its ripple fills the card's shape; padding sits inside the ripple.
