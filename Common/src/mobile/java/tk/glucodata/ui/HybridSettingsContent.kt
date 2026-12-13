@@ -143,7 +143,7 @@ internal fun HybridSettingsContent(
     onBack: () -> Unit,
 ) {
     var showHelp by rememberSaveable { mutableStateOf(false) }
-    val accent = MaterialTheme.colorScheme.tertiary
+    val accent = MaterialTheme.colorScheme.primary
     AppScaffold(
         contentWindowInsets = WindowInsets(0.dp),
         topBar = {

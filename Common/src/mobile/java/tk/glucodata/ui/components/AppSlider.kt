@@ -119,7 +119,7 @@ internal fun ControlledRangeSlider(
 private fun appSliderColors(): SliderColors = SliderDefaults.colors(
     thumbColor = MaterialTheme.colorScheme.primary,
     activeTrackColor = MaterialTheme.colorScheme.primary,
-    inactiveTrackColor = MaterialTheme.colorScheme.secondaryContainer,
+    inactiveTrackColor = MaterialTheme.colorScheme.primaryContainer,
     // Keep discrete snapping without drawing dots over the continuous track.
     activeTickColor = Color.Transparent,
     inactiveTickColor = Color.Transparent,

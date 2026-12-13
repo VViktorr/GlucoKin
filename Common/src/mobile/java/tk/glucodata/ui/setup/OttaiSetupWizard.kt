@@ -1458,7 +1458,7 @@ fun OttaiSetupWizard(
                                     title = stringResource(R.string.ottai_saved_sensors_title),
                                     subtitle = ottaiSavedSensorsSummary(savedSensors.size),
                                     icon = Symbols.KeyFilled,
-                                    iconTint = MaterialTheme.colorScheme.secondary,
+                                    iconTint = MaterialTheme.colorScheme.primary,
                                     position = CardPosition.SINGLE,
                                     onClick = if (!busy && firmwareSession == null) ({
                                         if (showFirmware) closeFirmware()

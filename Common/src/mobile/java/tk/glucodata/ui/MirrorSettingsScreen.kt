@@ -1337,7 +1337,7 @@ fun MirrorEditSheet(pos: Int, sheetState: SheetState, onDismiss: () -> Unit) {
                                 checked = autoDetect,
                                 onCheckedChange = { autoDetect = it },
                                 icon = Symbols.WifiFilled,
-                                iconTint = MaterialTheme.colorScheme.tertiary,
+                                iconTint = MaterialTheme.colorScheme.primary,
                                 position = CardPosition.SINGLE
                             )
                         }
@@ -1417,13 +1417,13 @@ fun MirrorEditSheet(pos: Int, sheetState: SheetState, onDismiss: () -> Unit) {
                 SettingsSwitchItem(
                     title = stringResource(R.string.mirror_receive_data), subtitle = stringResource(R.string.mirror_receive_data_desc),
                     checked = isReceiving, onCheckedChange = { isReceiving = it },
-                    icon = Symbols.DownloadFilled, iconTint = MaterialTheme.colorScheme.tertiary,
+                    icon = Symbols.DownloadFilled, iconTint = MaterialTheme.colorScheme.primary,
                     position = CardPosition.TOP
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.mirror_send_data), subtitle = stringResource(R.string.mirror_send_data_desc),
                     checked = isSending, onCheckedChange = { isSending = it },
-                    icon = Symbols.UploadFilled, iconTint = MaterialTheme.colorScheme.tertiary,
+                    icon = Symbols.UploadFilled, iconTint = MaterialTheme.colorScheme.primary,
                     position = CardPosition.BOTTOM
                 )
             }

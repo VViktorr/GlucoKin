@@ -169,7 +169,7 @@ fun WatchSettingsScreen(navController: NavController) {
                         title = "Watchdrip",
                         checked = watchdripEnabled,
                         icon = Symbols.WatchFilled,
-                        iconTint = MaterialTheme.colorScheme.tertiary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.TOP,
                         onCheckedChange = {
                             watchdripEnabled = it
@@ -183,7 +183,7 @@ fun WatchSettingsScreen(navController: NavController) {
                         title = "GadgetBridge",
                         checked = gadgetBridgeEnabled,
                         icon = Symbols.HubFilled,
-                        iconTint = MaterialTheme.colorScheme.tertiary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.BOTTOM,
                         onCheckedChange = {
                             gadgetBridgeEnabled = it
@@ -253,7 +253,7 @@ fun WatchSettingsScreen(navController: NavController) {
                         subtitle = stringResource(R.string.watch_kerfstok_bridge),
                         checked = kerfstokEnabled,
                         icon = Symbols.CheckCircleFilled,
-                        iconTint = MaterialTheme.colorScheme.secondary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.TOP,
                         onCheckedChange = { enabled ->
                             if (WatchInterop.setKerfstokEnabled(context, enabled)) {
@@ -271,7 +271,7 @@ fun WatchSettingsScreen(navController: NavController) {
                             stringResource(R.string.watch_garmin_enable_hint)
                         },
                         icon = Symbols.LinkFilled,
-                        iconTint = MaterialTheme.colorScheme.secondary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.BOTTOM,
                         modifier = Modifier.alpha(if (garminStatusEnabled) 1f else 0.55f),
                         onClick = if (garminStatusEnabled) {
@@ -294,7 +294,7 @@ fun WatchSettingsScreen(navController: NavController) {
                         searchAnchor = SettingsSearchAnchors.forRow(R.string.watch_forwarding_title),
                         subtitle = watchForwardingChoiceLabel(forwardingChoice),
                         icon = Symbols.SendFilled,
-                        iconTint = MaterialTheme.colorScheme.tertiary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = if (intervalChosen) CardPosition.TOP else CardPosition.SINGLE,
                         animatePosition = true,
                         onClick = { showForwardingModeDialog = true }
@@ -305,7 +305,7 @@ fun WatchSettingsScreen(navController: NavController) {
                             searchAnchor = SettingsSearchAnchors.forRow(R.string.watch_forwarding_interval_title),
                             subtitle = pluralStringResource(R.plurals.watch_forwarding_minutes, forwardingMode, forwardingMode),
                             icon = Symbols.TimerFilled,
-                            iconTint = MaterialTheme.colorScheme.tertiary,
+                            iconTint = MaterialTheme.colorScheme.primary,
                             position = CardPosition.BOTTOM,
                             animatePosition = true,
                             onClick = { showForwardingIntervalDialog = true }
@@ -628,7 +628,7 @@ fun WearOsConfigScreen(navController: NavController) {
                         title = stringResource(R.string.watch_none_found),
                         subtitle = stringResource(R.string.watch_none_found_hint),
                         icon = Symbols.BluetoothSearchingFilled,
-                        iconTint = MaterialTheme.colorScheme.tertiary
+                        iconTint = MaterialTheme.colorScheme.primary
                     )
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -710,7 +710,7 @@ fun WearOsConfigScreen(navController: NavController) {
                             stringResource(R.string.wear_auto_sensor_switch_off_desc)
                         },
                         icon = Symbols.SwapHorizFilled,
-                        iconTint = MaterialTheme.colorScheme.tertiary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.TOP,
                         onClick = if (canChangeAutoSwitch) {
                             { updateAutoSwitch(!autoSwitch) }
@@ -797,7 +797,7 @@ fun WearOsConfigScreen(navController: NavController) {
                         subtitle = stringResource(watchIconOptions.getOrNull(watchIconMode)
                             ?: R.string.phone_watch_icon_unset),
                         icon = Symbols.WatchFilled,
-                        iconTint = MaterialTheme.colorScheme.secondary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.SINGLE,
                         onClick = { showWatchIconDialog = true },
                     )
@@ -990,21 +990,21 @@ fun GarminStatusScreen(navController: NavController) {
                         title = stringResource(R.string.garmin_last_send),
                         subtitle = "${formatEpoch(snapshot.sendTimeMs, stringResource(R.string.never))} · ${snapshot.sendStatus}",
                         icon = Symbols.SyncFilled,
-                        iconTint = MaterialTheme.colorScheme.tertiary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.MIDDLE
                     )
                     SettingsItem(
                         title = stringResource(R.string.garmin_last_received),
                         subtitle = formatEpoch(snapshot.receivedTimeMs, stringResource(R.string.never)),
                         icon = Symbols.CheckCircleFilled,
-                        iconTint = MaterialTheme.colorScheme.tertiary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.MIDDLE
                     )
                     SettingsItem(
                         title = stringResource(R.string.garmin_queued_messages),
                         subtitle = if (snapshot.waitingQueue) stringResource(R.string.garmin_queue_waiting) else stringResource(R.string.garmin_queue_empty),
                         icon = Symbols.HubFilled,
-                        iconTint = MaterialTheme.colorScheme.tertiary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.BOTTOM
                     )
                 }
@@ -1467,7 +1467,7 @@ fun WebServerSettingsScreen(navController: NavController) {
                         subtitle = stringResource(R.string.webserver_local_only_desc),
                         checked = localOnly,
                         icon = Symbols.DevicesFilled,
-                        iconTint = MaterialTheme.colorScheme.secondary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.TOP,
                         enabled = childEnabled,
                         onCheckedChange = {
@@ -1480,7 +1480,7 @@ fun WebServerSettingsScreen(navController: NavController) {
                         title = stringResource(R.string.port),
                         searchAnchor = SettingsSearchAnchors.forRow(R.string.port),
                         icon = Symbols.SettingsEthernetFilled,
-                        iconTint = MaterialTheme.colorScheme.secondary,
+                        iconTint = MaterialTheme.colorScheme.primary,
                         position = CardPosition.MIDDLE,
                         trailingContent = {
                             OutlinedTextField(
@@ -1713,7 +1713,7 @@ fun WebServerSettingsScreen(navController: NavController) {
                                     .width(40.dp)
                                     .height(40.dp),
                                 shape = cardShape(CardPosition.SINGLE),
-                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f)
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxSize(),
@@ -1723,7 +1723,7 @@ fun WebServerSettingsScreen(navController: NavController) {
                                     Icon(
                                         Symbols.AccessTimeFilled,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.secondary
+                                        tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
                             }

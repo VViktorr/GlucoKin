@@ -291,7 +291,7 @@ private fun EditorRow(
 ) {
     val container by animateColorAsState(
         targetValue = when {
-            dragging -> MaterialTheme.colorScheme.secondaryContainer
+            dragging -> MaterialTheme.colorScheme.primaryContainer
             // Shown rows carry the metric's own tint, in the same shape and strength as
             // the tile they stand for; hidden ones fall back to bare surface.
             tone != null && !hidden -> tone.copy(alpha = 0.14f)

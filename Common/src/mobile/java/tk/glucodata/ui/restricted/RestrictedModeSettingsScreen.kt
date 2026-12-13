@@ -164,7 +164,7 @@ fun RestrictedModeSettingsScreen(navController: NavController) {
 
             item(key = "allowed_label") { SectionLabel(stringResource(R.string.restricted_section_allowed)) }
             item(key = "allowed") {
-                val color = MaterialTheme.colorScheme.tertiary
+                val color = MaterialTheme.colorScheme.primary
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     DisclosingSwitchCard(
                         title = stringResource(R.string.restricted_allow_sensor_change),
@@ -231,7 +231,7 @@ fun RestrictedModeSettingsScreen(navController: NavController) {
 
             item(key = "settings_label") { SectionLabel(stringResource(R.string.restricted_section_settings)) }
             item(key = "settings") {
-                val color = MaterialTheme.colorScheme.tertiary
+                val color = MaterialTheme.colorScheme.primary
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     SettingsSwitchItem(
                         title = stringResource(R.string.glucose_alerts_title),

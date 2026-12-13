@@ -317,7 +317,7 @@ internal fun AppUpdateStatusCard(
                 val oneTap = host == AppUpdateCardHost.DASHBOARD
                 AppUpdateCard(
                     modifier = modifier,
-                    accent = MaterialTheme.colorScheme.tertiary,
+                    accent = MaterialTheme.colorScheme.primary,
                     title = stringResource(R.string.app_updates_card_title),
                     body = if (oneTap) {
                         stringResource(
@@ -348,7 +348,7 @@ internal fun AppUpdateStatusCard(
                         } else {
                             stringResource(R.string.app_updates_action_download)
                         },
-                        accent = MaterialTheme.colorScheme.tertiary,
+                        accent = MaterialTheme.colorScheme.primary,
                         // From the dashboard, one press does the whole job — an "Install" button
                         // in between would ask for the same decision twice. On the screen the
                         // two steps stay separate; that is where a user manages the update.

@@ -118,7 +118,7 @@ internal fun LumiflexCloudFollowersContent(
                 ExpandableEditorCard(
                     title = row.readerAlias.ifBlank { lumiflexAccountLabel(row.readerUserName) },
                     subtitle = row.readerUserName.takeIf { row.readerAlias.isNotBlank() }?.let(::lumiflexAccountLabel),
-                    leadingContent = { IconTile(Symbols.PersonFilled, MaterialTheme.colorScheme.tertiary) },
+                    leadingContent = { IconTile(Symbols.PersonFilled, MaterialTheme.colorScheme.primary) },
                     expanded = draft != null, onToggleExpanded = { select(if (draft == null) row else null) },
                     onDelete = { removeId = row.userAuthorizationId }, deleteLabel = stringResource(R.string.lumiflex_remove),
                     enabled = !state.blocked, deleting = state.removalId == row.userAuthorizationId,

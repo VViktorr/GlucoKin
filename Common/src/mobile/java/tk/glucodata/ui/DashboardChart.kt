@@ -5476,8 +5476,8 @@ fun InteractiveGlucoseChart(
                             }
                         },
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         ),
                         modifier = Modifier.size(48.dp), // Slightly larger than standard 40dp for touch target
                         shapes = IconButtonDefaults.shapes()
@@ -5554,8 +5554,8 @@ fun InteractiveGlucoseChart(
         val baseLabelStyle = MaterialTheme.typography.labelLarge // Richer, chunkier font (16sp) to match bigger layout
 
         val outerButtonColors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         )
         val rangeLabels = items.map { stringResource(it.labelResId, it.labelAmount) }
         val rangeTextMeasurer = rememberTextMeasurer()
@@ -5633,7 +5633,7 @@ fun InteractiveGlucoseChart(
 
             // Connected group colors (inspired by segmented button group)
             val inactiveChipColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f)
-            val activeChipColor = MaterialTheme.colorScheme.secondaryContainer
+            val activeChipColor = MaterialTheme.colorScheme.primaryContainer
 
             Row(
                 modifier = Modifier
@@ -5679,7 +5679,7 @@ fun InteractiveGlucoseChart(
                         label = "ButtonContainerColor"
                     )
                     val contentColor by animateColorAsState(
-                        targetValue = if (isSel) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        targetValue = if (isSel) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                         animationSpec = colorSpec,
                         label = "ButtonContentColor"
                     )

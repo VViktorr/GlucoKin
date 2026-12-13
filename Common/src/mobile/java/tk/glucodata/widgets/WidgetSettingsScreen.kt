@@ -180,7 +180,7 @@ private fun WidgetSlider(
 @Composable
 private fun WidgetCard(kind: WidgetSettingsKind, onClick: () -> Unit) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
     ) {
         Row(

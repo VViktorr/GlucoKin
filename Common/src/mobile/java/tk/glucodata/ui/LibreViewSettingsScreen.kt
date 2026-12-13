@@ -227,7 +227,7 @@ fun LibreViewSettingsScreen(navController: NavController) {
                     }
                 },
                 icon = Symbols.KeyFilled,
-                iconTint = MaterialTheme.colorScheme.secondary,
+                iconTint = MaterialTheme.colorScheme.primary,
                 position = CardPosition.SINGLE,
                 enabled = !isBusy
             )
@@ -494,7 +494,7 @@ fun LibreViewSettingsScreen(navController: NavController) {
                     checked = isRussia,
                     onCheckedChange = { isRussia = it; regionEdited = true },
                     icon = Symbols.PublicFilled,
-                    iconTint = MaterialTheme.colorScheme.secondary,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     position = CardPosition.TOP
                 )
                 SettingsSwitchItem(
@@ -503,7 +503,7 @@ fun LibreViewSettingsScreen(navController: NavController) {
                     checked = libreCurrent,
                     onCheckedChange = { libreCurrent = it },
                     icon = Symbols.ShowChartFilled,
-                    iconTint = MaterialTheme.colorScheme.secondary,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     position = CardPosition.MIDDLE
                 )
                 SettingsSwitchItem(
@@ -512,7 +512,7 @@ fun LibreViewSettingsScreen(navController: NavController) {
                     checked = libreIsViewed,
                     onCheckedChange = { libreIsViewed = it },
                     icon = Symbols.VisibilityFilled,
-                    iconTint = MaterialTheme.colorScheme.secondary,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     position = CardPosition.MIDDLE
                 )
                 SettingsSwitchItem(
@@ -521,7 +521,7 @@ fun LibreViewSettingsScreen(navController: NavController) {
                     checked = sendNumbers,
                     onCheckedChange = { sendNumbers = it },
                     icon = Symbols.InsightsFilled,
-                    iconTint = MaterialTheme.colorScheme.secondary,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     position = CardPosition.MIDDLE
                 )
                 SettingsSwitchItem(
@@ -530,7 +530,7 @@ fun LibreViewSettingsScreen(navController: NavController) {
                     checked = stopAtOfficialEnd,
                     onCheckedChange = { stopAtOfficialEnd = it },
                     icon = Symbols.EventBusyFilled,
-                    iconTint = MaterialTheme.colorScheme.secondary,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     position = CardPosition.BOTTOM,
                     searchAnchor = SettingsSearchAnchors.LIBREVIEW_OFFICIAL_END
                 )

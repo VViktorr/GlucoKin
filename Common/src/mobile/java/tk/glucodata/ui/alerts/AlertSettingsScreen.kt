@@ -584,7 +584,7 @@ fun AlertSettingsScreen(
                     title = stringResource(R.string.talker),
                     subtitle = stringResource(R.string.speakglucose) + " \u2022 " + stringResource(R.string.speakalarms),
                     icon = Symbols.VolumeUpFilled,
-                    iconTint = MaterialTheme.colorScheme.secondary,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     position = SettingsItemPosition.BOTTOM,
                     onClick = { navController.navigate("settings/alerts/talker") }
                 )

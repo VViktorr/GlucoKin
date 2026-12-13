@@ -99,7 +99,7 @@ fun QuietWindowCard(
     val chevron by animateFloatAsState(targetValue = if (expanded) 180f else 0f, label = "quietWindowChevron")
     var showTimePicker by remember { mutableStateOf(false) }
 
-    val accent = if (state.active) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = if (state.active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
 
     Surface(
         // A search result for the quiet window opens the card as well as pointing at it.

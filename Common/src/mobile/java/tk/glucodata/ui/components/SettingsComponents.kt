@@ -315,14 +315,11 @@ fun SettingsItem(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) {
-                    // An untinted row keeps a bare glyph on the card colour: the tile's wash is
-                    // what says "this row belongs to a coloured group".
-                    val tint = iconTint ?: MaterialTheme.colorScheme.onSurfaceVariant
+                    val tint = iconTint ?: MaterialTheme.colorScheme.primary
                     IconTile(
                         icon = icon,
                         tint = tint,
                         motionTrigger = iconPress.collectIsPressedAsState().value,
-                        containerColor = if (iconTint != null) tint.copy(alpha = IconTileDefaults.ContainerAlpha) else Color.Transparent,
                     )
                     Spacer(Modifier.width(IconTileDefaults.Gap))
                 }

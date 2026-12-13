@@ -1809,7 +1809,7 @@ private fun PinnedMetricPickerSheet(
                             var menuOpen by remember(metric) { mutableStateOf(false) }
                             Row(
                                 modifier = Modifier.fillMaxWidth().height(EditorRowHeight)
-                                    .background(if (dragging) MaterialTheme.colorScheme.secondaryContainer
+                                    .background(if (dragging) MaterialTheme.colorScheme.primaryContainer
                                         else androidx.compose.ui.graphics.Color.Transparent, MaterialTheme.shapes.medium),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {

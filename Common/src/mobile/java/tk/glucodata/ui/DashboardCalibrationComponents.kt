@@ -43,8 +43,8 @@ internal fun DashboardCalibrationActions(
             )),
             contentPadding = ButtonDefaults.ContentPadding,
             colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             )
         ) {
             Icon(Symbols.DeleteFilled, contentDescription = null, modifier = Modifier.size(18.dp))

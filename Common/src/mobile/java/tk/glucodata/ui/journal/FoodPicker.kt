@@ -611,10 +611,10 @@ private fun FoodResultRow(
         accent?.let { lerp(baseColor, it, 0.18f) } ?: baseColor,
         ExpressiveMotion.fastEffects(), label = "foodAddedRow")
     val buttonColor by animateColorAsState(
-        if (added) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+        if (added) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
         ExpressiveMotion.fastEffects(), label = "foodAddedButton")
     val buttonContent by animateColorAsState(
-        if (added) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
+        if (added) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
         ExpressiveMotion.fastEffects(), label = "foodAddedButtonContent")
     Surface(
         onClick = onSelect,
