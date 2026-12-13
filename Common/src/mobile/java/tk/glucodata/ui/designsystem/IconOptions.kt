@@ -33,7 +33,7 @@ internal fun IconOptions(options: Controls, change: (Controls) -> Unit) {
         }
     }
     if (options.iconMotion != 0) {
-        ProfileSlider(R.string.design_icon_speed, options.iconSpeed, 200, "%", 50) {
+        ProfileSlider(R.string.design_icon_speed, options.iconSpeed, iconSpeedRange.last, "%", iconSpeedRange.first) {
             change(options.copy(iconSpeed = it))
         }
         Text(stringResource(R.string.design_icon_try), style = MaterialTheme.typography.bodyMedium)

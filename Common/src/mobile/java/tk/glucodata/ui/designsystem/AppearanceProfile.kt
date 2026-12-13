@@ -4,6 +4,8 @@ import org.json.JSONObject
 import tk.glucodata.FontCatalog
 import tk.glucodata.ui.ThemeMode
 
+internal val iconSpeedRange = 20..150
+
 internal data class Controls(
     val corners: Int = 100,
     val buttons: Int = 50,
@@ -54,7 +56,7 @@ internal data class Controls(
         require(fabTone in 0..3 && fabScale in 80..120)
         require(barTitlePercent in 80..120 && actionCorners in -1..50 && actionPressed in 0..50)
         require(dialogDp in 0..40 && sheetDp in 0..40 && fieldDp in 0..24 && menuDp in 0..24)
-        require(iconMotion in 0..2 && iconSpeed in 50..200 && readingSize in 75..120)
+        require(iconMotion in 0..2 && iconSpeed in iconSpeedRange && readingSize in 75..120)
         require(readingFont.isEmpty() || FontCatalog.Family.values().any { it.name == readingFont })
         require(contentBorderDp in 0..3 && contentShadowDp in 0..6 && controlSpeed in 50..200)
         require(settingsBorderDp in 0..3 && settingsShadowDp in 0..6)
@@ -175,7 +177,7 @@ internal data class AppearanceProfile(
                 json.optInt("contentShadowDp", 0),
                 json.optInt("controlSpeed", 100),
                 json.optInt("iconMotion", 2),
-                json.optInt("iconSpeed", 100),
+                json.optInt("iconSpeed", 100).coerceIn(iconSpeedRange),
                 json.optBoolean("selectedLabelOnly", false),
                 json.optInt("readingSize", 100),
                 json.optBoolean("readingBold", false),

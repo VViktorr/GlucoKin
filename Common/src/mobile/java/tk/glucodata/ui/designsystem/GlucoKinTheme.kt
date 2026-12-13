@@ -58,7 +58,7 @@ internal object Design {
             contentShadowDp = (values["contentShadowDp"] as? Int)?.takeIf { it in 0..6 } ?: defaults.contentShadowDp,
             controlSpeed = (values["controlSpeed"] as? Int)?.takeIf { it in 50..200 } ?: defaults.controlSpeed,
             iconMotion = (values["iconMotion"] as? Int)?.takeIf { it in 0..2 } ?: defaults.iconMotion,
-            iconSpeed = (values["iconSpeed"] as? Int)?.takeIf { it in 50..200 } ?: defaults.iconSpeed,
+            iconSpeed = (values["iconSpeed"] as? Int)?.coerceIn(iconSpeedRange) ?: defaults.iconSpeed,
             selectedLabelOnly = (values["selectedLabelOnly"] as? Boolean) ?: defaults.selectedLabelOnly,
             readingSize = (values["readingSize"] as? Int)?.takeIf { it in 75..120 } ?: defaults.readingSize,
             readingBold = (values["readingBold"] as? Boolean) ?: defaults.readingBold,
