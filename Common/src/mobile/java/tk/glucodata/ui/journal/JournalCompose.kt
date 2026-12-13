@@ -1635,6 +1635,8 @@ private fun JournalDoseAssistCard(
     }
 
     Surface(
+        border = tk.glucodata.ui.designsystem.contentBorder(),
+        shadowElevation = tk.glucodata.ui.designsystem.contentShadow(),
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.68f),
         shape = RoundedCornerShape(LocalSkin.current.radius(20.dp))
@@ -2499,6 +2501,8 @@ private fun JournalDateTimeCard(
     onTimeLongClick: () -> Unit
 ) {
     Surface(
+        border = tk.glucodata.ui.designsystem.contentBorder(),
+        shadowElevation = tk.glucodata.ui.designsystem.contentShadow(),
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(LocalSkin.current.radius(16.dp))
@@ -2608,6 +2612,8 @@ private fun JournalInsulinWindowCard(
     )
 
     Surface(
+        border = tk.glucodata.ui.designsystem.contentBorder(),
+        shadowElevation = tk.glucodata.ui.designsystem.contentShadow(),
         modifier = Modifier
             .animateContentSize(
                 animationSpec = spring(

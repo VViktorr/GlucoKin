@@ -42,11 +42,11 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
         area == Area.NAV -> colors.surfaceContainer
         else -> colors.surfaceContainerHigh
     }
-    val contentCard = area == Area.BARS || area == Area.SENSORS || area == Area.STATS
+    val contentCard = area == Area.CHART || area == Area.BARS || area == Area.SENSORS || area == Area.STATS
     Surface(color = background, contentColor = ink,
         border = when {
             area == Area.APP -> settingsCardBorder()
-            contentCard -> contentBorder()
+            contentCard -> contentBorder(background = background)
             else -> null
         },
         shadowElevation = when {

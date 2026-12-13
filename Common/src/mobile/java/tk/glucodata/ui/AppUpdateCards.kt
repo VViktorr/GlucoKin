@@ -2,8 +2,8 @@
 
 package tk.glucodata.ui
 
-import tk.glucodata.ui.components.settingsOnlyBorder
-import tk.glucodata.ui.components.settingsOnlyShadow
+import tk.glucodata.ui.components.areaCardBorder
+import tk.glucodata.ui.components.areaCardShadow
 import androidx.compose.material3.LinearWavyProgressIndicator
 import tk.glucodata.ui.components.IconButtonTooltip
 import android.content.ActivityNotFoundException
@@ -449,8 +449,8 @@ internal fun AppUpdateCard(
         } else {
             MaterialTheme.colorScheme.surfaceContainerHigh
         },
-        border = settingsOnlyBorder(BorderStroke(1.dp, accent.copy(alpha = 0.22f))),
-        shadowElevation = settingsOnlyShadow()
+        border = areaCardBorder(BorderStroke(1.dp, accent.copy(alpha = 0.22f))),
+        shadowElevation = areaCardShadow()
     ) {
         Row(modifier = Modifier.padding(16.dp)) {
             if (icon != null) {

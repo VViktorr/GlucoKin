@@ -1,7 +1,7 @@
 package tk.glucodata.ui.calibration
 
-import tk.glucodata.ui.components.settingsOnlyBorder
-import tk.glucodata.ui.components.settingsOnlyShadow
+import tk.glucodata.ui.components.areaCardBorder
+import tk.glucodata.ui.components.areaCardShadow
 import android.graphics.Paint
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.Canvas
@@ -421,8 +421,8 @@ private fun CalibrationMetricTile(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        border = settingsOnlyBorder(),
-        shadowElevation = settingsOnlyShadow(),
+        border = areaCardBorder(),
+        shadowElevation = areaCardShadow(),
         modifier = modifier.heightIn(min = 64.dp),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow

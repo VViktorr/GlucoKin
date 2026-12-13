@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,9 +13,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 internal fun effectControls() = LocalPreviewControls.current ?: Design.controls
 
 @Composable
-internal fun contentBorder(): BorderStroke? {
+internal fun contentBorder(
+    background: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    status: BorderStroke? = null
+): BorderStroke? {
     val width = effectControls().contentBorderDp
-    return if (width == 0) null else BorderStroke(width.dp, MaterialTheme.colorScheme.outlineVariant)
+    if (status != null) return BorderStroke(maxOf(width.dp, status.width), status.brush)
+    if (width == 0) return null
+    val scheme = MaterialTheme.colorScheme
+    val surface = background.compositeOver(scheme.surface)
+    val color = if (contrastRatio(scheme.outlineVariant, surface) >= 2f) scheme.outlineVariant
+        else scheme.outline
+    return BorderStroke(width.dp, color)
 }
 
 @Composable

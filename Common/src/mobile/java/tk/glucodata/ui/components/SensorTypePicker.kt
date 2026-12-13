@@ -129,6 +129,8 @@ private fun SensorTypeItem(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Surface(
+        border = tk.glucodata.ui.designsystem.contentBorder(),
+        shadowElevation = tk.glucodata.ui.designsystem.contentShadow(),
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = itemMinHeight),

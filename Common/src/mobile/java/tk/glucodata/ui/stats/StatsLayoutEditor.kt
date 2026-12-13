@@ -42,6 +42,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -300,13 +301,17 @@ private fun EditorRow(
         },
         label = "editorRowContainer"
     )
-    val elevation: Dp by animateDpAsState(if (dragging) 6.dp else 0.dp, label = "editorRowLift")
+    val resting = tk.glucodata.ui.designsystem.contentShadow()
+    val outline = tk.glucodata.ui.designsystem.contentBorder(background = container)
+    val rowShape = statsCardShape(20.dp, 12.dp)
+    val elevation: Dp by animateDpAsState(if (dragging) resting + 6.dp else resting, label = "editorRowLift")
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(EditorRowHeight)
-            .graphicsLayer { shadowElevation = elevation.toPx() }
-            .clip(statsCardShape(20.dp, 12.dp))
+            .graphicsLayer { shape = rowShape; shadowElevation = elevation.toPx() }
+            .clip(rowShape)
+            .then(if (outline != null) Modifier.border(outline, rowShape) else Modifier)
             .background(container)
             .padding(start = 8.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically

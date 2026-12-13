@@ -2263,7 +2263,7 @@ fun SensorCard(
             .fillMaxWidth()
             .padding(horizontal = 0.dp, vertical = 4.dp), 
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = tk.glucodata.ui.designsystem.contentBorder(),
+        border = tk.glucodata.ui.designsystem.contentBorder(background = containerColor),
         elevation = CardDefaults.cardElevation(defaultElevation = tk.glucodata.ui.designsystem.contentShadow()),
         shape = RoundedCornerShape(LocalSkin.current.radius(28.dp))
     ) {

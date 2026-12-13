@@ -195,9 +195,10 @@ private fun SetupAlternativeCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    OutlinedCard(
+    androidx.compose.material3.Card(
+        colors = androidx.compose.material3.CardDefaults.outlinedCardColors(),
         shape = tk.glucodata.ui.designsystem.profileCardShape(12.dp),
-        border = tk.glucodata.ui.designsystem.contentBorder() ?: androidx.compose.material3.CardDefaults.outlinedCardBorder(enabled = true),
+        border = tk.glucodata.ui.designsystem.contentBorder(),
         elevation = androidx.compose.material3.CardDefaults.outlinedCardElevation(defaultElevation = tk.glucodata.ui.designsystem.contentShadow()),
         onClick = onClick,
         modifier = modifier.fillMaxWidth()

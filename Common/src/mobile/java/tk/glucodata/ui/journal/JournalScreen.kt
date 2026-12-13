@@ -647,6 +647,8 @@ private fun JournalMetricsPanel(
         AnimatedVisibility(visible = iobDetailsExpanded && activeInsulin != null) {
             activeInsulin?.let { summary ->
                 Surface(
+                    border = tk.glucodata.ui.designsystem.contentBorder(),
+                    shadowElevation = tk.glucodata.ui.designsystem.contentShadow(),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(LocalSkin.current.radius(16.dp)),
                     color = journalTypeSelectedContainerColor(

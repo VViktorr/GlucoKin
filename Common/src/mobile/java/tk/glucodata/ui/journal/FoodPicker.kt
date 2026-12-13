@@ -617,8 +617,8 @@ private fun FoodResultRow(
         if (added) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
         ExpressiveMotion.fastEffects(), label = "foodAddedButtonContent")
     Surface(
-        border = tk.glucodata.ui.components.settingsOnlyBorder(),
-        shadowElevation = tk.glucodata.ui.components.settingsOnlyShadow(),
+        border = tk.glucodata.ui.components.areaCardBorder(),
+        shadowElevation = tk.glucodata.ui.components.areaCardShadow(),
         onClick = onSelect,
         modifier = Modifier.fillMaxWidth().semantics {
             selected = added

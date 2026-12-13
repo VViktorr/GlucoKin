@@ -2,8 +2,8 @@
 
 package tk.glucodata.ui
 
-import tk.glucodata.ui.components.settingsOnlyBorder
-import tk.glucodata.ui.components.settingsOnlyShadow
+import tk.glucodata.ui.components.areaCardBorder
+import tk.glucodata.ui.components.areaCardShadow
 import tk.glucodata.ui.components.settingsCardBorder
 import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.IconButtonTooltip
@@ -446,8 +446,8 @@ private fun CgmReadinessSummaryCard(
         } else {
             MaterialTheme.colorScheme.surfaceContainerHigh
         },
-        border = settingsOnlyBorder(if (elevated) null else BorderStroke(1.dp, primaryColor.copy(alpha = 0.24f))),
-        shadowElevation = maxOf(settingsOnlyShadow(), if (elevated) 1.dp else 0.dp)
+        border = areaCardBorder(if (elevated) null else BorderStroke(1.dp, primaryColor.copy(alpha = 0.24f))),
+        shadowElevation = maxOf(areaCardShadow(), if (elevated) 1.dp else 0.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.Top) {

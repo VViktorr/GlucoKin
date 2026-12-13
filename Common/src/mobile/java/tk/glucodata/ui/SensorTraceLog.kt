@@ -237,7 +237,11 @@ internal fun SensorConnectionLogPanel(
     val name = sensor.serial
     androidx.compose.material3.Card(
         modifier = modifier.fillMaxWidth().padding(top = 12.dp),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        shape = tk.glucodata.ui.designsystem.profileCardShape(28.dp),
+        border = tk.glucodata.ui.designsystem.contentBorder(),
+        elevation = androidx.compose.material3.CardDefaults.cardElevation(
+            defaultElevation = tk.glucodata.ui.designsystem.contentShadow()
+        ),
         colors = androidx.compose.material3.CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),

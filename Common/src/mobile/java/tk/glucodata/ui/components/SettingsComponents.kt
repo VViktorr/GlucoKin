@@ -724,11 +724,13 @@ internal fun settingsCardShadow(): Dp =
 @Composable
 private fun settingsRadius() = LocalSkin.current.radius(12.dp, tk.glucodata.ui.designsystem.effectControls().corners)
 
-// Shared banners and rows also appear outside Settings. Preserve their original styling there.
+// Shared cards follow the active screen, including the journal and the sensor carousel.
 @Composable
-internal fun settingsOnlyBorder(status: androidx.compose.foundation.BorderStroke? = null) =
-    if (LocalArea.current == Area.SETTINGS) settingsCardBorder(status) else status
+internal fun areaCardBorder(status: androidx.compose.foundation.BorderStroke? = null) =
+    if (LocalArea.current == Area.SETTINGS) settingsCardBorder(status)
+    else tk.glucodata.ui.designsystem.contentBorder(status = status)
 
 @Composable
-internal fun settingsOnlyShadow() =
-    if (LocalArea.current == Area.SETTINGS) settingsCardShadow() else 0.dp
+internal fun areaCardShadow() =
+    if (LocalArea.current == Area.SETTINGS) settingsCardShadow()
+    else tk.glucodata.ui.designsystem.contentShadow()

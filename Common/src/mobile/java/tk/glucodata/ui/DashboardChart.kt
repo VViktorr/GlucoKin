@@ -852,7 +852,8 @@ fun DashboardChartSection(
             modifier = modifier,
             shape = RoundedCornerShape(cornerRadius),
             color = containerColor,
-            shadowElevation = 0.dp
+            border = tk.glucodata.ui.designsystem.contentBorder(),
+            shadowElevation = tk.glucodata.ui.designsystem.contentShadow()
         ) {
             chartContent()
         }

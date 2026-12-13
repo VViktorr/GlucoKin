@@ -1,7 +1,7 @@
 package tk.glucodata.ui.calibration
 
-import tk.glucodata.ui.components.settingsOnlyBorder
-import tk.glucodata.ui.components.settingsOnlyShadow
+import tk.glucodata.ui.components.areaCardBorder
+import tk.glucodata.ui.components.areaCardShadow
 import tk.glucodata.ui.components.StyledSettingsCard
 import tk.glucodata.ui.components.StyledRadioButton
 import tk.glucodata.ui.components.rememberAdaptiveModalSheetState
@@ -808,8 +808,8 @@ private fun CalibrationAlgorithmCard(
     )
 
     Surface(
-        border = settingsOnlyBorder(),
-        shadowElevation = settingsOnlyShadow(),
+        border = areaCardBorder(),
+        shadowElevation = areaCardShadow(),
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = cardAlpha },
@@ -993,8 +993,8 @@ private fun CalibrationDiagnosticsPanel(
     }
 
     Surface(
-        border = settingsOnlyBorder(),
-        shadowElevation = settingsOnlyShadow(),
+        border = areaCardBorder(),
+        shadowElevation = areaCardShadow(),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
@@ -1272,8 +1272,8 @@ private fun CalibrationItemContent(
     val cardAlpha = if (cal.isEnabled) 1f else 0.6f
     
     Surface(
-        border = settingsOnlyBorder(),
-        shadowElevation = settingsOnlyShadow(),
+        border = areaCardBorder(),
+        shadowElevation = areaCardShadow(),
         shape = RoundedCornerShape(12.dp),
         color = when {
             isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
@@ -1566,8 +1566,8 @@ private fun CalibrationTransferAction(
     }
 
     Surface(
-        border = settingsOnlyBorder(),
-        shadowElevation = settingsOnlyShadow(),
+        border = areaCardBorder(),
+        shadowElevation = areaCardShadow(),
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
         color = containerColor,
@@ -1640,8 +1640,8 @@ private fun ClearOptionsBottomSheet(
             // Clear Disabled Only
             if (disabledCount > 0) {
                 Surface(
-                    border = settingsOnlyBorder(),
-                    shadowElevation = settingsOnlyShadow(),
+                    border = areaCardBorder(),
+                    shadowElevation = areaCardShadow(),
                     onClick = onClearDisabled,
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -1675,8 +1675,8 @@ private fun ClearOptionsBottomSheet(
             
             // Clear All
             Surface(
-                border = settingsOnlyBorder(),
-                shadowElevation = settingsOnlyShadow(),
+                border = areaCardBorder(),
+                shadowElevation = areaCardShadow(),
                 onClick = onClearAll,
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f),

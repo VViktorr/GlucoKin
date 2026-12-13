@@ -515,6 +515,8 @@ internal fun StatsExportSheetContent(
             if (!isLibreView) {
                 // 4. Paper Size inline row
                 Surface(
+                    border = tk.glucodata.ui.designsystem.contentBorder(),
+                    shadowElevation = tk.glucodata.ui.designsystem.contentShadow(),
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier.fillMaxWidth()
@@ -834,6 +836,8 @@ private fun CollapsibleSheetCard(
     content: @Composable () -> Unit
 ) {
     Surface(
+        border = tk.glucodata.ui.designsystem.contentBorder(),
+        shadowElevation = tk.glucodata.ui.designsystem.contentShadow(),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier.fillMaxWidth()
