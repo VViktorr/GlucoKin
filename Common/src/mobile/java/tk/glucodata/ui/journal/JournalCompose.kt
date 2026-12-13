@@ -443,15 +443,31 @@ fun JournalEntrySheet(
     var showTimePicker by remember(existingEntry?.id, initialType, selectedTimestamp) { mutableStateOf(false) }
     var noteFieldFocused by remember(existingEntry?.id) { mutableStateOf(false) }
     val selectedInsulinPreset = draft.insulinPresetId?.let(presetsById::get)
-    var linkBasal by remember(draft.insulinPresetId, draft.timestamp) { mutableStateOf<String?>(null) }
-    val saveInputs = draft.toInputs(unit, sensorSerialProvider(), presetsById, foodMacrosEnabled)
+    val basalId = selectedInsulinPreset?.takeIf {
+        draft.type == JournalEntryType.INSULIN && isDailyBasal(it)
+    }?.id
+    // Keep this outside the lazy row so scrolling to the footer cannot lose the plan.
+    var activePlan by remember(context, basalId) {
+        mutableStateOf(basalId?.let { BasalReminder.plan(context, it) })
+    }
+    androidx.compose.runtime.DisposableEffect(context, basalId) {
+        val remove = basalId?.let { id ->
+            BasalReminder.observePlan(context, id) { activePlan = BasalReminder.plan(context, id) }
+        }
+        onDispose { remove?.invoke() }
+    }
+    var recordDose by remember(activePlan, basalId, existingEntry?.id) { mutableStateOf(false) }
+    var linkBasal by remember(activePlan, draft.insulinPresetId, draft.timestamp) { mutableStateOf<String?>(null) }
+    val scheduledNewEntry = existingEntry == null && activePlan != null
+    val planOnly = scheduledNewEntry && !recordDose
+    val saveInputs = if (planOnly) emptyList() else draft.toInputs(unit, sensorSerialProvider(), presetsById, foodMacrosEnabled)
         .map { input ->
-            if (linkBasal != null && input.id == null && input.type == JournalEntryType.INSULIN && input.insulinPresetId != null &&
+            if (recordDose && linkBasal != null && input.id == null && input.type == JournalEntryType.INSULIN && input.insulinPresetId != null &&
                 BasalReminder.plan(context, input.insulinPresetId) != null)
                 input.copy(sourceRecordId = BasalReminder.key(input.insulinPresetId, requireNotNull(linkBasal)))
             else input
         }
-    val canSave = saveInputs.isNotEmpty()
+    val canSave = planOnly || saveInputs.isNotEmpty()
     val calculatorProfile = remember(doseProfile, draft.timestamp) {
         doseProfile?.at(draft.timestamp)?.takeIf {
             it.enabled &&
@@ -712,9 +728,18 @@ fun JournalEntrySheet(
                     }
                     if (selectedInsulinPreset != null && isDailyBasal(selectedInsulinPreset)) {
                         journalSheetItem(formFocus, key = "basal_reminder") {
-                            BasalPlanRow(selectedInsulinPreset, existingEntry == null &&
-                                BasalReminder.day(draft.timestamp) == BasalReminder.day(System.currentTimeMillis()),
-                                linkBasal) { linkBasal = it }
+                            BasalPlanRow(
+                                preset = selectedInsulinPreset,
+                                plan = activePlan,
+                                newEntry = existingEntry == null,
+                                todayEntry = BasalReminder.day(draft.timestamp) == BasalReminder.day(System.currentTimeMillis()),
+                                recordDose = recordDose,
+                                linked = linkBasal,
+                                onRecordDose = { recordDose = it; linkBasal = null },
+                                onLink = { linkBasal = it },
+                                onPlanChanged = { activePlan = it; recordDose = false; linkBasal = null },
+                                dismissEditor = onDismiss
+                            )
                         }
                     }
                     val windowPresets = when {
@@ -948,7 +973,9 @@ fun JournalEntrySheet(
                 )
                 Button(
                     onClick = {
-                        if (canSave) {
+                        if (planOnly) {
+                            onDismiss()
+                        } else if (canSave) {
                             if (saveInputs.size > 1) {
                                 onSaveEntries?.invoke(saveInputs) ?: saveInputs.forEach(onSave)
                             } else {
@@ -983,7 +1010,11 @@ fun JournalEntrySheet(
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = stringResource(R.string.save))
+                    Text(text = stringResource(when {
+                        planOnly -> R.string.basal_done
+                        scheduledNewEntry -> R.string.basal_save_dose
+                        else -> R.string.save
+                    }))
                 }
             }
         }

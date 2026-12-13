@@ -976,14 +976,21 @@ fun MainApp(themeMode: ThemeMode, onThemeChanged: (ThemeMode) -> Unit) {
     }
 
     val onNavigate = { route: String ->
-        val parentOfCurrent = getParentRoute(currentRoute)
-        val isOnSubpageOf = parentOfCurrent == route
+        // An alarm opened from the insulin editor belongs to no tab stack.
+        // Remove it before saveState can attach it to the originating tab.
+        val shortcut = currentRoute == "settings/alerts" &&
+            currentBackStackEntry?.savedStateHandle?.get<Long>("basalAlarmId") != null
+        if (shortcut) navController.popBackStack()
+        val origin = navController.currentDestination?.route
+        val isOnSubpageOf = getParentRoute(origin) == route && origin != route
 
         when {
+            shortcut && origin == route -> Unit
+            shortcut && route == "dashboard" -> navController.popBackStack("dashboard", inclusive = false)
             // If we're on a subpage of the clicked nav item, pop back to it
             isOnSubpageOf -> navController.popBackStack(route, inclusive = false)
             // If we're on a different top-level or subpage, navigate normally
-            currentRoute != route -> navController.navigate(route) {
+            origin != route -> navController.navigate(route) {
                 popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                 launchSingleTop = true
                 restoreState = true

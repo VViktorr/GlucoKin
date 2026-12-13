@@ -2,6 +2,7 @@
 
 package tk.glucodata.ui.journal
 
+import androidx.compose.foundation.selection.toggleable
 import android.app.TimePickerDialog
 import android.app.NotificationManager
 import android.provider.Settings
@@ -67,14 +68,19 @@ private fun validDose(text: String) = text.replace(',','.').toFloatOrNull()?.let
 internal val LocalBasalAlarmNavigation = staticCompositionLocalOf<(Long) -> Unit> { {} }
 
 @Composable
-internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked: String?, onLink: (String?)->Unit) {
+internal fun BasalPlanRow(
+    preset: JournalInsulinPreset,
+    plan: BasalPlan?,
+    newEntry: Boolean,
+    todayEntry: Boolean,
+    recordDose: Boolean,
+    linked: String?,
+    onRecordDose: (Boolean) -> Unit,
+    onLink: (String?) -> Unit,
+    onPlanChanged: (BasalPlan?) -> Unit,
+    dismissEditor: () -> Unit
+) {
     val context = LocalContext.current
-    var plan by remember(preset.id) { mutableStateOf(BasalReminder.plan(context,preset.id)) }
-    DisposableEffect(context, preset.id) {
-        onDispose(BasalReminder.observePlan(context, preset.id) {
-            plan = BasalReminder.plan(context, preset.id)
-        })
-    }
     var editing by rememberSaveable(preset.id) { mutableStateOf(false) }
     val label = stringResource(R.string.basal_plan)
     Column {
@@ -83,27 +89,35 @@ internal fun BasalPlanRow(preset: JournalInsulinPreset, manual: Boolean, linked:
                 tk.glucodata.ui.components.StyledSwitch(checked = plan != null, onCheckedChange = { enable ->
                     if (enable) editing = true else plan?.let {
                         BasalReminder.setEnabled(context,it,false)
-                        plan = null
-                        onLink(null)
+                        onPlanChanged(null)
                     }
                 })
             })
         if (plan != null || BasalReminder.savedPlan(context, preset.id) != null) {
             val navigate = LocalBasalAlarmNavigation.current
-            TextButton(onClick = { navigate(preset.id) }) {
+            TextButton(onClick = { dismissEditor(); navigate(preset.id) }) {
                 Text(stringResource(R.string.basal_alarm_settings))
             }
         }
         val today = LocalDate.now()
         val active = plan
-        if (manual && active != null) for (slot in active.slots(today)) {
+        if (newEntry && active != null) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.basal_record_dose)) },
+                supportingContent = { Text(stringResource(R.string.basal_schedule_hint)) },
+                trailingContent = { Checkbox(recordDose, null) },
+                modifier = Modifier.toggleable(value = recordDose, role = androidx.compose.ui.semantics.Role.Checkbox,
+                    onValueChange = onRecordDose)
+            )
+        }
+        if (newEntry && recordDose && todayEntry && active != null) for (slot in active.slots(today)) {
             val occurrence = active.occurrence(today,slot)
             ListItem(headlineContent = { Text(stringResource(R.string.basal_link) + " · " + clock(slot)) },
             trailingContent = { Checkbox(linked == occurrence,{ onLink(if (it) occurrence else null) }) }, modifier = Modifier.clickable { onLink(if (linked == occurrence) null else occurrence) })
         }
     }
     if (editing) ReminderEditor(preset, BasalReminder.savedPlan(context, preset.id), { editing = false }) {
-        plan = it
+        onPlanChanged(it)
         editing = false
     }
 }

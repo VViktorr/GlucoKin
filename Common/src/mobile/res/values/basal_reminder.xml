@@ -28,4 +28,8 @@
     <string name="medication_dismiss">Dismiss</string>
     <string name="basal_channel_warning">Enable notifications and set the Other medications channel to high importance for full-screen alarms.</string>
     <string name="medication_replay">Replay bottle and tablets animation</string>
+    <string name="basal_done">Done</string>
+    <string name="basal_record_dose">Record a dose I have taken</string>
+    <string name="basal_schedule_hint">The schedule is saved. Only select this to add a dose to your history.</string>
+    <string name="basal_save_dose">Save administered dose</string>
 </resources>
