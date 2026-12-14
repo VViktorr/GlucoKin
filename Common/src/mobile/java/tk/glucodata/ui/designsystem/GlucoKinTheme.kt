@@ -73,8 +73,6 @@ internal object Design {
             barBold = (values["barBold"] as? Boolean) ?: defaults.barBold,
             barSolid = (values["barSolid"] as? Boolean) ?: defaults.barSolid,
             barDivider = (values["barDivider"] as? Boolean) ?: defaults.barDivider,
-            actionCorners = (values["actionCorners"] as? Int)?.takeIf { it in -1..50 } ?: defaults.actionCorners,
-            actionPressed = (values["actionPressed"] as? Int)?.takeIf { it in 0..50 } ?: defaults.actionPressed,
             fabTone = (values["fabTone"] as? Int)?.takeIf { it in 0..3 } ?: defaults.fabTone,
             fabScale = (values["fabScale"] as? Int)?.takeIf { it in 80..120 } ?: defaults.fabScale,
             fabSpin = (values["fabSpin"] as? Boolean) ?: defaults.fabSpin,
@@ -135,8 +133,7 @@ internal object Design {
             .putBoolean("barBold", options.barBold)
             .putBoolean("barSolid", options.barSolid)
             .putBoolean("barDivider", options.barDivider)
-            .putInt("actionCorners", options.actionCorners)
-            .putInt("actionPressed", options.actionPressed)
+            .remove("actionCorners").remove("actionPressed")
             .putInt("fabTone", options.fabTone)
             .putInt("fabScale", options.fabScale)
             .putBoolean("fabSpin", options.fabSpin).apply()

@@ -91,10 +91,6 @@
     <string name="design_bar_bold">Pogrubiony tytuł</string>
     <string name="design_bar_solid">Zawsze pokazuj tło paska</string>
     <string name="design_bar_divider">Linia pod paskiem</string>
-    <string name="design_action_custom">Własny kształt przycisków z ikonami</string>
-    <string name="design_action_radius">Zaokrąglenie przycisku w spoczynku</string>
-    <string name="design_action_pressed">Zaokrąglenie podczas naciskania</string>
-    <string name="design_action_try">Przytrzymaj ikonę, aby sprawdzić jej kształt</string>
     <string name="design_fab">Przyciski FAB</string>
     <string name="design_fab_scale">Wielkość ikony</string>
     <string name="design_fab_spin">Obrót ikony przy rozwijaniu menu dziennika</string>

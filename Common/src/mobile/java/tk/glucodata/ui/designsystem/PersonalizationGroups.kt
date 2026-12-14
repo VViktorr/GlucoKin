@@ -42,7 +42,7 @@ internal fun AppearanceProfile.replaceDisabledFrom(source: AppearanceProfile): A
             PersonalizationGroup.FAB -> c.copy(fabScale = s.fabScale, fabTone = s.fabTone, fabSpin = s.fabSpin)
             PersonalizationGroup.TOOLBAR -> c.copy(
                 barTitlePercent = s.barTitlePercent, barBold = s.barBold, barSolid = s.barSolid,
-                barDivider = s.barDivider, actionCorners = s.actionCorners, actionPressed = s.actionPressed,
+                barDivider = s.barDivider,
                 navIconDp = s.navIconDp, navLabels = s.navLabels, selectedLabelOnly = s.selectedLabelOnly)
             PersonalizationGroup.INPUTS -> c.copy(sliderPercent = s.sliderPercent, choicePercent = s.choicePercent)
             PersonalizationGroup.MOTION -> c.copy(motion = s.motion, animationSpeed = s.animationSpeed, iconMotion = s.iconMotion)

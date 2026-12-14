@@ -34,17 +34,6 @@ internal fun ToolbarOptions(options: Controls, change: (Controls) -> Unit) {
     ProfileToggle(R.string.design_bar_bold, options.barBold, options.checkmark) { change(options.copy(barBold = it)) }
     ProfileToggle(R.string.design_bar_solid, options.barSolid, options.checkmark) { change(options.copy(barSolid = it)) }
     ProfileToggle(R.string.design_bar_divider, options.barDivider, options.checkmark) { change(options.copy(barDivider = it)) }
-    ProfileToggle(R.string.design_action_custom, options.actionCorners >= 0, options.checkmark) {
-        change(options.copy(actionCorners = if (it) options.buttons else -1))
-    }
-    if (options.actionCorners >= 0) {
-        ProfileSlider(R.string.design_action_radius, options.actionCorners, 50, "%") {
-            change(options.copy(actionCorners = it))
-        }
-        ProfileSlider(R.string.design_action_pressed, options.actionPressed, 50, "%") {
-            change(options.copy(actionPressed = it))
-        }
-    }
     CompositionLocalProvider(LocalPreviewControls provides options) {
         var alternate by remember { mutableStateOf(false) }
         Surface(color = if (options.barSolid) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent,
@@ -61,11 +50,10 @@ internal fun ToolbarOptions(options: Controls, change: (Controls) -> Unit) {
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )) {
                     Icon(if (alternate) Symbols.PaletteFilled else Symbols.SettingsFilled,
-                        stringResource(R.string.design_action_try))
+                        stringResource(R.string.design_toolbar))
                 }
             }
         }
         if (options.barDivider) HorizontalDivider()
-        Text(stringResource(R.string.design_action_try), style = MaterialTheme.typography.bodySmall)
     }
 }

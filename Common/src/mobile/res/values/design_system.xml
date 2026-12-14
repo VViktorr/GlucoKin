@@ -91,10 +91,6 @@
     <string name="design_bar_bold">Bold title</string>
     <string name="design_bar_solid">Always show bar background</string>
     <string name="design_bar_divider">Divider below the bar</string>
-    <string name="design_action_custom">Custom icon button shape</string>
-    <string name="design_action_radius">Button rounding at rest</string>
-    <string name="design_action_pressed">Button rounding when pressed</string>
-    <string name="design_action_try">Hold the icon to preview its shape</string>
     <string name="design_fab">FAB buttons</string>
     <string name="design_fab_scale">Icon size</string>
     <string name="design_fab_spin">Rotate the journal icon when opening</string>

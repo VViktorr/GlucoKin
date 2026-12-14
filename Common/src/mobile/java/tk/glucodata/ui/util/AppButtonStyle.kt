@@ -19,20 +19,12 @@ internal fun appButtonShapes() = with(effectControls()) {
 }
 
 @Composable
-internal fun appIconButtonShapes() = actionIconShapes(matchButton = true)
+internal fun appIconButtonShapes() = actionIconShapes()
 
 @Composable
-internal fun actionIconShapes(matchButton: Boolean = false) = with(effectControls()) {
-    when {
-        actionCorners >= 0 -> IconButtonDefaults.shapes(
-            shape = RoundedCornerShape(actionCorners),
-            pressedShape = RoundedCornerShape(actionPressed)
-        )
-        matchButton -> IconButtonDefaults.shapes(
-            shape = RoundedCornerShape(buttons), pressedShape = RoundedCornerShape(buttons)
-        )
-        else -> IconButtonDefaults.shapes()
-    }
+internal fun actionIconShapes() = with(effectControls()) {
+    val outline = RoundedCornerShape(buttons)
+    IconButtonDefaults.shapes(shape = outline, pressedShape = outline)
 }
 
 @Composable
