@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">Libre 2-Gerät erneut registrieren</string>
+    <string name="libreview_reregistering_libre2_device">Libre 2-Gerät wird erneut registriert…</string>
+    <string name="libreview_model_value">App-Modell in LibreView: %1$s</string>
+    <string name="libreview_uom_value">An LibreView gesendete Einheiten: %1$s</string>
+    <string name="libreview_region_value">LibreView-Region: %1$s</string>
+    <string name="libreview_identity_title">Geräteidentität für Libre 2</string>
+    <string name="libreview_identity_desc">Wenn Einstellungen ausgewählt ist, enthält die Hauptsicherung die gespeicherte LibreView-Verbindung und die Geräteidentität für Libre 2. Verwende die separate Datei nur zur Wiederherstellung ohne diese Sicherung. Gib nach einer Neuinstallation dieselbe E-Mail-Adresse ein, stelle die Datei vor dem Aktivieren des Uploads oder dem Anfordern einer Konto-ID wieder her und melde dich dann an.</string>
+    <string name="libreview_identity_already_present">Eine Geräteidentität für Libre 2 ist bereits gespeichert. Du kannst sie ohne Dateiimport weiterverwenden.</string>
+    <string name="libreview_identity_upload_active">Stelle die separate Identitätsdatei nach einer Neuinstallation wieder her, bevor du den Upload aktivierst.</string>
+    <string name="libreview_identity_export">Identität für Libre 2 exportieren</string>
+    <string name="libreview_identity_import">Identität für Libre 2 wiederherstellen</string>
+    <string name="libreview_identity_export_failed">Für diese E-Mail-Adresse ist keine Identität gespeichert oder die Datei konnte nicht geschrieben werden. Melde dich vor dem Export an und speichere die Einstellungen.</string>
+    <string name="libreview_identity_exported">Identität gespeichert. Bewahre die Datei vertraulich auf.</string>
+    <string name="libreview_identity_restored">Geräteidentität wiederhergestellt. Aktiviere LibreView und melde dich wie gewohnt an.</string>
+    <string name="libreview_identity_import_failed">Wiederherstellung abgelehnt: falsches Konto, ungültige Datei, Upload bereits aktiv oder andere Geräte-ID vorhanden. Führe die Wiederherstellung nach einer Neuinstallation vor der ersten Verbindung mit LibreView durch.</string>
+</resources>

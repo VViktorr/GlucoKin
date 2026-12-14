@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_info_action">Információ erről: %1$s</string>
+    <string name="dashboard_info_converter">Átváltja a glükózértéket mg/dL és mmol/L között. Adjon meg egy értéket bármelyik mezőben.</string>
+    <string name="dashboard_info_tir">A kiválasztott időszak hány százalékában volt a glükózszint a céltartományban.</string>
+    <string name="dashboard_info_average">A kiválasztott időszak glükózértékeinek átlaga.</string>
+    <string name="dashboard_info_gmi">A kiválasztott időszak átlagos szenzorglükóz-értékéből becsült glükózkezelési mutató.</string>
+    <string name="dashboard_info_median">A kiválasztott időszak nagyság szerint rendezett glükózértékeinek középső eleme.</string>
+    <string name="dashboard_info_low_episodes">Az alsó glükózküszöb alatti események száma a kiválasztott időszakban.</string>
+    <string name="dashboard_info_high_episodes">A felső glükózküszöb feletti események száma a kiválasztott időszakban.</string>
+    <string name="dashboard_tile_row">%1$d. sor</string>
+    <string name="dashboard_tile_move">Áthelyezés</string>
+</resources>

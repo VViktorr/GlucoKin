@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_info_action">关于%1$s</string>
+    <string name="dashboard_info_converter">在 mg/dL 和 mmol/L 之间换算血糖值。在任一输入框中输入数值即可。</string>
+    <string name="dashboard_info_tir">所选时段内血糖处于目标范围的时间百分比。</string>
+    <string name="dashboard_info_average">所选时段内血糖读数的平均值。</string>
+    <string name="dashboard_info_gmi">根据所选时段内传感器测得的平均血糖估算的血糖管理指标。</string>
+    <string name="dashboard_info_median">将所选时段内的血糖读数按大小排序后位于中间的数值。</string>
+    <string name="dashboard_info_low_episodes">所选时段内血糖低于低血糖阈值的事件次数。</string>
+    <string name="dashboard_info_high_episodes">所选时段内血糖高于高血糖阈值的事件次数。</string>
+    <string name="dashboard_tile_row">第 %1$d 行</string>
+    <string name="dashboard_tile_move">移动</string>
+</resources>

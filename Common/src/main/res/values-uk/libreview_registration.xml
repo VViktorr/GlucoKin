@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">Повторно зареєструвати пристрій Libre 2</string>
+    <string name="libreview_reregistering_libre2_device">Повторна реєстрація пристрою Libre 2…</string>
+    <string name="libreview_model_value">Модель застосунку LibreView: %1$s</string>
+    <string name="libreview_uom_value">Одиниці вимірювання, надіслані до LibreView: %1$s</string>
+    <string name="libreview_region_value">Регіон LibreView: %1$s</string>
+    <string name="libreview_identity_title">Ідентифікаційні дані пристрою Libre 2</string>
+    <string name="libreview_identity_desc">Якщо вибрати «Налаштування», основна резервна копія міститиме збережене підключення до LibreView та ідентифікаційні дані пристрою Libre 2. Використовуйте окремий файл лише для відновлення без цієї копії. Після нового встановлення введіть ту саму електронну адресу, відновіть файл до ввімкнення надсилання даних або запиту ID облікового запису, потім увійдіть.</string>
+    <string name="libreview_identity_already_present">Ідентифікаційні дані пристрою Libre 2 уже збережено. Їх можна використовувати без імпорту окремого файлу.</string>
+    <string name="libreview_identity_upload_active">Після нового встановлення відновіть окремий файл ідентифікаційних даних до ввімкнення надсилання даних.</string>
+    <string name="libreview_identity_export">Експорт ідентифікаційних даних Libre 2</string>
+    <string name="libreview_identity_import">Відновлення ідентифікаційних даних Libre 2</string>
+    <string name="libreview_identity_export_failed">Для цієї адреси немає збережених ідентифікаційних даних або не вдалося записати файл. Перед експортом увійдіть і збережіть налаштування.</string>
+    <string name="libreview_identity_exported">Дані збережено. Не передавайте файл іншим особам.</string>
+    <string name="libreview_identity_restored">Ідентифікаційні дані пристрою відновлено. Увімкніть LibreView і ввійдіть як зазвичай.</string>
+    <string name="libreview_identity_import_failed">Відновлення відхилено: хибний обліковий запис, недійсний файл, надсилання вже ввімкнено або є інший ID пристрою. Після нового встановлення виконайте відновлення до першого підключення до LibreView.</string>
+</resources>

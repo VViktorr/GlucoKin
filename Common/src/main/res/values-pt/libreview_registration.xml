@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">Voltar a registar o dispositivo Libre 2</string>
+    <string name="libreview_reregistering_libre2_device">A registar novamente o dispositivo Libre 2…</string>
+    <string name="libreview_model_value">Modelo da aplicação LibreView: %1$s</string>
+    <string name="libreview_uom_value">Unidades enviadas para o LibreView: %1$s</string>
+    <string name="libreview_region_value">Região do LibreView: %1$s</string>
+    <string name="libreview_identity_title">Identidade do dispositivo Libre 2</string>
+    <string name="libreview_identity_desc">Se selecionar Definições, a cópia de segurança principal inclui a ligação guardada ao LibreView e a identidade do dispositivo Libre 2. Use o ficheiro separado apenas se restaurar sem essa cópia. Após uma nova instalação, introduza o mesmo e-mail, restaure o ficheiro antes de ativar o envio ou pedir um ID de conta e depois inicie sessão.</string>
+    <string name="libreview_identity_already_present">Já existe uma identidade de dispositivo Libre 2 guardada. Pode continuar a usá-la sem importar um ficheiro separado.</string>
+    <string name="libreview_identity_upload_active">Após uma nova instalação, restaure o ficheiro de identidade separado antes de ativar o envio.</string>
+    <string name="libreview_identity_export">Exportar identidade do Libre 2</string>
+    <string name="libreview_identity_import">Restaurar identidade do Libre 2</string>
+    <string name="libreview_identity_export_failed">Não há identidade guardada para este e-mail ou não foi possível gravar o ficheiro. Inicie sessão e guarde as definições antes de exportar.</string>
+    <string name="libreview_identity_exported">Identidade guardada. Mantenha o ficheiro privado.</string>
+    <string name="libreview_identity_restored">Identidade do dispositivo restaurada. Ative o LibreView e inicie sessão como habitualmente.</string>
+    <string name="libreview_identity_import_failed">Restauro recusado: conta incorreta, ficheiro inválido, envio já ativo ou já existe outro ID de dispositivo. Após uma nova instalação, restaure antes da primeira ligação ao LibreView.</string>
+</resources>

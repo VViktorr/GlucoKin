@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">Libre 2 eszköz újbóli regisztrálása</string>
+    <string name="libreview_reregistering_libre2_device">Libre 2 eszköz újbóli regisztrálása…</string>
+    <string name="libreview_model_value">LibreView-alkalmazásmodell: %1$s</string>
+    <string name="libreview_uom_value">A LibreView rendszerbe küldött mértékegységek: %1$s</string>
+    <string name="libreview_region_value">LibreView-régió: %1$s</string>
+    <string name="libreview_identity_title">A Libre 2 eszköz azonosítóadatai</string>
+    <string name="libreview_identity_desc">A Beállítások kiválasztásakor a fő biztonsági mentés tartalmazza a mentett LibreView-kapcsolatot és a Libre 2 eszköz azonosítóadatait. A külön fájlt csak akkor használja, ha e mentés nélkül állítja vissza az adatokat. Friss telepítés után adja meg ugyanazt az e-mail-címet, állítsa vissza a fájlt a feltöltés engedélyezése vagy a fiókazonosító kérése előtt, majd jelentkezzen be.</string>
+    <string name="libreview_identity_already_present">A Libre 2 eszköz azonosítóadatai már mentve vannak. Külön fájl importálása nélkül is használhatja őket.</string>
+    <string name="libreview_identity_upload_active">Friss telepítés után a feltöltés engedélyezése előtt állítsa vissza az azonosítóadatokat tartalmazó külön fájlt.</string>
+    <string name="libreview_identity_export">Libre 2 azonosítóadatok exportálása</string>
+    <string name="libreview_identity_import">Libre 2 azonosítóadatok visszaállítása</string>
+    <string name="libreview_identity_export_failed">Ehhez az e-mail-címhez nincsenek mentett azonosítóadatok, vagy a fájl írása sikertelen volt. Exportálás előtt jelentkezzen be és mentse a beállításokat.</string>
+    <string name="libreview_identity_exported">Az azonosítóadatok mentve. A fájlt kezelje bizalmasan.</string>
+    <string name="libreview_identity_restored">Az eszköz azonosítóadatai helyreálltak. Engedélyezze a LibreView szolgáltatást, majd jelentkezzen be a szokásos módon.</string>
+    <string name="libreview_identity_import_failed">A visszaállítás elutasítva: hibás fiók, érvénytelen fájl, már engedélyezett feltöltés vagy eltérő eszközazonosító. Friss telepítés után az első LibreView-kapcsolat előtt végezze el a visszaállítást.</string>
+</resources>
