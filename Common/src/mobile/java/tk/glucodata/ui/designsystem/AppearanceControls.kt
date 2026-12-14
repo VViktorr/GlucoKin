@@ -81,7 +81,7 @@ internal fun FontOptions(profile: AppearanceProfile, update: (AppearanceProfile)
     var fonts by remember { mutableStateOf(false) }
     Box {
         SettingsItem(title = stringResource(R.string.app_font_title), subtitle = profile.font.displayName(context),
-            icon = Symbols.WidthFullFilled, position = CardPosition.SINGLE, onClick = { fonts = true },
+            icon = FontIcon, position = CardPosition.SINGLE, onClick = { fonts = true },
             trailingContent = { Icon(Symbols.ExpandMoreFilled, null) })
         StyledDropdownMenu(fonts, { fonts = false }) {
             FontCatalog.Family.values().forEach { family ->

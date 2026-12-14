@@ -114,7 +114,7 @@ internal fun motionFor(glyph: String): GlyphMotion = when (glyph) {
     "Palette", "Routine" -> GlyphMotion.Lift
     "HourglassEmpty" -> GlyphMotion.Time
     "Remove", "ChangeHistory", "Functions", "Add",
-    "AddCircle", "Close" -> GlyphMotion.Grow
+    "FontSize", "AddCircle", "Close" -> GlyphMotion.Grow
     "WidthFull", "WidthNormal", "CropSquare", "DeveloperMode" -> GlyphMotion.Split
     "Layers", "Hub", "Lan", "Link" -> GlyphMotion.Expand
     else -> GlyphMotion.Reveal

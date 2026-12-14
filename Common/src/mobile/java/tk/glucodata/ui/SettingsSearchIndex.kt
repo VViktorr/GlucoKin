@@ -322,7 +322,7 @@ internal object SettingsSearchIndex {
             action(SettingsSearchAction.THEME)),
         SettingsSearchEntry(R.string.design_mode, APPEARANCE, Symbols.DarkModeFilled, P, action(SettingsSearchAction.THEME),
             keywords = listOf(R.string.theme_system, R.string.theme_light, R.string.theme_dark, R.string.design_black)),
-        SettingsSearchEntry(R.string.app_font_title, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
+        SettingsSearchEntry(R.string.app_font_title, APPEARANCE, tk.glucodata.ui.designsystem.FontIcon, P,
             action(SettingsSearchAction.APP_FONT), keywords = listOf(R.string.app_font_system)),
         SettingsSearchEntry(R.string.languagename, APPEARANCE, Symbols.LanguageFilled, P, route(LANGUAGE_SETTINGS_ROUTE)),
         SettingsSearchEntry(R.string.settings_unit_title, APPEARANCE, Symbols.StraightenFilled, P, action(SettingsSearchAction.UNIT),

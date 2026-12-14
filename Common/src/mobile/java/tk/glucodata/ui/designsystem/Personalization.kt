@@ -31,7 +31,7 @@ import androidx.compose.ui.window.DialogProperties
 import tk.glucodata.ui.components.AppScaffold
 import tk.glucodata.ui.components.AppTopBar
 import tk.glucodata.ui.components.SectionLabel
-import androidx.compose.foundation.clickable
+import tk.glucodata.ui.components.SettingsItem
 import tk.glucodata.ui.components.scrollsUnderTopBar
 import tk.glucodata.ui.symbols.Symbols
 import tk.glucodata.FontCatalog
@@ -95,15 +95,13 @@ internal fun Personalization(mode: ThemeMode, changeMode: (ThemeMode) -> Unit, c
                     OptionsGroup(PersonalizationGroup.STYLE, profile, ::toggle) {
                         var choices by remember { mutableStateOf(false) }
                         Box {
-                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .clickable { choices = true }, verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(stringResource(R.string.design_style), style = MaterialTheme.typography.titleSmall)
-                                    Text(skin.label, style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                tk.glucodata.ui.components.AppIcon(Symbols.ExpandMoreFilled, null)
-                            }
+                            SettingsItem(
+                                title = stringResource(R.string.design_style),
+                                subtitle = skin.label,
+                                icon = Symbols.LayersFilled,
+                                onClick = { choices = true },
+                                trailingContent = { tk.glucodata.ui.components.AppIcon(Symbols.ExpandMoreFilled, null) }
+                            )
                             StyledDropdownMenu(expanded=choices,onDismissRequest={ choices=false }) {
                                 Skin.entries.forEach { option ->
                                     DropdownMenuItem(text={ Text(option.label) },
