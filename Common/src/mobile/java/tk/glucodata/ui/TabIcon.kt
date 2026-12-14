@@ -71,6 +71,13 @@ fun TabIcon(
     selectionKnown: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
+    val options = tk.glucodata.ui.designsystem.effectControls()
+    val speed = options.animationSpeed / 100f
+    if (options.iconMotion == 0) {
+        androidx.compose.material3.Icon(if (isSelected) selectedIcon else unselectedIcon,
+            description, modifier.size(options.tileIconDp.dp))
+        return
+    }
     val outlined = rememberVectorPainter(unselectedIcon)
     val filled = rememberVectorPainter(selectedIcon)
     val tint = LocalContentColor.current
@@ -82,15 +89,15 @@ fun TabIcon(
     val pop = remember { Animatable(1f) }
     val fill by animateFloatAsState(
         targetValue = if (isSelected) 1f else 0f,
-        animationSpec = spring(dampingRatio = 1f, stiffness = 1600f),
+        animationSpec = spring(dampingRatio = 1f, stiffness = 1600f * speed * speed),
         label = "TabIconFill"
     )
     val pressScale by animateFloatAsState(
         targetValue = if (pressed) 0.84f else 1f,
         animationSpec = if (pressed) {
-            spring(dampingRatio = 1f, stiffness = 1600f)
+            spring(dampingRatio = 1f, stiffness = 1600f * speed * speed)
         } else {
-            spring(dampingRatio = 0.4f, stiffness = 700f)
+            spring(dampingRatio = 0.4f, stiffness = 700f * speed * speed)
         },
         label = "TabIconPress"
     )
@@ -102,19 +109,19 @@ fun TabIcon(
         shown[0] = isSelected
         if (previous == null || previous == isSelected) return@LaunchedEffect
         if (isSelected) {
-            playArrival(glyph, parts, pop)
+            playArrival(if (options.iconMotion == 1) TabGlyph.OTHER else glyph, parts, pop, speed)
         } else {
             // Leaving mid-arrival: settle the pieces quickly instead of finishing the show.
             coroutineScope {
-                parts.forEach { launch { it.animateTo(1f, spring(dampingRatio = 1f, stiffness = 900f)) } }
-                launch { pop.animateTo(1f, spring(dampingRatio = 1f, stiffness = 900f)) }
+                parts.forEach { launch { it.animateTo(1f, spring(dampingRatio = 1f, stiffness = 900f * speed * speed)) } }
+                launch { pop.animateTo(1f, spring(dampingRatio = 1f, stiffness = 900f * speed * speed)) }
             }
         }
     }
 
     Spacer(
         modifier = modifier
-            .size(24.dp)
+            .size(options.tileIconDp.dp)
             .semantics {
                 contentDescription = description
                 role = Role.Image
@@ -162,18 +169,17 @@ private class GlyphLayer(
 
 private fun lerp(start: Float, stop: Float, fraction: Float) = start + (stop - start) * fraction
 
-private fun bouncy(dampingRatio: Float, stiffness: Float): AnimationSpec<Float> =
-    spring(dampingRatio = dampingRatio, stiffness = stiffness)
-
-private suspend fun playArrival(glyph: TabGlyph, parts: List<Animatable<Float, *>>, pop: Animatable<Float, *>) {
+private suspend fun playArrival(glyph: TabGlyph, parts: List<Animatable<Float, *>>, pop: Animatable<Float, *>, speed: Float) {
+    fun bouncy(dampingRatio: Float, stiffness: Float): AnimationSpec<Float> =
+        spring(dampingRatio = dampingRatio, stiffness = stiffness * speed * speed)
     coroutineScope {
         // Every arrival starts from nothing in the same frame, so no piece flashes at rest first.
-        parts.forEach { it.snapTo(0f) }
+        parts.forEach { it.snapTo(if (glyph == TabGlyph.OTHER) 1f else 0f) }
         pop.snapTo(if (glyph == TabGlyph.SETTINGS) 0.9f else 0.82f)
         launch { pop.animateTo(1f, bouncy(0.45f, 520f)) }
 
         fun stagger(index: Int, delayMillis: Long, spec: AnimationSpec<Float>) = launch {
-            delay(delayMillis)
+            delay((delayMillis / speed).toLong())
             parts[index].animateTo(1f, spec)
         }
 

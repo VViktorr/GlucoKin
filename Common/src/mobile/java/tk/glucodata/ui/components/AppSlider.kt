@@ -81,7 +81,7 @@ internal fun ControlledSlider(
     Slider(
         state = state,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier = modifier.sliderDrawing(),
         enabled = enabled,
         onValueChangeFinished = onValueChangeFinished,
         colors = colors,
@@ -108,7 +108,7 @@ internal fun ControlledRangeSlider(
     RangeSlider(
         state = state,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier = modifier.sliderDrawing(),
         enabled = enabled,
         onValueChangeFinished = onValueChangeFinished,
         colors = colors,

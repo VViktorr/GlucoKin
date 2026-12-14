@@ -364,3 +364,35 @@ fun appTypography(fontFamily: FontFamily? = null): Typography {
 
 val AppTypography = appTypography()
 val SystemAppTypography = appTypography(FontFamily.Default)
+
+// A Typeface pinned to 400 cannot resolve the different weights used by Material titles.
+internal fun phoneFontFamily(family: tk.glucodata.FontCatalog.Family): FontFamily {
+    val variable = when (family) {
+        tk.glucodata.FontCatalog.Family.SYSTEM -> return FontFamily.Default
+        tk.glucodata.FontCatalog.Family.IBM_PLEX -> return ibmPlexSans(100f)
+        tk.glucodata.FontCatalog.Family.HARMONYOS -> return FontFamily(
+            Font(R.font.harmonyos_300, FontWeight.Light), Font(R.font.harmonyos_400),
+            Font(R.font.harmonyos_500, FontWeight.Medium), Font(R.font.harmonyos_700, FontWeight.Bold))
+        tk.glucodata.FontCatalog.Family.UBUNTU -> return FontFamily(
+            Font(R.font.ubuntu_300, FontWeight.Light), Font(R.font.ubuntu_400),
+            Font(R.font.ubuntu_500, FontWeight.Medium), Font(R.font.ubuntu_700, FontWeight.Bold))
+        tk.glucodata.FontCatalog.Family.POPPINS -> return FontFamily(
+            Font(R.font.poppins_300, FontWeight.Light), Font(R.font.poppins_400),
+            Font(R.font.poppins_500, FontWeight.Medium), Font(R.font.poppins_600, FontWeight.SemiBold),
+            Font(R.font.poppins_700, FontWeight.Bold))
+        tk.glucodata.FontCatalog.Family.COMFORTAA -> R.font.comfortaa_var
+        tk.glucodata.FontCatalog.Family.ROBOTO_CONDENSED -> R.font.robotocondensed_var
+        tk.glucodata.FontCatalog.Family.OSWALD -> R.font.oswald_var
+        tk.glucodata.FontCatalog.Family.RUBIK -> R.font.rubik_var
+        tk.glucodata.FontCatalog.Family.PLUS_JAKARTA -> R.font.plusjakartasans_var
+        tk.glucodata.FontCatalog.Family.NOTO_SANS -> R.font.notosans_var
+        tk.glucodata.FontCatalog.Family.INTER -> R.font.inter_var
+        tk.glucodata.FontCatalog.Family.DM_SANS -> R.font.dmsans_var
+        tk.glucodata.FontCatalog.Family.ROBOTO_FLEX -> R.font.robotoflex_var
+    }
+    if (android.os.Build.VERSION.SDK_INT < 26) return FontFamily(Font(variable))
+    return FontFamily((300..700 step 100).map { weight ->
+        Font(variable, weight = FontWeight(weight),
+            variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+    })
+}

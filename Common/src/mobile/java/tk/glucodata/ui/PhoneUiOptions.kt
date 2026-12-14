@@ -1,6 +1,7 @@
 package tk.glucodata.ui
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -10,6 +11,10 @@ import tk.glucodata.ui.components.SettingsSwitchItem
 
 internal val LocalCompactLists = staticCompositionLocalOf { false }
 internal val LocalTileFeedback = staticCompositionLocalOf { true }
+
+@Composable
+internal fun listSpacing(normal: Dp, compact: Dp): Dp =
+    if (LocalCompactLists.current) compact else normal
 
 @Composable
 internal fun phoneUiFlag(key: String, default: Boolean): Boolean {

@@ -1,5 +1,6 @@
 package tk.glucodata.ui.components
 
+import tk.glucodata.ui.listSpacing
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +30,8 @@ enum class SliderHeaderStyle {
 }
 
 /** The gap between a [SliderHeader] and the slider under it. */
-val SliderHeaderGap = 4.dp
+val SliderHeaderGap: androidx.compose.ui.unit.Dp
+    @Composable get() = listSpacing(4.dp, 0.dp)
 
 /**
  * The heading of a slider: what it sets at the start, the current value at the end, on one

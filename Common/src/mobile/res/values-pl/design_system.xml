@@ -1,0 +1,71 @@
+<resources>
+    <string name="design_bottom_nav">Dolna nawigacja</string>
+    <string name="design_mode">Motyw</string>
+    <string name="design_accent">Kolor akcentu</string>
+    <string name="design_contrast_accent">Wysoki kontrast ma stałe kolory akcentu.</string>
+    <string-array name="design_accents">
+        <item>Domyślny</item>
+        <item>Koralowy</item>
+        <item>Pomarańczowy</item>
+        <item>Bursztynowy</item>
+        <item>Zielony</item>
+        <item>Turkusowy</item>
+        <item>Niebieski</item>
+        <item>Fioletowy</item>
+        <item>Różowy</item>
+        <item>Ocean</item>
+        <item>@string/design_custom_accent</item>
+    </string-array>
+    <string name="design_title">Wygląd i personalizacja</string>
+    <string name="design_black">Czerń AMOLED</string>
+    <string name="design_style_colors">Styl i kolory</string>
+    <string name="design_style">Styl interfejsu</string>
+    <string name="design_geometry">Karty i ikony</string>
+    <string name="design_switch">Znacznik ✓ na włączonych przełącznikach</string>
+    <string name="design_text_layout">Tekst i nagłówki</string>
+    <string name="design_text_size">Wielkość tekstu</string>
+    <string name="design_heading_size">Wielkość nagłówków</string>
+    <string name="design_off_mark">Symbol × na wyłączonych przełącznikach</string>
+    <string name="design_motion">Animacje</string>
+    <string name="design_custom_accent">Własny kolor</string>
+    <string name="design_custom_hint">Dla czytelności aplikacja dopasowuje jasność akcentu do tła.</string>
+    <string name="design_nav_labels">Pokaż podpisy ikon nawigacji</string>
+    <string name="design_switch_sample">Wypróbuj przełącznik</string>
+    <string name="design_tile_size">Rozmiar ikon</string>
+    <string name="design_inputs">Przełączniki i suwaki</string>
+    <string name="design_slider_height">Wysokość suwaków</string>
+    <string name="design_choice_size">Rozmiar symboli wyboru</string>
+    <string name="design_switch_size">Rozmiar przełączników</string>
+    <string name="design_settings_shadow">Wysokość cienia kart</string>
+    <string name="design_speed">Szybkość animacji</string>
+    <string name="design_icon_motion">Animacje ikon</string>
+    <string name="design_icon_off">Wyłączone</string>
+    <string name="design_icon_pulse">Delikatny puls</string>
+    <string name="design_icon_full">Indywidualne animacje</string>
+    <string name="design_icon_try">Dotknij ikony, aby zobaczyć animację</string>
+    <string name="design_active_label">Podpis tylko aktywnej zakładki</string>
+    <string name="design_toolbar">Nawigacja i paski</string>
+    <string name="design_bar_bold">Pogrubiony tytuł paska</string>
+    <string name="design_bar_solid">Zawsze pokazuj tło paska</string>
+    <string name="design_bar_divider">Linia pod paskiem</string>
+    <string name="design_fab">Przycisk akcji</string>
+    <string name="design_fab_spin">Obrót ikony przy rozwijaniu menu dziennika</string>
+    <string name="design_fab_default">Domyślny</string>
+    <string name="design_fab_bold">Mocny akcent</string>
+    <string name="design_fab_soft">Dodatkowy</string>
+    <string name="design_fab_alt">Kontrastowy akcent</string>
+    <string name="design_contrast_warning">Niski kontrast w podglądzie (%1$.1f∶1). Spróbuj innego akcentu lub skórki.</string>
+    <string name="design_icons_previous">Poprzednie ikony</string>
+    <string name="design_icons_next">Następne ikony</string>
+    <string name="design_section_look">Wygląd</string>
+    <string name="design_section_controls">Elementy interfejsu</string>
+    <string name="design_use_defaults">Ustawienia domyślne</string>
+    <string name="design_text_summary">Tekst %1$d%% · Nagłówki %2$d%%</string>
+    <string name="design_feedback_summary">Włączone %1$d z 3</string>
+    <string name="design_button_group">Przełączniki</string>
+    <string name="design_navigation">Nawigacja i przyciski</string>
+    <string name="design_effects">Efekty</string>
+    <string name="design_sliders">Suwaki i pola wyboru</string>
+    <string name="design_no_labels">Bez podpisów</string>
+    <string name="design_all_labels">Podpisy wszystkich zakładek</string>
+</resources>

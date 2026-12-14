@@ -2,9 +2,10 @@
 
 package tk.glucodata.ui
 
+import tk.glucodata.ui.designsystem.*
+
 import androidx.compose.runtime.remember
 import android.app.Activity
-import tk.glucodata.composeFamily
 import tk.glucodata.rememberAppFont
 import tk.glucodata.FontCatalog
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -12,7 +13,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -39,7 +39,7 @@ import tk.glucodata.DashboardChartColors
  * [JugglucoTheme] (the floating overlay and other windows of their own), where the system
  * setting is the only one that applies.
  */
-private val LocalAppDarkTheme = staticCompositionLocalOf<Boolean?> { null }
+internal val LocalAppDarkTheme = staticCompositionLocalOf<Boolean?> { null }
 
 /**
  * Use this, not `isSystemInDarkTheme()`, for anything drawn inside the app: the Theme setting
@@ -80,7 +80,8 @@ fun JugglucoTheme(
 ) {
     val context = LocalContext.current
     val darkTheme = phoneDarkTheme(themeMode)
-    val colorScheme = phoneColorScheme(darkTheme)
+    val skin = Design.skin(Area.APP)
+    val colorScheme = skin.appPalette(darkTheme, phoneColorScheme(darkTheme), Design.accent, Design.controls)
     val view = LocalView.current
     SideEffect {
         DashboardChartColors.update(
@@ -99,13 +100,11 @@ fun JugglucoTheme(
         }
     }
 
-    // Expressive theme and motion: switches, sliders, navigation indicators, sheets and
-    // buttons all move on the same springs as the hand-built components (ExpressiveMotion
-    // mirrors MotionScheme.expressive()).
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
-        motionScheme = MotionScheme.expressive(),
-        typography = rememberAppTypography(),
+        motionScheme = skin.controlMotion(),
+        shapes = skin.shapes(),
+        typography = skin.typography(),
     ) {
         // Display size (density) may grow at most 10% past the device's native density, so an
         // extreme Display Size setting cannot break M3 layouts. Font size is not capped here:
@@ -120,6 +119,8 @@ fun JugglucoTheme(
             fontScale = currentDensity.fontScale
         )
         CompositionLocalProvider(
+            LocalBaseDark provides darkTheme,
+            LocalSkin provides skin,
             LocalCompactLists provides phoneUiFlag("compact_lists", false),
             LocalTileFeedback provides phoneUiFlag("tile_feedback", true),
             LocalDensity provides clampedDensity,
@@ -230,12 +231,11 @@ fun FontScaleCap(max: Float = DENSE_FONT_SCALE_CAP, content: @Composable () -> U
 }
 
 @Composable
-internal fun rememberAppTypography(): androidx.compose.material3.Typography {
+internal fun rememberAppTypography(selectedAppFont: FontCatalog.Family = rememberAppFont()): androidx.compose.material3.Typography {
     val context = LocalContext.current
-    val selectedAppFont = rememberAppFont()
     return remember(context, selectedAppFont) {
         if (selectedAppFont == FontCatalog.Family.IBM_PLEX) tk.glucodata.ui.theme.AppTypography
-        else tk.glucodata.ui.theme.appTypography(selectedAppFont.composeFamily(context))
+        else tk.glucodata.ui.theme.appTypography(tk.glucodata.ui.theme.phoneFontFamily(selectedAppFont))
     }
 }
 internal fun Density.withFontScaleAtMost(max: Float): Density =

@@ -1,5 +1,7 @@
 package tk.glucodata.ui.components
 
+import tk.glucodata.ui.designsystem.controlStiffness
+import tk.glucodata.ui.designsystem.effectControls
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -17,8 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import tk.glucodata.ui.components.AppIcon as Icon
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -38,28 +41,57 @@ fun StyledSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
+    showCheckmark: Boolean = tk.glucodata.ui.designsystem.effectControls().checkmark,
+    showOffMark: Boolean = tk.glucodata.ui.designsystem.effectControls().offMark,
+    cornerPercent: Int = tk.glucodata.ui.designsystem.effectControls().switchCorners
 ) {
     val colors = SwitchDefaults.colors(
         checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
         checkedIconColor = MaterialTheme.colorScheme.primary
     )
-    val mark: (@Composable () -> Unit)? = if (checked) {
+    val mark: (@Composable () -> Unit)? = if ((checked && showCheckmark) || (!checked && showOffMark)) {
         {
-            Icon(Symbols.CheckFilled, null, Modifier.size(SwitchDefaults.IconSize),
-                tint = if (enabled) colors.checkedIconColor else colors.disabledCheckedIconColor)
+            val symbol = if (checked) Symbols.CheckFilled else Symbols.CloseFilled
+            val tint = when {
+                checked && enabled -> colors.checkedIconColor
+                checked -> colors.disabledCheckedIconColor
+                enabled -> colors.uncheckedIconColor
+                else -> colors.disabledUncheckedIconColor
+            }
+            // Animate the mark on state changes without a separate tap listener.
+            Icon(
+                imageVector = symbol,
+                contentDescription = null,
+                modifier = Modifier.size(SwitchDefaults.IconSize)
+                    .iconMotion(symbol.name, checked, tint),
+                tint = tint
+            )
         }
     } else null
-    AnimatedSwitchTrack(checked, onCheckedChange, modifier, enabled, interactionSource, colors, mark)
+    val controls = effectControls()
+    val scale = controls.switchPercent / 100f
+    // Keep the original hit area when shrinking and reserve room for larger tracks.
+    val extra = (scale - 1f).coerceAtLeast(0f)
+    val sized = if (scale == 1f) modifier else modifier
+        .padding(horizontal = 26.dp * extra, vertical = if (onCheckedChange == null) 16.dp * extra else 0.dp)
+        .scaleDrawing(scale, scale)
+    if (cornerPercent == 50 && controls.animationSpeed == 100) {
+        Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = sized,
+            enabled = enabled, interactionSource = interactionSource, colors = colors, thumbContent = mark)
+    } else {
+        ShapedSwitch(checked, onCheckedChange, sized, enabled, interactionSource, colors, cornerPercent, mark)
+    }
 }
 
 @Composable
-private fun AnimatedSwitchTrack(
+private fun ShapedSwitch(
     checked: Boolean,
     onChange: ((Boolean) -> Unit)?,
     modifier: Modifier,
     enabled: Boolean,
     source: MutableInteractionSource?,
     colors: SwitchColors,
+    corners: Int,
     mark: (@Composable () -> Unit)?
 ) {
     val interactions = source ?: remember { MutableInteractionSource() }
@@ -69,8 +101,8 @@ private fun AnimatedSwitchTrack(
         .toggleable(value = checked, interactionSource = interactions, indication = null,
             enabled = enabled, role = Role.Switch, onValueChange = onChange)
         .heightIn(min = 48.dp)
-    val shape = RoundedCornerShape(50)
-    val stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+    val shape = RoundedCornerShape(corners.coerceIn(0, 50))
+    val stiffness = controlStiffness()
     val track by animateColorAsState(when {
         checked && enabled -> colors.checkedTrackColor
         checked -> colors.disabledCheckedTrackColor

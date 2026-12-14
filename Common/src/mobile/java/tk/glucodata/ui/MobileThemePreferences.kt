@@ -7,7 +7,7 @@ internal object MobileThemePreferences {
     private const val KEY = "theme_mode"
 
     fun read(context: Context): ThemeMode {
-        val saved = preferences(context).getString(KEY, null)
+        val saved = preferences(context).all[KEY] as? String
         return ThemeMode.entries.firstOrNull { it.name == saved } ?: ThemeMode.SYSTEM
     }
 

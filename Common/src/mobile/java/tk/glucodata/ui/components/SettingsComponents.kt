@@ -1,5 +1,14 @@
 package tk.glucodata.ui.components
 
+import tk.glucodata.ui.listSpacing
+import tk.glucodata.ui.designsystem.controlStiffness
+import tk.glucodata.ui.designsystem.Area
+import tk.glucodata.ui.designsystem.LocalArea
+import tk.glucodata.ui.designsystem.effectControls
+import tk.glucodata.ui.designsystem.LocalSkin
+import tk.glucodata.ui.designsystem.radius
+import tk.glucodata.ui.designsystem.spacing
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -11,6 +20,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -27,6 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,33 +62,54 @@ fun ExpandableSettingsCard(
     position: CardPosition,
     iconTint: Color? = null,
     modifier: Modifier = Modifier,
+    customizationEnabled: Boolean = true,
+    onCustomizationChange: ((Boolean) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val tint = iconTint ?: MaterialTheme.colorScheme.primary
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
+        animationSpec = spring(stiffness = controlStiffness()),
         label = "expandableSettingsChevron"
     )
 
+    val highlighted = onCustomizationChange != null && expanded
+    val colors = MaterialTheme.colorScheme
     Surface(
+        shadowElevation = settingsCardShadow(),
         modifier = modifier.fillMaxWidth(),
-        shape = cardShape(position),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        shape = cardShape(position, settingsRadius()),
+        color = if (highlighted) colors.surfaceContainerLow else colors.surfaceContainerHigh
     ) {
         Column {
             AdaptiveTrailingRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onExpandedChange(!expanded) }
-                    .heightIn(min = 72.dp)
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                    .then(if (highlighted) Modifier.background(
+                        colors.primary.copy(alpha = 0.10f).compositeOver(colors.surfaceContainerHigh)
+                    ) else Modifier)
+                    .clickable(enabled = customizationEnabled) { onExpandedChange(!expanded) }
+                    .heightIn(min = listSpacing(72.dp, 56.dp))
+                    .padding(horizontal = LocalSkin.current.spacing, vertical = listSpacing(16.dp, 6.dp)),
                 trailingContent = {
-                    Icon(
-                        imageVector = Symbols.ExpandMoreFilled,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.graphicsLayer { rotationZ = chevronRotation }
-                    )
+                    if (onCustomizationChange != null) {
+                        NavSwitchControls(
+                            checked = customizationEnabled,
+                            onCheckedChange = onCustomizationChange,
+                            label = title,
+                            arrowModifier = Modifier.graphicsLayer { rotationZ = chevronRotation / 2f },
+                            arrowEnabled = customizationEnabled,
+                            expanded = expanded
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Symbols.ExpandMoreFilled,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                alpha = if (customizationEnabled) 1f else .38f),
+                            modifier = Modifier.graphicsLayer { rotationZ = chevronRotation }
+                        )
+                    }
                 }
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -89,7 +122,7 @@ fun ExpandableSettingsCard(
                             text = summary,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = if (onCustomizationChange == null) 1 else Int.MAX_VALUE,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -106,8 +139,9 @@ fun ExpandableSettingsCard(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                     )
                     Column(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSkin.current.spacing,
+                            vertical = if (onCustomizationChange != null) listSpacing(16.dp, 10.dp) else listSpacing(12.dp, 4.dp)),
+                        verticalArrangement = Arrangement.spacedBy(listSpacing(16.dp, 6.dp))
                     ) {
                         content()
                     }
@@ -137,8 +171,9 @@ fun DisclosingSwitchCard(
 ) {
     val tint = iconTint ?: MaterialTheme.colorScheme.primary
     Surface(
-        modifier = Modifier.fillMaxWidth().settingsSearchAnchor(searchAnchor, cardShape(position)),
-        shape = cardShape(position),
+        shadowElevation = settingsCardShadow(),
+        modifier = Modifier.fillMaxWidth().settingsSearchAnchor(searchAnchor, cardShape(position, settingsRadius())),
+        shape = cardShape(position, settingsRadius()),
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Column {
@@ -146,8 +181,8 @@ fun DisclosingSwitchCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(enabled = enabled) { onCheckedChange(!checked) }
-                    .heightIn(min = 72.dp)
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                    .heightIn(min = listSpacing(72.dp, 56.dp))
+                    .padding(horizontal = LocalSkin.current.spacing, vertical = listSpacing(16.dp, 6.dp)),
                 trailingContent = {
                     StyledSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
                 }
@@ -179,8 +214,8 @@ fun DisclosingSwitchCard(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                     )
                     Column(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        modifier = Modifier.padding(horizontal = LocalSkin.current.spacing, vertical = listSpacing(12.dp, 4.dp)),
+                        verticalArrangement = Arrangement.spacedBy(listSpacing(16.dp, 6.dp))
                     ) {
                         content()
                     }
@@ -196,7 +231,7 @@ fun SectionLabel(text: String, isError: Boolean = false, topPadding: Dp = 24.dp,
         text = text,
         style = MaterialTheme.typography.labelLarge,
         color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(top = topPadding, bottom = 8.dp)
+        modifier = modifier.padding(top = listSpacing(topPadding, topPadding * 0.5f), bottom = listSpacing(8.dp, 4.dp))
     )
 }
 
@@ -226,7 +261,7 @@ fun cardShape(position: CardPosition, radius: Dp = 12.dp): RoundedCornerShape {
 fun animatedCardShape(position: CardPosition, radius: Dp = 12.dp): RoundedCornerShape {
     val spec = spring<Dp>(
         dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMediumLow
+        stiffness = controlStiffness(Spring.StiffnessMediumLow)
     )
     val topTarget = when (position) {
         CardPosition.SINGLE, CardPosition.TOP -> radius
@@ -291,11 +326,12 @@ fun SettingsItem(
     searchAnchor: String? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
-    val shape = if (animatePosition) animatedCardShape(position) else cardShape(position)
     val iconPress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val shape = if (animatePosition) animatedCardShape(position, settingsRadius()) else cardShape(position, settingsRadius())
     Surface(
-        interactionSource = iconPress,
+        shadowElevation = settingsCardShadow(),
         onClick = onClick ?: {},
+        interactionSource = iconPress,
         enabled = onClick != null,
         modifier = modifier
             .fillMaxWidth()
@@ -305,8 +341,8 @@ fun SettingsItem(
     ) {
         AdaptiveTrailingRow(
             modifier = Modifier
-                .heightIn(min = if (tk.glucodata.ui.LocalCompactLists.current) 56.dp else 72.dp)
-                .padding(horizontal = 16.dp, vertical = if (tk.glucodata.ui.LocalCompactLists.current) 6.dp else 16.dp), // Coherent spacing
+                .heightIn(min = listSpacing(72.dp, 56.dp))
+                .padding(horizontal = LocalSkin.current.spacing, vertical = listSpacing(16.dp, 6.dp)), // Coherent spacing
             trailingContent = {
                 if (trailingContent != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) { trailingContent() }
@@ -371,24 +407,42 @@ fun SettingsNavSwitchItem(
         modifier = modifier,
         searchAnchor = searchAnchor,
         trailingContent = {
-            Icon(
-                imageVector = Symbols.ChevronRightFilled,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.width(8.dp))
-            VerticalDivider(
-                modifier = Modifier.height(30.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
-            )
-            Spacer(Modifier.width(8.dp))
-            StyledSwitch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                enabled = switchEnabled
-            )
+            NavSwitchControls(checked, onCheckedChange, title, switchEnabled)
         }
     )
+}
+
+@Composable
+private fun NavSwitchControls(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    label: String,
+    switchEnabled: Boolean = true,
+    arrowModifier: Modifier = Modifier,
+    arrowEnabled: Boolean = true,
+    expanded: Boolean = false,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val tint = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        Icon(
+            imageVector = Symbols.ChevronRightFilled,
+            contentDescription = null,
+            modifier = arrowModifier,
+            tint = if (arrowEnabled) tint else tint.copy(alpha = .38f)
+        )
+        Spacer(Modifier.width(8.dp))
+        VerticalDivider(
+            modifier = Modifier.height(30.dp),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+        )
+        Spacer(Modifier.width(8.dp))
+        StyledSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = switchEnabled,
+            modifier = Modifier.semantics { contentDescription = label }
+        )
+    }
 }
 
 @Composable
@@ -445,6 +499,7 @@ fun MasterSwitchCard(
     enabled: Boolean = true,
 ) {
     Surface(
+        shadowElevation = settingsCardShadow(),
         modifier = modifier
             .fillMaxWidth()
             .toggleable(
@@ -453,13 +508,13 @@ fun MasterSwitchCard(
                 role = Role.Switch,
                 onValueChange = onCheckedChange,
             ),
-        shape = cardShape(CardPosition.SINGLE),
+        shape = cardShape(CardPosition.SINGLE, settingsRadius()),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         AdaptiveTrailingRow(
             modifier = Modifier
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .heightIn(min = listSpacing(56.dp, 48.dp))
+                .padding(horizontal = LocalSkin.current.spacing, vertical = listSpacing(8.dp, 4.dp)),
             trailingContent = {
                 StyledSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
             },
@@ -467,8 +522,8 @@ fun MasterSwitchCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(
                     icon = icon,
-                    tint = if (checked) iconTint else MaterialTheme.colorScheme.onSurfaceVariant,
                     motionTrigger = checked,
+                    tint = if (checked) iconTint else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.width(IconTileDefaults.Gap))
                 Column(modifier = Modifier.weight(1f)) {
@@ -498,17 +553,18 @@ fun SettingsControlsCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
+        shadowElevation = settingsCardShadow(),
         modifier = modifier.fillMaxWidth(),
-        shape = if (animatePosition) animatedCardShape(position) else cardShape(position),
+        shape = if (animatePosition) animatedCardShape(position, settingsRadius()) else cardShape(position, settingsRadius()),
         color = containerColor
     ) {
         // A slider's touch target leaves ~14dp under its track and a choice keeps 12dp
         // under its buttons, so the bottom padding and the gaps are 8dp, not 16.
         Column(
             modifier = Modifier
-                .animateContentSize()
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .animateContentSize(animationSpec = spring(stiffness = controlStiffness(Spring.StiffnessMediumLow)))
+                .padding(start = LocalSkin.current.spacing, end = LocalSkin.current.spacing, top = listSpacing(16.dp, 6.dp), bottom = listSpacing(8.dp, 4.dp)),
+            verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp)),
             content = content
         )
     }
@@ -589,8 +645,8 @@ fun <T> SettingsChoice(
         modifier = modifier
             .fillMaxWidth()
             .settingsSearchAnchor(searchAnchor, SearchAnchorInCardShape, outset = SearchAnchorInCardOutset)
-            .padding(bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(bottom = listSpacing(12.dp, 4.dp)),
+        verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 6.dp))
     ) {
         if (titleTrailingContent == null) {
             Text(title, style = MaterialTheme.typography.labelMedium)
@@ -604,7 +660,7 @@ fun <T> SettingsChoice(
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp))) {
             options.chunked(maxItemsPerRow).forEach { row ->
                 tk.glucodata.ui.util.ConnectedButtonGroup(
                     options = row,
@@ -648,15 +704,16 @@ fun DangerItem(
     }
     
     Surface(
+        shadowElevation = settingsCardShadow(),
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = cardShape(position),
+        shape = cardShape(position, settingsRadius()),
         color = containerColor
     ) {
         Row(
             modifier = Modifier
-                .heightIn(min = 72.dp)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .heightIn(min = listSpacing(72.dp, 56.dp))
+                .padding(horizontal = LocalSkin.current.spacing, vertical = listSpacing(16.dp, 6.dp)),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconTile(icon = icon, tint = iconColor)
@@ -678,3 +735,16 @@ fun DangerItem(
 }
 
 enum class DangerSeverity { LOW, MEDIUM, HIGH }
+
+@Composable
+internal fun settingsCardShadow(): Dp =
+    effectControls().settingsShadowDp.dp
+
+@Composable
+private fun settingsRadius() = LocalSkin.current.radius(12.dp, tk.glucodata.ui.designsystem.effectControls().corners)
+
+// Shared cards follow the active screen, including the journal and the sensor carousel.
+@Composable
+internal fun areaCardShadow() =
+    if (LocalArea.current == Area.SETTINGS) settingsCardShadow()
+    else tk.glucodata.ui.designsystem.contentShadow()

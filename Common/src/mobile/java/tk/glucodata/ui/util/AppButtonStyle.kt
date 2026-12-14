@@ -6,22 +6,26 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import tk.glucodata.ui.designsystem.effectControls
 import androidx.compose.ui.graphics.Color
 
 /** Shared pill silhouette for actions and choices, including their pressed state. */
-internal val AppButtonShape = RoundedCornerShape(50)
+internal val AppButtonShape get() = RoundedCornerShape(tk.glucodata.ui.designsystem.Design.controls.buttons)
 
 @Composable
-internal fun appButtonShapes() = ButtonDefaults.shapes(
-    shape = AppButtonShape,
-    pressedShape = AppButtonShape
-)
+internal fun appButtonShapes() = with(effectControls()) {
+    val outline = RoundedCornerShape(buttons)
+    ButtonDefaults.shapes(shape = outline, pressedShape = outline)
+}
 
 @Composable
-internal fun appIconButtonShapes() = IconButtonDefaults.shapes(
-    shape = AppButtonShape,
-    pressedShape = AppButtonShape
-)
+internal fun appIconButtonShapes() = actionIconShapes()
+
+@Composable
+internal fun actionIconShapes() = with(effectControls()) {
+    val outline = RoundedCornerShape(buttons)
+    IconButtonDefaults.shapes(shape = outline, pressedShape = outline)
+}
 
 @Composable
 internal fun appFilterChipShapes() = FilterChipDefaults.shapes(
