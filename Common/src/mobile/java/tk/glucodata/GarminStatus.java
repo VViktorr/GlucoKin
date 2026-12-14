@@ -89,7 +89,7 @@ class GarminStatus {
 
 	static private void setidview(MainActivity context, AllData alldata,View parent,View parentlayout) {
 		EnableControls(parent,false);
-		var idlabel = getlabel(context, "Garmin Watch app ID:");
+		var idlabel = getlabel(context, context.getString(R.string.garmin_ui_id));
 
 		var defaultapp = new CheckBox(context);
 		defaultapp.setText(R.string.defaultname);
@@ -180,12 +180,12 @@ class GarminStatus {
 						String id = editid.getText().toString();
 						int idlen = id.length();
 						if (idlen != 32) {
-							Applic.argToaster(context, "ID should be 32 characters long (now " + idlen + ")", Toast.LENGTH_SHORT);
+							Applic.argToaster(context, context.getString(R.string.garmin_ui_length, idlen), Toast.LENGTH_SHORT);
 							return;
 						}
 						if (!garminid.equals(id)) {
 							if (!(changed = Natives.setgarminid(id))) {
-								Applic.argToaster(context, "Changed id failed", Toast.LENGTH_SHORT);
+								Applic.argToaster(context, context.getString(R.string.garmin_ui_failed), Toast.LENGTH_SHORT);
 								return;
 							}
 
@@ -223,7 +223,7 @@ class GarminStatus {
 
 			@Override
 			public void onNothingSelected(AdapterView<?> parent) {
-				Applic.argToaster(parent.getContext(), "Nothing selected", Toast.LENGTH_SHORT);
+				Applic.argToaster(parent.getContext(), parent.getContext().getString(R.string.garmin_ui_empty), Toast.LENGTH_SHORT);
 			}
 		});
 		RangeAdapter<IQDevice> adap = new RangeAdapter<>(alldata.devices, context, GarminStatus::displaystr);
@@ -305,30 +305,33 @@ class GarminStatus {
 				spinner.setSelection(alldata.devused);
 				//		spinner.getAdapter().notifyDataSetChanged();
 			}
-			sdkreadyview.setText("SDK ready: " + (alldata.sdkready() ? "Yes" : "No"));
-			registeredview.setText("Registered: " + (alldata.usewatch ? "Yes" : "No"));
+			var resources = sdkreadyview.getResources();
+			String yes = resources.getString(R.string.garmin_ui_yes);
+			String no = resources.getString(R.string.garmin_ui_no);
+			sdkreadyview.setText(resources.getString(R.string.garmin_ui_ready, alldata.sdkready() ? yes : no));
+			registeredview.setText(resources.getString(R.string.garmin_ui_registered, alldata.usewatch ? yes : no));
 	/*	if(alldata.appmissing==0)
 			apppresent.setVisibility(INVISIBLE);
 		else*/
 			StringBuilder builder = new StringBuilder();
 			if (alldata.sendtime != 0L) {
-				builder.append("Send: Yes\t\t");
+				builder.append(resources.getString(R.string.garmin_ui_sent)).append("\t\t");
 				builder.append(timestring(alldata.sendtime));
 				builder.append("\n");
 				if (alldata.sendtime > alldata.statustime) {
-					builder.append("No status information\n");
+					builder.append(resources.getString(R.string.garmin_ui_unknown)).append("\n");
 				} else {
-					builder.append("Status:\t");
+					builder.append(resources.getString(R.string.garmin_ui_status)).append("\t");
 					builder.append(alldata.sendstatus.name());
 					builder.append("\n");
 				}
 			} else {
-				builder.append("Send: No\n");
+				builder.append(resources.getString(R.string.garmin_ui_unsent)).append("\n");
 			}
 			if (alldata.receivedmessage == 0) {
-				builder.append("Received: No");
+				builder.append(resources.getString(R.string.garmin_ui_unreceived));
 			} else {
-				builder.append("Received: Yes\t\t");
+				builder.append(resources.getString(R.string.garmin_ui_received)).append("\t\t");
 				builder.append(timestring(alldata.receivedmessage));
 			}
 			String alltext=builder.toString();
