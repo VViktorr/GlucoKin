@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import tk.glucodata.ui.components.SettingsItem
-import tk.glucodata.ui.components.settingsCardBorder
 import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.journal.JournalMetricCard
 import tk.glucodata.ui.symbols.Symbols
@@ -45,7 +44,7 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
     val contentCard = area == Area.CHART || area == Area.BARS || area == Area.SENSORS || area == Area.STATS
     Surface(color = background, contentColor = ink,
         border = when {
-            area == Area.APP -> settingsCardBorder()
+            area == Area.APP -> previewBorder()
             contentCard -> contentBorder(background = background)
             else -> null
         },
@@ -60,7 +59,8 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
             1f - 6.25f / 14f, colors.sensorElapsedColor(background, ink, skin)
         ) else Modifier
         Column(sample.padding(skin.spacing), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (area != Area.HERO && !widget) Text(stringResource(R.string.design_sample), style = MaterialTheme.typography.labelMedium)
+            if (area != Area.HERO && !widget) Text(stringResource(R.string.design_sample),
+                color = if (area == Area.APP) colors.primary else ink, style = MaterialTheme.typography.labelMedium)
             when (area) {
                 Area.SETTINGS -> SettingsItem(
                     title = stringResource(R.string.design_title),
@@ -133,8 +133,6 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
                 Area.APP -> {
                     val checked = remember { androidx.compose.runtime.mutableStateOf(true) }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        tk.glucodata.ui.components.IconTile(Symbols.PaletteFilled, colors.primary)
-                        Spacer(Modifier.width(12.dp))
                         Text(skin.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         tk.glucodata.ui.components.StyledSwitch(checked.value, { checked.value = it })
                     }

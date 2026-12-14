@@ -38,7 +38,7 @@ import androidx.compose.ui.window.DialogProperties
 import tk.glucodata.ui.components.AppScaffold
 import tk.glucodata.ui.components.AppTopBar
 import tk.glucodata.ui.components.SectionLabel
-import tk.glucodata.ui.components.SettingsItem
+import androidx.compose.foundation.clickable
 import tk.glucodata.ui.components.scrollsUnderTopBar
 import tk.glucodata.ui.symbols.Symbols
 import tk.glucodata.FontCatalog
@@ -102,9 +102,15 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     OptionsGroup(PersonalizationGroup.STYLE, profile, ::toggle) {
                         var choices by remember { mutableStateOf(false) }
                         Box {
-                            SettingsItem(title = stringResource(R.string.design_style), subtitle = skin.label,
-                                icon = Symbols.PaletteFilled, iconTint = MaterialTheme.colorScheme.primary,
-                                onClick = { choices = true }, trailingContent = { tk.glucodata.ui.components.AppIcon(Symbols.ExpandMoreFilled, null) })
+                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .clickable { choices = true }, verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.design_style), style = MaterialTheme.typography.titleSmall)
+                                    Text(skin.label, style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                tk.glucodata.ui.components.AppIcon(Symbols.ExpandMoreFilled, null)
+                            }
                             StyledDropdownMenu(expanded=choices,onDismissRequest={ choices=false }) {
                                 Skin.entries.forEach { option ->
                                     DropdownMenuItem(text={ Text(option.label) },
@@ -293,7 +299,9 @@ private fun AccentPicker(skin: Skin, value: Accent, dark: Boolean, seed: Int, se
     val defaultColor = skin.palette(tk.glucodata.ui.phoneColorScheme(dark), dark).primary
     Text(stringResource(R.string.design_accent) + " · " + labels[value.ordinal],
         style = MaterialTheme.typography.titleSmall)
-    FlowRow(modifier = Modifier.fillMaxWidth().selectableGroup()) {
+    FlowRow(modifier = Modifier.fillMaxWidth().selectableGroup(),
+        maxItemsInEachRow = 6, horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for (option in Accent.entries) {
             val label = labels[option.ordinal]
             val active = option == value

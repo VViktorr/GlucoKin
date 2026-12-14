@@ -1,5 +1,5 @@
 name: GlucoKin — testUI Phone Fast Debug
-# Phone build for personalization switch cards 612d389
+# Phone build for clearer personalization cards
 
 on:
   push:

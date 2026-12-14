@@ -20,6 +20,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -72,17 +73,22 @@ fun ExpandableSettingsCard(
         label = "expandableSettingsChevron"
     )
 
+    val highlighted = onCustomizationChange != null && expanded
+    val colors = MaterialTheme.colorScheme
     Surface(
         border = settingsCardBorder(),
         shadowElevation = settingsCardShadow(),
         modifier = modifier.fillMaxWidth(),
         shape = cardShape(position, settingsRadius()),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        color = if (highlighted) colors.surfaceContainerLow else colors.surfaceContainerHigh
     ) {
         Column {
             AdaptiveTrailingRow(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(if (highlighted) Modifier.background(
+                        colors.primary.copy(alpha = 0.10f).compositeOver(colors.surfaceContainerHigh)
+                    ) else Modifier)
                     .clickable(enabled = customizationEnabled) { onExpandedChange(!expanded) }
                     .heightIn(min = listSpacing(72.dp, 56.dp))
                     .padding(horizontal = LocalSkin.current.spacing, vertical = listSpacing(16.dp, 6.dp)),
@@ -93,7 +99,8 @@ fun ExpandableSettingsCard(
                             onCheckedChange = onCustomizationChange,
                             label = title,
                             arrowModifier = Modifier.graphicsLayer { rotationZ = chevronRotation / 2f },
-                            arrowEnabled = customizationEnabled
+                            arrowEnabled = customizationEnabled,
+                            expanded = expanded
                         )
                     } else {
                         Icon(
@@ -133,7 +140,8 @@ fun ExpandableSettingsCard(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                     )
                     Column(
-                        modifier = Modifier.padding(horizontal = LocalSkin.current.spacing, vertical = listSpacing(12.dp, 4.dp)),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSkin.current.spacing,
+                            vertical = if (onCustomizationChange != null) listSpacing(16.dp, 10.dp) else listSpacing(12.dp, 4.dp)),
                         verticalArrangement = Arrangement.spacedBy(listSpacing(16.dp, 6.dp))
                     ) {
                         content()
@@ -415,9 +423,10 @@ private fun NavSwitchControls(
     switchEnabled: Boolean = true,
     arrowModifier: Modifier = Modifier,
     arrowEnabled: Boolean = true,
+    expanded: Boolean = false,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        val tint = MaterialTheme.colorScheme.onSurfaceVariant
+        val tint = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
         Icon(
             imageVector = Symbols.ChevronRightFilled,
             contentDescription = null,

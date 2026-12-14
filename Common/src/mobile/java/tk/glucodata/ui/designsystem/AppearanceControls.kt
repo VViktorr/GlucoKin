@@ -153,27 +153,38 @@ internal fun OptionsGroup(
     val label = group.label
     val enabled = profile.groupEnabled(group)
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    val (icon, summary) = when (label) {
-        R.string.design_style_colors -> Symbols.PaletteFilled to R.string.design_style
-        R.string.design_text_layout -> Symbols.WidthFullFilled to R.string.design_text_size
-        R.string.design_geometry -> Symbols.CropSquareFilled to R.string.design_corners
-        R.string.design_fab -> Symbols.AddCircle to R.string.design_fab_scale
-        R.string.design_toolbar -> Symbols.SpaceDashboardFilled to R.string.design_bar_size
-        R.string.design_surfaces -> Symbols.LayersFilled to R.string.design_dialog_radius
-        R.string.design_inputs -> Symbols.TuneFilled to R.string.design_slider_height
-        R.string.design_motion -> Symbols.SpeedFilled to R.string.design_speed
-        else -> Symbols.VibrationFilled to R.string.tile_feedback
+    val icon = when (label) {
+        R.string.design_style_colors -> Symbols.PaletteFilled
+        R.string.design_text_layout -> Symbols.WidthFullFilled
+        R.string.design_geometry -> Symbols.CropSquareFilled
+        R.string.design_fab -> Symbols.AddCircle
+        R.string.design_toolbar -> Symbols.SpaceDashboardFilled
+        R.string.design_surfaces -> Symbols.LayersFilled
+        R.string.design_inputs -> Symbols.TuneFilled
+        R.string.design_motion -> Symbols.SpeedFilled
+        else -> Symbols.VibrationFilled
     }
+    val c = profile.controls
     tk.glucodata.ui.components.ExpandableSettingsCard(
         title = stringResource(label),
         summary = when {
             !enabled -> stringResource(R.string.design_use_defaults)
-            group == PersonalizationGroup.STYLE -> {
-                val skin = profile.styles[Area.APP] ?: Skin.CLASSIC
-                if (skin == Skin.CONTRAST) skin.label
-                else skin.label + " · " + androidx.compose.ui.res.stringArrayResource(R.array.design_accents)[profile.accent.ordinal]
+            else -> when (group) {
+                PersonalizationGroup.STYLE -> {
+                    val skin = profile.styles[Area.APP] ?: Skin.CLASSIC
+                    if (skin == Skin.CONTRAST) skin.label
+                    else skin.label + " · " + androidx.compose.ui.res.stringArrayResource(R.array.design_accents)[profile.accent.ordinal]
+                }
+                PersonalizationGroup.TEXT -> stringResource(R.string.design_text_summary, c.textPercent, c.headingPercent)
+                PersonalizationGroup.GEOMETRY -> stringResource(R.string.design_corners) + " · ${c.corners}%"
+                PersonalizationGroup.FAB -> stringResource(R.string.design_fab_scale) + " · ${c.fabScale}%"
+                PersonalizationGroup.TOOLBAR -> stringResource(R.string.design_bar_summary, c.barTitlePercent, c.navIconDp)
+                PersonalizationGroup.SURFACES -> stringResource(R.string.design_dialog_radius) + " · ${c.dialogDp} dp"
+                PersonalizationGroup.INPUTS -> stringResource(R.string.design_slider_height) + " · ${c.sliderPercent}%"
+                PersonalizationGroup.MOTION -> stringResource(R.string.design_speed) + " · ${c.animationSpeed}%"
+                PersonalizationGroup.HAPTICS -> stringResource(R.string.design_feedback_summary,
+                    listOf(profile.tileFeedback, profile.navigationFeedback, profile.chartFeedback).count { it })
             }
-            else -> stringResource(summary)
         }, icon = icon,
         customizationEnabled = enabled,
         onCustomizationChange = {
@@ -186,16 +197,20 @@ internal fun OptionsGroup(
 }
 
 @Composable
+internal fun previewBorder() = settingsCardBorder() ?:
+    androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+
+@Composable
 internal fun TextSizeOptions(profile: AppearanceProfile, skin: Skin, change: (Controls) -> Unit) {
     val options = profile.controls
     val type = skin.typography(profile.font, options)
     Surface(
-        border = settingsCardBorder(),
+        border = previewBorder(),
         shadowElevation = settingsCardShadow(),
         shape = RoundedCornerShape(skin.radius(16.dp, options.corners)),
         color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.fillMaxWidth().padding(skin.spacing)) {
-            Text(stringResource(R.string.design_sample), style = type.titleMedium)
+            Text(stringResource(R.string.design_sample), style = type.titleMedium, color = MaterialTheme.colorScheme.primary)
             Text(stringResource(R.string.design_example), style = type.bodyMedium)
         }
     }

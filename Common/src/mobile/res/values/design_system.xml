@@ -35,14 +35,14 @@
     <string name="design_black">AMOLED black in dark mode</string>
     <string name="design_style_colors">Style and colors</string>
     <string name="design_style">Interface style</string>
-    <string name="design_geometry">Shapes and switches</string>
+    <string name="design_geometry">Shapes</string>
     <string name="design_corners">Card rounding</string>
     <string name="design_buttons">Button rounding</string>
     <string name="design_switch">Check mark on enabled switches</string>
     <string name="design_custom_radius">Custom bar rounding</string>
     <string name="design_base_radius">Base radius</string>
     <string name="design_trend">Falling glucose rounds the top right corner, rising glucose rounds the bottom right corner. Changing the base radius preserves this animation.</string>
-    <string name="design_text_layout">Text and heading sizes</string>
+    <string name="design_text_layout">Text and headings</string>
     <string name="design_text_size">Text size</string>
     <string name="design_heading_size">Heading size</string>
     <string name="design_example">This is how text looks in the selected font.</string>
@@ -86,7 +86,7 @@
     <string name="design_try_dialog">Preview dialog</string>
     <string name="design_try_sheet">Preview bottom sheet</string>
     <string name="design_try_menu">Preview menu</string>
-    <string name="design_toolbar">Bars, navigation and icon buttons</string>
+    <string name="design_toolbar">Navigation and bars</string>
     <string name="design_bar_size">Title size</string>
     <string name="design_bar_bold">Bold title</string>
     <string name="design_bar_solid">Always show bar background</string>
@@ -95,7 +95,7 @@
     <string name="design_action_radius">Button rounding at rest</string>
     <string name="design_action_pressed">Button rounding when pressed</string>
     <string name="design_action_try">Hold the icon to preview its shape</string>
-    <string name="design_fab">Floating action buttons</string>
+    <string name="design_fab">FAB buttons</string>
     <string name="design_fab_scale">Icon size</string>
     <string name="design_fab_spin">Rotate the journal icon when opening</string>
     <string name="design_fab_default">Default</string>
@@ -118,4 +118,7 @@
     <string name="design_section_look">Appearance</string>
     <string name="design_section_controls">Controls and motion</string>
     <string name="design_use_defaults">Using defaults</string>
+    <string name="design_text_summary">Text %1$d%% · Headings %2$d%%</string>
+    <string name="design_bar_summary">Title %1$d%% · Icons %2$d dp</string>
+    <string name="design_feedback_summary">%1$d of 3 enabled</string>
 </resources>

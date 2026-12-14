@@ -33,16 +33,16 @@
     </string-array>
     <string name="design_title">Wygląd i personalizacja</string>
     <string name="design_black">Czysta czerń AMOLED w trybie ciemnym</string>
-    <string name="design_style_colors">Styl i kolorystyka</string>
+    <string name="design_style_colors">Styl i kolory</string>
     <string name="design_style">Styl interfejsu</string>
-    <string name="design_geometry">Kształty i przełączniki</string>
+    <string name="design_geometry">Kształty</string>
     <string name="design_corners">Zaokrąglenie kart</string>
     <string name="design_buttons">Zaokrąglenie przycisków</string>
     <string name="design_switch">Znacznik ✓ na włączonych przełącznikach</string>
     <string name="design_custom_radius">Własne zaokrąglenie belki</string>
     <string name="design_base_radius">Promień bazowy</string>
     <string name="design_trend">Przy spadku glukozy zaokrągla się prawy górny róg, a przy wzroście prawy dolny. Zmiana promienia bazowego zachowuje tę animację.</string>
-    <string name="design_text_layout">Wielkość tekstu i nagłówków</string>
+    <string name="design_text_layout">Tekst i nagłówki</string>
     <string name="design_text_size">Wielkość tekstu</string>
     <string name="design_heading_size">Wielkość nagłówków</string>
     <string name="design_example">Tak wygląda tekst w wybranej czcionce.</string>
@@ -86,7 +86,7 @@
     <string name="design_try_dialog">Podgląd okna</string>
     <string name="design_try_sheet">Podgląd panelu</string>
     <string name="design_try_menu">Podgląd menu</string>
-    <string name="design_toolbar">Paski, nawigacja i przyciski z ikonami</string>
+    <string name="design_toolbar">Nawigacja i paski</string>
     <string name="design_bar_size">Rozmiar tytułu</string>
     <string name="design_bar_bold">Pogrubiony tytuł</string>
     <string name="design_bar_solid">Zawsze pokazuj tło paska</string>
@@ -95,7 +95,7 @@
     <string name="design_action_radius">Zaokrąglenie przycisku w spoczynku</string>
     <string name="design_action_pressed">Zaokrąglenie podczas naciskania</string>
     <string name="design_action_try">Przytrzymaj ikonę, aby sprawdzić jej kształt</string>
-    <string name="design_fab">Pływające przyciski akcji</string>
+    <string name="design_fab">Przyciski FAB</string>
     <string name="design_fab_scale">Wielkość ikony</string>
     <string name="design_fab_spin">Obrót ikony przy rozwijaniu menu dziennika</string>
     <string name="design_fab_default">Domyślny</string>
@@ -118,4 +118,7 @@
     <string name="design_section_look">Wygląd</string>
     <string name="design_section_controls">Elementy i animacje</string>
     <string name="design_use_defaults">Ustawienia domyślne</string>
+    <string name="design_text_summary">Tekst %1$d%% · Nagłówki %2$d%%</string>
+    <string name="design_bar_summary">Tytuł %1$d%% · Ikony %2$d dp</string>
+    <string name="design_feedback_summary">Włączone %1$d z 3</string>
 </resources>
