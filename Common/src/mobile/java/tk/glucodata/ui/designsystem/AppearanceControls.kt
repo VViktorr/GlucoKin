@@ -71,7 +71,7 @@ internal fun DisplayOptions(profile: AppearanceProfile, update: (AppearanceProfi
         onCheckedChange = { update(profile.copy(controls = options.copy(amoled = it))) })
     Box {
         SettingsItem(title = stringResource(R.string.app_font_title), subtitle = profile.font.displayName(context),
-            icon = Symbols.WidthFullFilled, position = CardPosition.TOP, onClick = { fonts = true },
+            icon = Symbols.WidthFullFilled, position = CardPosition.SINGLE, onClick = { fonts = true },
             trailingContent = { Icon(Symbols.ExpandMoreFilled, null) })
         StyledDropdownMenu(fonts, { fonts = false }) {
             FontCatalog.Family.values().forEach { family ->
@@ -80,8 +80,6 @@ internal fun DisplayOptions(profile: AppearanceProfile, update: (AppearanceProfi
             }
         }
     }
-    SettingsSwitchItem(title = stringResource(R.string.compact_lists), position = CardPosition.BOTTOM,
-        icon = Symbols.ListFilled, checked = profile.compact, onCheckedChange = { update(profile.copy(compact = it)) })
 }
 
 @Composable

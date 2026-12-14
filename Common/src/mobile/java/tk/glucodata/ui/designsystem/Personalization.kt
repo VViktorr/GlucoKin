@@ -128,6 +128,9 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     }
                     OptionsGroup(PersonalizationGroup.TEXT, profile, ::toggle) {
                         TextSizeOptions(profile, skin) { update(profile.copy(controls = it)) }
+                        ProfileToggle(R.string.compact_lists, profile.compact, options.checkmark) {
+                            update(profile.copy(compact = it))
+                        }
                     }
                     SectionLabel(stringResource(R.string.design_section_controls))
                     OptionsGroup(PersonalizationGroup.GEOMETRY, profile, ::toggle) {

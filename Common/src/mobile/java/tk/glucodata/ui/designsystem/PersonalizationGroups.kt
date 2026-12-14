@@ -49,12 +49,13 @@ internal fun AppearanceProfile.replaceDisabledFrom(source: AppearanceProfile): A
             PersonalizationGroup.SURFACES, PersonalizationGroup.HAPTICS -> c
         }
     }
+    val spacing = if (PersonalizationGroup.TEXT in disabledGroups) source.compact else compact
     val result = if (PersonalizationGroup.STYLE in disabledGroups)
-        copy(controls = c, styles = source.styles, accent = source.accent) else copy(controls = c)
+        copy(controls = c, compact = spacing, styles = source.styles, accent = source.accent) else copy(controls = c, compact = spacing)
     return if (PersonalizationGroup.HAPTICS in disabledGroups) result.copy(
         tileFeedback = source.tileFeedback, navigationFeedback = source.navigationFeedback,
         chartFeedback = source.chartFeedback) else result
 }
 
 internal fun AppearanceProfile.effectiveProfile(): AppearanceProfile =
-    replaceDisabledFrom(AppearanceProfile(mode, font, compact))
+    replaceDisabledFrom(AppearanceProfile(mode, font, compact = false))
