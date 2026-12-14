@@ -1108,7 +1108,7 @@ fun ExpressiveSettingsScreen(
         context.findActivity()?.hardRestart() 
     }, { showUnitDialog = false })
     if (showDesign && !restrictedState.locked) {
-        Personalization(viewModel, themeMode, onThemeChanged) { showDesign = false }
+        Personalization(themeMode, onThemeChanged) { showDesign = false }
     }
     if (showThemeDialog) ThemePickerDialog(themeMode, { onThemeChanged(it); showThemeDialog = false }, { showThemeDialog = false })
     if (showClearHistoryDialog) ClearHistoryDialog(

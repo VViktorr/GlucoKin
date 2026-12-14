@@ -19,10 +19,6 @@ import tk.glucodata.ui.playUiTick
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import tk.glucodata.ui.util.GlucoseFormatter
-import tk.glucodata.ui.components.sliderDrawing
-import kotlin.math.roundToInt
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -56,7 +52,7 @@ internal enum class AlarmSample(val title: Int, val severity: AlarmSeverity) {
 }
 
 @Composable
-internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel, mode: ThemeMode, changeMode: (ThemeMode) -> Unit, close: () -> Unit) {
+internal fun Personalization(mode: ThemeMode, changeMode: (ThemeMode) -> Unit, close: () -> Unit) {
     val labels = stringArrayResource(R.array.design_areas)
     val context = LocalContext.current
     val currentFont = tk.glucodata.rememberAppFont()
@@ -121,7 +117,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                                 update(profile.copy(accent = value, controls = options.copy(customAccent = seed)))
                             }
                         }
-                        InteractivePreview(Area.APP, profile, model, AlarmSample.LOW)
+                        ContrastNotice()
                     }
                     OptionsGroup(PersonalizationGroup.TEXT, profile, ::toggle) {
                         FontOptions(profile, ::update)
@@ -181,52 +177,6 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                 }
 
             }
-        }
-    }
-}
-
-// Keep slider ticks local to the preview.
-@Composable
-private fun InteractivePreview(
-    selected: Area,
-    profile: AppearanceProfile,
-    model: tk.glucodata.ui.viewmodel.DashboardViewModel,
-    alarm: AlarmSample
-) {
-    var sample by rememberSaveable { mutableIntStateOf(120) }
-    var slope by rememberSaveable { mutableIntStateOf(0) }
-    var simulate by rememberSaveable { mutableStateOf(false) }
-    val shownSkin = profile.styles[selected] ?: profile.styles[Area.APP] ?: Skin.CLASSIC
-    val previewDark = selected == Area.ALARMS || phoneDarkTheme(profile.mode)
-    val previewOptions = if (selected == Area.ALARMS) Controls() else profile.controls
-    CompositionLocalProvider(LocalBaseDark provides previewDark, LocalAppDarkTheme provides previewDark,
-        LocalCompactLists provides profile.compact, LocalSkin provides shownSkin, LocalPreviewControls provides previewOptions) {
-        val preview = if (selected == Area.ALARMS)
-            alarmColors(shownSkin, tk.glucodata.ui.severityColorScheme(alarm.severity))
-        else areaPalette(selected, shownSkin, profile.accent, previewOptions)
-        MaterialTheme(colorScheme = preview, shapes = shownSkin.shapes(),
-            motionScheme = shownSkin.controlMotion(),
-            typography = shownSkin.typography(profile.font, previewOptions)) {
-            StylePreview(selected, shownSkin, model, alarm, previewOptions,
-                if (simulate) sample else null, slope / 10f)
-            ContrastNotice()
-        }
-    }
-    if (selected == Area.HERO || selected == Area.CHART) {
-        ProfileToggle(R.string.design_simulate, simulate, profile.controls.checkmark) { simulate = it }
-        if (simulate) {
-            val unit by model.unit.collectAsStateWithLifecycle()
-            val mmol = GlucoseFormatter.isMmol(unit)
-            val value = GlucoseFormatter.formatFromMgDl(sample.toFloat(), mmol)
-            Text(stringResource(R.string.design_sim_value) + " · " + value + " " + unit)
-            Slider(value = sample.toFloat(), onValueChange = { sample = it.roundToInt() },
-                modifier = Modifier.sliderDrawing(), valueRange = 50f..300f)
-            val rate = slope / 10f
-            Text(if (mmol) stringResource(R.string.design_sim_trend_mmol, GlucoseFormatter.mgToMmol(rate))
-                else stringResource(R.string.design_sim_trend, rate))
-            Slider(value = slope.toFloat(), onValueChange = { slope = it.roundToInt() },
-                modifier = Modifier.sliderDrawing(),
-                valueRange = -36f..36f, steps = 71)
         }
     }
 }
