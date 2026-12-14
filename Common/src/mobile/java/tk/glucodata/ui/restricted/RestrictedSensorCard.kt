@@ -76,6 +76,7 @@ import tk.glucodata.ui.CustomCalendarIcon
 import tk.glucodata.ui.StatusPalette
 import tk.glucodata.ui.lifetimeEndMs
 import tk.glucodata.ui.sensorElapsedOverlay
+import tk.glucodata.ui.sensorBarColors
 import tk.glucodata.ui.viewmodel.SensorInfo
 import tk.glucodata.ui.viewmodel.SensorViewModel
 
@@ -267,10 +268,7 @@ private fun SensorLifeBar(life: SensorLife, modifier: Modifier = Modifier, showR
         remainingMs == 0L -> stringResource(R.string.expired)
         else -> null
     }
-    val scheme = MaterialTheme.colorScheme
-    val elapsedColor = if (showRemainingLabel) scheme.surfaceContainer else scheme.surfaceVariant
-    val fillColor = if (showRemainingLabel) scheme.secondaryContainer else life.containerColor
-    val textColor = if (showRemainingLabel) scheme.onSurface else life.contentColor
+    val bar = sensorBarColors(expiring = !showRemainingLabel && life.progress > 0.90f)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(
@@ -279,22 +277,14 @@ private fun SensorLifeBar(life: SensorLife, modifier: Modifier = Modifier, showR
             bottomStart = SensorStackCorner,
             bottomEnd = SensorStackCorner,
         ),
-        color = if (showRemainingLabel) elapsedColor else fillColor,
-        contentColor = textColor,
+        color = bar.remaining,
+        contentColor = bar.content,
         shadowElevation = if (showRemainingLabel) 2.dp else 0.dp,
     ) {
         // The dates' own side padding, so the bar's two ends sit over the two dates.
         Row(
             modifier = Modifier
-                .then(
-                    if (showRemainingLabel) Modifier.drawBehind {
-                        val width = size.width * (1f - life.progress.coerceIn(0f, 1f))
-                        if (width > 0f) {
-                            val left = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
-                            drawRect(fillColor, Offset(left, 0f), Size(width, size.height))
-                        }
-                    } else Modifier.sensorElapsedOverlay(life.progress, elapsedColor)
-                )
+                .sensorElapsedOverlay(life.progress, bar.elapsed)
                 .heightIn(min = if (showRemainingLabel) 48.dp else 40.dp)
                 .padding(horizontal = SensorDatesPadding, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -322,7 +312,7 @@ private fun SensorLifeBar(life: SensorLife, modifier: Modifier = Modifier, showR
             Spacer(Modifier.width(16.dp))
             // The dashboard's sensor card draws the calendar at this size and strength.
             CustomCalendarIcon(
-                color = textColor.copy(alpha = 0.75f),
+                color = bar.content,
                 modifier = Modifier.size(14.dp),
                 currentDay = life.currentDay,
             )
