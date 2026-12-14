@@ -1,5 +1,5 @@
 name: GlucoKin — testUI Phone Fast Debug
-# Phone build for seven personalization groups 4edd5fb
+# Phone build for font and interface style icons 9398a3f
 
 on:
   push:
