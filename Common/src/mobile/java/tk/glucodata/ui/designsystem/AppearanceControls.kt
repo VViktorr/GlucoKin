@@ -186,7 +186,7 @@ internal fun OptionsGroup(
 }
 
 @Composable
-internal fun TextAndLayout(profile: AppearanceProfile, skin: Skin, change: (Controls) -> Unit) {
+internal fun TextSizeOptions(profile: AppearanceProfile, skin: Skin, change: (Controls) -> Unit) {
     val options = profile.controls
     val type = skin.typography(profile.font, options)
     Surface(
@@ -194,22 +194,16 @@ internal fun TextAndLayout(profile: AppearanceProfile, skin: Skin, change: (Cont
         shadowElevation = settingsCardShadow(),
         shape = RoundedCornerShape(skin.radius(16.dp, options.corners)),
         color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column(Modifier.fillMaxWidth().padding(skin.spacingFor(options))) {
+        Column(Modifier.fillMaxWidth().padding(skin.spacing)) {
             Text(stringResource(R.string.design_sample), style = type.titleMedium)
             Text(stringResource(R.string.design_example), style = type.bodyMedium)
         }
-    }
-    ProfileToggle(R.string.design_bold, options.boldHeadings, options.checkmark) {
-        change(options.copy(boldHeadings = it))
     }
     ProfileSlider(R.string.design_text_size, options.textPercent, 120, "%", 90) {
         change(options.copy(textPercent = it))
     }
     ProfileSlider(R.string.design_heading_size, options.headingPercent, 120, "%", 90) {
         change(options.copy(headingPercent = it))
-    }
-    ProfileSlider(R.string.design_padding, options.paddingPercent, 125, "%", 75) {
-        change(options.copy(paddingPercent = it))
     }
 }
 
@@ -250,41 +244,4 @@ internal fun InputOptions(options: Controls, change: (Controls) -> Unit) {
             StyledCheckbox(checked = false, onCheckedChange = null)
         }
     }
-}
-
-@Composable
-internal fun readingStyle(base: androidx.compose.ui.text.TextStyle, options: Controls): androidx.compose.ui.text.TextStyle {
-    val family = FontCatalog.Family.values().firstOrNull { it.name == options.readingFont }
-    val ratio = options.readingSize / 100f
-    val unset = androidx.compose.ui.unit.TextUnit.Unspecified
-    return base.copy(
-        fontFamily = family?.composeFamily(LocalContext.current) ?: base.fontFamily,
-        fontWeight = if (options.readingBold) androidx.compose.ui.text.font.FontWeight.Bold else base.fontWeight,
-        fontSize = if (base.fontSize == unset) unset else base.fontSize * ratio,
-        lineHeight = if (base.lineHeight == unset) unset else base.lineHeight * ratio
-    )
-}
-
-@Composable
-internal fun ReadingOptions(options: Controls, change: (Controls) -> Unit) {
-    val context = LocalContext.current
-    val families = FontCatalog.Family.values()
-    var open by remember { mutableStateOf(false) }
-    Text(stringResource(R.string.design_reading_font))
-    Box {
-        OutlinedButton({ open = true }, Modifier.fillMaxWidth()) {
-            Text(families.firstOrNull { it.name == options.readingFont }?.displayName(context)
-                ?: stringResource(R.string.design_inherit_font))
-        }
-        StyledDropdownMenu(open, { open = false }) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.design_inherit_font)) },
-                onClick = { change(options.copy(readingFont = "")); open = false })
-            families.forEach { family ->
-                DropdownMenuItem(text = { Text(family.displayName(context), fontFamily = family.composeFamily(context)) },
-                    onClick = { change(options.copy(readingFont = family.name)); open = false })
-            }
-        }
-    }
-    ProfileSlider(R.string.design_reading_size, options.readingSize, 120, "%", 75) { change(options.copy(readingSize = it)) }
-    ProfileToggle(R.string.design_reading_bold, options.readingBold, options.checkmark) { change(options.copy(readingBold = it)) }
 }

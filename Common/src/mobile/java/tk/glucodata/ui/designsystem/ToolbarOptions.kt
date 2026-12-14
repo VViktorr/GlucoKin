@@ -22,7 +22,7 @@ internal fun toolbarTitleStyle(base: TextStyle, options: Controls): TextStyle {
     return base.copy(
         fontSize = if (base.fontSize == TextUnit.Unspecified) base.fontSize else base.fontSize * factor,
         lineHeight = if (base.lineHeight == TextUnit.Unspecified) base.lineHeight else base.lineHeight * factor,
-        fontWeight = if (options.barBold || options.boldHeadings) FontWeight.Bold else base.fontWeight
+        fontWeight = if (options.barBold) FontWeight.Bold else base.fontWeight
     )
 }
 

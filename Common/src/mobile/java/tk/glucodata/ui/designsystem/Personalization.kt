@@ -120,9 +120,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         InteractivePreview(Area.APP, profile, initial, model, AlarmSample.LOW)
                     }
                     OptionsGroup(PersonalizationGroup.TEXT, profile, ::toggle) {
-                        TextAndLayout(profile, skin) { update(profile.copy(controls = it)) }
-                        Text(labels[Area.HERO.ordinal], style = MaterialTheme.typography.titleSmall)
-                        ReadingOptions(options) { update(profile.copy(controls = it)) }
+                        TextSizeOptions(profile, skin) { update(profile.copy(controls = it)) }
                     }
                     SectionLabel(stringResource(R.string.design_section_controls))
                     OptionsGroup(PersonalizationGroup.GEOMETRY, profile, ::toggle) {

@@ -47,8 +47,6 @@ internal object Design {
             sensorRadius = (values["sensorRadius"] as? Int)?.takeIf { it in -1..32 } ?: defaults.sensorRadius,
             textPercent = (values["textPercent"] as? Int)?.takeIf { it in 90..120 } ?: defaults.textPercent,
             headingPercent = (values["headingPercent"] as? Int)?.takeIf { it in 90..120 } ?: defaults.headingPercent,
-            paddingPercent = (values["paddingPercent"] as? Int)?.takeIf { it in 75..125 } ?: defaults.paddingPercent,
-            boldHeadings = (values["boldHeadings"] as? Boolean) ?: defaults.boldHeadings,
             offMark = (values["offMark"] as? Boolean) ?: defaults.offMark,
             motion = (values["motion"] as? Int)?.takeIf { it in 0..2 } ?: defaults.motion,
             customAccent = (values["customAccent"] as? Int)?.or(0xFF000000.toInt()) ?: defaults.customAccent,
@@ -66,9 +64,6 @@ internal object Design {
                 ?: (values["controlSpeed"] as? Int) ?: defaults.animationSpeed).coerceIn(animationSpeedRange),
             iconMotion = (values["iconMotion"] as? Int)?.takeIf { it in 0..2 } ?: defaults.iconMotion,
             selectedLabelOnly = (values["selectedLabelOnly"] as? Boolean) ?: defaults.selectedLabelOnly,
-            readingSize = (values["readingSize"] as? Int)?.takeIf { it in 75..120 } ?: defaults.readingSize,
-            readingBold = (values["readingBold"] as? Boolean) ?: defaults.readingBold,
-            readingFont = (values["readingFont"] as? String)?.takeIf { name -> tk.glucodata.FontCatalog.Family.values().any { it.name == name } } ?: defaults.readingFont,
             customSurfaces = (values["customSurfaces"] as? Boolean) ?: defaults.customSurfaces,
             dialogDp = (values["dialogDp"] as? Int)?.takeIf { it in 0..40 } ?: defaults.dialogDp,
             sheetDp = (values["sheetDp"] as? Int)?.takeIf { it in 0..40 } ?: defaults.sheetDp,
@@ -116,8 +111,6 @@ internal object Design {
             .putInt("sensorRadius", options.sensorRadius)
             .putInt("textPercent", options.textPercent)
             .putInt("headingPercent", options.headingPercent)
-            .putInt("paddingPercent", options.paddingPercent)
-            .putBoolean("boldHeadings", options.boldHeadings)
             .putBoolean("offMark", options.offMark)
             .putInt("motion", options.motion).putInt("customAccent", options.customAccent)
             .putBoolean("navLabels", options.navLabels)
@@ -133,9 +126,6 @@ internal object Design {
             .putInt("animationSpeed", options.animationSpeed)
             .putInt("iconMotion", options.iconMotion)
             .putBoolean("selectedLabelOnly", options.selectedLabelOnly)
-            .putInt("readingSize", options.readingSize)
-            .putBoolean("readingBold", options.readingBold)
-            .putString("readingFont", options.readingFont)
             .putBoolean("customSurfaces", options.customSurfaces)
             .putInt("dialogDp", options.dialogDp)
             .putInt("sheetDp", options.sheetDp)
@@ -162,7 +152,7 @@ internal object Design {
 internal fun Skin.typography(font: tk.glucodata.FontCatalog.Family = tk.glucodata.rememberAppFont(),
     options: Controls = Design.controls): androidx.compose.material3.Typography {
     val base = rememberAppTypography(font)
-    return remember(this, base, options.textPercent, options.headingPercent, options.boldHeadings) {
+    return remember(this, base, options.textPercent, options.headingPercent) {
         val styled = when (this) {
             Skin.CONTRAST -> base.copy(
                 titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Bold),
@@ -203,12 +193,11 @@ internal fun Skin.palette(base: ColorScheme, dark: Boolean): ColorScheme {
     }
 }
 
-internal val Skin.spacing get() = spacingFor(Design.controls)
-internal fun Skin.spacingFor(options: Controls) = (when (this) {
+internal val Skin.spacing get() = when (this) {
     Skin.MINIMAL -> 12.dp
     Skin.EXPRESSIVE -> 20.dp
     else -> 16.dp
-}) * (options.paddingPercent / 100f)
+}
 
 internal fun Skin.controlMotion(options: Controls = Design.controls): MotionScheme =
     if (options.motion == 1 || (options.motion == 0 && this == Skin.MINIMAL)) MotionScheme.standard()

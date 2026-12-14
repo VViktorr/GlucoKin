@@ -15,8 +15,6 @@ internal data class Controls(
     val sensorRadius: Int = -1,
     val textPercent: Int = 100,
     val headingPercent: Int = 100,
-    val paddingPercent: Int = 100,
-    val boldHeadings: Boolean = false,
     val offMark: Boolean = false,
     val motion: Int = 0,
     val customAccent: Int = 0xFF00897B.toInt(),
@@ -33,9 +31,6 @@ internal data class Controls(
     val animationSpeed: Int = 100,
     val iconMotion: Int = 2,
     val selectedLabelOnly: Boolean = false,
-    val readingSize: Int = 100,
-    val readingBold: Boolean = false,
-    val readingFont: String = "",
     val customSurfaces: Boolean = false,
     val dialogDp: Int = 28,
     val sheetDp: Int = 28,
@@ -55,14 +50,13 @@ internal data class Controls(
         require(fabTone in 0..3 && fabScale in 80..120)
         require(barTitlePercent in 80..120 && actionCorners in -1..50 && actionPressed in 0..50)
         require(dialogDp in 0..40 && sheetDp in 0..40 && fieldDp in 0..24 && menuDp in 0..24)
-        require(iconMotion in 0..2 && animationSpeed in animationSpeedRange && readingSize in 75..120)
-        require(readingFont.isEmpty() || FontCatalog.Family.values().any { it.name == readingFont })
+        require(iconMotion in 0..2 && animationSpeed in animationSpeedRange)
         require(contentBorderDp in 0..3 && contentShadowDp in 0..6)
         require(settingsBorderDp in 0..3 && settingsShadowDp in 0..6)
         require(sliderPercent in 65..115 && choicePercent in 85..115)
         require(switchCorners in 0..50 && tileIconDp in 18..32 && navIconDp in 18..28)
         require(textPercent in 90..120 && headingPercent in 90..120)
-        require(paddingPercent in 75..125 && motion in 0..2)
+        require(motion in 0..2)
         require(corners in 0..150 && buttons in 0..50)
         require(glucoseRadius in -1..32 && sensorRadius in -1..32)
     }
@@ -98,8 +92,6 @@ internal data class AppearanceProfile(
         put("sensorRadius", controls.sensorRadius)
         put("textPercent", controls.textPercent)
         put("headingPercent", controls.headingPercent)
-        put("paddingPercent", controls.paddingPercent)
-        put("boldHeadings", controls.boldHeadings)
         put("offMark", controls.offMark)
         put("motion", controls.motion)
         put("customAccent", controls.customAccent)
@@ -116,9 +108,6 @@ internal data class AppearanceProfile(
         put("animationSpeed", controls.animationSpeed)
         put("iconMotion", controls.iconMotion)
         put("selectedLabelOnly", controls.selectedLabelOnly)
-        put("readingSize", controls.readingSize)
-        put("readingBold", controls.readingBold)
-        put("readingFont", controls.readingFont)
         put("customSurfaces", controls.customSurfaces)
         put("dialogDp", controls.dialogDp)
         put("sheetDp", controls.sheetDp)
@@ -160,8 +149,6 @@ internal data class AppearanceProfile(
                 json.getBoolean("amoled"), json.getInt("glucoseRadius"), json.getInt("sensorRadius"),
                 json.optInt("textPercent", 100),
                 json.optInt("headingPercent", 100),
-                json.optInt("paddingPercent", 100),
-                json.optBoolean("boldHeadings", false),
                 json.optBoolean("offMark", false),
                 json.optInt("motion", 0),
                 json.optInt("customAccent", 0xFF00897B.toInt()) or 0xFF000000.toInt(),
@@ -179,9 +166,6 @@ internal data class AppearanceProfile(
                     .coerceIn(animationSpeedRange),
                 json.optInt("iconMotion", 2),
                 json.optBoolean("selectedLabelOnly", false),
-                json.optInt("readingSize", 100),
-                json.optBoolean("readingBold", false),
-                json.optString("readingFont", ""),
                 json.optBoolean("customSurfaces", false),
                 json.optInt("dialogDp", 28),
                 json.optInt("sheetDp", 28),

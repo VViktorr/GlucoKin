@@ -32,9 +32,7 @@ internal fun AppearanceProfile.replaceDisabledFrom(source: AppearanceProfile): A
         c = when (group) {
             PersonalizationGroup.STYLE -> c.copy(customAccent = s.customAccent)
             PersonalizationGroup.TEXT -> c.copy(
-                textPercent = s.textPercent, headingPercent = s.headingPercent, boldHeadings = s.boldHeadings,
-                paddingPercent = s.paddingPercent, readingSize = s.readingSize,
-                readingBold = s.readingBold, readingFont = s.readingFont)
+                textPercent = s.textPercent, headingPercent = s.headingPercent)
             PersonalizationGroup.GEOMETRY -> c.copy(
                 corners = s.corners, buttons = s.buttons, checkmark = s.checkmark, offMark = s.offMark,
                 switchCorners = s.switchCorners, tileIconDp = s.tileIconDp,

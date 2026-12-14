@@ -223,8 +223,6 @@ fun SectionLabel(text: String, isError: Boolean = false, topPadding: Dp = 24.dp,
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
-        fontWeight = if (tk.glucodata.ui.designsystem.effectControls().boldHeadings)
-            androidx.compose.ui.text.font.FontWeight.Bold else null,
         color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
         modifier = modifier.padding(top = topPadding, bottom = 8.dp)
     )

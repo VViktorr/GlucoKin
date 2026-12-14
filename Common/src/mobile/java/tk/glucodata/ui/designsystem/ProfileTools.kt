@@ -17,12 +17,10 @@ internal fun AppearanceProfile.resetArea(area: Area): AppearanceProfile {
         Area.APP -> AppearanceProfile(ThemeMode.SYSTEM, FontCatalog.Family.IBM_PLEX, false,
             styles = remaining, controls = defaults.copy(
                 glucoseRadius = o.glucoseRadius, sensorRadius = o.sensorRadius,
-                readingSize = o.readingSize, readingFont = o.readingFont, readingBold = o.readingBold,
                 navLabels = o.navLabels, navIconDp = o.navIconDp, selectedLabelOnly = o.selectedLabelOnly))
         Area.NAV -> copy(styles = remaining, controls = o.copy(navLabels = defaults.navLabels,
             navIconDp = defaults.navIconDp, selectedLabelOnly = defaults.selectedLabelOnly))
-        Area.HERO -> copy(styles = remaining, controls = o.copy(glucoseRadius = defaults.glucoseRadius,
-            readingSize = defaults.readingSize, readingFont = defaults.readingFont, readingBold = defaults.readingBold))
+        Area.HERO -> copy(styles = remaining, controls = o.copy(glucoseRadius = defaults.glucoseRadius))
         Area.BARS -> copy(styles = remaining, controls = o.copy(sensorRadius = defaults.sensorRadius))
         else -> copy(styles = remaining)
     }

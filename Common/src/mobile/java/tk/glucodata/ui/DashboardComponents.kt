@@ -725,10 +725,8 @@ private fun resolveHeroLayout(
     // smaller, so the scaled value + chip cluster fills the SAME pinned height.
     val singleVerticalPadding = if (compact) 8.dp else 12.dp
     val verticalPadding = if (peers.any) 4.dp else singleVerticalPadding
-    val unscaledPrimaryStyle = tk.glucodata.ui.designsystem.readingStyle(
-        (if (compact) typography.displayMedium else typography.displayLargeExpressive)
-            .copy(fontFeatureSettings = "tnum"), tk.glucodata.ui.designsystem.Design.controls
-    )
+    val unscaledPrimaryStyle = (if (compact) typography.displayMedium else typography.displayLargeExpressive)
+        .copy(fontFeatureSettings = "tnum")
     val contentMinHeight = DashboardBarHeight
     val availableValueHeight = if (peers.any) 36.dp else contentMinHeight - singleVerticalPadding * 2
     val valueHeight = with(density) {
