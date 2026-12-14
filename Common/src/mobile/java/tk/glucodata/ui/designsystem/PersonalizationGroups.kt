@@ -4,6 +4,7 @@ import tk.glucodata.R
 
 // Persist stable names, never generated Android resource IDs.
 internal enum class PersonalizationGroup(val label: Int) {
+    STYLE(R.string.design_style_colors),
     TEXT(R.string.design_text_layout),
     GEOMETRY(R.string.design_geometry),
     FAB(R.string.design_fab),
@@ -29,6 +30,7 @@ internal fun AppearanceProfile.replaceDisabledFrom(source: AppearanceProfile): A
     var c = controls
     for (group in disabledGroups) {
         c = when (group) {
+            PersonalizationGroup.STYLE -> c.copy(customAccent = s.customAccent)
             PersonalizationGroup.TEXT -> c.copy(
                 textPercent = s.textPercent, headingPercent = s.headingPercent, boldHeadings = s.boldHeadings,
                 paddingPercent = s.paddingPercent, readingSize = s.readingSize,
@@ -49,9 +51,11 @@ internal fun AppearanceProfile.replaceDisabledFrom(source: AppearanceProfile): A
             PersonalizationGroup.SURFACES, PersonalizationGroup.HAPTICS -> c
         }
     }
-    return if (PersonalizationGroup.HAPTICS in disabledGroups) copy(controls = c,
+    val result = if (PersonalizationGroup.STYLE in disabledGroups)
+        copy(controls = c, styles = source.styles, accent = source.accent) else copy(controls = c)
+    return if (PersonalizationGroup.HAPTICS in disabledGroups) result.copy(
         tileFeedback = source.tileFeedback, navigationFeedback = source.navigationFeedback,
-        chartFeedback = source.chartFeedback) else copy(controls = c)
+        chartFeedback = source.chartFeedback) else result
 }
 
 internal fun AppearanceProfile.effectiveProfile(): AppearanceProfile =

@@ -154,6 +154,7 @@ internal fun OptionsGroup(
     val enabled = profile.groupEnabled(group)
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val (icon, summary) = when (label) {
+        R.string.design_style_colors -> Symbols.PaletteFilled to R.string.design_style
         R.string.design_text_layout -> Symbols.WidthFullFilled to R.string.design_text_size
         R.string.design_geometry -> Symbols.CropSquareFilled to R.string.design_corners
         R.string.design_fab -> Symbols.AddCircle to R.string.design_fab_scale
@@ -165,7 +166,15 @@ internal fun OptionsGroup(
     }
     tk.glucodata.ui.components.ExpandableSettingsCard(
         title = stringResource(label),
-        summary = stringResource(if (enabled) summary else R.string.design_use_defaults), icon = icon,
+        summary = when {
+            !enabled -> stringResource(R.string.design_use_defaults)
+            group == PersonalizationGroup.STYLE -> {
+                val skin = profile.styles[Area.APP] ?: Skin.CLASSIC
+                if (skin == Skin.CONTRAST) skin.label
+                else skin.label + " · " + androidx.compose.ui.res.stringArrayResource(R.array.design_accents)[profile.accent.ordinal]
+            }
+            else -> stringResource(summary)
+        }, icon = icon,
         customizationEnabled = enabled,
         onCustomizationChange = {
             if (!it) open = false

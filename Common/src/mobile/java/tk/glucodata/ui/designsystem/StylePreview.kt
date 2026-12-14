@@ -131,8 +131,13 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
                 Area.HERO -> GlucoseStylePreview(skin, model, options, sampleMg, rate)
                 Area.WIDGETS -> WidgetStylePreview(skin, options.amoled && LocalBaseDark.current)
                 Area.APP -> {
-                    Text(skin.label,style=MaterialTheme.typography.titleLarge)
-                    LinearProgressIndicator(progress={ .68f },modifier=Modifier.fillMaxWidth())
+                    val checked = remember { androidx.compose.runtime.mutableStateOf(true) }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        tk.glucodata.ui.components.IconTile(Symbols.PaletteFilled, colors.primary)
+                        Spacer(Modifier.width(12.dp))
+                        Text(skin.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        tk.glucodata.ui.components.StyledSwitch(checked.value, { checked.value = it })
+                    }
                 }
             }
         }

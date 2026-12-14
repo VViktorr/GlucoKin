@@ -28,10 +28,12 @@
         <item>Blue</item>
         <item>Violet</item>
         <item>Pink</item>
+        <item>Ocean</item>
         <item>@string/design_custom_accent</item>
     </string-array>
     <string name="design_title">Appearance and personalization</string>
     <string name="design_black">AMOLED black in dark mode</string>
+    <string name="design_style_colors">Style and colors</string>
     <string name="design_style">Interface style</string>
     <string name="design_geometry">Shapes and switches</string>
     <string name="design_corners">Card rounding</string>

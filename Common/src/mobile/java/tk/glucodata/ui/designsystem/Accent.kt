@@ -14,6 +14,7 @@ internal enum class Accent(val light: Color, val dark: Color) {
     BLUE(Color(0xFF205DA8), Color(0xFFA8CAFF)),
     VIOLET(Color(0xFF6741A7), Color(0xFFD4BBFF)),
     PINK(Color(0xFF993564), Color(0xFFFFAFD2)),
+    OCEAN(Color(0xFF006380), Color(0xFF77D5F4)),
     CUSTOM(Color.Unspecified, Color.Unspecified);
 
     fun color(isDark: Boolean, seed: Int, surface: Color): Color {
@@ -41,17 +42,15 @@ internal fun Skin.appPalette(dark: Boolean, base: ColorScheme, accent: Accent, o
 }
 
 private fun Skin.resolvePalette(dark: Boolean, base: ColorScheme, accent: Accent, options: Controls): ColorScheme {
-    val styled = when (this) {
-        Skin.OCEAN, Skin.CORAL -> coastalPalette(base, dark, this == Skin.OCEAN)
-        else -> palette(base, dark)
-    }
+    val coastal = this == Skin.CLASSIC && (accent == Accent.OCEAN || accent == Accent.CORAL)
+    val styled = if (coastal) coastalPalette(base, dark, accent == Accent.OCEAN) else palette(base, dark)
     val scheme = if (dark && options.amoled) styled.copy(
         background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black,
         surfaceContainerLow = Color(0xff080808), surfaceContainer = Color(0xff101010),
         surfaceContainerHigh = Color(0xff161616), surfaceContainerHighest = Color(0xff202020)
     ) else styled
     if (this == Skin.CONTRAST) return scheme
-    if (accent == Accent.DEFAULT) return scheme.copy(surfaceTint = scheme.primary)
+    if (coastal || accent == Accent.DEFAULT) return scheme.copy(surfaceTint = scheme.primary)
     val primary = accent.color(dark, options.customAccent, scheme.surface)
     val onPrimary = if (dark) Color.Black else Color.White
     val container = lerp(onPrimary, primary, if (dark) .27f else .16f)

@@ -1,8 +1,17 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package tk.glucodata.ui.designsystem
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalView
 import android.view.HapticFeedbackConstants
 import tk.glucodata.ui.playUiTick
@@ -87,26 +96,28 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             previousDraft = null
                         }) { Text(stringResource(R.string.theme_store_undo)) }
                     }
-                    InteractivePreview(Area.APP, profile, initial, model, AlarmSample.LOW)
                     SectionLabel(stringResource(R.string.design_section_look))
                     DisplayOptions(profile, ::update)
-                    var choices by remember { mutableStateOf(false) }
-                    Box {
-                        SettingsItem(title = stringResource(R.string.design_style), subtitle = skin.label,
-                            icon = Symbols.PaletteFilled, iconTint = MaterialTheme.colorScheme.primary,
-                            onClick = { choices = true }, trailingContent = { tk.glucodata.ui.components.AppIcon(Symbols.ExpandMoreFilled, null) })
-                        StyledDropdownMenu(expanded=choices,onDismissRequest={ choices=false }) {
-                            Skin.entries.forEach { option ->
-                                DropdownMenuItem(text={ Text(option.label) },
-                                    onClick={ editSection(profile.copy(styles = draft + (Area.APP to option))); choices=false })
+                    OptionsGroup(PersonalizationGroup.STYLE, profile, ::toggle) {
+                        var choices by remember { mutableStateOf(false) }
+                        Box {
+                            SettingsItem(title = stringResource(R.string.design_style), subtitle = skin.label,
+                                icon = Symbols.PaletteFilled, iconTint = MaterialTheme.colorScheme.primary,
+                                onClick = { choices = true }, trailingContent = { tk.glucodata.ui.components.AppIcon(Symbols.ExpandMoreFilled, null) })
+                            StyledDropdownMenu(expanded=choices,onDismissRequest={ choices=false }) {
+                                Skin.entries.forEach { option ->
+                                    DropdownMenuItem(text={ Text(option.label) },
+                                        onClick={ editSection(profile.copy(styles = draft + (Area.APP to option))); choices=false })
+                                }
                             }
                         }
-                    }
-                    if (skin == Skin.CONTRAST) Text(stringResource(R.string.design_contrast_accent))
-                    else CompositionLocalProvider(LocalPreviewControls provides options) {
-                        AccentPicker(accent, dark, options.customAccent) { value, seed ->
-                            update(profile.copy(accent = value, controls = options.copy(customAccent = seed)))
+                        if (skin == Skin.CONTRAST) Text(stringResource(R.string.design_contrast_accent))
+                        else CompositionLocalProvider(LocalPreviewControls provides options) {
+                            AccentPicker(skin, accent, dark, options.customAccent) { value, seed ->
+                                update(profile.copy(accent = value, controls = options.copy(customAccent = seed)))
+                            }
                         }
+                        InteractivePreview(Area.APP, profile, initial, model, AlarmSample.LOW)
                     }
                     OptionsGroup(PersonalizationGroup.TEXT, profile, ::toggle) {
                         TextAndLayout(profile, skin) { update(profile.copy(controls = it)) }
@@ -272,7 +283,7 @@ private fun ProfileSurface(profile: AppearanceProfile, close: () -> Unit, conten
 }
 
 @Composable
-private fun AccentPicker(value: Accent, dark: Boolean, seed: Int, select: (Accent, Int) -> Unit) {
+private fun AccentPicker(skin: Skin, value: Accent, dark: Boolean, seed: Int, select: (Accent, Int) -> Unit) {
     var editing by rememberSaveable { mutableStateOf(false) }
     if (editing) tk.glucodata.ui.ExpressiveColorPickerDialog(
         title = stringResource(R.string.design_custom_accent), initialColor = seed,
@@ -280,37 +291,43 @@ private fun AccentPicker(value: Accent, dark: Boolean, seed: Int, select: (Accen
         onConfirm = { select(Accent.CUSTOM, it or 0xFF000000.toInt()); editing = false }
     )
     val labels = stringArrayResource(R.array.design_accents)
-    var open by remember { mutableStateOf(false) }
-    Box {
-        SettingsItem(title = stringResource(R.string.design_accent), subtitle = labels[value.ordinal], icon = Symbols.PaletteFilled,
-            iconTint = MaterialTheme.colorScheme.primary, onClick = { open = true },
-            trailingContent = { AccentSwatch(value, dark, seed) })
-        StyledDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            Accent.entries.forEach { option ->
-                DropdownMenuItem(
-                    leadingIcon = { AccentSwatch(option, dark, seed) },
-                    text = { Text(labels[option.ordinal]) },
-                    onClick = {
-                        open = false
+    val defaultColor = skin.palette(tk.glucodata.ui.phoneColorScheme(dark), dark).primary
+    Text(stringResource(R.string.design_accent) + " · " + labels[value.ordinal],
+        style = MaterialTheme.typography.titleSmall)
+    FlowRow(modifier = Modifier.fillMaxWidth().selectableGroup()) {
+        for (option in Accent.entries) {
+            val label = labels[option.ordinal]
+            val active = option == value
+            val color = when (option) {
+                Accent.DEFAULT -> defaultColor
+                Accent.CUSTOM -> androidx.compose.ui.graphics.Color(seed)
+                else -> option.color(dark, seed, MaterialTheme.colorScheme.surface)
+            }
+            Box(
+                modifier = Modifier.size(48.dp).clip(CircleShape)
+                    .selectable(selected = active, role = Role.RadioButton, onClick = {
                         if (option == Accent.CUSTOM) editing = true else select(option, seed)
+                    })
+                    .semantics { contentDescription = label },
+                contentAlignment = Alignment.Center
+            ) {
+                val ring = if (active) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                    else Modifier
+                Box(Modifier.size(40.dp).then(ring), contentAlignment = Alignment.Center) {
+                    Surface(color = color, shape = CircleShape, modifier = Modifier.size(30.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                        if (option == Accent.CUSTOM) {
+                            val black = androidx.compose.ui.graphics.Color.Black
+                            val white = androidx.compose.ui.graphics.Color.White
+                            tk.glucodata.ui.components.AppIcon(Symbols.EditFilled, null, Modifier.padding(6.dp),
+                                tint = if (contrastRatio(color, black) > contrastRatio(color, white)) black else white)
+                        }
                     }
-                )
+                }
             }
         }
     }
     if (value == Accent.CUSTOM) {
-        TextButton(onClick = { editing = true }) {
-            Text(stringResource(R.string.design_custom_accent) + " · #%06X".format(seed and 0xffffff))
-        }
         Text(stringResource(R.string.design_custom_hint), style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-@Composable
-private fun AccentSwatch(option: Accent, dark: Boolean, seed: Int) {
-    if (option != Accent.DEFAULT) {
-        Surface(modifier = Modifier.size(20.dp), color = if (option == Accent.CUSTOM) androidx.compose.ui.graphics.Color(seed) else option.color(dark, seed, MaterialTheme.colorScheme.surface),
-            shape = androidx.compose.foundation.shape.CircleShape) {}
-        Spacer(Modifier.width(8.dp))
     }
 }

@@ -16,16 +16,22 @@ import tk.glucodata.ui.*
 internal enum class Skin(val label: String) {
     CLASSIC("GlucoKin Classic"),
     EXPRESSIVE("Expressive"), MINIMAL("Minimal"), GLASS("Glass"), CONTRAST("High Contrast"),
-    OCEAN("Ocean"), CORAL("Coral")
 }
 
 internal enum class Area { APP, HERO, BARS, CHART, SENSORS, STATS, ALARMS, WIDGETS, NAV, SETTINGS, JOURNAL }
+
+internal fun Accent.migrateStyle(oldStyle: String?): Accent = when {
+    this != Accent.DEFAULT -> this
+    oldStyle == "OCEAN" -> Accent.OCEAN
+    oldStyle == "CORAL" -> Accent.CORAL
+    else -> this
+}
 
 internal object Design {
     private val prefs get() = Applic.app.getSharedPreferences("glucokin_design", Context.MODE_PRIVATE)
     private fun read(values: Map<String, *>) = Area.entries.mapNotNull { area ->
         val name = values[area.name] as? String
-        val skin = if (name == "AMOLED" || name == "YOU") Skin.CLASSIC else Skin.entries.find { it.name == name }
+        val skin = if (name == "AMOLED" || name == "YOU" || name == "OCEAN" || name == "CORAL") Skin.CLASSIC else Skin.entries.find { it.name == name }
         skin?.let { area to it }
     }.toMap()
     // Validate each saved option independently so one outdated preference cannot
@@ -80,7 +86,10 @@ internal object Design {
         )
     }
 
-    var accent by mutableStateOf(prefs.all["accent"]?.let { name -> Accent.entries.firstOrNull { it.name == name } } ?: Accent.DEFAULT)
+    var accent by mutableStateOf(prefs.all.let { values ->
+        (Accent.entries.firstOrNull { it.name == values["accent"] } ?: Accent.DEFAULT)
+            .migrateStyle(values[Area.APP.name] as? String)
+    })
         private set
     var controls by mutableStateOf(readControls(prefs.all))
         private set
@@ -94,9 +103,10 @@ internal object Design {
     }
 
     fun save(profile: AppearanceProfile) {
-        val values = profile.styles
-        val color = profile.accent
-        val options = profile.effectiveProfile().controls
+        val active = profile.effectiveProfile()
+        val values = active.styles
+        val color = active.accent
+        val options = active.controls
         val editor = prefs.edit().clear()
         if (profile.disabledGroups.isNotEmpty()) editor.putString("inactiveOptions", profile.encode())
         values.forEach { (area,skin) -> editor.putString(area.name,skin.name) }
@@ -179,7 +189,7 @@ internal fun Skin.palette(base: ColorScheme, dark: Boolean): ColorScheme {
     val ink = if (dark) Color.White else Color.Black
     val paper = if (dark) Color.Black else Color.White
     return when (this) {
-        Skin.CLASSIC, Skin.OCEAN, Skin.CORAL -> base
+        Skin.CLASSIC -> base
         Skin.EXPRESSIVE -> base.copy(primary = base.tertiary,onPrimary = base.onTertiary,
             primaryContainer = base.tertiaryContainer,onPrimaryContainer = base.onTertiaryContainer,
             surfaceContainerHigh = lerp(base.surfaceContainerHigh,base.tertiary,.12f))

@@ -37,7 +37,7 @@ internal fun AreaTools(area: Area, labels: Array<String>, profile: AppearancePro
         StyledDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             for (source in Area.entries) {
                 val style = profile.styles[source] ?: profile.styles[Area.APP] ?: Skin.CLASSIC
-                if (source == area || (area == Area.ALARMS && style in listOf(Skin.OCEAN, Skin.CORAL))) continue
+                if (source == area) continue
                 DropdownMenuItem(text = { Text(labels[source.ordinal] + " · " + style.label) }, onClick = {
                     change(profile.copy(styles = profile.styles + (area to style)))
                     menu = false

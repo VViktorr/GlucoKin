@@ -28,10 +28,12 @@
         <item>Niebieski</item>
         <item>Fioletowy</item>
         <item>Różowy</item>
+        <item>Ocean</item>
         <item>@string/design_custom_accent</item>
     </string-array>
     <string name="design_title">Wygląd i personalizacja</string>
     <string name="design_black">Czysta czerń AMOLED w trybie ciemnym</string>
+    <string name="design_style_colors">Styl i kolorystyka</string>
     <string name="design_style">Styl interfejsu</string>
     <string name="design_geometry">Kształty i przełączniki</string>
     <string name="design_corners">Zaokrąglenie kart</string>
