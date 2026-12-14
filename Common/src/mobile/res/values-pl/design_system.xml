@@ -104,7 +104,7 @@
     <string name="design_try_dialog">Podgląd okna</string>
     <string name="design_try_sheet">Podgląd panelu</string>
     <string name="design_try_menu">Podgląd menu</string>
-    <string name="design_toolbar">Górne paski i przyciski z ikonami</string>
+    <string name="design_toolbar">Paski, nawigacja i przyciski z ikonami</string>
     <string name="design_bar_size">Rozmiar tytułu</string>
     <string name="design_bar_bold">Pogrubiony tytuł</string>
     <string name="design_bar_solid">Zawsze pokazuj tło paska</string>
@@ -133,7 +133,6 @@
     <string name="design_reduce_detail">Wyłącza animacje ikon i obrót przycisku dziennika, skraca ruch kontrolek i wybiera standardowe przejścia.</string>
     <string name="design_icons_previous">Poprzednie ikony</string>
     <string name="design_icons_next">Następne ikony</string>
-    <string name="design_section_target">Co chcesz zmienić?</string>
     <string name="design_section_look">Wygląd</string>
     <string name="design_section_controls">Elementy i animacje</string>
     <string name="design_section_manage">Zarządzanie motywami</string>

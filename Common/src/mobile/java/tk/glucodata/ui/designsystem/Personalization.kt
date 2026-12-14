@@ -50,7 +50,6 @@ internal enum class AlarmSample(val title: Int, val severity: AlarmSeverity) {
 
 @Composable
 internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel, mode: ThemeMode, changeMode: (ThemeMode) -> Unit, close: () -> Unit) {
-    var alarm by rememberSaveable { mutableStateOf(AlarmSample.LOW) }
     val labels = stringArrayResource(R.array.design_areas)
     val context = LocalContext.current
     val currentFont = tk.glucodata.rememberAppFont()
@@ -64,8 +63,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
     val accent = profile.accent
     val options = profile.controls
     val dark = phoneDarkTheme(profile.mode)
-    var selected by rememberSaveable { mutableStateOf(Area.APP) }
-    val skin = draft[selected] ?: draft[Area.APP] ?: Skin.CLASSIC
+    val skin = draft[Area.APP] ?: Skin.CLASSIC
     var message by remember { mutableIntStateOf(0) }
     fun editSection(next: AppearanceProfile) {
         if (next != profile) previousDraft = profile.encode()
@@ -78,7 +76,6 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
     fun previewProfile(next: AppearanceProfile) {
         if (next != profile) previousDraft = profile.encode()
         profile = next
-        selected = Area.APP
         message = 0
         scope.launch { scroll.scrollTo(0) }
     }
@@ -119,7 +116,6 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll.scrollsUnderTopBar()).padding(vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    SectionLabel(stringResource(R.string.design_section_target), topPadding = 0.dp)
                     previousDraft?.let { previous ->
                         TextButton(onClick = {
                             profile = initial.importProfile(previous)
@@ -127,104 +123,60 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             message = 0
                         }) { Text(stringResource(R.string.theme_store_undo)) }
                     }
-                    var menu by remember { mutableStateOf(false) }
-                    Box {
-                        SettingsItem(title = labels[selected.ordinal], icon = Symbols.SpaceDashboardFilled,
-                            iconTint = MaterialTheme.colorScheme.primary, onClick = { menu = true },
-                            trailingContent = { tk.glucodata.ui.components.AppIcon(Symbols.ExpandMoreFilled, null) })
-                        StyledDropdownMenu(expanded=menu,onDismissRequest={ menu=false }) {
-                            Area.entries.forEach { area ->
-                                DropdownMenuItem(text={ Text(labels[area.ordinal]) },onClick={ selected=area; menu=false })
-                            }
-                        }
-                    }
-                    if (selected == Area.ALARMS) {
-                        var expanded by remember { mutableStateOf(false) }
-                        Box {
-                            SettingsItem(title = stringResource(alarm.title), icon = Symbols.AlarmFilled,
-                                onClick = { expanded = true }, trailingContent = {
-                                    tk.glucodata.ui.components.AppIcon(Symbols.ExpandMoreFilled, null)
-                                })
-                            StyledDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                                AlarmSample.entries.forEach { option ->
-                                    DropdownMenuItem(text = { Text(stringResource(option.title)) },
-                                        onClick = { alarm = option; expanded = false })
-                                }
-                            }
-                        }
-                    }
-                    InteractivePreview(selected, profile, initial, model, alarm)
+                    InteractivePreview(Area.APP, profile, initial, model, AlarmSample.LOW)
                     SectionLabel(stringResource(R.string.design_section_look))
-                    if (selected == Area.APP) DisplayOptions(profile) { profile = it; message = 0 }
+                    DisplayOptions(profile) { profile = it; message = 0 }
                     var choices by remember { mutableStateOf(false) }
-                    val inherited = selected != Area.APP && selected !in draft
                     Box {
-                        val prefix = if (inherited) stringResource(R.string.design_inherit) + " · " else ""
-                        SettingsItem(title = stringResource(R.string.design_style), subtitle = prefix + skin.label,
+                        SettingsItem(title = stringResource(R.string.design_style), subtitle = skin.label,
                             icon = Symbols.PaletteFilled, iconTint = MaterialTheme.colorScheme.primary,
                             onClick = { choices = true }, trailingContent = { tk.glucodata.ui.components.AppIcon(Symbols.ExpandMoreFilled, null) })
                         StyledDropdownMenu(expanded=choices,onDismissRequest={ choices=false }) {
-                            if (selected != Area.APP) DropdownMenuItem(
-                                text={ Text(stringResource(R.string.design_inherit)) },
-                                onClick={ profile=profile.copy(styles=draft-selected); choices=false; message=0 })
-                            Skin.entries.filterNot { selected == Area.ALARMS && (it == Skin.OCEAN || it == Skin.CORAL) }.forEach { option ->
+                            Skin.entries.forEach { option ->
                                 DropdownMenuItem(text={ Text(option.label) },
-                                    onClick={ profile=profile.copy(styles=draft+(selected to option)); choices=false; message=0 })
+                                    onClick={ editSection(profile.copy(styles = draft + (Area.APP to option))); choices=false })
                             }
                         }
                     }
-                    if (selected == Area.APP) {
-                        if (skin == Skin.CONTRAST) Text(stringResource(R.string.design_contrast_accent))
-                        else CompositionLocalProvider(LocalPreviewControls provides options) {
-                            AccentPicker(accent, dark, options.customAccent) { value, seed ->
-                                profile = profile.copy(accent = value, controls = options.copy(customAccent = seed))
+                    if (skin == Skin.CONTRAST) Text(stringResource(R.string.design_contrast_accent))
+                    else CompositionLocalProvider(LocalPreviewControls provides options) {
+                        AccentPicker(accent, dark, options.customAccent) { value, seed ->
+                            profile = profile.copy(accent = value, controls = options.copy(customAccent = seed))
+                            message = 0
+                        }
+                    }
+                    OptionsGroup(R.string.design_text_layout) {
+                        TextAndLayout(profile, skin) { profile = profile.copy(controls = it); message = 0 }
+                        Text(labels[Area.HERO.ordinal], style = MaterialTheme.typography.titleSmall)
+                        ReadingOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                    }
+                    SectionLabel(stringResource(R.string.design_section_controls))
+                    OptionsGroup(R.string.design_geometry) {
+                        ShapeOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                        for (area in listOf(Area.HERO, Area.BARS)) {
+                            val glucose = area == Area.HERO
+                            Text(labels[area.ordinal], style = MaterialTheme.typography.titleSmall)
+                            val radius = if (glucose) options.glucoseRadius else options.sensorRadius
+                            fun setRadius(value: Int) {
+                                profile = profile.copy(controls = if (glucose) options.copy(glucoseRadius = value)
+                                    else options.copy(sensorRadius = value))
                                 message = 0
                             }
-                        }
-                        OptionsGroup(R.string.design_text_layout) {
-                            TextAndLayout(profile, skin) { profile = profile.copy(controls = it); message = 0 }
-                        }
-                        SectionLabel(stringResource(R.string.design_section_controls))
-                        OptionsGroup(R.string.design_geometry) {
-                            ShapeOptions(options) { profile = profile.copy(controls = it); message = 0 }
-                        }
-                        OptionsGroup(R.string.design_fab) {
-                            MaterialTheme(colorScheme = skin.appPalette(dark, tk.glucodata.ui.phoneColorScheme(dark), accent, options)) {
-                                FabOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                            ProfileToggle(R.string.design_custom_radius, radius >= 0, options.checkmark) {
+                                setRadius(if (it) (draft[area] ?: skin).barRadius(options, glucose).value.toInt().coerceIn(0, 32) else -1)
                             }
-                        }
-                        OptionsGroup(R.string.design_toolbar) {
-                            ToolbarOptions(options) { profile = profile.copy(controls = it); message = 0 }
-                        }
-                        OptionsGroup(R.string.design_surfaces) {
-                            SurfaceOptions(options) { profile = profile.copy(controls = it); message = 0 }
-                        }
-                        OptionsGroup(R.string.design_inputs) {
-                            InputOptions(options) { profile = profile.copy(controls = it); message = 0 }
-                        }
-                        OptionsGroup(R.string.design_motion) {
-                            OutlinedButton(onClick = {
-                                editSection(profile.copy(controls = options.copy(
-                                    motion = 1, iconMotion = 0, fabSpin = false, animationSpeed = animationSpeedRange.last)))
-                            }) { Text(stringResource(R.string.design_reduce_motion)) }
-                            Text(stringResource(R.string.design_reduce_detail), style = MaterialTheme.typography.bodySmall)
-                            MotionOptions(options) { profile = profile.copy(controls = it); message = 0 }
-                            Text(stringResource(R.string.design_icon_motion), style = MaterialTheme.typography.titleSmall)
-                            IconOptions(options) { profile = profile.copy(controls = it); message = 0 }
-                        }
-                        OptionsGroup(R.string.haptics) {
-                            ProfileToggle(R.string.tile_feedback, profile.tileFeedback, options.checkmark) {
-                                profile = profile.copy(tileFeedback = it)
-                            }
-                            ProfileToggle(R.string.navigation_feedback, profile.navigationFeedback, options.checkmark) {
-                                profile = profile.copy(navigationFeedback = it)
-                            }
-                            ProfileToggle(R.string.chart_feedback, profile.chartFeedback, options.checkmark) {
-                                profile = profile.copy(chartFeedback = it)
-                            }
+                            if (radius >= 0) ProfileSlider(R.string.design_base_radius, radius, 32, " dp", change = ::setRadius)
+                            if (glucose) Text(stringResource(R.string.design_trend), style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    if (selected == Area.NAV) {
+                    OptionsGroup(R.string.design_fab) {
+                        MaterialTheme(colorScheme = skin.appPalette(dark, tk.glucodata.ui.phoneColorScheme(dark), accent, options)) {
+                            FabOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                        }
+                    }
+                    OptionsGroup(R.string.design_toolbar) {
+                        ToolbarOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                        Text(labels[Area.NAV.ordinal], style = MaterialTheme.typography.titleSmall)
                         ProfileSlider(R.string.design_nav_size, options.navIconDp, 28, " dp", 18) {
                             profile = profile.copy(controls = options.copy(navIconDp = it))
                             message = 0
@@ -238,26 +190,35 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             message = 0
                         }
                     }
-                    if (selected == Area.HERO) {
-                        ReadingOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                    OptionsGroup(R.string.design_surfaces) {
+                        SurfaceOptions(options) { profile = profile.copy(controls = it); message = 0 }
                     }
-                    if (selected == Area.HERO || selected == Area.BARS) {
-                        val glucose = selected == Area.HERO
-                        val radius = if (glucose) options.glucoseRadius else options.sensorRadius
-                        fun setRadius(value: Int) {
-                            profile = profile.copy(controls = if (glucose) options.copy(glucoseRadius = value)
-                                else options.copy(sensorRadius = value))
-                            message = 0
+                    OptionsGroup(R.string.design_inputs) {
+                        InputOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                    }
+                    OptionsGroup(R.string.design_motion) {
+                        OutlinedButton(onClick = {
+                            editSection(profile.copy(controls = options.copy(
+                                motion = 1, iconMotion = 0, fabSpin = false, animationSpeed = animationSpeedRange.last)))
+                        }) { Text(stringResource(R.string.design_reduce_motion)) }
+                        Text(stringResource(R.string.design_reduce_detail), style = MaterialTheme.typography.bodySmall)
+                        MotionOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                        Text(stringResource(R.string.design_icon_motion), style = MaterialTheme.typography.titleSmall)
+                        IconOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                    }
+                    OptionsGroup(R.string.haptics) {
+                        ProfileToggle(R.string.tile_feedback, profile.tileFeedback, options.checkmark) {
+                            profile = profile.copy(tileFeedback = it)
                         }
-                        ProfileToggle(R.string.design_custom_radius, radius >= 0, options.checkmark) {
-                            setRadius(if (it) skin.barRadius(options, glucose).value.toInt().coerceIn(0, 32) else -1)
+                        ProfileToggle(R.string.navigation_feedback, profile.navigationFeedback, options.checkmark) {
+                            profile = profile.copy(navigationFeedback = it)
                         }
-                        if (radius >= 0) ProfileSlider(R.string.design_base_radius, radius, 32, " dp", change = ::setRadius)
-                        if (glucose) Text(stringResource(R.string.design_trend), style = MaterialTheme.typography.bodySmall)
+                        ProfileToggle(R.string.chart_feedback, profile.chartFeedback, options.checkmark) {
+                            profile = profile.copy(chartFeedback = it)
+                        }
                     }
                     SectionLabel(stringResource(R.string.design_section_manage))
                     SavedThemes(profile, ::previewProfile)
-                    AreaTools(selected, labels, profile, ::editSection)
                     TextButton(onClick = {
                         previewProfile(AppearanceProfile(ThemeMode.SYSTEM, FontCatalog.Family.IBM_PLEX, false))
                     }) {
