@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ambient_style_name">Qaabka heeganka</string>
+    <string name="blue_style_name">Buluug</string>
+    <string name="colors_style_setting">@string/colors</string>
+    <string name="gray_style_name">Cawl</string>
+    <string name="green_style_name">Cagaar</string>
+    <string name="red_style_name">Casaan</string>
+    <string name="title_activity_watch_face_config">Dejinta</string>
+    <string name="wear_calibration_clear">Nadiifi sixitaannada</string>
+    <string name="wear_calibration_delete">Tirtir sixitaanka</string>
+    <string name="wear_calibration_edit">Wax ka beddel sixitaanka</string>
+    <string name="wear_calibration_off">Sixitaanku waa dansan yahay</string>
+    <string name="wear_calibration_on">Sixitaanku waa shidan yahay</string>
+    <string name="wear_claim_waiting">Sugaya xiriirka dareemaha</string>
+    <string name="wear_claim_watch_owns">Saacaddu waxay akhrinaysaa dareemaha</string>
+    <string name="wear_color_in_range">Midabee akhrisyada xadka ku jira</string>
+    <string name="wear_color_in_range_off">Kaliya kuwa sarreeya iyo kuwa hooseeya ayaa midab leh</string>
+    <string name="wear_color_in_range_on">Dhammaan akhrisyadu midab bay leeyihiin</string>
+    <string name="wear_journal_add">Ku dar diiwaanka</string>
+    <string name="wear_journal_carbs">Karbohaydrayt</string>
+    <string name="wear_journal_cob">COB %1$s</string>
+    <string name="wear_journal_delete">Tirtir</string>
+    <string name="wear_journal_derived_title">Diiwaanka IOB / COB</string>
+    <string name="wear_journal_disabled">Ka hawlgeli diiwaanka telefoonka si aad halkan ugu isticmaasho.</string>
+    <string name="wear_journal_insulin">Insuliin</string>
+    <string name="wear_journal_iob">IOB %1$s</string>
+    <string name="wear_journal_pending">Sugaya telefoonka</string>
+    <string name="wear_multi_sensor_arrow_complication">Dareemayaal badan: qiimayaal iyo fallaaro</string>
+    <string name="wear_multi_sensor_complication">Qiimaha dareemayaal badan</string>
+    <string name="wear_reading_actions_title">Akhris</string>
+    <string name="wear_return_sensor_to_phone">Dareemaha ku celi telefoonka</string>
+    <string name="wear_sensor_day_format">Maalin %1$s</string>
+    <string name="wear_sensor_day_label">Maalin</string>
+    <string name="wear_sensor_forget">Illow dareemaha</string>
+    <string name="white_style_name">Caddaan</string>
+    <string name="yellow_style_name">Jaalle</string>
+</resources>

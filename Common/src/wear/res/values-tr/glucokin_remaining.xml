@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ambient_style_name">Ortam modu</string>
+    <string name="blue_style_name">Mavi</string>
+    <string name="colors_style_setting">@string/colors</string>
+    <string name="gray_style_name">Gri</string>
+    <string name="green_style_name">Yeşil</string>
+    <string name="red_style_name">Kırmızı</string>
+    <string name="title_activity_watch_face_config">Yapılandırma</string>
+    <string name="wear_journal_pending">Telefon bekleniyor</string>
+    <string name="wear_multi_sensor_arrow_complication">Çoklu sensör değerleri ve okları</string>
+    <string name="wear_multi_sensor_complication">Çoklu sensör değerleri</string>
+    <string name="white_style_name">Beyaz</string>
+    <string name="yellow_style_name">Sarı</string>
+</resources>

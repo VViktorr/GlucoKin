@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_glucose_capsule_layout">Jelző elrendezése</string>
+    <string name="system_glucose_capsule_settings">Állapotjelző</string>
+    <string name="system_glucose_content_body">Fő tartalom</string>
+    <string name="system_glucose_content_caption">Felirat</string>
+    <string name="system_glucose_content_header">Fejléc</string>
+    <string name="system_glucose_content_label">Glükóz címke megjelenítése</string>
+    <string name="system_glucose_content_label_desc">A mérés rövid leírása.</string>
+    <string name="system_glucose_content_live_note">Csak erre az értesítésre vonatkozik. Kibontva a fő szöveg, ha az üres, a felirat látható. Az Android határozza meg a helyet és rövidítheti a szöveget. Az alkalmazás azonosítója látható maradhat.</string>
+    <string name="system_glucose_content_metric">Fő tartalom</string>
+    <string name="system_glucose_content_metric_note">Közös Live Update-beállítások. A fő tartalom Android 17+ alatt a MetricStyle mérőszáma, normál módban a kibontott szöveg. A MetricStyle mindkét mezőt megköveteli, az üres mérőszám vagy felirat helyén vonal áll. A betűméretet és a helyet az Android szabályozza.</string>
+    <string name="system_glucose_content_position">Megjelenítés helye</string>
+    <string name="system_glucose_content_section">Értesítés tartalma</string>
+    <string name="system_glucose_content_time">Mérés ideje</string>
+    <string name="system_glucose_content_time_desc">A mérés időpontja, nem az értesítés frissítéséé.</string>
+    <string name="system_glucose_content_trend">Trendnyíl megjelenítése</string>
+    <string name="system_glucose_content_trend_desc">A glükózváltozás iránya. Ismeretlen trendnél nem jelenik meg vízszintes nyíl.</string>
+    <string name="system_glucose_content_unit">Mértékegység megjelenítése</string>
+    <string name="system_glucose_content_unit_desc">A választott egység szerint: mg/dL · mmol/L.</string>
+    <string name="system_glucose_content_value">Glükózérték megjelenítése</string>
+    <string name="system_glucose_content_value_desc">Aktuális érték az értesítésben. Az állapotjelző nem változik.</string>
+    <string name="system_glucose_layout_arrow_value">Nyílikon és érték szövegként: → 108</string>
+    <string name="system_glucose_layout_value_arrow">Értékikon és nyíl szövegként: 108 →</string>
+    <string name="system_glucose_live_summary">Android 16+: engedélyezi a glükózértesítést és az állapotjelzőt. Android 17+ esetén automatikus MetricStyle.</string>
+    <string name="system_glucose_live_title">Live Update</string>
+    <string name="system_glucose_metric_summary">Android 17+: glükóz megjelenítése a rendszer mérési sablonjával.</string>
+    <string name="system_glucose_metric_title">MetricStyle</string>
+    <string name="system_glucose_notification_note">A lebegő ablaktól független. Android 17+ alatt a Live Update és az automatikus MetricStyle tartalma és jelzőbeállításai közösek. Ha a MetricStyle hibázik, a Live Update megtartja a beállításokat. A kiemelésről a rendszer dönt. Friss adat nélkül visszatér a normál értesítés.</string>
+    <string name="system_glucose_notification_permission">Live Update rendszerbeállítások</string>
+    <string name="system_glucose_notification_section">Rendszerszintű glükózértesítés</string>
+</resources>

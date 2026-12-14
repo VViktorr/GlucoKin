@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ambient_style_name">Фоновый режим</string>
+    <string name="blue_style_name">Синий</string>
+    <string name="colors_style_setting">@string/colors</string>
+    <string name="gray_style_name">Серый</string>
+    <string name="green_style_name">Зелёный</string>
+    <string name="red_style_name">Красный</string>
+    <string name="title_activity_watch_face_config">Настройка</string>
+    <string name="wear_calibration_clear">Очистить калибровки</string>
+    <string name="wear_calibration_delete">Удалить калибровку</string>
+    <string name="wear_calibration_edit">Изменить калибровку</string>
+    <string name="wear_calibration_off">Калибровка выкл.</string>
+    <string name="wear_calibration_on">Калибровка вкл.</string>
+    <string name="wear_claim_waiting">Ожидание связи с сенсором</string>
+    <string name="wear_claim_watch_owns">Часы считывают сенсор</string>
+    <string name="wear_color_in_range">Цвет в целевом диапазоне</string>
+    <string name="wear_color_in_range_off">Цвет только вне диапазона</string>
+    <string name="wear_color_in_range_on">Все значения в цвете</string>
+    <string name="wear_journal_add">Добавить в дневник</string>
+    <string name="wear_journal_carbs">Углеводы</string>
+    <string name="wear_journal_cob">COB %1$s</string>
+    <string name="wear_journal_delete">Удалить</string>
+    <string name="wear_journal_derived_title">Дневник IOB / COB</string>
+    <string name="wear_journal_disabled">Для работы здесь включите дневник на телефоне.</string>
+    <string name="wear_journal_insulin">Инсулин</string>
+    <string name="wear_journal_iob">IOB %1$s</string>
+    <string name="wear_journal_pending">Ожидание телефона</string>
+    <string name="wear_multi_sensor_arrow_complication">Несколько сенсоров: значения и стрелки</string>
+    <string name="wear_multi_sensor_complication">Значения нескольких сенсоров</string>
+    <string name="wear_reading_actions_title">Показание</string>
+    <string name="wear_return_sensor_to_phone">Вернуть сенсор телефону</string>
+    <string name="wear_sensor_day_format">День %1$s</string>
+    <string name="wear_sensor_day_label">День</string>
+    <string name="wear_sensor_forget">Забыть сенсор</string>
+    <string name="white_style_name">Белый</string>
+    <string name="yellow_style_name">Жёлтый</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="DeviceList">Lista de dispositivos</string>
+    <string name="GlucoseMeter">Glucómetro</string>
+    <string name="GlucoseMeterList">Lista de glucómetros</string>
+    <string name="Nightscouthelp">Ayuda de Nightscout</string>
+    <string name="QRmirror">Clon mediante QR</string>
+    <string name="aod_settings_title">Ajustes de AOD</string>
+    <string name="changestart">Cambiar inicio</string>
+    <string name="font_notice">Esta aplicación usa HarmonyOS Sans Fonts (Copyright 2021 Huawei Device Co., Ltd.) y otras fuentes incluidas. Las licencias y los avisos de derechos de autor completos figuran a continuación.</string>
+    <string name="garminconfig">Configuración de Garmin</string>
+    <string name="getaccountidhelp">Ayuda para obtener el ID de cuenta</string>
+    <string name="helpexport">Ayuda para exportar</string>
+    <string name="kerfstok">Kerfstok</string>
+    <string name="librenumhelp">Ayuda sobre cantidades en LibreView</string>
+    <string name="libreview">LibreView</string>
+    <string name="lock_screen_aod">Pantalla de bloqueo (AOD)</string>
+    <string name="nightnumhelp">Ayuda sobre cantidades en Nightscout</string>
+    <string name="reading_deleted">Lectura eliminada</string>
+    <string name="sensormirror">Clon del sensor</string>
+    <string name="setlibrenumtype">Definir tipo de cantidad en LibreView</string>
+</resources>

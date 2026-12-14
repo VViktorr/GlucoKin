@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ambient_style_name">Modalità ambiente</string>
+    <string name="blue_style_name">Blu</string>
+    <string name="colors_style_setting">@string/colors</string>
+    <string name="gray_style_name">Grigio</string>
+    <string name="green_style_name">Verde</string>
+    <string name="red_style_name">Rosso</string>
+    <string name="title_activity_watch_face_config">Configurazione</string>
+    <string name="wear_calibration_clear">Cancella calibrazioni</string>
+    <string name="wear_calibration_delete">Elimina calibrazione</string>
+    <string name="wear_calibration_edit">Modifica calibrazione</string>
+    <string name="wear_calibration_off">Calibrazione disattivata</string>
+    <string name="wear_calibration_on">Calibrazione attiva</string>
+    <string name="wear_claim_waiting">In attesa del sensore</string>
+    <string name="wear_claim_watch_owns">L’orologio legge il sensore</string>
+    <string name="wear_color_in_range">Colora valori nell’intervallo</string>
+    <string name="wear_color_in_range_off">Colora solo alti e bassi</string>
+    <string name="wear_color_in_range_on">Tutti i valori colorati</string>
+    <string name="wear_journal_add">Aggiungi voce al diario</string>
+    <string name="wear_journal_carbs">Carboidrati</string>
+    <string name="wear_journal_cob">COB %1$s</string>
+    <string name="wear_journal_delete">Elimina</string>
+    <string name="wear_journal_derived_title">Diario IOB / COB</string>
+    <string name="wear_journal_disabled">Attiva il diario sul telefono per usarlo qui.</string>
+    <string name="wear_journal_insulin">Insulina</string>
+    <string name="wear_journal_iob">IOB %1$s</string>
+    <string name="wear_journal_pending">In attesa del telefono</string>
+    <string name="wear_multi_sensor_arrow_complication">Più sensori: valori + frecce</string>
+    <string name="wear_multi_sensor_complication">Valori di più sensori</string>
+    <string name="wear_reading_actions_title">Lettura</string>
+    <string name="wear_return_sensor_to_phone">Restituisci il sensore al telefono</string>
+    <string name="wear_sensor_day_format">Giorno %1$s</string>
+    <string name="wear_sensor_day_label">Giorno</string>
+    <string name="wear_sensor_forget">Dimentica sensore</string>
+    <string name="white_style_name">Bianco</string>
+    <string name="yellow_style_name">Giallo</string>
+</resources>

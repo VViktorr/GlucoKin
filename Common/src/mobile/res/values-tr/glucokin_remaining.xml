@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_glucose_capsule_layout">Gösterge düzeni</string>
+    <string name="system_glucose_capsule_settings">Durum göstergesi</string>
+    <string name="system_glucose_content_body">Ana içerik</string>
+    <string name="system_glucose_content_caption">Alt yazı</string>
+    <string name="system_glucose_content_header">Başlık</string>
+    <string name="system_glucose_content_label">Glikoz etiketini göster</string>
+    <string name="system_glucose_content_label_desc">Ölçüme kısa bir açıklama ekler.</string>
+    <string name="system_glucose_content_live_note">Yalnızca bu bildirimi etkiler. Genişletildiğinde ana metin, boşsa alt yazı görünür. Android konumu belirler ve metni kısaltabilir. Uygulama kimliği görünür kalabilir.</string>
+    <string name="system_glucose_content_metric">Ana içerik</string>
+    <string name="system_glucose_content_metric_note">Live Update ile ortak ayarlar. Ana içerik Android 17+ sürümünde MetricStyle ölçümü, standart modda genişletilmiş metindir. MetricStyle iki alanı da zorunlu kılar ve boş ölçüm veya alt yazıyı çizgiyle gösterir. Yazı boyutunu ve konumu Android belirler.</string>
+    <string name="system_glucose_content_position">Görüntüleme konumu</string>
+    <string name="system_glucose_content_section">Bildirim içeriği</string>
+    <string name="system_glucose_content_time">Ölçüm saatini göster</string>
+    <string name="system_glucose_content_time_desc">Bildirimin yenilendiği saati değil ölçüm saatini gösterir.</string>
+    <string name="system_glucose_content_trend">Trend okunu göster</string>
+    <string name="system_glucose_content_trend_desc">Glikoz değişiminin yönü. Bilinmeyen trend yatay okla gösterilmez.</string>
+    <string name="system_glucose_content_unit">Birimi göster</string>
+    <string name="system_glucose_content_unit_desc">Seçilen birime göre: mg/dL · mmol/L.</string>
+    <string name="system_glucose_content_value">Glikoz değerini göster</string>
+    <string name="system_glucose_content_value_desc">Bildirimdeki güncel ölçüm. Durum göstergesi değişmez.</string>
+    <string name="system_glucose_layout_arrow_value">Ok simgesi ve değer metni: → 108</string>
+    <string name="system_glucose_layout_value_arrow">Değer simgesi ve ok metni: 108 →</string>
+    <string name="system_glucose_live_summary">Android 16+: glikoz bildirimini ve durum göstergesini etkinleştirir. Android 17+ sürümünde otomatik MetricStyle kullanır.</string>
+    <string name="system_glucose_live_title">Live Update</string>
+    <string name="system_glucose_metric_summary">Android 17+: glikozu sistem ölçüm şablonuyla gösterir.</string>
+    <string name="system_glucose_metric_title">MetricStyle</string>
+    <string name="system_glucose_notification_note">Kayan pencereden bağımsızdır. Android 17+ sürümünde Live Update ve otomatik MetricStyle aynı içeriği ve gösterge ayarlarını kullanır. MetricStyle çalışmazsa Live Update ayarları korur. Öne çıkarmayı sistem belirler. Güncel veri yoksa normal bildirim döner.</string>
+    <string name="system_glucose_notification_permission">Live Update sistem ayarları</string>
+    <string name="system_glucose_notification_section">Sistem glikoz bildirimi</string>
+</resources>

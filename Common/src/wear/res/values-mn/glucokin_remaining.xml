@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ambient_style_name">Бүдэг горим</string>
+    <string name="blue_style_name">Цэнхэр</string>
+    <string name="colors_style_setting">@string/colors</string>
+    <string name="gray_style_name">Саарал</string>
+    <string name="green_style_name">Ногоон</string>
+    <string name="red_style_name">Улаан</string>
+    <string name="title_activity_watch_face_config">Тохиргоо</string>
+    <string name="wear_calibration_clear">Тохируулгуудыг арилгах</string>
+    <string name="wear_calibration_delete">Тохируулга устгах</string>
+    <string name="wear_calibration_edit">Тохируулга засах</string>
+    <string name="wear_calibration_off">Тохируулга унтарсан</string>
+    <string name="wear_calibration_on">Тохируулга асаалттай</string>
+    <string name="wear_claim_waiting">Мэдрэгчтэй холбогдохыг хүлээж байна</string>
+    <string name="wear_claim_watch_owns">Цаг мэдрэгчийг уншиж байна</string>
+    <string name="wear_color_in_range">Муж доторх утгыг өнгөөр ялгах</string>
+    <string name="wear_color_in_range_off">Зөвхөн их ба бага утга өнгөтэй</string>
+    <string name="wear_color_in_range_on">Бүх утга өнгөтэй</string>
+    <string name="wear_journal_add">Тэмдэглэл нэмэх</string>
+    <string name="wear_journal_carbs">Нүүрс ус</string>
+    <string name="wear_journal_cob">COB %1$s</string>
+    <string name="wear_journal_delete">Устгах</string>
+    <string name="wear_journal_derived_title">Тэмдэглэл IOB / COB</string>
+    <string name="wear_journal_disabled">Энд ашиглахын тулд утсан дээрээ тэмдэглэлийг идэвхжүүлнэ үү.</string>
+    <string name="wear_journal_insulin">Инсулин</string>
+    <string name="wear_journal_iob">IOB %1$s</string>
+    <string name="wear_journal_pending">Утас хүлээж байна</string>
+    <string name="wear_multi_sensor_arrow_complication">Олон мэдрэгчийн утга ба сум</string>
+    <string name="wear_multi_sensor_complication">Олон мэдрэгчийн утга</string>
+    <string name="wear_reading_actions_title">Заалт</string>
+    <string name="wear_return_sensor_to_phone">Мэдрэгчийг утсанд буцаах</string>
+    <string name="wear_sensor_day_format">%1$s дэх өдөр</string>
+    <string name="wear_sensor_day_label">Өдөр</string>
+    <string name="wear_sensor_forget">Мэдрэгчийг мартах</string>
+    <string name="white_style_name">Цагаан</string>
+    <string name="yellow_style_name">Шар</string>
+</resources>

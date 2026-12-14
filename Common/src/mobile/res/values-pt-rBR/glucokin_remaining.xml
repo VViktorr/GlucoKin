@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_glucose_capsule_layout">Esquema do indicador</string>
+    <string name="system_glucose_capsule_settings">Indicador de status</string>
+    <string name="system_glucose_content_body">Conteúdo principal</string>
+    <string name="system_glucose_content_caption">Legenda</string>
+    <string name="system_glucose_content_header">Cabeçalho</string>
+    <string name="system_glucose_content_label">Mostrar rótulo Glicose</string>
+    <string name="system_glucose_content_label_desc">Adiciona uma breve descrição da leitura.</string>
+    <string name="system_glucose_content_live_note">Apenas para esta notificação. Ao expandir, aparece o texto principal ou, se estiver vazio, a legenda. O Android define a posição e pode encurtar o texto. A identificação do aplicativo pode continuar visível.</string>
+    <string name="system_glucose_content_metric">Conteúdo principal</string>
+    <string name="system_glucose_content_metric_note">Configurações comuns ao Live Update. O conteúdo principal é a métrica do MetricStyle no Android 17+ e o texto expandido no modo padrão. O MetricStyle exige os dois campos e substitui a métrica ou legenda vazia por um traço. O Android define o tamanho e a posição do texto.</string>
+    <string name="system_glucose_content_position">Posição</string>
+    <string name="system_glucose_content_section">Conteúdo da notificação</string>
+    <string name="system_glucose_content_time">Mostrar hora da leitura</string>
+    <string name="system_glucose_content_time_desc">Hora da medição, não da atualização da notificação.</string>
+    <string name="system_glucose_content_trend">Mostrar seta de tendência</string>
+    <string name="system_glucose_content_trend_desc">Direção da variação da glicose. Uma tendência desconhecida não aparece como seta horizontal.</string>
+    <string name="system_glucose_content_unit">Mostrar unidade</string>
+    <string name="system_glucose_content_unit_desc">Conforme a unidade escolhida: mg/dL · mmol/L.</string>
+    <string name="system_glucose_content_value">Mostrar valor da glicose</string>
+    <string name="system_glucose_content_value_desc">Leitura atual na notificação. Não altera o indicador.</string>
+    <string name="system_glucose_layout_arrow_value">Ícone de seta e valor em texto: → 108</string>
+    <string name="system_glucose_layout_value_arrow">Ícone de valor e seta em texto: 108 →</string>
+    <string name="system_glucose_live_summary">Android 16+: ativa a notificação de glicose e o indicador de status. MetricStyle automático no Android 17+.</string>
+    <string name="system_glucose_live_title">Live Update</string>
+    <string name="system_glucose_metric_summary">Android 17+: mostra a glicose com o modelo de métricas do sistema.</string>
+    <string name="system_glucose_metric_title">MetricStyle</string>
+    <string name="system_glucose_notification_note">Independente da janela flutuante. O Live Update e o MetricStyle automático no Android 17+ compartilham o conteúdo e as configurações do indicador. Se o MetricStyle falhar, o Live Update mantém as configurações. O sistema decide o destaque. Sem dados recentes, volta a notificação normal.</string>
+    <string name="system_glucose_notification_permission">Configurações do sistema para Live Update</string>
+    <string name="system_glucose_notification_section">Notificação de glicose do sistema</string>
+</resources>

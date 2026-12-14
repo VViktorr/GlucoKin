@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_glucose_capsule_layout">状态胶囊布局</string>
+    <string name="system_glucose_capsule_settings">状态胶囊</string>
+    <string name="system_glucose_content_body">主要内容</string>
+    <string name="system_glucose_content_caption">说明</string>
+    <string name="system_glucose_content_header">标题</string>
+    <string name="system_glucose_content_label">显示“血糖”标签</string>
+    <string name="system_glucose_content_label_desc">为读数添加简短说明。</string>
+    <string name="system_glucose_content_live_note">仅影响此通知。展开时显示正文，正文为空时显示说明。Android 决定最终位置，可能会缩短文本。应用标识可能仍然可见。</string>
+    <string name="system_glucose_content_metric">主要内容</string>
+    <string name="system_glucose_content_metric_note">与 Live Update 共用设置。主要内容在 Android 17+ 中是 MetricStyle 指标，在标准模式下是展开的正文。MetricStyle 要求两项均非空，空白指标或说明以短横线代替。Android 控制字号和位置。</string>
+    <string name="system_glucose_content_position">显示位置</string>
+    <string name="system_glucose_content_section">通知内容</string>
+    <string name="system_glucose_content_time">显示测量时间</string>
+    <string name="system_glucose_content_time_desc">显示测量时间，而非通知刷新时间。</string>
+    <string name="system_glucose_content_trend">显示趋势箭头</string>
+    <string name="system_glucose_content_trend_desc">血糖变化方向。趋势未知时不会显示水平箭头。</string>
+    <string name="system_glucose_content_unit">显示单位</string>
+    <string name="system_glucose_content_unit_desc">按所选单位显示：mg/dL · mmol/L。</string>
+    <string name="system_glucose_content_value">显示血糖值</string>
+    <string name="system_glucose_content_value_desc">通知中的当前读数。不会改变状态胶囊。</string>
+    <string name="system_glucose_layout_arrow_value">箭头图标和数值文本：→ 108</string>
+    <string name="system_glucose_layout_value_arrow">数值图标和箭头文本：108 →</string>
+    <string name="system_glucose_live_summary">Android 16+：启用系统血糖通知和状态胶囊。Android 17+ 自动使用 MetricStyle。</string>
+    <string name="system_glucose_live_title">Live Update</string>
+    <string name="system_glucose_metric_summary">Android 17+：使用系统指标模板显示血糖。</string>
+    <string name="system_glucose_metric_title">MetricStyle</string>
+    <string name="system_glucose_notification_note">独立于悬浮窗。Android 17+ 上的自动 MetricStyle 与 Live Update 共用通知内容和胶囊设置。若 MetricStyle 失败，标准 Live Update 沿用这些设置。系统决定是否突出显示。没有最新数据时恢复普通通知。</string>
+    <string name="system_glucose_notification_permission">Live Update 系统设置</string>
+    <string name="system_glucose_notification_section">系统血糖通知</string>
+</resources>

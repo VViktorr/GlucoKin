@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Help adapted from https://github.com/j-kaltes/Jugglucohelp (ru), as in values/html.xml. -->
+    <string name="QRmirror" formatted="false"><![CDATA[<p><a href=\"https://www.juggluco.nl/Jugglucohelp/ar/QRmirror.html\">ar</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/az/QRmirror.html\">az</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/de/QRmirror.html\">de</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/es/QRmirror.html\">es</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/fa/QRmirror.html\">fa</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/hi/QRmirror.html\">hi</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/it/QRmirror.html\">it</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/ja/QRmirror.html\">ja</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/ko/QRmirror.html\">ko</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/nl/QRmirror.html\">nl</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/pl/QRmirror.html\">pl</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/ru/QRmirror.html\">ru</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/tr/QRmirror.html\">tr</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/uk/QRmirror.html\">uk</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/uz/QRmirror.html\">uz</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/QRmirror.html?lang=en\">en</a>&emsp;&emsp;</p><h1>QR-зеркало</h1>
+<p>Другую сторону зеркального соединения можно настроить, отсканировав QR-код через левое меню → Фото на другом телефоне.</p>
+<p>Через левое среднее меню→Зеркало→Авто QR обе стороны соединения создаются автоматически. Это можно использовать для отправки всех данных с этого телефона на другой телефон.</p>
+<p>Таким образом случайно может быть создано много соединений. Их можно удалить, коснувшись соединения и нажав <i>Изменить</i>, а затем <i>Удалить</i>.</p>
+<p>Используйте левое среднее меню→Зеркало→Добавить соединение → QR, чтобы вручную настроить одну сторону соединения на одном телефоне и настроить другую сторону путем сканирования QR-кода.</p>]]></string>
+    <string name="system_glucose_capsule_layout">Вид индикатора</string>
+    <string name="system_glucose_capsule_settings">Индикатор состояния</string>
+    <string name="system_glucose_content_body">Основное содержимое</string>
+    <string name="system_glucose_content_caption">Подпись</string>
+    <string name="system_glucose_content_header">Заголовок</string>
+    <string name="system_glucose_content_label">Показывать метку «Глюкоза»</string>
+    <string name="system_glucose_content_label_desc">Добавить краткое описание показания.</string>
+    <string name="system_glucose_content_live_note">Только для этого уведомления. При разворачивании виден основной текст, а если он пуст — подпись. Android определяет расположение и может сократить текст. Сведения о приложении могут остаться видимыми.</string>
+    <string name="system_glucose_content_metric">Основное содержимое</string>
+    <string name="system_glucose_content_metric_note">Общие настройки Live Update. Основное содержимое в Android 17+ — показатель MetricStyle, в обычном режиме — развёрнутый текст. В MetricStyle оба поля обязательны, пустой показатель или подпись заменяются прочерком. Размер шрифта и расположение определяет Android.</string>
+    <string name="system_glucose_content_position">Расположение</string>
+    <string name="system_glucose_content_section">Содержимое уведомления</string>
+    <string name="system_glucose_content_time">Показывать время измерения</string>
+    <string name="system_glucose_content_time_desc">Время измерения, а не обновления уведомления.</string>
+    <string name="system_glucose_content_trend">Показывать стрелку тренда</string>
+    <string name="system_glucose_content_trend_desc">Направление изменения глюкозы. При неизвестном тренде горизонтальная стрелка не отображается.</string>
+    <string name="system_glucose_content_unit">Показывать единицы</string>
+    <string name="system_glucose_content_unit_desc">В выбранных единицах: mg/dL · mmol/L.</string>
+    <string name="system_glucose_content_value">Показывать уровень глюкозы</string>
+    <string name="system_glucose_content_value_desc">Текущее показание в уведомлении. Индикатор не меняется.</string>
+    <string name="system_glucose_layout_arrow_value">Значок стрелки и значение текстом: → 108</string>
+    <string name="system_glucose_layout_value_arrow">Значок значения и стрелка текстом: 108 →</string>
+    <string name="system_glucose_live_summary">Android 16+: включить уведомление о глюкозе и индикатор состояния. В Android 17+ автоматически используется MetricStyle.</string>
+    <string name="system_glucose_live_title">Live Update</string>
+    <string name="system_glucose_metric_summary">Android 17+: отображать глюкозу по системному шаблону показателей.</string>
+    <string name="system_glucose_metric_title">MetricStyle</string>
+    <string name="system_glucose_notification_note">Не зависит от плавающего окна. В Android 17+ у Live Update и автоматического MetricStyle общие содержимое и настройки индикатора. При сбое MetricStyle их использует Live Update. Решение о выделении принимает система. Без свежих данных возвращается обычное уведомление.</string>
+    <string name="system_glucose_notification_permission">Системные настройки Live Update</string>
+    <string name="system_glucose_notification_section">Системное уведомление о глюкозе</string>
+</resources>

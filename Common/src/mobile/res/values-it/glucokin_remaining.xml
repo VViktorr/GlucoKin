@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Help adapted from https://github.com/j-kaltes/Jugglucohelp (it), as in values/html.xml. -->
+    <string name="QRmirror" formatted="false"><![CDATA[<p><a href=\"https://www.juggluco.nl/Jugglucohelp/ar/QRmirror.html\">ar</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/az/QRmirror.html\">az</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/de/QRmirror.html\">de</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/es/QRmirror.html\">es</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/fa/QRmirror.html\">fa</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/hi/QRmirror.html\">hi</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/it/QRmirror.html\">it</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/ja/QRmirror.html\">ja</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/ko/QRmirror.html\">ko</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/nl/QRmirror.html\">nl</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/pl/QRmirror.html\">pl</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/ru/QRmirror.html\">ru</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/tr/QRmirror.html\">tr</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/uk/QRmirror.html\">uk</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/uz/QRmirror.html\">uz</a>&emsp;&emsp;<a href=\"https://www.juggluco.nl/Jugglucohelp/QRmirror.html?lang=en\">en</a>&emsp;&emsp;</p><h1>QR mirror</h1>
+<p style=\"line-height: 100%; margin-bottom: 0cm\">Puoi configurare
+l\'altro lato di una connessione mirror scansionando un codice QR
+con menu sinistro → Foto sull\'altro telefono.</p>
+<p style=\"line-height: 100%; margin-bottom: 0cm\">Con menu centrale
+sinistro→Mirror→Auto QR, entrambi i lati della connessione vengono
+generati automaticamente. Puoi usarlo per inviare tutti i dati da
+questo telefono a un altro telefono.</p>
+<p style=\"line-height: 100%; margin-bottom: 0cm\">In questo modo si
+possono generare accidentalmente molte connessioni. Puoi cancellarle
+toccandole e premendo <i>Modifica</i> e poi <i>Cancella</i>.</p>
+<p style=\"line-height: 100%; margin-bottom: 0cm\">Usa menu centrale
+sinistro→Mirror→Aggiungi connessione → QR per configurare
+manualmente un lato della connessione su un telefono e configurare
+l\'altro lato scansionando il codice QR.</p>
+<p style=\"line-height: 100%; margin-bottom: 0cm\"><br/>
+
+</p>
+<p style=\"line-height: 100%; margin-bottom: 0cm\"><br/>
+
+</p>]]></string>
+    <string name="system_glucose_capsule_layout">Disposizione indicatore</string>
+    <string name="system_glucose_capsule_settings">Indicatore di stato</string>
+    <string name="system_glucose_content_body">Contenuto principale</string>
+    <string name="system_glucose_content_caption">Didascalia</string>
+    <string name="system_glucose_content_header">Intestazione</string>
+    <string name="system_glucose_content_label">Mostra etichetta Glicemia</string>
+    <string name="system_glucose_content_label_desc">Aggiunge una breve descrizione della lettura.</string>
+    <string name="system_glucose_content_live_note">Solo per questa notifica. Quando è espansa mostra il testo principale o, se vuoto, la didascalia. Android decide la posizione e può abbreviare il testo. L’identità dell’app può restare visibile.</string>
+    <string name="system_glucose_content_metric">Contenuto principale</string>
+    <string name="system_glucose_content_metric_note">Impostazioni condivise con Live Update. Il contenuto principale è la metrica MetricStyle su Android 17+ e il testo espanso in modalità standard. MetricStyle richiede entrambi i campi e sostituisce metrica o didascalia vuote con un trattino. Android decide dimensioni e posizione del testo.</string>
+    <string name="system_glucose_content_position">Posizione</string>
+    <string name="system_glucose_content_section">Contenuto notifica</string>
+    <string name="system_glucose_content_time">Mostra ora della lettura</string>
+    <string name="system_glucose_content_time_desc">Ora della misurazione, non dell’aggiornamento della notifica.</string>
+    <string name="system_glucose_content_trend">Mostra freccia di tendenza</string>
+    <string name="system_glucose_content_trend_desc">Direzione della variazione glicemica. Una tendenza sconosciuta non appare come freccia orizzontale.</string>
+    <string name="system_glucose_content_unit">Mostra unità</string>
+    <string name="system_glucose_content_unit_desc">In base all’unità selezionata: mg/dL · mmol/L.</string>
+    <string name="system_glucose_content_value">Mostra valore glicemico</string>
+    <string name="system_glucose_content_value_desc">Lettura attuale nella notifica. Non modifica l’indicatore.</string>
+    <string name="system_glucose_layout_arrow_value">Icona freccia e valore come testo: → 108</string>
+    <string name="system_glucose_layout_value_arrow">Icona valore e freccia come testo: 108 →</string>
+    <string name="system_glucose_live_summary">Android 16+: attiva la notifica glicemica e l’indicatore di stato. MetricStyle automatico su Android 17+.</string>
+    <string name="system_glucose_live_title">Live Update</string>
+    <string name="system_glucose_metric_summary">Android 17+: mostra la glicemia con il modello di sistema per le metriche.</string>
+    <string name="system_glucose_metric_title">MetricStyle</string>
+    <string name="system_glucose_notification_note">Indipendente dalla finestra mobile. Live Update e MetricStyle automatico su Android 17+ condividono contenuto e impostazioni dell’indicatore. Se MetricStyle non funziona, Live Update mantiene le impostazioni. Il sistema decide se dare risalto alla notifica. Senza dati recenti torna la notifica normale.</string>
+    <string name="system_glucose_notification_permission">Impostazioni di sistema di Live Update</string>
+    <string name="system_glucose_notification_section">Notifica glicemica di sistema</string>
+</resources>

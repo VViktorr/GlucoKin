@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ambient_style_name">Фонавы рэжым</string>
+    <string name="blue_style_name">Сіні</string>
+    <string name="colors_style_setting">@string/colors</string>
+    <string name="gray_style_name">Шэры</string>
+    <string name="green_style_name">Зялёны</string>
+    <string name="red_style_name">Чырвоны</string>
+    <string name="title_activity_watch_face_config">Налады</string>
+    <string name="wear_journal_pending">Чаканне тэлефона</string>
+    <string name="wear_multi_sensor_arrow_complication">Некалькі сенсараў: значэнні і стрэлкі</string>
+    <string name="wear_multi_sensor_complication">Значэнні некалькіх сенсараў</string>
+    <string name="white_style_name">Белы</string>
+    <string name="yellow_style_name">Жоўты</string>
+</resources>
