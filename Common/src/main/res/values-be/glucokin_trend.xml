@@ -1,0 +1,35 @@
+<resources>
+    <string name="broadcast_computed_trend_desc">Выкарыстоўваць трэнд праграмы замест трэнду датчыка</string>
+    <string name="broadcast_computed_trend_title">Перадаваць трэнд праграмы</string>
+    <string name="current_trend_auto">Аўтаматычна (як раней)</string>
+    <string name="current_trend_delta">Паводле паказанай змены (Δ)</string>
+    <string name="current_trend_method">Разлік бягучага трэнду</string>
+    <string name="current_trend_smoothed">Згладжаны</string>
+    <string name="current_trend_window">Акно трэнду</string>
+    <string name="dashboard_sensor_ready_in_minutes">Датчык будзе гатовы праз %1$d хв</string>
+    <string name="libre2_confirmed_start">Фактычны запуск датчыка</string>
+    <string name="libre2_reconnect_profile">Стратэгія паўторнага злучэння BLE</string>
+    <string name="libre2_reconnect_profile_hint">Пры змене стратэгіі датчык зноў падключыцца на гэтай прыладзе.</string>
+    <string name="libre2_select_start">Задаць дату і час</string>
+    <string name="libre2_start_in_future">Час запуску не можа быць у будучыні.</string>
+    <string name="libre2_wear_scan_hint">Задайце час актывацыі і адскануйце датчык мінімум пасля сутак нашэння, каб ацаніць час заканчэння. Пазнейшае сканаванне ўдакладніць ацэнку.</string>
+    <string name="libre3_reading_above">Вышэй за %1$d мг/дл</string>
+    <string name="libre3_reading_below">Ніжэй за %1$d мг/дл</string>
+    <string name="libre3_reading_condition">Няма паказанняў (стан датчыка %1$d)</string>
+    <string name="libre3_reading_ended">Намінальны тэрмін нашэння мінуў</string>
+    <string name="libre3_reading_missing">Няма паказанняў</string>
+    <string name="libre3_reading_quality">Няма паказанняў (якасць даных)</string>
+    <string name="libre3_reading_warmup">Прагрэў (засталося %1$d хв)</string>
+    <string name="libreview_send_unconfirmed">Няма пацвярджэння ад LibreView за 30 секунд.</string>
+    <string name="sensor_log_latest">Апошнія запісы ↓</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="wear_app_update_available">Даступна абнаўленне · %1$s</string>
+    <string name="wear_app_update_confirm">Пацвердзіце ўсталяванне на гадзінніку.</string>
+    <string name="wear_app_update_installer_unavailable">Калі гадзіннік не адкрывае ўсталёўшчык, абнавіце яго праз Wi-Fi з дапамогай ADB.</string>
+    <string name="wear_app_update_no_watch">Няма даступных гадзіннікаў з гэтай функцыяй абнаўлення.</string>
+    <string name="wear_app_update_send">Абнавіць гадзіннік</string>
+    <string name="wear_app_update_sent">Праверка запытана. Вынік можна паглядзець у раздзеле абнаўленняў праграмы на гадзінніку.</string>
+    <string name="wear_glucose_desc_arrow">Стрэлка трэнду</string>
+    <string name="wear_glucose_desc_both">Значэнне і стрэлка трэнду</string>
+    <string name="wear_glucose_desc_value">Значэнне глюкозы</string>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="ican_cloud_unavailable_channel">Состояние облачной калибровки iCan</string>
+    <string name="ican_cloud_unavailable_title">Сервер калибровки iCan недоступен</string>
+    <string name="ican_calibration_pending">Не удалось получить индивидуальную калибровку датчика. Нет сети или недоступно облако производителя. Сохраняется текущая калибровка. До восстановления связи и повторного подключения датчика показания могут быть неточными.</string>
+    <string name="tts_missed_readings">Пропущенные показания</string>
+    <string name="voice_schedule_desc">Озвучивать показания только в этот период</string>
+    <string name="voice_schedule_from">С</string>
+    <string name="voice_schedule_title">Расписание озвучивания</string>
+    <string name="voice_schedule_until">До</string>
+    <string name="journal_archived_presets">Отключённые типы инсулина</string>
+    <string name="journal_curve_add_point">Добавить точку кривой</string>
+    <string name="journal_curve_minutes">Минута</string>
+    <string name="journal_curve_point">Точка %1$d</string>
+    <string name="journal_curve_preview">Просмотр кривой</string>
+    <string name="journal_curve_title">Редактируемая кривая действия</string>
+    <string name="journal_disable_preset">Отключить</string>
+    <string name="journal_enable_preset">Восстановить</string>
+    <string name="journal_preset_nph">Средней продолжительности / НПХ</string>
+    <string name="journal_preset_ultra_long_basal">Базальный сверхдлительного действия</string>
+    <string name="journal_settings_summary">%1$s · Типы инсулина (%2$d)</string>
+</resources>

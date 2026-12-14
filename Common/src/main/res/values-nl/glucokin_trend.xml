@@ -1,0 +1,35 @@
+<resources>
+    <string name="broadcast_computed_trend_desc">Gebruik de apptrend in plaats van de sensortrend</string>
+    <string name="broadcast_computed_trend_title">Apptrend uitzenden</string>
+    <string name="current_trend_auto">Automatisch (zoals voorheen)</string>
+    <string name="current_trend_delta">Weergegeven verschil volgen (Δ)</string>
+    <string name="current_trend_method">Huidige trend berekenen</string>
+    <string name="current_trend_smoothed">Afgevlakt</string>
+    <string name="current_trend_window">Trendvenster</string>
+    <string name="dashboard_sensor_ready_in_minutes">Sensor klaar over %1$d min</string>
+    <string name="libre2_confirmed_start">Werkelijke sensorstart</string>
+    <string name="libre2_reconnect_profile">BLE-herverbindingsstrategie</string>
+    <string name="libre2_reconnect_profile_hint">Bij wijziging wordt de sensor opnieuw met dit apparaat verbonden.</string>
+    <string name="libre2_select_start">Datum en tijd instellen</string>
+    <string name="libre2_start_in_future">De sensorstart mag niet in de toekomst liggen.</string>
+    <string name="libre2_wear_scan_hint">Stel de activeringstijd in en scan de sensor na minstens één dag dragen om het einde te schatten. Later scannen geeft een betere schatting.</string>
+    <string name="libre3_reading_above">Boven %1$d mg/dL</string>
+    <string name="libre3_reading_below">Onder %1$d mg/dL</string>
+    <string name="libre3_reading_condition">Geen meting (sensorstatus %1$d)</string>
+    <string name="libre3_reading_ended">Nominale draagtijd verstreken</string>
+    <string name="libre3_reading_missing">Geen meting</string>
+    <string name="libre3_reading_quality">Geen meting (gegevenskwaliteit)</string>
+    <string name="libre3_reading_warmup">Opwarmen (nog %1$d min)</string>
+    <string name="libreview_send_unconfirmed">Geen bevestiging van LibreView binnen 30 seconden.</string>
+    <string name="sensor_log_latest">Laatste invoer ↓</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="wear_app_update_available">Update beschikbaar · %1$s</string>
+    <string name="wear_app_update_confirm">Bevestig de installatie op het horloge.</string>
+    <string name="wear_app_update_installer_unavailable">Als het horloge het installatieprogramma niet opent, werk het dan via wifi bij met ADB.</string>
+    <string name="wear_app_update_no_watch">Geen bereikbaar horloge met deze updatefunctie.</string>
+    <string name="wear_app_update_send">Horloge bijwerken</string>
+    <string name="wear_app_update_sent">Controle aangevraagd. Bekijk App-updates op het horloge voor het resultaat.</string>
+    <string name="wear_glucose_desc_arrow">Trendpijl</string>
+    <string name="wear_glucose_desc_both">Waarde en trendpijl</string>
+    <string name="wear_glucose_desc_value">Glucosewaarde</string>
+</resources>

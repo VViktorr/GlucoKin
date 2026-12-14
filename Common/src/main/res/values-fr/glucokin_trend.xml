@@ -1,0 +1,35 @@
+<resources>
+    <string name="broadcast_computed_trend_desc">Utiliser la tendance de l’application plutôt que celle du capteur</string>
+    <string name="broadcast_computed_trend_title">Diffuser la tendance de l’application</string>
+    <string name="current_trend_auto">Automatique (comme auparavant)</string>
+    <string name="current_trend_delta">Suivre la variation affichée (Δ)</string>
+    <string name="current_trend_method">Calcul de la tendance actuelle</string>
+    <string name="current_trend_smoothed">Lissée</string>
+    <string name="current_trend_window">Fenêtre de tendance</string>
+    <string name="dashboard_sensor_ready_in_minutes">Capteur prêt dans %1$d min</string>
+    <string name="libre2_confirmed_start">Démarrage réel du capteur</string>
+    <string name="libre2_reconnect_profile">Stratégie de reconnexion BLE</string>
+    <string name="libre2_reconnect_profile_hint">Changer la stratégie reconnecte ce capteur sur cet appareil.</string>
+    <string name="libre2_select_start">Régler la date et l’heure</string>
+    <string name="libre2_start_in_future">Le démarrage du capteur ne peut pas être dans le futur.</string>
+    <string name="libre2_wear_scan_hint">Réglez l’heure d’activation et scannez le capteur après au moins un jour de port pour estimer sa fin. Un scan plus tardif améliore l’estimation.</string>
+    <string name="libre3_reading_above">Au-dessus de %1$d mg/dL</string>
+    <string name="libre3_reading_below">En dessous de %1$d mg/dL</string>
+    <string name="libre3_reading_condition">Aucune mesure (état du capteur %1$d)</string>
+    <string name="libre3_reading_ended">Durée nominale dépassée</string>
+    <string name="libre3_reading_missing">Aucune mesure</string>
+    <string name="libre3_reading_quality">Aucune mesure (qualité des données)</string>
+    <string name="libre3_reading_warmup">Préchauffage (encore %1$d min)</string>
+    <string name="libreview_send_unconfirmed">Aucune confirmation de LibreView dans les 30 secondes.</string>
+    <string name="sensor_log_latest">Dernières entrées ↓</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="wear_app_update_available">Mise à jour disponible · %1$s</string>
+    <string name="wear_app_update_confirm">Confirmez l’installation sur la montre.</string>
+    <string name="wear_app_update_installer_unavailable">Si la montre ne peut pas ouvrir l’installateur, mettez-la à jour par Wi-Fi avec ADB.</string>
+    <string name="wear_app_update_no_watch">Aucune montre accessible avec cette fonction de mise à jour.</string>
+    <string name="wear_app_update_send">Mettre à jour la montre</string>
+    <string name="wear_app_update_sent">Vérification demandée. Consultez les mises à jour de l’application sur la montre.</string>
+    <string name="wear_glucose_desc_arrow">Flèche de tendance</string>
+    <string name="wear_glucose_desc_both">Valeur et flèche de tendance</string>
+    <string name="wear_glucose_desc_value">Glycémie</string>
+</resources>

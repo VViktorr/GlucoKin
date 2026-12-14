@@ -1,0 +1,26 @@
+<resources>
+    <string name="ican_cloud_unavailable_channel">Estado do serviço de calibração iCan</string>
+    <string name="ican_cloud_unavailable_title">Servidor de calibração iCan inacessível</string>
+    <string name="ican_calibration_pending">Não foi possível obter a calibração específica do sensor por falta de rede ou de acesso à nuvem do fabricante. Mantém-se a calibração atual. As leituras podem ser imprecisas até a ligação ser restabelecida e o sensor voltar a ser ligado.</string>
+    <string name="tts_missed_readings">Leituras em falta</string>
+    <string name="voice_schedule_desc">Ler em voz alta apenas neste horário</string>
+    <string name="voice_schedule_from">De</string>
+    <string name="voice_schedule_title">Horário de leitura em voz alta</string>
+    <string name="voice_schedule_until">Até</string>
+    <string name="journal_archived_presets">Tipos de insulina desativados</string>
+    <string name="journal_curve_add_point">Adicionar ponto à curva</string>
+    <string name="journal_curve_minutes">Minuto</string>
+    <string name="journal_curve_point">Ponto %1$d</string>
+    <string name="journal_curve_preview">Pré-visualização da curva</string>
+    <string name="journal_curve_reset">Repor curva</string>
+    <string name="journal_curve_title">Curva de atividade editável</string>
+    <string name="journal_disable_preset">Desativar</string>
+    <string name="journal_enable_preset">Restaurar</string>
+    <string name="journal_preset_nph">Intermédia / NPH</string>
+    <string name="journal_preset_ultra_long_basal">Basal de ação ultralonga</string>
+    <string name="journal_settings_summary">%1$s · Tipos de insulina (%2$d)</string>
+    <string name="calibration_apply_past_subtitle">Se desativado, a calibração aplica-se a partir de perto do primeiro ponto de calibração.</string>
+    <string name="calibration_overwrite_values_subtitle">Guardar na base de dados para estatísticas, relatórios e exportação.</string>
+    <string name="calibration_overwrite_values_title">Guardar valores calibrados</string>
+    <string name="calibration_visual_continuity_subtitle">Modo visual · continuar a calibração a partir do valor apresentado.</string>
+</resources>

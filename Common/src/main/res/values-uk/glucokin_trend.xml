@@ -1,0 +1,35 @@
+<resources>
+    <string name="broadcast_computed_trend_desc">Використовувати тренд застосунку замість тренду датчика</string>
+    <string name="broadcast_computed_trend_title">Передавати тренд застосунку</string>
+    <string name="current_trend_auto">Автоматично (як раніше)</string>
+    <string name="current_trend_delta">За показаною зміною (Δ)</string>
+    <string name="current_trend_method">Обчислення поточного тренду</string>
+    <string name="current_trend_smoothed">Згладжений</string>
+    <string name="current_trend_window">Вікно тренду</string>
+    <string name="dashboard_sensor_ready_in_minutes">Датчик буде готовий через %1$d хв</string>
+    <string name="libre2_confirmed_start">Фактичний запуск датчика</string>
+    <string name="libre2_reconnect_profile">Стратегія повторного з’єднання BLE</string>
+    <string name="libre2_reconnect_profile_hint">У разі зміни стратегії датчик знову підключиться на цьому пристрої.</string>
+    <string name="libre2_select_start">Установити дату й час</string>
+    <string name="libre2_start_in_future">Час запуску датчика не може бути в майбутньому.</string>
+    <string name="libre2_wear_scan_hint">Укажіть час активації та відскануйте датчик після щонайменше доби носіння, щоб оцінити час завершення. Пізніше сканування уточнить оцінку.</string>
+    <string name="libre3_reading_above">Вище %1$d мг/дл</string>
+    <string name="libre3_reading_below">Нижче %1$d мг/дл</string>
+    <string name="libre3_reading_condition">Немає показників (стан датчика %1$d)</string>
+    <string name="libre3_reading_ended">Номінальний термін носіння минув</string>
+    <string name="libre3_reading_missing">Немає показників</string>
+    <string name="libre3_reading_quality">Немає показників (якість даних)</string>
+    <string name="libre3_reading_warmup">Прогрівання (залишилося %1$d хв)</string>
+    <string name="libreview_send_unconfirmed">Немає підтвердження від LibreView за 30 секунд.</string>
+    <string name="sensor_log_latest">Останні записи ↓</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="wear_app_update_available">Доступне оновлення · %1$s</string>
+    <string name="wear_app_update_confirm">Підтвердьте встановлення на годиннику.</string>
+    <string name="wear_app_update_installer_unavailable">Якщо годинник не відкриває інсталятор, оновіть його через Wi-Fi за допомогою ADB.</string>
+    <string name="wear_app_update_no_watch">Немає доступних годинників із цією функцією оновлення.</string>
+    <string name="wear_app_update_send">Оновити годинник</string>
+    <string name="wear_app_update_sent">Перевірку запитано. Перегляньте результат у розділі оновлень застосунку на годиннику.</string>
+    <string name="wear_glucose_desc_arrow">Стрілка тренду</string>
+    <string name="wear_glucose_desc_both">Значення та стрілка тренду</string>
+    <string name="wear_glucose_desc_value">Значення глюкози</string>
+</resources>

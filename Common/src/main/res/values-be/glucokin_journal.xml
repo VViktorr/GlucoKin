@@ -1,0 +1,21 @@
+<resources>
+    <string name="ican_cloud_unavailable_channel">Стан воблачнай каліброўкі iCan</string>
+    <string name="ican_cloud_unavailable_title">Сервер каліброўкі iCan недаступны</string>
+    <string name="ican_calibration_pending">Не ўдалося атрымаць індывідуальную каліброўку датчыка. Няма сеткі або недаступнае воблака вытворцы. Бягучая каліброўка захоўваецца. Да аднаўлення сувязі і паўторнага падключэння датчыка паказанні могуць быць недакладнымі.</string>
+    <string name="tts_missed_readings">Прапушчаныя паказанні</string>
+    <string name="voice_schedule_desc">Агучваць паказанні толькі ў гэты перыяд</string>
+    <string name="voice_schedule_from">З</string>
+    <string name="voice_schedule_title">Расклад агучвання</string>
+    <string name="voice_schedule_until">Да</string>
+    <string name="journal_archived_presets">Выключаныя тыпы інсуліну</string>
+    <string name="journal_curve_add_point">Дадаць пункт крывой</string>
+    <string name="journal_curve_minutes">Хвіліна</string>
+    <string name="journal_curve_point">Пункт %1$d</string>
+    <string name="journal_curve_preview">Прагляд крывой</string>
+    <string name="journal_curve_title">Рэдагуемая крывая дзеяння</string>
+    <string name="journal_disable_preset">Выключыць</string>
+    <string name="journal_enable_preset">Аднавіць</string>
+    <string name="journal_preset_nph">Сярэдняй працягласці / НПХ</string>
+    <string name="journal_preset_ultra_long_basal">Базальны звышдоўгага дзеяння</string>
+    <string name="journal_settings_summary">%1$s · Тыпы інсуліну (%2$d)</string>
+</resources>

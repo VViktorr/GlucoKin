@@ -1,0 +1,5 @@
+<resources>
+    <string name="ican_cloud_unavailable_channel">Status der iCan-Kalibrierungscloud</string>
+    <string name="ican_cloud_unavailable_title">iCan-Kalibrierungsserver nicht erreichbar</string>
+    <string name="ican_calibration_pending">Die sensorspezifische Kalibrierung konnte nicht geladen werden. Netz oder Hersteller-Cloud nicht erreichbar. Die bisherige Kalibrierung bleibt aktiv. Messwerte können ungenau sein, bis die Verbindung wiederhergestellt und der Sensor erneut verbunden ist.</string>
+</resources>

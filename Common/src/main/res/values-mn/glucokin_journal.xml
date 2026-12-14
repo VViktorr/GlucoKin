@@ -1,0 +1,10 @@
+<resources>
+    <string name="ican_cloud_unavailable_channel">iCan үүлэн тохируулгын төлөв</string>
+    <string name="ican_cloud_unavailable_title">iCan тохируулгын серверт холбогдохгүй байна</string>
+    <string name="ican_calibration_pending">Сүлжээгүй эсвэл үйлдвэрлэгчийн үүлэн үйлчилгээнд холбогдож чадаагүй тул энэ мэдрэгчийн тохируулгыг татаж чадсангүй. Одоогийн тохируулгыг хадгална. Холболт сэргэж, мэдрэгчийг дахин холбох хүртэл хэмжилт зөрүүтэй байж болно.</string>
+    <string name="tts_missed_readings">Алгассан хэмжилт</string>
+    <string name="voice_schedule_desc">Зөвхөн энэ хугацаанд хэмжилтийг дуугаар унших</string>
+    <string name="voice_schedule_from">Эхлэх</string>
+    <string name="voice_schedule_title">Дуугаар унших хуваарь</string>
+    <string name="voice_schedule_until">Дуусах</string>
+</resources>

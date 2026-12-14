@@ -1,0 +1,33 @@
+<resources>
+    <string name="current_trend_auto">Automático (como antes)</string>
+    <string name="current_trend_delta">Seguir a variação apresentada (Δ)</string>
+    <string name="current_trend_method">Cálculo da tendência atual</string>
+    <string name="current_trend_smoothed">Suavizada</string>
+    <string name="current_trend_window">Janela de tendência</string>
+    <string name="dashboard_sensor_ready_in_minutes">Sensor pronto em %1$d min</string>
+    <string name="libre2_confirmed_start">Início real do sensor</string>
+    <string name="libre2_reconnect_profile">Estratégia de reconexão BLE</string>
+    <string name="libre2_reconnect_profile_hint">Alterar a estratégia reconecta este sensor neste dispositivo.</string>
+    <string name="libre2_select_start">Definir data e hora</string>
+    <string name="libre2_start_in_future">O início do sensor não pode ser no futuro.</string>
+    <string name="libre2_wear_scan_hint">Defina a hora de ativação e leia o sensor após pelo menos um dia de utilização para estimar o fim. Uma leitura posterior melhora a estimativa.</string>
+    <string name="libre3_reading_above">Acima de %1$d mg/dL</string>
+    <string name="libre3_reading_below">Abaixo de %1$d mg/dL</string>
+    <string name="libre3_reading_condition">Sem leitura (estado do sensor %1$d)</string>
+    <string name="libre3_reading_ended">Duração nominal excedida</string>
+    <string name="libre3_reading_missing">Sem leitura</string>
+    <string name="libre3_reading_quality">Sem leitura (qualidade dos dados)</string>
+    <string name="libre3_reading_warmup">Aquecimento (faltam %1$d min)</string>
+    <string name="libreview_send_unconfirmed">Sem confirmação do LibreView em 30 segundos.</string>
+    <string name="sensor_log_latest">Registros recentes ↓</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="wear_app_update_available">Atualização disponível · %1$s</string>
+    <string name="wear_app_update_confirm">Confirme a instalação no relógio.</string>
+    <string name="wear_app_update_installer_unavailable">Se o relógio não abrir o instalador, atualize-o por Wi-Fi com ADB.</string>
+    <string name="wear_app_update_no_watch">Nenhum relógio acessível com esta função de atualização.</string>
+    <string name="wear_app_update_send">Atualizar relógio</string>
+    <string name="wear_app_update_sent">Verificação solicitada. Consulte as atualizações do aplicativo no relógio.</string>
+    <string name="wear_glucose_desc_arrow">Seta de tendência</string>
+    <string name="wear_glucose_desc_both">Valor e seta de tendência</string>
+    <string name="wear_glucose_desc_value">Valor da glicose</string>
+</resources>

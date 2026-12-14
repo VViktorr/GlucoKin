@@ -1,0 +1,26 @@
+<resources>
+    <string name="ican_cloud_unavailable_channel">Stato del cloud di calibrazione iCan</string>
+    <string name="ican_cloud_unavailable_title">Server di calibrazione iCan non raggiungibile</string>
+    <string name="ican_calibration_pending">Impossibile scaricare la calibrazione specifica del sensore per mancanza di rete o accesso al cloud del produttore. Resta attiva la calibrazione attuale. Le letture potrebbero essere imprecise finché non viene ripristinata la connessione e ricollegato il sensore.</string>
+    <string name="tts_missed_readings">Letture mancanti</string>
+    <string name="voice_schedule_desc">Leggi ad alta voce solo in questa fascia oraria</string>
+    <string name="voice_schedule_from">Dalle</string>
+    <string name="voice_schedule_title">Orario di lettura vocale</string>
+    <string name="voice_schedule_until">Alle</string>
+    <string name="journal_archived_presets">Tipi di insulina disattivati</string>
+    <string name="journal_curve_add_point">Aggiungi punto alla curva</string>
+    <string name="journal_curve_minutes">Minuto</string>
+    <string name="journal_curve_point">Punto %1$d</string>
+    <string name="journal_curve_preview">Anteprima curva</string>
+    <string name="journal_curve_reset">Ripristina curva</string>
+    <string name="journal_curve_title">Curva di attività modificabile</string>
+    <string name="journal_disable_preset">Disattiva</string>
+    <string name="journal_enable_preset">Ripristina</string>
+    <string name="journal_preset_nph">Intermedia / NPH</string>
+    <string name="journal_preset_ultra_long_basal">Basale ad azione ultralunga</string>
+    <string name="journal_settings_summary">%1$s · Tipi di insulina (%2$d)</string>
+    <string name="calibration_apply_past_subtitle">Se disattivata, la calibrazione si applica a partire dal primo punto di calibrazione o poco prima.</string>
+    <string name="calibration_overwrite_values_subtitle">Salva nel database per statistiche, report ed esportazione.</string>
+    <string name="calibration_overwrite_values_title">Salva valori calibrati</string>
+    <string name="calibration_visual_continuity_subtitle">Modalità visiva · continua la calibrazione dal valore visualizzato.</string>
+</resources>

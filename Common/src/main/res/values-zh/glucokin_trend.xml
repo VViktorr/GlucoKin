@@ -1,0 +1,33 @@
+<resources>
+    <string name="current_trend_auto">自动（沿用原有方式）</string>
+    <string name="current_trend_delta">与显示的变化量一致（Δ）</string>
+    <string name="current_trend_method">当前趋势计算方式</string>
+    <string name="current_trend_smoothed">平滑处理</string>
+    <string name="current_trend_window">趋势时间窗口</string>
+    <string name="dashboard_sensor_ready_in_minutes">传感器将在 %1$d 分钟后就绪</string>
+    <string name="libre2_confirmed_start">传感器实际启动时间</string>
+    <string name="libre2_reconnect_profile">BLE 重连策略</string>
+    <string name="libre2_reconnect_profile_hint">更改策略会在此设备上重新连接该传感器。</string>
+    <string name="libre2_select_start">设置日期和时间</string>
+    <string name="libre2_start_in_future">传感器启动时间不能晚于当前时间。</string>
+    <string name="libre2_wear_scan_hint">设置激活时间并佩戴至少一天后再扫描传感器，以估算结束时间。越晚扫描，估算越准确。</string>
+    <string name="libre3_reading_above">高于 %1$d mg/dL</string>
+    <string name="libre3_reading_below">低于 %1$d mg/dL</string>
+    <string name="libre3_reading_condition">无读数（传感器状态 %1$d）</string>
+    <string name="libre3_reading_ended">已超过标称佩戴时间</string>
+    <string name="libre3_reading_missing">无读数</string>
+    <string name="libre3_reading_quality">无读数（数据质量）</string>
+    <string name="libre3_reading_warmup">预热中（剩余 %1$d 分钟）</string>
+    <string name="libreview_send_unconfirmed">30 秒内未收到 LibreView 的确认。</string>
+    <string name="sensor_log_latest">最新记录 ↓</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="wear_app_update_available">有可用更新 · %1$s</string>
+    <string name="wear_app_update_confirm">请在手表上确认安装。</string>
+    <string name="wear_app_update_installer_unavailable">若手表无法打开安装程序，请通过 Wi-Fi 使用 ADB 更新。</string>
+    <string name="wear_app_update_no_watch">没有可连接且支持此更新功能的手表。</string>
+    <string name="wear_app_update_send">更新手表</string>
+    <string name="wear_app_update_sent">已请求检查。请在手表的应用更新中查看结果。</string>
+    <string name="wear_glucose_desc_arrow">趋势箭头</string>
+    <string name="wear_glucose_desc_both">数值和趋势箭头</string>
+    <string name="wear_glucose_desc_value">血糖值</string>
+</resources>
