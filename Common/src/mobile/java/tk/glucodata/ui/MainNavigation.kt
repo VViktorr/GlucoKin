@@ -1302,6 +1302,11 @@ private fun NavGraphBuilder.appDestinations(
     gatedComposable("settings/notification-display") {
         NotificationSettingsScreen(navController, dashboardViewModel)
     }
+    gatedComposable(tk.glucodata.ui.designsystem.PERSONALIZATION_ROUTE) {
+        tk.glucodata.ui.designsystem.Personalization(themeMode, onThemeChanged) {
+            navController.popBackStack()
+        }
+    }
     gatedComposable("settings/display-colors") {
         DisplayAndColorSettingsScreen(navController, dashboardViewModel)
     }

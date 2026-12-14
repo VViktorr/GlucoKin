@@ -30,6 +30,7 @@ class RestrictedModeRoutesTests {
             "settings/calibrations/model-table",
             "settings/journal/history",
             "settings/debug",
+            tk.glucodata.ui.designsystem.PERSONALIZATION_ROUTE,
         )) {
             assertFalse(route, RestrictedModeRoutes.isOpenWhileLocked(route, open))
         }

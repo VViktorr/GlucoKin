@@ -25,8 +25,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import tk.glucodata.ui.components.AppScaffold
 import tk.glucodata.ui.components.AppTopBar
 import tk.glucodata.ui.components.SectionLabel
@@ -40,6 +38,9 @@ import tk.glucodata.ui.phoneUiFlag
 import tk.glucodata.ui.LocalAppDarkTheme
 import tk.glucodata.ui.LocalCompactLists
 import tk.glucodata.R
+
+internal const val PERSONALIZATION_ROUTE = "settings/personalization"
+
 @Composable
 internal fun Personalization(mode: ThemeMode, changeMode: (ThemeMode) -> Unit, close: () -> Unit) {
     val context = LocalContext.current
@@ -73,96 +74,94 @@ internal fun Personalization(mode: ThemeMode, changeMode: (ThemeMode) -> Unit, c
         update(profile.toggleGroup(group, enabled))
     }
     val scroll = rememberScrollState()
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        ProfileSurface(profile, close) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll.scrollsUnderTopBar()).padding(vertical = listSpacing(8.dp, 4.dp)),
-                    verticalArrangement = Arrangement.spacedBy(listSpacing(4.dp, 2.dp))) {
-                    SectionLabel(stringResource(R.string.design_section_look))
-                    DisplayOptions(profile, ::update)
-                    OptionsGroup(PersonalizationGroup.STYLE, profile, ::toggle) {
-                        var choices by remember { mutableStateOf(false) }
-                        Box {
-                            SettingsItem(
-                                title = stringResource(R.string.design_style),
-                                subtitle = skin.label,
-                                icon = Symbols.LayersFilled,
-                                onClick = { choices = true },
-                                trailingContent = { tk.glucodata.ui.components.AppIcon(Symbols.ExpandMoreFilled, null) }
-                            )
-                            StyledDropdownMenu(expanded=choices,onDismissRequest={ choices=false }) {
-                                Skin.entries.forEach { option ->
-                                    DropdownMenuItem(text={ Text(option.label) },
-                                        onClick={ update(profile.copy(styles = draft + (Area.APP to option))); choices=false })
-                                }
+    ProfileSurface(profile, close) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll.scrollsUnderTopBar()).padding(vertical = listSpacing(8.dp, 4.dp)),
+                verticalArrangement = Arrangement.spacedBy(listSpacing(4.dp, 2.dp))) {
+                SectionLabel(stringResource(R.string.design_section_look))
+                DisplayOptions(profile, ::update)
+                OptionsGroup(PersonalizationGroup.STYLE, profile, ::toggle) {
+                    var choices by remember { mutableStateOf(false) }
+                    Box {
+                        SettingsItem(
+                            title = stringResource(R.string.design_style),
+                            subtitle = skin.label,
+                            icon = Symbols.LayersFilled,
+                            onClick = { choices = true },
+                            trailingContent = { tk.glucodata.ui.components.AppIcon(Symbols.ExpandMoreFilled, null) }
+                        )
+                        StyledDropdownMenu(expanded=choices,onDismissRequest={ choices=false }) {
+                            Skin.entries.forEach { option ->
+                                DropdownMenuItem(text={ Text(option.label) },
+                                    onClick={ update(profile.copy(styles = draft + (Area.APP to option))); choices=false })
                             }
                         }
-                        if (skin == Skin.CONTRAST) Text(stringResource(R.string.design_contrast_accent))
-                        else CompositionLocalProvider(LocalPreviewControls provides options) {
-                            AccentPicker(skin, accent, dark, options.customAccent) { value, seed ->
-                                update(profile.copy(accent = value, controls = options.copy(customAccent = seed)))
-                            }
-                        }
-                        ContrastNotice()
                     }
-                    OptionsGroup(PersonalizationGroup.TEXT, profile, ::toggle) {
-                        FontOptions(profile, ::update)
-                        TextSizeOptions(options) { update(profile.copy(controls = it)) }
-                        ProfileToggle(R.string.design_bar_bold, options.barBold, options.checkmark) {
-                            update(profile.copy(controls = options.copy(barBold = it)))
-                        }
-                        ProfileToggle(R.string.compact_lists, profile.compact, options.checkmark) {
-                            update(profile.copy(compact = it))
+                    if (skin == Skin.CONTRAST) Text(stringResource(R.string.design_contrast_accent))
+                    else CompositionLocalProvider(LocalPreviewControls provides options) {
+                        AccentPicker(skin, accent, dark, options.customAccent) { value, seed ->
+                            update(profile.copy(accent = value, controls = options.copy(customAccent = seed)))
                         }
                     }
-                    SectionLabel(stringResource(R.string.design_section_controls))
-                    OptionsGroup(PersonalizationGroup.LAYOUT, profile, ::toggle) {
-                        LayoutOptions(options) { update(profile.copy(controls = it)) }
+                    ContrastNotice()
+                }
+                OptionsGroup(PersonalizationGroup.TEXT, profile, ::toggle) {
+                    FontOptions(profile, ::update)
+                    TextSizeOptions(options) { update(profile.copy(controls = it)) }
+                    ProfileToggle(R.string.design_bar_bold, options.barBold, options.checkmark) {
+                        update(profile.copy(controls = options.copy(barBold = it)))
                     }
-                    OptionsGroup(PersonalizationGroup.INPUTS, profile, ::toggle) {
-                        SwitchOptions(options) { update(profile.copy(controls = it)) }
-                        LayoutHeading(R.string.design_sliders)
-                        InputOptions(options) { update(profile.copy(controls = it)) }
-                    }
-                    OptionsGroup(PersonalizationGroup.NAVIGATION, profile, ::toggle) {
-                        LayoutHeading(R.string.design_toolbar)
-                        ToolbarOptions(options) { update(profile.copy(controls = it)) }
-                        Text(stringResource(R.string.design_bottom_nav), style = MaterialTheme.typography.titleSmall)
-                        ProfileToggle(R.string.design_nav_labels, options.navLabels, options.checkmark) {
-                            update(profile.copy(controls = options.copy(navLabels = it)))
-                        }
-                        if (options.navLabels) ProfileToggle(R.string.design_active_label, options.selectedLabelOnly, options.checkmark) {
-                            update(profile.copy(controls = options.copy(selectedLabelOnly = it)))
-                        }
-                        LayoutHeading(R.string.design_fab)
-                        MaterialTheme(colorScheme = skin.appPalette(dark, tk.glucodata.ui.phoneColorScheme(dark), accent, options)) {
-                            FabOptions(options) { update(profile.copy(controls = it)) }
-                        }
-                    }
-                    SectionLabel(stringResource(R.string.design_effects))
-                    OptionsGroup(PersonalizationGroup.MOTION, profile, ::toggle) {
-                        MotionOptions(options) { update(profile.copy(controls = it)) }
-                        Text(stringResource(R.string.design_icon_motion), style = MaterialTheme.typography.titleSmall)
-                        IconOptions(options) { update(profile.copy(controls = it)) }
-                    }
-                    OptionsGroup(PersonalizationGroup.HAPTICS, profile, ::toggle) {
-                        val view = LocalView.current
-                        ProfileToggle(R.string.tile_feedback, profile.tileFeedback, options.checkmark) {
-                            update(profile.copy(tileFeedback = it))
-                            if (it) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                        }
-                        ProfileToggle(R.string.navigation_feedback, profile.navigationFeedback, options.checkmark) {
-                            update(profile.copy(navigationFeedback = it))
-                            if (it) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                        }
-                        ProfileToggle(R.string.chart_feedback, profile.chartFeedback, options.checkmark) {
-                            update(profile.copy(chartFeedback = it))
-                            if (it) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                        }
+                    ProfileToggle(R.string.compact_lists, profile.compact, options.checkmark) {
+                        update(profile.copy(compact = it))
                     }
                 }
-
+                SectionLabel(stringResource(R.string.design_section_controls))
+                OptionsGroup(PersonalizationGroup.LAYOUT, profile, ::toggle) {
+                    LayoutOptions(options) { update(profile.copy(controls = it)) }
+                }
+                OptionsGroup(PersonalizationGroup.INPUTS, profile, ::toggle) {
+                    SwitchOptions(options) { update(profile.copy(controls = it)) }
+                    LayoutHeading(R.string.design_sliders)
+                    InputOptions(options) { update(profile.copy(controls = it)) }
+                }
+                OptionsGroup(PersonalizationGroup.NAVIGATION, profile, ::toggle) {
+                    LayoutHeading(R.string.design_toolbar)
+                    ToolbarOptions(options) { update(profile.copy(controls = it)) }
+                    Text(stringResource(R.string.design_bottom_nav), style = MaterialTheme.typography.titleSmall)
+                    ProfileToggle(R.string.design_nav_labels, options.navLabels, options.checkmark) {
+                        update(profile.copy(controls = options.copy(navLabels = it)))
+                    }
+                    if (options.navLabels) ProfileToggle(R.string.design_active_label, options.selectedLabelOnly, options.checkmark) {
+                        update(profile.copy(controls = options.copy(selectedLabelOnly = it)))
+                    }
+                    LayoutHeading(R.string.design_fab)
+                    MaterialTheme(colorScheme = skin.appPalette(dark, tk.glucodata.ui.phoneColorScheme(dark), accent, options)) {
+                        FabOptions(options) { update(profile.copy(controls = it)) }
+                    }
+                }
+                SectionLabel(stringResource(R.string.design_effects))
+                OptionsGroup(PersonalizationGroup.MOTION, profile, ::toggle) {
+                    MotionOptions(options) { update(profile.copy(controls = it)) }
+                    Text(stringResource(R.string.design_icon_motion), style = MaterialTheme.typography.titleSmall)
+                    IconOptions(options) { update(profile.copy(controls = it)) }
+                }
+                OptionsGroup(PersonalizationGroup.HAPTICS, profile, ::toggle) {
+                    val view = LocalView.current
+                    ProfileToggle(R.string.tile_feedback, profile.tileFeedback, options.checkmark) {
+                        update(profile.copy(tileFeedback = it))
+                        if (it) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    }
+                    ProfileToggle(R.string.navigation_feedback, profile.navigationFeedback, options.checkmark) {
+                        update(profile.copy(navigationFeedback = it))
+                        if (it) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                    }
+                    ProfileToggle(R.string.chart_feedback, profile.chartFeedback, options.checkmark) {
+                        update(profile.copy(chartFeedback = it))
+                        if (it) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    }
+                }
             }
+
         }
     }
 }

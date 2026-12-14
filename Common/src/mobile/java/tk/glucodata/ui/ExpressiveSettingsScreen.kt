@@ -111,7 +111,6 @@ fun ExpressiveSettingsScreen(
 ) {
     val context = LocalContext.current
     val appFont = tk.glucodata.rememberAppFont()
-    var showDesign by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val sensorStatusRevision by tk.glucodata.UiRefreshBus.revision.collectAsStateWithLifecycle()
     val showMqAccount = remember(context, sensorStatusRevision) {
@@ -390,7 +389,6 @@ fun ExpressiveSettingsScreen(
     // Language screen, which restricted mode keeps open.
     LaunchedEffect(restrictedState.locked) {
         if (!restrictedState.locked) return@LaunchedEffect
-        showDesign = false
         showUnitDialog = false
         showClearHistoryDialog = false
         showFactoryResetDialog = false
@@ -409,7 +407,7 @@ fun ExpressiveSettingsScreen(
                 navController.navigate(target.route)
             }
             is SettingsSearchTarget.Action -> when (target.action) {
-                SettingsSearchAction.THEME, SettingsSearchAction.APP_FONT -> showDesign = true
+                SettingsSearchAction.THEME, SettingsSearchAction.APP_FONT -> navController.navigate(PERSONALIZATION_ROUTE) { launchSingleTop = true }
                 SettingsSearchAction.UNIT -> showUnitDialog = true
                 SettingsSearchAction.KEEP_DISPLAYED_VALUES -> showSealGraceDialog = true
                 SettingsSearchAction.BACKUPS -> showScheduledBackupDialog = true
@@ -559,7 +557,7 @@ fun ExpressiveSettingsScreen(
                     icon = Symbols.PaletteFilled,
                     iconTint = settingsAccent,
                     position = CardPosition.SINGLE,
-                    onClick = { showDesign = true }
+                    onClick = { navController.navigate(PERSONALIZATION_ROUTE) { launchSingleTop = true } }
                 )
             }
             item(key = "languagename") {
@@ -1106,9 +1104,6 @@ fun ExpressiveSettingsScreen(
         showUnitDialog = false
         context.findActivity()?.hardRestart() 
     }, { showUnitDialog = false })
-    if (showDesign && !restrictedState.locked) {
-        Personalization(themeMode, onThemeChanged) { showDesign = false }
-    }
     if (showThemeDialog) ThemePickerDialog(themeMode, { onThemeChanged(it); showThemeDialog = false }, { showThemeDialog = false })
     if (showClearHistoryDialog) ClearHistoryDialog(
         onConfirm = { clearScope ->
