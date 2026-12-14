@@ -330,7 +330,7 @@ internal object SettingsSearchIndex {
         SettingsSearchEntry(R.string.compact_lists, APPEARANCE, Symbols.ListFilled, P,
             action(SettingsSearchAction.THEME)),
         SettingsSearchEntry(R.string.design_title, APPEARANCE, Symbols.PaletteFilled, P,
-            action(SettingsSearchAction.THEME), keywords = listOf(R.string.theme_store_title, R.string.design_accent, R.string.design_custom_accent, R.string.design_nav_labels, R.string.design_corners,
+            action(SettingsSearchAction.THEME), keywords = listOf(R.string.design_accent, R.string.design_custom_accent, R.string.design_nav_labels, R.string.design_corners,
                 R.string.design_content_border, R.string.design_content_shadow, R.string.design_speed,
                 R.string.design_settings_border, R.string.design_settings_shadow,
                 R.string.design_icon_motion, R.string.design_active_label,

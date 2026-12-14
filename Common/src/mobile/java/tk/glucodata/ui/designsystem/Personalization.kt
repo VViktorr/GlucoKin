@@ -2,8 +2,6 @@
 
 package tk.glucodata.ui.designsystem
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -22,7 +20,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.*
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import tk.glucodata.ui.components.AppScaffold
@@ -64,53 +61,11 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
     val options = profile.controls
     val dark = phoneDarkTheme(profile.mode)
     val skin = draft[Area.APP] ?: Skin.CLASSIC
-    var message by remember { mutableIntStateOf(0) }
     fun editSection(next: AppearanceProfile) {
         if (next != profile) previousDraft = profile.encode()
         profile = next
-        message = 0
     }
-    val resolver = LocalContext.current.contentResolver
-    val scope = rememberCoroutineScope()
     val scroll = rememberScrollState()
-    fun previewProfile(next: AppearanceProfile) {
-        if (next != profile) previousDraft = profile.encode()
-        profile = next
-        message = 0
-        scope.launch { scroll.scrollTo(0) }
-    }
-    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) scope.launch {
-            val text = profile.encode()
-            message = withContext(Dispatchers.IO) {
-                runCatching { requireNotNull(resolver.openOutputStream(uri,"wt")).bufferedWriter().use { it.write(text) } }
-                    .fold({ R.string.design_saved }, { R.string.design_error })
-            }
-        }
-    }
-    val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            val beforeImport = profile
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    val bytes = requireNotNull(resolver.openInputStream(uri)).use { stream ->
-                        val buffer = ByteArray(8193)
-                        var size = 0
-                        while (size < buffer.size) {
-                            val count = stream.read(buffer,size,buffer.size-size)
-                            if (count < 0) break
-                            size += count
-                        }
-                        buffer.copyOf(size)
-                    }
-                    require(bytes.size <= 8192)
-                    beforeImport.importProfile(bytes.decodeToString())
-                }
-            }
-            result.onSuccess { previewProfile(it) }
-                .onFailure { message = R.string.design_error }
-        }
-    }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         ProfileSurface(profile, close) {
             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -120,12 +75,11 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         TextButton(onClick = {
                             profile = initial.importProfile(previous)
                             previousDraft = null
-                            message = 0
                         }) { Text(stringResource(R.string.theme_store_undo)) }
                     }
                     InteractivePreview(Area.APP, profile, initial, model, AlarmSample.LOW)
                     SectionLabel(stringResource(R.string.design_section_look))
-                    DisplayOptions(profile) { profile = it; message = 0 }
+                    DisplayOptions(profile) { profile = it }
                     var choices by remember { mutableStateOf(false) }
                     Box {
                         SettingsItem(title = stringResource(R.string.design_style), subtitle = skin.label,
@@ -142,17 +96,16 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     else CompositionLocalProvider(LocalPreviewControls provides options) {
                         AccentPicker(accent, dark, options.customAccent) { value, seed ->
                             profile = profile.copy(accent = value, controls = options.copy(customAccent = seed))
-                            message = 0
                         }
                     }
                     OptionsGroup(R.string.design_text_layout) {
-                        TextAndLayout(profile, skin) { profile = profile.copy(controls = it); message = 0 }
+                        TextAndLayout(profile, skin) { profile = profile.copy(controls = it) }
                         Text(labels[Area.HERO.ordinal], style = MaterialTheme.typography.titleSmall)
-                        ReadingOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                        ReadingOptions(options) { profile = profile.copy(controls = it) }
                     }
                     SectionLabel(stringResource(R.string.design_section_controls))
                     OptionsGroup(R.string.design_geometry) {
-                        ShapeOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                        ShapeOptions(options) { profile = profile.copy(controls = it) }
                         for (area in listOf(Area.HERO, Area.BARS)) {
                             val glucose = area == Area.HERO
                             Text(labels[area.ordinal], style = MaterialTheme.typography.titleSmall)
@@ -160,7 +113,6 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             fun setRadius(value: Int) {
                                 profile = profile.copy(controls = if (glucose) options.copy(glucoseRadius = value)
                                     else options.copy(sensorRadius = value))
-                                message = 0
                             }
                             ProfileToggle(R.string.design_custom_radius, radius >= 0, options.checkmark) {
                                 setRadius(if (it) (draft[area] ?: skin).barRadius(options, glucose).value.toInt().coerceIn(0, 32) else -1)
@@ -171,30 +123,27 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     }
                     OptionsGroup(R.string.design_fab) {
                         MaterialTheme(colorScheme = skin.appPalette(dark, tk.glucodata.ui.phoneColorScheme(dark), accent, options)) {
-                            FabOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                            FabOptions(options) { profile = profile.copy(controls = it) }
                         }
                     }
                     OptionsGroup(R.string.design_toolbar) {
-                        ToolbarOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                        ToolbarOptions(options) { profile = profile.copy(controls = it) }
                         Text(labels[Area.NAV.ordinal], style = MaterialTheme.typography.titleSmall)
                         ProfileSlider(R.string.design_nav_size, options.navIconDp, 28, " dp", 18) {
                             profile = profile.copy(controls = options.copy(navIconDp = it))
-                            message = 0
                         }
                         ProfileToggle(R.string.design_nav_labels, options.navLabels, options.checkmark) {
                             profile = profile.copy(controls = options.copy(navLabels = it))
-                            message = 0
                         }
                         if (options.navLabels) ProfileToggle(R.string.design_active_label, options.selectedLabelOnly, options.checkmark) {
                             profile = profile.copy(controls = options.copy(selectedLabelOnly = it))
-                            message = 0
                         }
                     }
                     OptionsGroup(R.string.design_surfaces) {
-                        SurfaceOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                        SurfaceOptions(options) { profile = profile.copy(controls = it) }
                     }
                     OptionsGroup(R.string.design_inputs) {
-                        InputOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                        InputOptions(options) { profile = profile.copy(controls = it) }
                     }
                     OptionsGroup(R.string.design_motion) {
                         OutlinedButton(onClick = {
@@ -202,9 +151,9 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                                 motion = 1, iconMotion = 0, fabSpin = false, animationSpeed = animationSpeedRange.last)))
                         }) { Text(stringResource(R.string.design_reduce_motion)) }
                         Text(stringResource(R.string.design_reduce_detail), style = MaterialTheme.typography.bodySmall)
-                        MotionOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                        MotionOptions(options) { profile = profile.copy(controls = it) }
                         Text(stringResource(R.string.design_icon_motion), style = MaterialTheme.typography.titleSmall)
-                        IconOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                        IconOptions(options) { profile = profile.copy(controls = it) }
                     }
                     OptionsGroup(R.string.haptics) {
                         ProfileToggle(R.string.tile_feedback, profile.tileFeedback, options.checkmark) {
@@ -217,18 +166,6 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             profile = profile.copy(chartFeedback = it)
                         }
                     }
-                    SectionLabel(stringResource(R.string.design_section_manage))
-                    SavedThemes(profile, ::previewProfile)
-                    TextButton(onClick = {
-                        previewProfile(AppearanceProfile(ThemeMode.SYSTEM, FontCatalog.Family.IBM_PLEX, false))
-                    }) {
-                        Text(stringResource(R.string.design_reset))
-                    }
-                    Row {
-                        TextButton(onClick={ load.launch(arrayOf("application/json","text/plain")) }) { Text(stringResource(R.string.design_load)) }
-                        TextButton(onClick={ export.launch("GlucoKin.json") }) { Text(stringResource(R.string.export)) }
-                    }
-                    if (message != 0) Text(stringResource(message))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = close) { Text(stringResource(R.string.cancel)) }

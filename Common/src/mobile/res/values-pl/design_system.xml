@@ -1,8 +1,5 @@
 <resources>
     <string name="design_inherit">Jak w aplikacji</string>
-    <string name="design_load">Importuj</string>
-    <string name="design_saved">Zapisano motyw</string>
-    <string name="design_error">Błąd pliku motywu</string>
     <string-array name="design_areas">
         <item>Cała aplikacja</item>
         <item>Karta glukozy</item>
@@ -34,7 +31,6 @@
         <item>@string/design_custom_accent</item>
     </string-array>
     <string name="design_title">Wygląd i personalizacja</string>
-    <string name="design_reset">Przywróć domyślny wygląd</string>
     <string name="design_black">Czysta czerń AMOLED w trybie ciemnym</string>
     <string name="design_style">Styl interfejsu</string>
     <string name="design_geometry">Kształty i przełączniki</string>
@@ -58,17 +54,7 @@
     <string name="design_custom_accent">Własny kolor</string>
     <string name="design_custom_hint">Dla czytelności aplikacja dopasowuje jasność akcentu do tła.</string>
     <string name="design_nav_labels">Pokaż podpisy ikon nawigacji</string>
-    <string name="theme_store_title">Moje motywy</string>
-    <string name="theme_store_new">Zapisz jako nowy motyw</string>
-    <string name="theme_store_rename">Zmień nazwę</string>
-    <string name="theme_store_copy">Utwórz kopię</string>
-    <string name="theme_store_replace">Zastąp bieżącym wyglądem</string>
-    <string name="theme_store_delete">Usuń motyw</string>
-    <string name="theme_store_name">Nazwa motywu</string>
-    <string name="theme_store_exists">Motyw o tej nazwie już istnieje.</string>
-    <string name="theme_store_manage">Zarządzaj motywem %1$s</string>
     <string name="theme_store_undo">Cofnij zmianę profilu</string>
-    <string name="theme_store_hint">Dotknij nazwy, aby zobaczyć podgląd. Aby zastosować motyw, wybierz „Zapisz” w panelu personalizacji. Kopie zapisane tutaj pozostają na telefonie po anulowaniu zmian.</string>
     <string name="design_switch_corners">Zaokrąglenie przełączników</string>
     <string name="design_switch_sample">Wypróbuj przełącznik</string>
     <string name="design_tile_size">Rozmiar ikon na kartach</string>
@@ -135,5 +121,4 @@
     <string name="design_icons_next">Następne ikony</string>
     <string name="design_section_look">Wygląd</string>
     <string name="design_section_controls">Elementy i animacje</string>
-    <string name="design_section_manage">Zarządzanie motywami</string>
 </resources>
