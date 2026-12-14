@@ -321,7 +321,7 @@ internal object SettingsSearchIndex {
         SettingsSearchEntry(R.string.chart_feedback, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
             action(SettingsSearchAction.THEME)),
         SettingsSearchEntry(R.string.design_mode, APPEARANCE, Symbols.DarkModeFilled, P, action(SettingsSearchAction.THEME),
-            keywords = listOf(R.string.theme_light, R.string.theme_dark)),
+            keywords = listOf(R.string.theme_system, R.string.theme_light, R.string.theme_dark, R.string.design_black)),
         SettingsSearchEntry(R.string.app_font_title, APPEARANCE, Symbols.SettingsAccessibilityFilled, P,
             action(SettingsSearchAction.APP_FONT), keywords = listOf(R.string.app_font_system)),
         SettingsSearchEntry(R.string.languagename, APPEARANCE, Symbols.LanguageFilled, P, route(LANGUAGE_SETTINGS_ROUTE)),

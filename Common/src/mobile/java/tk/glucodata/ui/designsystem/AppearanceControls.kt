@@ -23,7 +23,6 @@ import tk.glucodata.ui.symbols.Symbols
 import tk.glucodata.composeFamily
 import tk.glucodata.ui.ThemeMode
 import tk.glucodata.ui.components.SettingsItem
-import tk.glucodata.ui.components.SettingsSwitchItem
 import tk.glucodata.ui.components.CardPosition
 import tk.glucodata.ui.components.StyledSwitch
 import tk.glucodata.ui.components.StyledCheckbox
@@ -50,25 +49,34 @@ internal fun ProfileSlider(label: Int, value: Int, max: Int, suffix: String, min
 internal fun DisplayOptions(profile: AppearanceProfile, update: (AppearanceProfile) -> Unit) {
     val context = LocalContext.current
     val options = profile.controls
-    val modes = mapOf(ThemeMode.SYSTEM to R.string.theme_system, ThemeMode.LIGHT to R.string.theme_light,
-        ThemeMode.DARK to R.string.theme_dark)
+    val modes = listOf(
+        R.string.theme_system to ThemeMode.SYSTEM,
+        R.string.theme_light to ThemeMode.LIGHT,
+        R.string.theme_dark to ThemeMode.DARK,
+        R.string.design_black to ThemeMode.DARK
+    )
+    val modeLabel = when (profile.mode) {
+        ThemeMode.SYSTEM -> stringResource(R.string.theme_system) +
+            if (options.amoled) " · " + stringResource(R.string.design_black) else ""
+        ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+        ThemeMode.DARK -> stringResource(if (options.amoled) R.string.design_black else R.string.theme_dark)
+    }
     var modeMenu by remember { mutableStateOf(false) }
     var fonts by remember { mutableStateOf(false) }
     Box {
-        SettingsItem(title = stringResource(R.string.design_mode), subtitle = stringResource(modes.getValue(profile.mode)),
-            icon = Symbols.WbTwilightFilled, position = CardPosition.TOP, onClick = { modeMenu = true },
+        SettingsItem(title = stringResource(R.string.design_mode), subtitle = modeLabel,
+            icon = Symbols.WbTwilightFilled, position = CardPosition.SINGLE, onClick = { modeMenu = true },
             trailingContent = { ModeIcon(tk.glucodata.ui.phoneDarkTheme(profile.mode), options) })
         StyledDropdownMenu(modeMenu, { modeMenu = false }) {
-            modes.forEach { (mode, label) ->
+            modes.forEach { (label, mode) ->
                 DropdownMenuItem(text = { Text(stringResource(label)) },
-                    onClick = { update(profile.copy(mode = mode)); modeMenu = false })
+                    onClick = {
+                        update(profile.copy(mode = mode, controls = options.copy(amoled = label == R.string.design_black)))
+                        modeMenu = false
+                    })
             }
         }
     }
-    SettingsSwitchItem(title = stringResource(R.string.design_black), position = CardPosition.BOTTOM,
-        icon = Symbols.DarkModeFilled, enabled = profile.mode != ThemeMode.LIGHT,
-        checked = profile.mode != ThemeMode.LIGHT && options.amoled,
-        onCheckedChange = { update(profile.copy(controls = options.copy(amoled = it))) })
     Box {
         SettingsItem(title = stringResource(R.string.app_font_title), subtitle = profile.font.displayName(context),
             icon = Symbols.WidthFullFilled, position = CardPosition.SINGLE, onClick = { fonts = true },

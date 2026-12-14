@@ -15,7 +15,7 @@
     </string-array>
     <string name="design_sample">Przykładowy podgląd</string>
     <string name="design_widget_inherit">Użyj grubości tekstu, zaokrągleń i krycia ze skórki</string>
-    <string name="design_mode">Tryb jasny i ciemny</string>
+    <string name="design_mode">Motyw</string>
     <string name="design_accent">Kolor akcentu</string>
     <string name="design_contrast_accent">Wysoki kontrast ma stałe kolory akcentu.</string>
     <string-array name="design_accents">
@@ -32,7 +32,7 @@
         <item>@string/design_custom_accent</item>
     </string-array>
     <string name="design_title">Wygląd i personalizacja</string>
-    <string name="design_black">Czysta czerń AMOLED w trybie ciemnym</string>
+    <string name="design_black">Czerń AMOLED</string>
     <string name="design_style_colors">Styl i kolory</string>
     <string name="design_style">Styl interfejsu</string>
     <string name="design_geometry">Kształty</string>
