@@ -72,7 +72,7 @@ fun TabIcon(
     modifier: Modifier = Modifier,
 ) {
     val options = tk.glucodata.ui.designsystem.effectControls()
-    val speed = options.iconSpeed / 100f
+    val speed = options.animationSpeed / 100f
     if (options.iconMotion == 0) {
         androidx.compose.material3.Icon(if (isSelected) selectedIcon else unselectedIcon,
             description, modifier.size(options.navIconDp.dp))

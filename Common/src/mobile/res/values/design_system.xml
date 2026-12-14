@@ -51,7 +51,7 @@
     <string name="design_padding">Horizontal padding in cards and lists</string>
     <string name="design_example">This is how text looks in the selected font.</string>
     <string name="design_off_mark">Show × on switches in the off position</string>
-    <string name="design_motion">Control animations</string>
+    <string name="design_motion">Animations</string>
     <string name="design_motion_skin">Follow style</string>
     <string name="design_motion_standard">Standard</string>
     <string name="design_motion_expressive">Expressive</string>
@@ -80,14 +80,13 @@
     <string name="design_settings_shadow">Settings card shadow elevation</string>
     <string name="design_content_border">Dashboard, sensor, statistics and journal card border</string>
     <string name="design_content_shadow">Dashboard, sensor, statistics and journal card shadow</string>
-    <string name="design_speed">Switch and card animation speed</string>
+    <string name="design_speed">Animation speed</string>
     <string name="design_settings_card_example">Sample settings card</string>
     <string name="design_card_example">Sample content card</string>
     <string name="design_icon_motion">Icon animations</string>
     <string name="design_icon_off">Off</string>
     <string name="design_icon_pulse">Subtle pulse</string>
     <string name="design_icon_full">Individual animations</string>
-    <string name="design_icon_speed">Icon animation speed</string>
     <string name="design_icon_try">Tap an icon to preview</string>
     <string name="design_active_label">Label only the selected tab</string>
     <string name="design_reading_size">Glucose value size</string>

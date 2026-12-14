@@ -51,7 +51,7 @@
     <string name="design_padding">Odstępy poziome w kartach i listach</string>
     <string name="design_example">Tak wygląda tekst w wybranej czcionce.</string>
     <string name="design_off_mark">Symbol × na wyłączonych przełącznikach</string>
-    <string name="design_motion">Animacje kontrolek</string>
+    <string name="design_motion">Animacje</string>
     <string name="design_motion_skin">Zgodne ze stylem</string>
     <string name="design_motion_standard">Standardowe</string>
     <string name="design_motion_expressive">Expressive</string>
@@ -80,14 +80,13 @@
     <string name="design_settings_shadow">Wysokość cienia kart ustawień</string>
     <string name="design_content_border">Obramowanie kart pulpitu, czujników, statystyk i dziennika</string>
     <string name="design_content_shadow">Cień kart pulpitu, czujników, statystyk i dziennika</string>
-    <string name="design_speed">Szybkość animacji przełączników i kart</string>
+    <string name="design_speed">Szybkość animacji</string>
     <string name="design_settings_card_example">Przykładowa karta ustawień</string>
     <string name="design_card_example">Przykładowa karta treści</string>
     <string name="design_icon_motion">Animacje ikon</string>
     <string name="design_icon_off">Wyłączone</string>
     <string name="design_icon_pulse">Delikatny puls</string>
     <string name="design_icon_full">Indywidualne animacje</string>
-    <string name="design_icon_speed">Szybkość animacji ikon</string>
     <string name="design_icon_try">Dotknij ikony, aby zobaczyć animację</string>
     <string name="design_active_label">Podpis tylko aktywnej zakładki</string>
     <string name="design_reading_size">Rozmiar wartości glukozy</string>

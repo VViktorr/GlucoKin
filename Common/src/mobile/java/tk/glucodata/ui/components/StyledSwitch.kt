@@ -58,17 +58,17 @@ fun StyledSwitch(
                 enabled -> colors.uncheckedIconColor
                 else -> colors.disabledUncheckedIconColor
             }
-            // The switch owns the gesture and the timing of its thumb mark.
+            // Animate the mark on state changes without a separate tap listener.
             Icon(
                 imageVector = symbol,
                 contentDescription = null,
                 modifier = Modifier.size(SwitchDefaults.IconSize)
-                    .iconMotion(symbol.name, checked, tint, controlMark = true),
+                    .iconMotion(symbol.name, checked, tint),
                 tint = tint
             )
         }
     } else null
-    if (cornerPercent == 50 && effectControls().controlSpeed == 100) {
+    if (cornerPercent == 50 && effectControls().animationSpeed == 100) {
         Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier,
             enabled = enabled, interactionSource = interactionSource, colors = colors, thumbContent = mark)
     } else {

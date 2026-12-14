@@ -56,9 +56,9 @@ internal object Design {
             settingsShadowDp = (values["settingsShadowDp"] as? Int)?.takeIf { it in 0..6 } ?: defaults.settingsShadowDp,
             contentBorderDp = (values["contentBorderDp"] as? Int)?.takeIf { it in 0..3 } ?: defaults.contentBorderDp,
             contentShadowDp = (values["contentShadowDp"] as? Int)?.takeIf { it in 0..6 } ?: defaults.contentShadowDp,
-            controlSpeed = (values["controlSpeed"] as? Int)?.takeIf { it in 50..200 } ?: defaults.controlSpeed,
+            animationSpeed = ((values["animationSpeed"] as? Int) ?: (values["iconSpeed"] as? Int)
+                ?: (values["controlSpeed"] as? Int) ?: defaults.animationSpeed).coerceIn(animationSpeedRange),
             iconMotion = (values["iconMotion"] as? Int)?.takeIf { it in 0..2 } ?: defaults.iconMotion,
-            iconSpeed = (values["iconSpeed"] as? Int)?.coerceIn(iconSpeedRange) ?: defaults.iconSpeed,
             selectedLabelOnly = (values["selectedLabelOnly"] as? Boolean) ?: defaults.selectedLabelOnly,
             readingSize = (values["readingSize"] as? Int)?.takeIf { it in 75..120 } ?: defaults.readingSize,
             readingBold = (values["readingBold"] as? Boolean) ?: defaults.readingBold,
@@ -110,9 +110,8 @@ internal object Design {
             .putInt("settingsShadowDp", options.settingsShadowDp)
             .putInt("contentBorderDp", options.contentBorderDp)
             .putInt("contentShadowDp", options.contentShadowDp)
-            .putInt("controlSpeed", options.controlSpeed)
+            .putInt("animationSpeed", options.animationSpeed)
             .putInt("iconMotion", options.iconMotion)
-            .putInt("iconSpeed", options.iconSpeed)
             .putBoolean("selectedLabelOnly", options.selectedLabelOnly)
             .putInt("readingSize", options.readingSize)
             .putBoolean("readingBold", options.readingBold)

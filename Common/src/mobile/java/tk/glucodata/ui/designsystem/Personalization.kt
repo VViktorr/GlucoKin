@@ -202,16 +202,15 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         OptionsGroup(R.string.design_inputs) {
                             InputOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
-                        OptionsGroup(R.string.design_icon_motion) {
-                            IconOptions(options) { profile = profile.copy(controls = it); message = 0 }
-                        }
                         OptionsGroup(R.string.design_motion) {
                             OutlinedButton(onClick = {
                                 editSection(profile.copy(controls = options.copy(
-                                    motion = 1, iconMotion = 0, fabSpin = false, controlSpeed = 200)))
+                                    motion = 1, iconMotion = 0, fabSpin = false, animationSpeed = animationSpeedRange.last)))
                             }) { Text(stringResource(R.string.design_reduce_motion)) }
                             Text(stringResource(R.string.design_reduce_detail), style = MaterialTheme.typography.bodySmall)
                             MotionOptions(options) { profile = profile.copy(controls = it); message = 0 }
+                            Text(stringResource(R.string.design_icon_motion), style = MaterialTheme.typography.titleSmall)
+                            IconOptions(options) { profile = profile.copy(controls = it); message = 0 }
                         }
                         OptionsGroup(R.string.haptics) {
                             ProfileToggle(R.string.tile_feedback, profile.tileFeedback, options.checkmark) {

@@ -153,7 +153,6 @@ internal fun OptionsGroup(label: Int, content: @Composable () -> Unit) {
         R.string.design_toolbar -> Symbols.SpaceDashboardFilled to R.string.design_bar_size
         R.string.design_surfaces -> Symbols.LayersFilled to R.string.design_dialog_radius
         R.string.design_inputs -> Symbols.TuneFilled to R.string.design_slider_height
-        R.string.design_icon_motion -> Symbols.AutoAwesomeFilled to R.string.design_icon_speed
         R.string.design_motion -> Symbols.SpeedFilled to R.string.design_speed
         else -> Symbols.VibrationFilled to R.string.tile_feedback
     }
@@ -194,8 +193,8 @@ internal fun TextAndLayout(profile: AppearanceProfile, skin: Skin, change: (Cont
 
 @Composable
 internal fun MotionOptions(options: Controls, change: (Controls) -> Unit) {
-    ProfileSlider(R.string.design_speed, options.controlSpeed, 200, "%", 50) {
-        change(options.copy(controlSpeed = it))
+    ProfileSlider(R.string.design_speed, options.animationSpeed, animationSpeedRange.last, "%", animationSpeedRange.first) {
+        change(options.copy(animationSpeed = it))
     }
     var sample by remember { mutableStateOf(false) }
     CompositionLocalProvider(LocalPreviewControls provides options) {

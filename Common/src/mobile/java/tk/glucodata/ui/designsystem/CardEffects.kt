@@ -33,7 +33,7 @@ internal fun contentShadow() = effectControls().contentShadowDp.dp
 // A spring's natural frequency is proportional to the square root of its stiffness.
 @Composable
 internal fun controlStiffness(base: Float = Spring.StiffnessMedium): Float {
-    val speed = effectControls().controlSpeed / 100f
+    val speed = effectControls().animationSpeed / 100f
     return base * speed * speed
 }
 

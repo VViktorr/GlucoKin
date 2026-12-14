@@ -43,11 +43,11 @@ internal fun AppIcon(
 }
 
 @Composable
-internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color, controlMark: Boolean = false): Modifier {
+internal fun Modifier.iconMotion(name: String, trigger: Any?, tint: Color): Modifier {
     val controls = effectControls()
     if (controls.iconMotion == 0) return this
     val detailed = controls.iconMotion == 2
-    val speed = if (controlMark) controls.controlSpeed else controls.iconSpeed
+    val speed = controls.animationSpeed
     val glyph = remember(name) { name.removeSuffix("Filled") }
     val progress = remember(name) { Animatable(1f) }
     var tap by remember(name) { mutableIntStateOf(0) }

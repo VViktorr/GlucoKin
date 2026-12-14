@@ -33,9 +33,6 @@ internal fun IconOptions(options: Controls, change: (Controls) -> Unit) {
         }
     }
     if (options.iconMotion != 0) {
-        ProfileSlider(R.string.design_icon_speed, options.iconSpeed, iconSpeedRange.last, "%", iconSpeedRange.first) {
-            change(options.copy(iconSpeed = it))
-        }
         Text(stringResource(R.string.design_icon_try), style = MaterialTheme.typography.bodyMedium)
     }
     CompositionLocalProvider(LocalPreviewControls provides options) {
@@ -83,7 +80,7 @@ internal fun ModeIcon(dark: Boolean, options: Controls, description: String? = n
         return
     }
     val phase by animateFloatAsState(if (dark) 1f else 0f,
-        animationSpec = tween(48000 / options.iconSpeed), label = "LightDarkIcon")
+        animationSpec = tween(48000 / options.animationSpeed), label = "LightDarkIcon")
     val detailed = options.iconMotion == 2
     Box(modifier, contentAlignment = Alignment.Center) {
         Icon(Symbols.LightModeFilled, if (dark) null else description, Modifier.fillMaxSize().graphicsLayer {
