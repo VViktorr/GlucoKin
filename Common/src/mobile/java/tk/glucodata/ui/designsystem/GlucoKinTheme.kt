@@ -14,7 +14,7 @@ import tk.glucodata.Applic
 import tk.glucodata.ui.*
 
 internal enum class Skin(val label: String) {
-    CLASSIC("GlucoKin Classic"), YOU("Material You"),
+    CLASSIC("GlucoKin Classic"),
     EXPRESSIVE("Expressive"), MINIMAL("Minimal"), GLASS("Glass"), CONTRAST("High Contrast"),
     OCEAN("Ocean"), CORAL("Coral")
 }
@@ -25,7 +25,7 @@ internal object Design {
     private val prefs get() = Applic.app.getSharedPreferences("glucokin_design", Context.MODE_PRIVATE)
     private fun read(values: Map<String, *>) = Area.entries.mapNotNull { area ->
         val name = values[area.name] as? String
-        val skin = if (name == "AMOLED") Skin.CLASSIC else Skin.entries.find { it.name == name }
+        val skin = if (name == "AMOLED" || name == "YOU") Skin.CLASSIC else Skin.entries.find { it.name == name }
         skin?.let { area to it }
     }.toMap()
     // Validate each saved option independently so one outdated preference cannot
@@ -170,9 +170,6 @@ internal fun Skin.palette(base: ColorScheme, dark: Boolean): ColorScheme {
     val paper = if (dark) Color.Black else Color.White
     return when (this) {
         Skin.CLASSIC, Skin.OCEAN, Skin.CORAL -> base
-        Skin.YOU -> base.copy(surface = lerp(base.surface,base.primary,.055f),
-            surfaceContainer = base.secondaryContainer,primaryContainer = base.tertiaryContainer,
-            onPrimaryContainer = base.onTertiaryContainer)
         Skin.EXPRESSIVE -> base.copy(primary = base.tertiary,onPrimary = base.onTertiary,
             primaryContainer = base.tertiaryContainer,onPrimaryContainer = base.onTertiaryContainer,
             surfaceContainerHigh = lerp(base.surfaceContainerHigh,base.tertiary,.12f))

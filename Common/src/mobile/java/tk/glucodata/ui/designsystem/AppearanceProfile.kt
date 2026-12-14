@@ -146,7 +146,7 @@ internal data class AppearanceProfile(
             .filterNot { version == 1 && (it == "glucokin" || it == "accent") }
             .associate { key ->
                 val name = areas.getString(key)
-                Area.valueOf(key) to if (version == 1 && name == "AMOLED") Skin.CLASSIC else Skin.valueOf(name)
+                Area.valueOf(key) to if (name == "YOU" || (version == 1 && name == "AMOLED")) Skin.CLASSIC else Skin.valueOf(name)
             }
         val color = Accent.valueOf(json.optString("accent", Accent.DEFAULT.name))
         if (version == 1) return copy(styles = mapped, accent = color,

@@ -344,7 +344,7 @@ internal object SettingsSearchIndex {
                 R.string.design_switch_corners, R.string.design_tile_size, R.string.design_nav_size,
                 R.string.design_buttons, R.string.design_switch, R.string.design_motion, R.string.design_padding,
                 R.string.design_heading_size, R.string.design_text_size, R.string.design_off_mark, R.string.theme_title, R.string.design_style),
-            terms = listOf("AMOLED", "Material You", "Classic", "koralowy")),
+            terms = listOf("AMOLED", "Classic", "koralowy")),
         SettingsSearchEntry(R.string.app_updates_title, APP_CATEGORY, Symbols.SystemUpdateFilled, P, route("settings/app-updates")),
         SettingsSearchEntry(R.string.app_updates_auto_title, APP_UPDATES, Symbols.NotificationsActiveFilled, P,
             route("settings/app-updates"), condition = SettingsSearchCondition.APP_UPDATES_SUPPORTED,
