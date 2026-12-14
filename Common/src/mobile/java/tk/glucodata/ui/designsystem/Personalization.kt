@@ -127,7 +127,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         InteractivePreview(Area.APP, profile, initial, model, AlarmSample.LOW)
                     }
                     OptionsGroup(PersonalizationGroup.TEXT, profile, ::toggle) {
-                        TextSizeOptions(profile, skin) { update(profile.copy(controls = it)) }
+                        TextSizeOptions(options) { update(profile.copy(controls = it)) }
                         ProfileToggle(R.string.compact_lists, profile.compact, options.checkmark) {
                             update(profile.copy(compact = it))
                         }

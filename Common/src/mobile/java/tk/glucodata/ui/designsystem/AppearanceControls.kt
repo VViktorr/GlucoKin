@@ -1,7 +1,6 @@
 package tk.glucodata.ui.designsystem
 
 import tk.glucodata.ui.components.settingsCardBorder
-import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.StyledRadioButton
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -207,19 +206,7 @@ internal fun previewBorder() = settingsCardBorder() ?:
     androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
 
 @Composable
-internal fun TextSizeOptions(profile: AppearanceProfile, skin: Skin, change: (Controls) -> Unit) {
-    val options = profile.controls
-    val type = skin.typography(profile.font, options)
-    Surface(
-        border = previewBorder(),
-        shadowElevation = settingsCardShadow(),
-        shape = RoundedCornerShape(skin.radius(16.dp, options.corners)),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column(Modifier.fillMaxWidth().padding(skin.spacing)) {
-            Text(stringResource(R.string.design_sample), style = type.titleMedium, color = MaterialTheme.colorScheme.primary)
-            Text(stringResource(R.string.design_example), style = type.bodyMedium)
-        }
-    }
+internal fun TextSizeOptions(options: Controls, change: (Controls) -> Unit) {
     ProfileSlider(R.string.design_text_size, options.textPercent, 120, "%", 90) {
         change(options.copy(textPercent = it))
     }
