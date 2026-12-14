@@ -1,0 +1,17 @@
+<resources>
+    <string name="watch_accent_title">Colore dell’orologio</string>
+    <string name="watch_accent_blue">Blu</string>
+    <string name="watch_accent_mint">Menta</string>
+    <string name="watch_accent_violet">Viola</string>
+    <string name="watch_home_chart">Grafico principale</string>
+    <string name="watch_large_digits">Lettura ingrandita</string>
+    <string name="watch_reading_local">Direttamente dal sensore</string>
+    <string name="watch_reading_phone">Dal telefono</string>
+    <string name="watch_ambient_digits">Lettura ingrandita in modalità ambiente</string>
+    <string name="watch_ambient_age">Barra del tempo dall’ultima lettura in modalità ambiente</string>
+    <string name="wear_ongoing_icon_title">Icona attività sul quadrante</string>
+    <string name="wear_ongoing_icon_normal">Icona standard</string>
+    <string name="wear_ongoing_icon_value">Valore glicemico</string>
+    <string name="wear_ongoing_icon_trend">Freccia di tendenza</string>
+    <string name="wear_ongoing_icon_combined">Valore e freccia di tendenza</string>
+</resources>

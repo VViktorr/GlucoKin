@@ -1,0 +1,130 @@
+<resources>
+    <string name="design_bottom_nav">Hagidda hoose</string>
+    <string name="design_mode">Muuqaalka</string>
+    <string name="design_accent">Midabka xoojinta</string>
+    <string name="design_contrast_accent">Kala duwanaanshaha sare wuxuu adeegsadaa midabbo xoojin oo go’an.</string>
+    <string-array name="design_accents">
+        <item>Caadi</item>
+        <item>Midabka shacaabka</item>
+        <item>Liin macaan</item>
+        <item>Cambar</item>
+        <item>Cagaar</item>
+        <item>Buluug cagaaran</item>
+        <item>Buluug</item>
+        <item>Binafsaji</item>
+        <item>Casaan khafiif ah</item>
+        <item>Bad</item>
+        <item>@string/design_custom_accent</item>
+    </string-array>
+    <string name="design_title">Muuqaalka iyo habaynta</string>
+    <string name="design_black">Madowga AMOLED</string>
+    <string name="design_style_colors">Qaabka iyo midabbada</string>
+    <string name="design_style">Qaabka isdhexgalka</string>
+    <string name="design_geometry">Kaararka iyo astaamaha</string>
+    <string name="design_switch">Calaamad sax ah saar furayaasha shidan</string>
+    <string name="design_text_layout">Qoraalka iyo cinwaannada</string>
+    <string name="design_text_size">Cabbirka qoraalka</string>
+    <string name="design_heading_size">Cabbirka cinwaanka</string>
+    <string name="design_off_mark">Tus × marka furuhu dansan yahay</string>
+    <string name="design_motion">Dhaqdhaqaaqyo</string>
+    <string name="design_custom_accent">Midab gaar ah</string>
+    <string name="design_custom_hint">Abku wuxuu hagaajiyaa iftiinka midabka xoojinta si qoraalku uga muuqdo asalka.</string>
+    <string name="design_nav_labels">Tus magacyada hagidda</string>
+    <string name="design_switch_sample">Tijaabi furaha</string>
+    <string name="design_tile_size">Cabbirka astaanta</string>
+    <string name="design_inputs">Furayaasha iyo jiidayaasha</string>
+    <string name="design_slider_height">Dhererka jiidaha</string>
+    <string name="design_choice_size">Cabbirka calaamadda doorashada</string>
+    <string name="design_switch_size">Cabbirka furaha</string>
+    <string name="design_settings_shadow">Dhererka hooska kaarka</string>
+    <string name="design_speed">Xawaaraha dhaqdhaqaaqa</string>
+    <string name="design_icon_motion">Dhaqdhaqaaqa astaamaha</string>
+    <string name="design_icon_off">Dansan</string>
+    <string name="design_icon_pulse">Garaac khafiif ah</string>
+    <string name="design_icon_full">Dhaqdhaqaaq u gaar ah astaan kasta</string>
+    <string name="design_icon_try">Taabo astaan si aad u aragto</string>
+    <string name="design_active_label">Tus magaca qaybta la doortay oo keliya</string>
+    <string name="design_toolbar">Hagidda iyo baararka</string>
+    <string name="design_bar_bold">Cinwaanka baarka oo dhumuc leh</string>
+    <string name="design_bar_solid">Had iyo jeer tus asalka baarka</string>
+    <string name="design_bar_divider">Xariiqda baarka hoostiisa</string>
+    <string name="design_fab">Badhanka ficilka sabbaynaya</string>
+    <string name="design_fab_spin">Wareeji astaanta diiwaanka marka la furayo</string>
+    <string name="design_fab_default">Caadi</string>
+    <string name="design_fab_bold">Midab xooggan</string>
+    <string name="design_fab_soft">Labaad</string>
+    <string name="design_fab_alt">Midab si cad u muuqda</string>
+    <string name="design_contrast_warning">Kala duwanaanshaha midabbadu wuu hooseeyaa (%1$.1f∶1). Isku day midab ama qaab kale.</string>
+    <string name="design_icons_previous">Astaamihii hore</string>
+    <string name="design_icons_next">Astaamaha xiga</string>
+    <string name="design_section_look">Muuqaalka</string>
+    <string name="design_section_controls">Qaybaha isdhexgalka</string>
+    <string name="design_use_defaults">Dejimaha caadiga ah</string>
+    <string name="design_text_summary">Qoraalka %1$d%% · Cinwaannada %2$d%%</string>
+    <string name="design_feedback_summary">%1$d ka mid ah 3 ayaa shidan</string>
+    <string name="design_button_group">Furayaasha</string>
+    <string name="design_navigation">Hagidda iyo badhamada</string>
+    <string name="design_effects">Saamaynta</string>
+    <string name="design_sliders">Jiidayaasha iyo xulashooyinka</string>
+    <string name="design_no_labels">Magacyo la’aan</string>
+    <string name="design_all_labels">Dhammaan magacyada qaybaha</string>
+    <string name="basal_title">Insuliinta muddada dheer shaqaysa</string>
+    <string name="basal_later">Dib u dhig 15 daqiiqo</string>
+    <string name="basal_confirm">Xaqiiji qaadashada qiyaasta</string>
+    <string name="basal_plan">Xusuusinta insuliinta</string>
+    <string name="basal_dose">Qiyaasta caadiga ah (ikhtiyaari)</string>
+    <string name="basal_taken">Qiyaasta la qaatay</string>
+    <string name="basal_link">Ku dar qorshaha maanta</string>
+    <string name="basal_error">Lama kaydin karin. Mar kale isku day.</string>
+    <string name="basal_twice">12 saacadood kasta</string>
+    <string name="basal_daily">Maalin kasta</string>
+    <string name="basal_weekly">Toddobaad kasta</string>
+    <string name="basal_test">Tijaabi digniinta</string>
+    <string name="basal_snooze_minutes">Dib u dhig %1$d daqiiqo</string>
+    <string name="basal_alarm_settings">Dejimaha digniinta</string>
+    <string name="basal_replay">Mar kale muuji dhaqdhaqaaqa qalinka</string>
+    <string name="basal_unit">U</string>
+    <string name="other_medicines">Daawooyinka kale</string>
+    <string name="medication_add">Ku dar digniin cusub</string>
+    <string name="medication_custom">Daawo kale ama kiniinno</string>
+    <string name="medication_reminder">Xusuusinta daawada</string>
+    <string name="medication_name">Magaca daawada</string>
+    <string name="medication_choose_insulin">Dooro insuliinta oo deji waqtiga</string>
+    <string name="medication_none">Insuliin kale lama heli karo. Hubi liiska insuliinta ee diiwaanka.</string>
+    <string name="medication_save">Kaydi oo shid</string>
+    <string name="medication_edit">Wax ka beddel jadwalka</string>
+    <string name="medication_delete">Tirtir digniinta</string>
+    <string name="medication_dismiss">Xir</string>
+    <string name="basal_channel_warning">Si digniintu shaashadda oo dhan u buuxiso, shid ogeysiisyada oo muhiimadda kanaalka Daawooyinka kale ka dhig mid sare.</string>
+    <string name="medication_replay">Mar kale muuji dhaqdhaqaaqa dhalada iyo kiniinnada</string>
+    <string name="basal_done">Waa dhammaatay</string>
+    <string name="basal_record_dose">Diiwaangeli qiyaas aan hore u qaatay</string>
+    <string name="basal_schedule_hint">Jadwalka waa la kaydiyey. Dooro oo keliya si aad qiyaas ugu darto taariikhda.</string>
+    <string name="basal_save_dose">Kaydi qiyaasta la qaatay</string>
+    <string name="sensor_connected_waiting">Bluetooth wuu xiran yahay · akhris ayaa la sugayaa</string>
+    <string name="sensor_first_live_reading">Akhriskii ugu horreeyey ee tooska ah waa la helay</string>
+    <string name="compact_lists">Kala fogaansho yar</string>
+    <string name="tile_feedback">Gariir marka kaararka tirakoobka la dhaqaajiyo</string>
+    <string name="journal_saved_time">Gelinta waa la kaydiyey · %1$s</string>
+    <string name="journal_show_saved">Tus</string>
+    <string name="navigation_feedback">Gariirka hagidda</string>
+    <string name="chart_feedback">Gariir marka la taabto jaantuska</string>
+    <string name="glucose_overlay_channel">Adeegga %1$s</string>
+    <string name="glucose_overlay_description">Heerarka gulukoosta</string>
+    <string name="glucose_overlay_notification">Daaqadda sabbaynaysa ee %1$s</string>
+    <string name="glucose_overlay_service_running">Adeeggu wuu shaqaynayaa</string>
+    <string name="garmin_ui_id">Aqoonsiga abka saacadda Garmin</string>
+    <string name="garmin_ui_length">Aqoonsigu waa inuu ahaadaa 32 xaraf (hadda %1$d).</string>
+    <string name="garmin_ui_failed">Aqoonsiga lama beddeli karin.</string>
+    <string name="garmin_ui_empty">Waxba lama dooran</string>
+    <string name="garmin_ui_ready">SDK waa diyaar · %1$s</string>
+    <string name="garmin_ui_registered">Diiwaangashan · %1$s</string>
+    <string name="garmin_ui_yes">Haa</string>
+    <string name="garmin_ui_no">Maya</string>
+    <string name="garmin_ui_sent">Waa la diray</string>
+    <string name="garmin_ui_unsent">Lama dirin</string>
+    <string name="garmin_ui_received">Waa la helay</string>
+    <string name="garmin_ui_unreceived">Lama helin</string>
+    <string name="garmin_ui_unknown">Macluumaad xaaladeed ma jiro</string>
+    <string name="garmin_ui_status">Xaaladda</string>
+</resources>

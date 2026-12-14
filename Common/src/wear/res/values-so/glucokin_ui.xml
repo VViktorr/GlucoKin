@@ -1,0 +1,17 @@
+<resources>
+    <string name="watch_accent_title">Midabka xoojinta saacadda</string>
+    <string name="watch_accent_blue">Buluug</string>
+    <string name="watch_accent_mint">Cagaar khafiif ah</string>
+    <string name="watch_accent_violet">Binafsaji</string>
+    <string name="watch_home_chart">Jaantuska bogga hore</string>
+    <string name="watch_large_digits">Akhris weyn</string>
+    <string name="watch_reading_local">Toos uga imanaya dareemaha</string>
+    <string name="watch_reading_phone">Taleefanka</string>
+    <string name="watch_ambient_digits">Akhris weyn marka saacaddu nasanayso</string>
+    <string name="watch_ambient_age">Baar muujinaya waqtiga ka soo wareegay akhriska marka saacaddu nasanayso</string>
+    <string name="wear_ongoing_icon_title">Astaanta hawsha ee wajiga saacadda</string>
+    <string name="wear_ongoing_icon_normal">Astaanta caadiga ah</string>
+    <string name="wear_ongoing_icon_value">Qiimaha gulukoosta</string>
+    <string name="wear_ongoing_icon_trend">Fallaarta isbeddelka</string>
+    <string name="wear_ongoing_icon_combined">Qiimaha iyo fallaarta isbeddelka</string>
+</resources>

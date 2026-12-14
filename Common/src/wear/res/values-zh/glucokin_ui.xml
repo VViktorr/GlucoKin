@@ -1,0 +1,17 @@
+<resources>
+    <string name="watch_accent_title">手表强调色</string>
+    <string name="watch_accent_blue">蓝色</string>
+    <string name="watch_accent_mint">薄荷绿</string>
+    <string name="watch_accent_violet">紫色</string>
+    <string name="watch_home_chart">主页图表</string>
+    <string name="watch_large_digits">放大读数</string>
+    <string name="watch_reading_local">直接来自传感器</string>
+    <string name="watch_reading_phone">来自手机</string>
+    <string name="watch_ambient_digits">在息屏表盘上放大读数</string>
+    <string name="watch_ambient_age">在息屏表盘上显示距上次读数的时间条</string>
+    <string name="wear_ongoing_icon_title">表盘活动图标</string>
+    <string name="wear_ongoing_icon_normal">标准图标</string>
+    <string name="wear_ongoing_icon_value">血糖值</string>
+    <string name="wear_ongoing_icon_trend">趋势箭头</string>
+    <string name="wear_ongoing_icon_combined">数值和趋势箭头</string>
+</resources>

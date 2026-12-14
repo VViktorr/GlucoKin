@@ -1,0 +1,130 @@
+<resources>
+    <string name="design_bottom_nav">Нижня навігація</string>
+    <string name="design_mode">Тема</string>
+    <string name="design_accent">Колір акценту</string>
+    <string name="design_contrast_accent">У режимі високої контрастності кольори акценту фіксовані.</string>
+    <string-array name="design_accents">
+        <item>Типовий</item>
+        <item>Кораловий</item>
+        <item>Помаранчевий</item>
+        <item>Бурштиновий</item>
+        <item>Зелений</item>
+        <item>Бірюзовий</item>
+        <item>Синій</item>
+        <item>Фіолетовий</item>
+        <item>Рожевий</item>
+        <item>Океан</item>
+        <item>@string/design_custom_accent</item>
+    </string-array>
+    <string name="design_title">Вигляд і персоналізація</string>
+    <string name="design_black">Чорний AMOLED</string>
+    <string name="design_style_colors">Стиль і кольори</string>
+    <string name="design_style">Стиль інтерфейсу</string>
+    <string name="design_geometry">Картки та значки</string>
+    <string name="design_switch">Позначка на ввімкнених перемикачах</string>
+    <string name="design_text_layout">Текст і заголовки</string>
+    <string name="design_text_size">Розмір тексту</string>
+    <string name="design_heading_size">Розмір заголовків</string>
+    <string name="design_off_mark">Показувати × на вимкнених перемикачах</string>
+    <string name="design_motion">Анімація</string>
+    <string name="design_custom_accent">Власний колір</string>
+    <string name="design_custom_hint">Застосунок добирає яскравість акценту для кращої читабельності на тлі.</string>
+    <string name="design_nav_labels">Підписи навігації</string>
+    <string name="design_switch_sample">Спробувати перемикач</string>
+    <string name="design_tile_size">Розмір значків</string>
+    <string name="design_inputs">Перемикачі й повзунки</string>
+    <string name="design_slider_height">Висота повзунків</string>
+    <string name="design_choice_size">Розмір позначки вибору</string>
+    <string name="design_switch_size">Розмір перемикачів</string>
+    <string name="design_settings_shadow">Висота тіні карток</string>
+    <string name="design_speed">Швидкість анімації</string>
+    <string name="design_icon_motion">Анімація значків</string>
+    <string name="design_icon_off">Вимкнено</string>
+    <string name="design_icon_pulse">Легка пульсація</string>
+    <string name="design_icon_full">Індивідуальна анімація</string>
+    <string name="design_icon_try">Торкніться значка для перегляду</string>
+    <string name="design_active_label">Підпис лише вибраної вкладки</string>
+    <string name="design_toolbar">Навігація й панелі</string>
+    <string name="design_bar_bold">Жирний заголовок панелі</string>
+    <string name="design_bar_solid">Завжди показувати тло панелі</string>
+    <string name="design_bar_divider">Роздільник під панеллю</string>
+    <string name="design_fab">Рухома кнопка дії</string>
+    <string name="design_fab_spin">Обертати значок щоденника під час відкриття</string>
+    <string name="design_fab_default">Типовий</string>
+    <string name="design_fab_bold">Яскравий акцент</string>
+    <string name="design_fab_soft">Додатковий</string>
+    <string name="design_fab_alt">Контрастний акцент</string>
+    <string name="design_contrast_warning">Низька контрастність у перегляді (%1$.1f∶1). Виберіть інший акцент або стиль.</string>
+    <string name="design_icons_previous">Попередні значки</string>
+    <string name="design_icons_next">Наступні значки</string>
+    <string name="design_section_look">Вигляд</string>
+    <string name="design_section_controls">Елементи інтерфейсу</string>
+    <string name="design_use_defaults">Типові налаштування</string>
+    <string name="design_text_summary">Текст %1$d%% · Заголовки %2$d%%</string>
+    <string name="design_feedback_summary">Увімкнено %1$d з 3</string>
+    <string name="design_button_group">Перемикачі</string>
+    <string name="design_navigation">Навігація й кнопки</string>
+    <string name="design_effects">Ефекти</string>
+    <string name="design_sliders">Повзунки й елементи вибору</string>
+    <string name="design_no_labels">Без підписів</string>
+    <string name="design_all_labels">Підписи всіх вкладок</string>
+    <string name="basal_title">Інсулін тривалої дії</string>
+    <string name="basal_later">Відкласти на 15 хв</string>
+    <string name="basal_confirm">Підтвердити введення дози</string>
+    <string name="basal_plan">Нагадування про інсулін</string>
+    <string name="basal_dose">Звичайна доза (необов’язково)</string>
+    <string name="basal_taken">Введена доза</string>
+    <string name="basal_link">Зарахувати до плану на сьогодні</string>
+    <string name="basal_error">Не вдалося зберегти. Спробуйте ще раз.</string>
+    <string name="basal_twice">Кожні 12 годин</string>
+    <string name="basal_daily">Щодня</string>
+    <string name="basal_weekly">Щотижня</string>
+    <string name="basal_test">Перевірити сигнал</string>
+    <string name="basal_snooze_minutes">Відкласти на %1$d хв</string>
+    <string name="basal_alarm_settings">Налаштування сигналу</string>
+    <string name="basal_replay">Повторити анімацію шприц-ручки</string>
+    <string name="basal_unit">ОД</string>
+    <string name="other_medicines">Інші ліки</string>
+    <string name="medication_add">Додати сигнал</string>
+    <string name="medication_custom">Інші ліки або таблетки</string>
+    <string name="medication_reminder">Нагадування про ліки</string>
+    <string name="medication_name">Назва препарату</string>
+    <string name="medication_choose_insulin">Виберіть інсулін і час</string>
+    <string name="medication_none">Інших інсулінів немає. Перевірте список у щоденнику.</string>
+    <string name="medication_save">Зберегти й увімкнути</string>
+    <string name="medication_edit">Змінити розклад</string>
+    <string name="medication_delete">Видалити сигнал</string>
+    <string name="medication_dismiss">Закрити</string>
+    <string name="basal_channel_warning">Для повноекранних сигналів увімкніть сповіщення й установіть високу важливість каналу «Інші ліки».</string>
+    <string name="medication_replay">Повторити анімацію флакона й таблеток</string>
+    <string name="basal_done">Готово</string>
+    <string name="basal_record_dose">Записати вже введену дозу</string>
+    <string name="basal_schedule_hint">Розклад збережено. Позначте лише для додавання дози до історії.</string>
+    <string name="basal_save_dose">Зберегти введену дозу</string>
+    <string name="sensor_connected_waiting">Bluetooth підключено · очікування показника</string>
+    <string name="sensor_first_live_reading">Отримано перший поточний показник</string>
+    <string name="compact_lists">Компактні відступи</string>
+    <string name="tile_feedback">Вібрація під час переміщення плиток у статистиці</string>
+    <string name="journal_saved_time">Запис збережено · %1$s</string>
+    <string name="journal_show_saved">Показати</string>
+    <string name="navigation_feedback">Вібрація під час навігації</string>
+    <string name="chart_feedback">Вібрація під час дотику до графіка</string>
+    <string name="glucose_overlay_channel">Служба %1$s</string>
+    <string name="glucose_overlay_description">Рівні глюкози</string>
+    <string name="glucose_overlay_notification">Вікно %1$s поверх застосунків</string>
+    <string name="glucose_overlay_service_running">Служба працює</string>
+    <string name="garmin_ui_id">ID застосунку на годиннику Garmin</string>
+    <string name="garmin_ui_length">ID має містити 32 символи (зараз %1$d).</string>
+    <string name="garmin_ui_failed">Не вдалося змінити ID.</string>
+    <string name="garmin_ui_empty">Нічого не вибрано</string>
+    <string name="garmin_ui_ready">SDK готовий · %1$s</string>
+    <string name="garmin_ui_registered">Реєстрація · %1$s</string>
+    <string name="garmin_ui_yes">Так</string>
+    <string name="garmin_ui_no">Ні</string>
+    <string name="garmin_ui_sent">Надіслано</string>
+    <string name="garmin_ui_unsent">Не надіслано</string>
+    <string name="garmin_ui_received">Отримано</string>
+    <string name="garmin_ui_unreceived">Не отримано</string>
+    <string name="garmin_ui_unknown">Немає даних про стан</string>
+    <string name="garmin_ui_status">Стан</string>
+</resources>

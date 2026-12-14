@@ -1,0 +1,34 @@
+<resources>
+    <string name="sensor_card_actions">Sensör işlemleri</string>
+    <string name="sensor_card_make_primary">Birincil yap</string>
+    <string name="sensor_card_primary">Birincil</string>
+    <string name="sensor_card_details">Sensör ayrıntıları</string>
+    <string name="sensor_card_serial">Seri numarası</string>
+    <string name="sensor_card_remaining">Kalan süre · %1$s</string>
+    <string name="sensor_card_pause">Duraklat</string>
+    <string name="sensor_card_resume">Sürdür</string>
+    <string name="system_glucose_reading_label">Glikoz</string>
+    <string name="system_glucose_current_reading">Geçerli ölçüm</string>
+    <string name="sensor_log_full">Tam bağlantı günlüğü</string>
+    <string name="sensor_log_empty">Bağlantı olayı yok</string>
+    <string name="glucose_converter_title">Glikoz dönüştürücü</string>
+    <string name="glucose_converter_dashboard_order">Ana ekran kart sırası</string>
+    <string name="dashboard_glucose_chart_history_dots">Sensör geçmişini nokta olarak göster</string>
+    <string name="chart_scale_limits_title">Grafik ölçeği sınırları</string>
+    <string name="chart_scale_limits_description">Otomatik ölçek dahil gösterilen en düşük ve en yüksek değerler. Ölçeği ayarlamak için soldaki değerleri dikey sürükleyin.</string>
+    <string name="notification_chart_accessibility">Son üç saatin glikoz geçmişi</string>
+    <string name="notification_trend_steady">Sabit eğilim</string>
+    <string name="notification_trend_rising">Yükselen eğilim</string>
+    <string name="notification_trend_rising_fast">Hızla yükseliyor</string>
+    <string name="notification_trend_falling">Düşen eğilim</string>
+    <string name="notification_trend_falling_fast">Hızla düşüyor</string>
+    <string name="app_font_title">Uygulama yazı tipi</string>
+    <string name="app_font_system">Sistem</string>
+    <string name="widget_font_title">Widget yazı tipi</string>
+    <string name="font_licenses_title">Yazı tipi lisansları</string>
+    <string name="alert_signal_restored">Sinyal geri geldi</string>
+    <string name="signal_restored_channel_description">Sinyal kaybından sonra ölçümler yeniden başladığında bildirim</string>
+    <string name="signal_restored_explanation">Sinyal kaybı süresi dolduktan sonra ölçümler yeniden başladığında bir kez bildir. Sinyal kaybı uyarısı kapalıyken de çalışır.</string>
+    <string name="days_short">%1$d gün</string>
+    <string name="hours_short">%1$d sa</string>
+</resources>

@@ -1,0 +1,34 @@
+<resources>
+    <string name="sensor_card_actions">Sensoråtgärder</string>
+    <string name="sensor_card_make_primary">Ange som primär</string>
+    <string name="sensor_card_primary">Primär</string>
+    <string name="sensor_card_details">Sensoruppgifter</string>
+    <string name="sensor_card_serial">Serienummer</string>
+    <string name="sensor_card_remaining">%1$s kvar</string>
+    <string name="sensor_card_pause">Pausa</string>
+    <string name="sensor_card_resume">Återuppta</string>
+    <string name="system_glucose_reading_label">Glukos</string>
+    <string name="system_glucose_current_reading">Aktuellt mätvärde</string>
+    <string name="sensor_log_full">Fullständig anslutningslogg</string>
+    <string name="sensor_log_empty">Inga anslutningshändelser</string>
+    <string name="glucose_converter_title">Glukosomvandlare</string>
+    <string name="glucose_converter_dashboard_order">Ordning på startskärmens kort</string>
+    <string name="dashboard_glucose_chart_history_dots">Visa sensorhistorik som punkter</string>
+    <string name="chart_scale_limits_title">Skalgränser</string>
+    <string name="chart_scale_limits_description">Lägsta och högsta visade värde, även vid automatisk skalning. Dra värdena till vänster uppåt eller nedåt för att ändra skalan.</string>
+    <string name="notification_chart_accessibility">Glukosvärden de senaste tre timmarna</string>
+    <string name="notification_trend_steady">Stabil trend</string>
+    <string name="notification_trend_rising">Stigande trend</string>
+    <string name="notification_trend_rising_fast">Snabbt stigande</string>
+    <string name="notification_trend_falling">Fallande trend</string>
+    <string name="notification_trend_falling_fast">Snabbt fallande</string>
+    <string name="app_font_title">Appens teckensnitt</string>
+    <string name="app_font_system">System</string>
+    <string name="widget_font_title">Widgetens teckensnitt</string>
+    <string name="font_licenses_title">Teckensnittslicenser</string>
+    <string name="alert_signal_restored">Signal återställd</string>
+    <string name="signal_restored_channel_description">Avisering när mätvärden återkommer efter signalförlust</string>
+    <string name="signal_restored_explanation">Avisera en gång när mätvärden återkommer efter tidsgränsen för signalförlust, även om larmet för signalförlust är avstängt.</string>
+    <string name="days_short">%1$d d</string>
+    <string name="hours_short">%1$d tim</string>
+</resources>

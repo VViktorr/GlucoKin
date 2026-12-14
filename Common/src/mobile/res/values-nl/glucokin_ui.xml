@@ -1,0 +1,130 @@
+<resources>
+    <string name="design_bottom_nav">Navigatie onderaan</string>
+    <string name="design_mode">Thema</string>
+    <string name="design_accent">Accentkleur</string>
+    <string name="design_contrast_accent">Hoog contrast gebruikt vaste accentkleuren.</string>
+    <string-array name="design_accents">
+        <item>Standaard</item>
+        <item>Koraal</item>
+        <item>Oranje</item>
+        <item>Amber</item>
+        <item>Groen</item>
+        <item>Blauwgroen</item>
+        <item>Blauw</item>
+        <item>Violet</item>
+        <item>Roze</item>
+        <item>Oceaan</item>
+        <item>@string/design_custom_accent</item>
+    </string-array>
+    <string name="design_title">Weergave en personalisatie</string>
+    <string name="design_black">AMOLED-zwart</string>
+    <string name="design_style_colors">Stijl en kleuren</string>
+    <string name="design_style">Interfacestijl</string>
+    <string name="design_geometry">Kaarten en pictogrammen</string>
+    <string name="design_switch">Vinkje op ingeschakelde schakelaars</string>
+    <string name="design_text_layout">Tekst en koppen</string>
+    <string name="design_text_size">Tekstgrootte</string>
+    <string name="design_heading_size">Kopgrootte</string>
+    <string name="design_off_mark">× op uitgeschakelde schakelaars tonen</string>
+    <string name="design_motion">Animaties</string>
+    <string name="design_custom_accent">Eigen kleur</string>
+    <string name="design_custom_hint">De app past de helderheid van de accentkleur aan voor goede leesbaarheid op de achtergrond.</string>
+    <string name="design_nav_labels">Navigatielabels tonen</string>
+    <string name="design_switch_sample">Schakelaar uitproberen</string>
+    <string name="design_tile_size">Pictogramgrootte</string>
+    <string name="design_inputs">Schakelaars en schuifregelaars</string>
+    <string name="design_slider_height">Hoogte schuifregelaars</string>
+    <string name="design_choice_size">Grootte selectiemarkering</string>
+    <string name="design_switch_size">Grootte schakelaars</string>
+    <string name="design_settings_shadow">Schaduwhoogte van kaarten</string>
+    <string name="design_speed">Animatiesnelheid</string>
+    <string name="design_icon_motion">Pictogramanimaties</string>
+    <string name="design_icon_off">Uit</string>
+    <string name="design_icon_pulse">Subtiele puls</string>
+    <string name="design_icon_full">Afzonderlijke animaties</string>
+    <string name="design_icon_try">Tik op een pictogram voor een voorbeeld</string>
+    <string name="design_active_label">Alleen het actieve tabblad benoemen</string>
+    <string name="design_toolbar">Navigatie en balken</string>
+    <string name="design_bar_bold">Balktitel vet</string>
+    <string name="design_bar_solid">Balkachtergrond altijd tonen</string>
+    <string name="design_bar_divider">Scheidingslijn onder de balk</string>
+    <string name="design_fab">Zwevende actieknop</string>
+    <string name="design_fab_spin">Dagboekpictogram draaien bij openen</string>
+    <string name="design_fab_default">Standaard</string>
+    <string name="design_fab_bold">Sterk accent</string>
+    <string name="design_fab_soft">Secundair</string>
+    <string name="design_fab_alt">Contrasterend accent</string>
+    <string name="design_contrast_warning">Laag contrast in voorbeeld (%1$.1f∶1). Kies een ander accent of een andere stijl.</string>
+    <string name="design_icons_previous">Vorige pictogrammen</string>
+    <string name="design_icons_next">Volgende pictogrammen</string>
+    <string name="design_section_look">Weergave</string>
+    <string name="design_section_controls">Interface-elementen</string>
+    <string name="design_use_defaults">Standaardwaarden actief</string>
+    <string name="design_text_summary">Tekst %1$d%% · Koppen %2$d%%</string>
+    <string name="design_feedback_summary">%1$d van 3 aan</string>
+    <string name="design_button_group">Schakelaars</string>
+    <string name="design_navigation">Navigatie en knoppen</string>
+    <string name="design_effects">Effecten</string>
+    <string name="design_sliders">Schuifregelaars en keuzevelden</string>
+    <string name="design_no_labels">Geen labels</string>
+    <string name="design_all_labels">Alle tablabels</string>
+    <string name="basal_title">Langwerkende insuline</string>
+    <string name="basal_later">15 min uitstellen</string>
+    <string name="basal_confirm">Toegediende dosis bevestigen</string>
+    <string name="basal_plan">Insulineherinnering</string>
+    <string name="basal_dose">Gebruikelijke dosis (optioneel)</string>
+    <string name="basal_taken">Toegediende dosis</string>
+    <string name="basal_link">Meetellen voor het schema van vandaag</string>
+    <string name="basal_error">Opslaan mislukt. Probeer het opnieuw.</string>
+    <string name="basal_twice">Elke 12 uur</string>
+    <string name="basal_daily">Dagelijks</string>
+    <string name="basal_weekly">Wekelijks</string>
+    <string name="basal_test">Alarm testen</string>
+    <string name="basal_snooze_minutes">%1$d min uitstellen</string>
+    <string name="basal_alarm_settings">Alarminstellingen</string>
+    <string name="basal_replay">Penanimatie opnieuw afspelen</string>
+    <string name="basal_unit">E</string>
+    <string name="other_medicines">Andere medicijnen</string>
+    <string name="medication_add">Nieuw alarm toevoegen</string>
+    <string name="medication_custom">Ander medicijn of tabletten</string>
+    <string name="medication_reminder">Medicijnherinnering</string>
+    <string name="medication_name">Naam medicijn</string>
+    <string name="medication_choose_insulin">Kies insuline en stel de tijd in</string>
+    <string name="medication_none">Geen andere insulines beschikbaar. Controleer de lijst in het dagboek.</string>
+    <string name="medication_save">Opslaan en inschakelen</string>
+    <string name="medication_edit">Schema bewerken</string>
+    <string name="medication_delete">Alarm verwijderen</string>
+    <string name="medication_dismiss">Sluiten</string>
+    <string name="basal_channel_warning">Schakel meldingen in en stel het belang van het kanaal Andere medicijnen in op Hoog voor schermvullende alarmen.</string>
+    <string name="medication_replay">Animatie van flesje en tabletten herhalen</string>
+    <string name="basal_done">Klaar</string>
+    <string name="basal_record_dose">Al toegediende dosis vastleggen</string>
+    <string name="basal_schedule_hint">Het schema is opgeslagen. Selecteer dit alleen om een dosis aan de geschiedenis toe te voegen.</string>
+    <string name="basal_save_dose">Toegediende dosis opslaan</string>
+    <string name="sensor_connected_waiting">Bluetooth verbonden · wachten op meting</string>
+    <string name="sensor_first_live_reading">Eerste live meting ontvangen</string>
+    <string name="compact_lists">Compacte tussenruimte</string>
+    <string name="tile_feedback">Trillen bij verplaatsen van tegels in Statistieken</string>
+    <string name="journal_saved_time">Invoer opgeslagen · %1$s</string>
+    <string name="journal_show_saved">Tonen</string>
+    <string name="navigation_feedback">Trillen bij navigatie</string>
+    <string name="chart_feedback">Trillen bij aanraken grafiek</string>
+    <string name="glucose_overlay_channel">Service van %1$s</string>
+    <string name="glucose_overlay_description">Glucosewaarden</string>
+    <string name="glucose_overlay_notification">Overlay van %1$s</string>
+    <string name="glucose_overlay_service_running">Service actief</string>
+    <string name="garmin_ui_id">App-ID van Garmin-horloge</string>
+    <string name="garmin_ui_length">De ID moet 32 tekens bevatten (nu %1$d).</string>
+    <string name="garmin_ui_failed">ID wijzigen mislukt.</string>
+    <string name="garmin_ui_empty">Niets geselecteerd</string>
+    <string name="garmin_ui_ready">SDK gereed · %1$s</string>
+    <string name="garmin_ui_registered">Geregistreerd · %1$s</string>
+    <string name="garmin_ui_yes">Ja</string>
+    <string name="garmin_ui_no">Nee</string>
+    <string name="garmin_ui_sent">Verzonden</string>
+    <string name="garmin_ui_unsent">Niet verzonden</string>
+    <string name="garmin_ui_received">Ontvangen</string>
+    <string name="garmin_ui_unreceived">Niet ontvangen</string>
+    <string name="garmin_ui_unknown">Geen statusinformatie</string>
+    <string name="garmin_ui_status">Status</string>
+</resources>

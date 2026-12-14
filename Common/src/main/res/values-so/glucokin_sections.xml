@@ -1,0 +1,32 @@
+<resources>
+    <string name="sensor_card_actions">Hawlaha dareemaha</string>
+    <string name="sensor_card_make_primary">Ka dhig kan koowaad</string>
+    <string name="sensor_card_primary">Koowaad</string>
+    <string name="sensor_card_details">Faahfaahinta dareemaha</string>
+    <string name="sensor_card_serial">Lambarka taxanaha</string>
+    <string name="sensor_card_remaining">Waxaa haray %1$s</string>
+    <string name="sensor_card_pause">Hakad geli</string>
+    <string name="sensor_card_resume">Sii wad</string>
+    <string name="system_glucose_reading_label">Gulukoos</string>
+    <string name="system_glucose_current_reading">Akhriska hadda</string>
+    <string name="sensor_log_full">Diiwaanka xiriirka oo dhan</string>
+    <string name="sensor_log_empty">Ma jiraan dhacdooyin xiriir</string>
+    <string name="glucose_converter_title">Beddelaha gulukoosta</string>
+    <string name="glucose_converter_dashboard_order">Kala horraynta kaararka bogga hore</string>
+    <string name="dashboard_glucose_chart_history_dots">Taariikhda dareemaha u muuji dhibco</string>
+    <string name="chart_scale_limits_title">Xadka cabbirka jaantuska</string>
+    <string name="chart_scale_limits_description">Qiimaha ugu yar iyo ugu weyn ee la tuso xitaa marka cabbirku iskiis isu beddelo. Kor ama hoos u jiid tirooyinka bidix si aad u hagaajiso.</string>
+    <string name="notification_chart_accessibility">Taariikhda gulukoosta saddexdii saac ee u dambaysay</string>
+    <string name="notification_trend_steady">Heer deggan</string>
+    <string name="notification_trend_rising">Kor u kac</string>
+    <string name="notification_trend_rising_fast">Kor u kac degdeg ah</string>
+    <string name="notification_trend_falling">Hoos u dhac</string>
+    <string name="notification_trend_falling_fast">Hoos u dhac degdeg ah</string>
+    <string name="app_font_title">Farta abka</string>
+    <string name="app_font_system">Nidaamka</string>
+    <string name="widget_font_title">Farta aaladda yar</string>
+    <string name="font_licenses_title">Ruqsadaha farta</string>
+    <string name="alert_signal_restored">Calaamaddii way soo noqotay</string>
+    <string name="signal_restored_channel_description">Ogeysii marka akhrisku soo noqdo ka dib lumista calaamadda</string>
+    <string name="signal_restored_explanation">Hal mar ogeysii marka akhrisku soo noqdo ka dib waqtiga sugitaanka calaamadda, xitaa marka digniinta lumista calaamaddu dansan tahay.</string>
+</resources>

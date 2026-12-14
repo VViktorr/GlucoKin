@@ -1,0 +1,17 @@
+<resources>
+    <string name="watch_accent_title">Цагийн онцлох өнгө</string>
+    <string name="watch_accent_blue">Цэнхэр</string>
+    <string name="watch_accent_mint">Гааны ногоон</string>
+    <string name="watch_accent_violet">Нил ягаан</string>
+    <string name="watch_home_chart">Нүүр дэлгэцийн график</string>
+    <string name="watch_large_digits">Томруулсан утга</string>
+    <string name="watch_reading_local">Мэдрэгчээс шууд</string>
+    <string name="watch_reading_phone">Утаснаас</string>
+    <string name="watch_ambient_digits">Хүлээлгийн горимд утгыг томруулах</string>
+    <string name="watch_ambient_age">Хүлээлгийн горимд хэмжилтээс хойших хугацааны зурвас</string>
+    <string name="wear_ongoing_icon_title">Цагийн нүүрэн дээрх үйлдлийн дүрс</string>
+    <string name="wear_ongoing_icon_normal">Ердийн дүрс</string>
+    <string name="wear_ongoing_icon_value">Глюкозын утга</string>
+    <string name="wear_ongoing_icon_trend">Чиглэлийн сум</string>
+    <string name="wear_ongoing_icon_combined">Утга ба чиглэлийн сум</string>
+</resources>

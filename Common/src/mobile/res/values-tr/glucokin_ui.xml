@@ -1,0 +1,130 @@
+<resources>
+    <string name="design_bottom_nav">Alt gezinme</string>
+    <string name="design_mode">Tema</string>
+    <string name="design_accent">Vurgu rengi</string>
+    <string name="design_contrast_accent">Yüksek kontrastta sabit vurgu renkleri kullanılır.</string>
+    <string-array name="design_accents">
+        <item>Varsayılan</item>
+        <item>Mercan</item>
+        <item>Turuncu</item>
+        <item>Kehribar</item>
+        <item>Yeşil</item>
+        <item>Deniz mavisi</item>
+        <item>Mavi</item>
+        <item>Mor</item>
+        <item>Pembe</item>
+        <item>Okyanus</item>
+        <item>@string/design_custom_accent</item>
+    </string-array>
+    <string name="design_title">Görünüm ve kişiselleştirme</string>
+    <string name="design_black">AMOLED siyahı</string>
+    <string name="design_style_colors">Stil ve renkler</string>
+    <string name="design_style">Arayüz stili</string>
+    <string name="design_geometry">Kartlar ve simgeler</string>
+    <string name="design_switch">Açık anahtarlarda onay işareti</string>
+    <string name="design_text_layout">Metin ve başlıklar</string>
+    <string name="design_text_size">Metin boyutu</string>
+    <string name="design_heading_size">Başlık boyutu</string>
+    <string name="design_off_mark">Kapalı anahtarlarda × göster</string>
+    <string name="design_motion">Animasyonlar</string>
+    <string name="design_custom_accent">Özel renk</string>
+    <string name="design_custom_hint">Uygulama, okunabilirlik için vurgu renginin parlaklığını arka plana göre ayarlar.</string>
+    <string name="design_nav_labels">Gezinme etiketlerini göster</string>
+    <string name="design_switch_sample">Anahtarı dene</string>
+    <string name="design_tile_size">Simge boyutu</string>
+    <string name="design_inputs">Anahtarlar ve kaydırıcılar</string>
+    <string name="design_slider_height">Kaydırıcı yüksekliği</string>
+    <string name="design_choice_size">Seçim işareti boyutu</string>
+    <string name="design_switch_size">Anahtar boyutu</string>
+    <string name="design_settings_shadow">Kart gölgesi yüksekliği</string>
+    <string name="design_speed">Animasyon hızı</string>
+    <string name="design_icon_motion">Simge animasyonları</string>
+    <string name="design_icon_off">Kapalı</string>
+    <string name="design_icon_pulse">Hafif nabız</string>
+    <string name="design_icon_full">Simgeye özel animasyonlar</string>
+    <string name="design_icon_try">Önizlemek için simgeye dokunun</string>
+    <string name="design_active_label">Yalnızca seçili sekmenin adını göster</string>
+    <string name="design_toolbar">Gezinme ve çubuklar</string>
+    <string name="design_bar_bold">Kalın çubuk başlığı</string>
+    <string name="design_bar_solid">Çubuk arka planını her zaman göster</string>
+    <string name="design_bar_divider">Çubuğun altında ayırıcı</string>
+    <string name="design_fab">Kayan işlem düğmesi</string>
+    <string name="design_fab_spin">Açılırken günlük simgesini döndür</string>
+    <string name="design_fab_default">Varsayılan</string>
+    <string name="design_fab_bold">Güçlü vurgu</string>
+    <string name="design_fab_soft">İkincil</string>
+    <string name="design_fab_alt">Kontrastlı vurgu</string>
+    <string name="design_contrast_warning">Önizleme kontrastı düşük (%1$.1f∶1). Başka bir vurgu rengi veya stil deneyin.</string>
+    <string name="design_icons_previous">Önceki simgeler</string>
+    <string name="design_icons_next">Sonraki simgeler</string>
+    <string name="design_section_look">Görünüm</string>
+    <string name="design_section_controls">Arayüz öğeleri</string>
+    <string name="design_use_defaults">Varsayılanlar kullanılıyor</string>
+    <string name="design_text_summary">Metin %%%1$d · Başlıklar %%%2$d</string>
+    <string name="design_feedback_summary">3 seçenekten %1$d tanesi açık</string>
+    <string name="design_button_group">Anahtarlar</string>
+    <string name="design_navigation">Gezinme ve düğmeler</string>
+    <string name="design_effects">Efektler</string>
+    <string name="design_sliders">Kaydırıcılar ve seçim denetimleri</string>
+    <string name="design_no_labels">Etiket yok</string>
+    <string name="design_all_labels">Tüm sekme adları</string>
+    <string name="basal_title">Uzun etkili insülin</string>
+    <string name="basal_later">15 dk ertele</string>
+    <string name="basal_confirm">Dozu aldığımı onayla</string>
+    <string name="basal_plan">İnsülin hatırlatıcısı</string>
+    <string name="basal_dose">Normal doz (isteğe bağlı)</string>
+    <string name="basal_taken">Uygulanan doz</string>
+    <string name="basal_link">Bugünkü plana dahil et</string>
+    <string name="basal_error">Kaydedilemedi. Tekrar deneyin.</string>
+    <string name="basal_twice">12 saatte bir</string>
+    <string name="basal_daily">Her gün</string>
+    <string name="basal_weekly">Her hafta</string>
+    <string name="basal_test">Alarmı dene</string>
+    <string name="basal_snooze_minutes">%1$d dk ertele</string>
+    <string name="basal_alarm_settings">Alarm ayarları</string>
+    <string name="basal_replay">Kalem animasyonunu yeniden oynat</string>
+    <string name="basal_unit">Ü</string>
+    <string name="other_medicines">Diğer ilaçlar</string>
+    <string name="medication_add">Yeni alarm ekle</string>
+    <string name="medication_custom">Başka ilaç veya tablet</string>
+    <string name="medication_reminder">İlaç hatırlatıcısı</string>
+    <string name="medication_name">İlaç adı</string>
+    <string name="medication_choose_insulin">İnsülini seçin ve saati ayarlayın</string>
+    <string name="medication_none">Başka insülin yok. Günlükteki insülin listesini kontrol edin.</string>
+    <string name="medication_save">Kaydet ve etkinleştir</string>
+    <string name="medication_edit">Programı düzenle</string>
+    <string name="medication_delete">Alarmı sil</string>
+    <string name="medication_dismiss">Kapat</string>
+    <string name="basal_channel_warning">Tam ekran alarmlar için bildirimleri açın ve Diğer ilaçlar kanalının önem düzeyini yüksek olarak ayarlayın.</string>
+    <string name="medication_replay">Şişe ve tablet animasyonunu yeniden oynat</string>
+    <string name="basal_done">Bitti</string>
+    <string name="basal_record_dose">Aldığım bir dozu kaydet</string>
+    <string name="basal_schedule_hint">Program kaydedildi. Yalnızca geçmişe doz eklemek için seçin.</string>
+    <string name="basal_save_dose">Uygulanan dozu kaydet</string>
+    <string name="sensor_connected_waiting">Bluetooth bağlı · ölçüm bekleniyor</string>
+    <string name="sensor_first_live_reading">İlk canlı ölçüm alındı</string>
+    <string name="compact_lists">Dar aralıklar</string>
+    <string name="tile_feedback">İstatistiklerde kartları taşırken titreşim</string>
+    <string name="journal_saved_time">Kayıt eklendi · %1$s</string>
+    <string name="journal_show_saved">Göster</string>
+    <string name="navigation_feedback">Gezinme titreşimi</string>
+    <string name="chart_feedback">Grafiğe dokununca titreşim</string>
+    <string name="glucose_overlay_channel">%1$s hizmeti</string>
+    <string name="glucose_overlay_description">Glikoz düzeyleri</string>
+    <string name="glucose_overlay_notification">%1$s ekran katmanı</string>
+    <string name="glucose_overlay_service_running">Hizmet çalışıyor</string>
+    <string name="garmin_ui_id">Garmin saat uygulaması kimliği</string>
+    <string name="garmin_ui_length">Kimlik 32 karakter olmalıdır (şu anda %1$d).</string>
+    <string name="garmin_ui_failed">Kimlik değiştirilemedi.</string>
+    <string name="garmin_ui_empty">Seçim yapılmadı</string>
+    <string name="garmin_ui_ready">SDK hazır · %1$s</string>
+    <string name="garmin_ui_registered">Kayıtlı · %1$s</string>
+    <string name="garmin_ui_yes">Evet</string>
+    <string name="garmin_ui_no">Hayır</string>
+    <string name="garmin_ui_sent">Gönderildi</string>
+    <string name="garmin_ui_unsent">Gönderilmedi</string>
+    <string name="garmin_ui_received">Alındı</string>
+    <string name="garmin_ui_unreceived">Alınmadı</string>
+    <string name="garmin_ui_unknown">Durum bilgisi yok</string>
+    <string name="garmin_ui_status">Durum</string>
+</resources>

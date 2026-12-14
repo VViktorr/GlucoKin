@@ -1,0 +1,130 @@
+<resources>
+    <string name="design_bottom_nav">Nedre navigering</string>
+    <string name="design_mode">Tema</string>
+    <string name="design_accent">Accentfärg</string>
+    <string name="design_contrast_accent">Hög kontrast använder fasta accentfärger.</string>
+    <string-array name="design_accents">
+        <item>Standard</item>
+        <item>Korall</item>
+        <item>Orange</item>
+        <item>Bärnsten</item>
+        <item>Grön</item>
+        <item>Blågrön</item>
+        <item>Blå</item>
+        <item>Violett</item>
+        <item>Rosa</item>
+        <item>Hav</item>
+        <item>@string/design_custom_accent</item>
+    </string-array>
+    <string name="design_title">Utseende och anpassning</string>
+    <string name="design_black">AMOLED-svart</string>
+    <string name="design_style_colors">Stil och färger</string>
+    <string name="design_style">Gränssnittsstil</string>
+    <string name="design_geometry">Kort och ikoner</string>
+    <string name="design_switch">Bock på aktiverade brytare</string>
+    <string name="design_text_layout">Text och rubriker</string>
+    <string name="design_text_size">Textstorlek</string>
+    <string name="design_heading_size">Rubrikstorlek</string>
+    <string name="design_off_mark">Visa × på avstängda brytare</string>
+    <string name="design_motion">Animeringar</string>
+    <string name="design_custom_accent">Egen färg</string>
+    <string name="design_custom_hint">Appen justerar accentfärgens ljusstyrka för god läsbarhet mot bakgrunden.</string>
+    <string name="design_nav_labels">Visa navigeringsetiketter</string>
+    <string name="design_switch_sample">Prova brytaren</string>
+    <string name="design_tile_size">Ikonstorlek</string>
+    <string name="design_inputs">Brytare och reglage</string>
+    <string name="design_slider_height">Reglagets höjd</string>
+    <string name="design_choice_size">Storlek på markering</string>
+    <string name="design_switch_size">Brytarstorlek</string>
+    <string name="design_settings_shadow">Kortens skugghöjd</string>
+    <string name="design_speed">Animeringshastighet</string>
+    <string name="design_icon_motion">Ikonanimeringar</string>
+    <string name="design_icon_off">Av</string>
+    <string name="design_icon_pulse">Svag puls</string>
+    <string name="design_icon_full">Individuella animeringar</string>
+    <string name="design_icon_try">Tryck på en ikon för förhandsvisning</string>
+    <string name="design_active_label">Visa endast namn på vald flik</string>
+    <string name="design_toolbar">Navigering och fält</string>
+    <string name="design_bar_bold">Fet fältrubrik</string>
+    <string name="design_bar_solid">Visa alltid fältets bakgrund</string>
+    <string name="design_bar_divider">Linje under fältet</string>
+    <string name="design_fab">Flytande åtgärdsknapp</string>
+    <string name="design_fab_spin">Rotera dagboksikonen vid öppning</string>
+    <string name="design_fab_default">Standard</string>
+    <string name="design_fab_bold">Stark accent</string>
+    <string name="design_fab_soft">Sekundär</string>
+    <string name="design_fab_alt">Kontrasterande accent</string>
+    <string name="design_contrast_warning">Låg kontrast i förhandsvisningen (%1$.1f∶1). Prova en annan färg eller stil.</string>
+    <string name="design_icons_previous">Föregående ikoner</string>
+    <string name="design_icons_next">Nästa ikoner</string>
+    <string name="design_section_look">Utseende</string>
+    <string name="design_section_controls">Gränssnittselement</string>
+    <string name="design_use_defaults">Standardvärden används</string>
+    <string name="design_text_summary">Text %1$d%% · Rubriker %2$d%%</string>
+    <string name="design_feedback_summary">%1$d av 3 på</string>
+    <string name="design_button_group">Brytare</string>
+    <string name="design_navigation">Navigering och knappar</string>
+    <string name="design_effects">Effekter</string>
+    <string name="design_sliders">Reglage och valkontroller</string>
+    <string name="design_no_labels">Inga etiketter</string>
+    <string name="design_all_labels">Alla fliknamn</string>
+    <string name="basal_title">Långverkande insulin</string>
+    <string name="basal_later">Skjut upp 15 min</string>
+    <string name="basal_confirm">Bekräfta tagen dos</string>
+    <string name="basal_plan">Insulinpåminnelse</string>
+    <string name="basal_dose">Vanlig dos (valfritt)</string>
+    <string name="basal_taken">Tagen dos</string>
+    <string name="basal_link">Räkna med i dagens schema</string>
+    <string name="basal_error">Kunde inte spara. Försök igen.</string>
+    <string name="basal_twice">Var 12:e timme</string>
+    <string name="basal_daily">Dagligen</string>
+    <string name="basal_weekly">Varje vecka</string>
+    <string name="basal_test">Testa larm</string>
+    <string name="basal_snooze_minutes">Skjut upp %1$d min</string>
+    <string name="basal_alarm_settings">Larminställningar</string>
+    <string name="basal_replay">Spela upp pennans animering igen</string>
+    <string name="basal_unit">E</string>
+    <string name="other_medicines">Andra läkemedel</string>
+    <string name="medication_add">Lägg till larm</string>
+    <string name="medication_custom">Annat läkemedel eller tabletter</string>
+    <string name="medication_reminder">Läkemedelspåminnelse</string>
+    <string name="medication_name">Läkemedlets namn</string>
+    <string name="medication_choose_insulin">Välj insulin och ange tid</string>
+    <string name="medication_none">Inga fler insuliner tillgängliga. Kontrollera listan i dagboken.</string>
+    <string name="medication_save">Spara och aktivera</string>
+    <string name="medication_edit">Redigera schema</string>
+    <string name="medication_delete">Ta bort larm</string>
+    <string name="medication_dismiss">Stäng</string>
+    <string name="basal_channel_warning">För helskärmslarm ska du aktivera aviseringar och välja hög prioritet för kanalen Andra läkemedel.</string>
+    <string name="medication_replay">Visa animeringen med flaskan och tabletterna igen</string>
+    <string name="basal_done">Klar</string>
+    <string name="basal_record_dose">Registrera en dos jag redan tagit</string>
+    <string name="basal_schedule_hint">Schemat har sparats. Markera endast för att lägga till en dos i historiken.</string>
+    <string name="basal_save_dose">Spara tagen dos</string>
+    <string name="sensor_connected_waiting">Bluetooth anslutet · väntar på mätvärde</string>
+    <string name="sensor_first_live_reading">Första livevärdet mottaget</string>
+    <string name="compact_lists">Kompakt avstånd</string>
+    <string name="tile_feedback">Vibrera när kort flyttas i Statistik</string>
+    <string name="journal_saved_time">Post sparad · %1$s</string>
+    <string name="journal_show_saved">Visa</string>
+    <string name="navigation_feedback">Vibration vid navigering</string>
+    <string name="chart_feedback">Vibrera vid beröring av diagrammet</string>
+    <string name="glucose_overlay_channel">Tjänst för %1$s</string>
+    <string name="glucose_overlay_description">Glukosnivåer</string>
+    <string name="glucose_overlay_notification">Överlägg för %1$s</string>
+    <string name="glucose_overlay_service_running">Tjänsten körs</string>
+    <string name="garmin_ui_id">App-ID på Garmin-klockan</string>
+    <string name="garmin_ui_length">ID:t ska ha 32 tecken (nu %1$d).</string>
+    <string name="garmin_ui_failed">Kunde inte ändra ID.</string>
+    <string name="garmin_ui_empty">Inget valt</string>
+    <string name="garmin_ui_ready">SDK redo · %1$s</string>
+    <string name="garmin_ui_registered">Registrerad · %1$s</string>
+    <string name="garmin_ui_yes">Ja</string>
+    <string name="garmin_ui_no">Nej</string>
+    <string name="garmin_ui_sent">Skickat</string>
+    <string name="garmin_ui_unsent">Inte skickat</string>
+    <string name="garmin_ui_received">Mottaget</string>
+    <string name="garmin_ui_unreceived">Inte mottaget</string>
+    <string name="garmin_ui_unknown">Statusinformation saknas</string>
+    <string name="garmin_ui_status">Status</string>
+</resources>

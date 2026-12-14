@@ -1,0 +1,17 @@
+<resources>
+    <string name="watch_accent_title">Couleur de la montre</string>
+    <string name="watch_accent_blue">Bleu</string>
+    <string name="watch_accent_mint">Menthe</string>
+    <string name="watch_accent_violet">Violet</string>
+    <string name="watch_home_chart">Graphique d’accueil</string>
+    <string name="watch_large_digits">Mesure agrandie</string>
+    <string name="watch_reading_local">Directement du capteur</string>
+    <string name="watch_reading_phone">Du téléphone</string>
+    <string name="watch_ambient_digits">Mesure agrandie en mode ambiant</string>
+    <string name="watch_ambient_age">Barre d’ancienneté de la mesure en mode ambiant</string>
+    <string name="wear_ongoing_icon_title">Icône d’activité sur le cadran</string>
+    <string name="wear_ongoing_icon_normal">Icône standard</string>
+    <string name="wear_ongoing_icon_value">Glycémie</string>
+    <string name="wear_ongoing_icon_trend">Flèche de tendance</string>
+    <string name="wear_ongoing_icon_combined">Valeur et flèche de tendance</string>
+</resources>

@@ -1,0 +1,130 @@
+<resources>
+    <string name="design_bottom_nav">Navegación inferior</string>
+    <string name="design_mode">Tema</string>
+    <string name="design_accent">Color de acento</string>
+    <string name="design_contrast_accent">El alto contraste usa colores de acento fijos.</string>
+    <string-array name="design_accents">
+        <item>Predeterminado</item>
+        <item>Coral</item>
+        <item>Naranja</item>
+        <item>Ámbar</item>
+        <item>Verde</item>
+        <item>Verde azulado</item>
+        <item>Azul</item>
+        <item>Violeta</item>
+        <item>Rosa</item>
+        <item>Océano</item>
+        <item>@string/design_custom_accent</item>
+    </string-array>
+    <string name="design_title">Aspecto y personalización</string>
+    <string name="design_black">Negro AMOLED</string>
+    <string name="design_style_colors">Estilo y colores</string>
+    <string name="design_style">Estilo de interfaz</string>
+    <string name="design_geometry">Tarjetas e iconos</string>
+    <string name="design_switch">Marca de verificación en interruptores activados</string>
+    <string name="design_text_layout">Texto y títulos</string>
+    <string name="design_text_size">Tamaño del texto</string>
+    <string name="design_heading_size">Tamaño de los títulos</string>
+    <string name="design_off_mark">Mostrar × en interruptores desactivados</string>
+    <string name="design_motion">Animaciones</string>
+    <string name="design_custom_accent">Color personalizado</string>
+    <string name="design_custom_hint">La app ajusta el brillo del acento para facilitar la lectura sobre el fondo.</string>
+    <string name="design_nav_labels">Mostrar etiquetas de navegación</string>
+    <string name="design_switch_sample">Probar el interruptor</string>
+    <string name="design_tile_size">Tamaño de los iconos</string>
+    <string name="design_inputs">Interruptores y controles deslizantes</string>
+    <string name="design_slider_height">Altura del control deslizante</string>
+    <string name="design_choice_size">Tamaño del indicador de selección</string>
+    <string name="design_switch_size">Tamaño del interruptor</string>
+    <string name="design_settings_shadow">Elevación de las tarjetas</string>
+    <string name="design_speed">Velocidad de animación</string>
+    <string name="design_icon_motion">Animaciones de iconos</string>
+    <string name="design_icon_off">Desactivadas</string>
+    <string name="design_icon_pulse">Pulso suave</string>
+    <string name="design_icon_full">Animaciones individuales</string>
+    <string name="design_icon_try">Toca un icono para ver la animación</string>
+    <string name="design_active_label">Etiquetar solo la pestaña seleccionada</string>
+    <string name="design_toolbar">Navegación y barras</string>
+    <string name="design_bar_bold">Título de barra en negrita</string>
+    <string name="design_bar_solid">Mostrar siempre el fondo de la barra</string>
+    <string name="design_bar_divider">Separador bajo la barra</string>
+    <string name="design_fab">Botón de acción flotante</string>
+    <string name="design_fab_spin">Girar el icono del diario al abrir</string>
+    <string name="design_fab_default">Predeterminado</string>
+    <string name="design_fab_bold">Acento intenso</string>
+    <string name="design_fab_soft">Secundario</string>
+    <string name="design_fab_alt">Acento contrastante</string>
+    <string name="design_contrast_warning">Poco contraste en la vista previa (%1$.1f∶1). Prueba otro acento o estilo.</string>
+    <string name="design_icons_previous">Iconos anteriores</string>
+    <string name="design_icons_next">Iconos siguientes</string>
+    <string name="design_section_look">Aspecto</string>
+    <string name="design_section_controls">Elementos de interfaz</string>
+    <string name="design_use_defaults">Valores predeterminados</string>
+    <string name="design_text_summary">Texto %1$d%% · Títulos %2$d%%</string>
+    <string name="design_feedback_summary">%1$d de 3 activados</string>
+    <string name="design_button_group">Interruptores</string>
+    <string name="design_navigation">Navegación y botones</string>
+    <string name="design_effects">Efectos</string>
+    <string name="design_sliders">Controles deslizantes y de selección</string>
+    <string name="design_no_labels">Sin etiquetas</string>
+    <string name="design_all_labels">Todas las etiquetas</string>
+    <string name="basal_title">Insulina de acción prolongada</string>
+    <string name="basal_later">Posponer 15 min</string>
+    <string name="basal_confirm">Confirmar dosis administrada</string>
+    <string name="basal_plan">Recordatorio de insulina</string>
+    <string name="basal_dose">Dosis habitual (opcional)</string>
+    <string name="basal_taken">Dosis administrada</string>
+    <string name="basal_link">Contar para el plan de hoy</string>
+    <string name="basal_error">No se pudo guardar. Inténtalo de nuevo.</string>
+    <string name="basal_twice">Cada 12 horas</string>
+    <string name="basal_daily">A diario</string>
+    <string name="basal_weekly">Cada semana</string>
+    <string name="basal_test">Probar alarma</string>
+    <string name="basal_snooze_minutes">Posponer %1$d min</string>
+    <string name="basal_alarm_settings">Ajustes de alarma</string>
+    <string name="basal_replay">Repetir animación de la pluma</string>
+    <string name="basal_unit">U</string>
+    <string name="other_medicines">Otros medicamentos</string>
+    <string name="medication_add">Añadir alarma</string>
+    <string name="medication_custom">Otro medicamento o comprimidos</string>
+    <string name="medication_reminder">Recordatorio de medicación</string>
+    <string name="medication_name">Nombre del medicamento</string>
+    <string name="medication_choose_insulin">Elige la insulina y la hora</string>
+    <string name="medication_none">No hay más insulinas disponibles. Revisa la lista del diario.</string>
+    <string name="medication_save">Guardar y activar</string>
+    <string name="medication_edit">Editar horario</string>
+    <string name="medication_delete">Eliminar alarma</string>
+    <string name="medication_dismiss">Descartar</string>
+    <string name="basal_channel_warning">Para alarmas a pantalla completa, activa las notificaciones y asigna importancia alta al canal Otros medicamentos.</string>
+    <string name="medication_replay">Repetir animación del frasco y los comprimidos</string>
+    <string name="basal_done">Listo</string>
+    <string name="basal_record_dose">Registrar una dosis ya administrada</string>
+    <string name="basal_schedule_hint">El horario está guardado. Marca esta opción solo para añadir una dosis al historial.</string>
+    <string name="basal_save_dose">Guardar dosis administrada</string>
+    <string name="sensor_connected_waiting">Bluetooth conectado · esperando lectura</string>
+    <string name="sensor_first_live_reading">Primera lectura en directo recibida</string>
+    <string name="compact_lists">Espaciado compacto</string>
+    <string name="tile_feedback">Vibrar al mover tarjetas en Estadísticas</string>
+    <string name="journal_saved_time">Entrada guardada · %1$s</string>
+    <string name="journal_show_saved">Mostrar</string>
+    <string name="navigation_feedback">Vibración al navegar</string>
+    <string name="chart_feedback">Vibración al tocar el gráfico</string>
+    <string name="glucose_overlay_channel">Servicio de %1$s</string>
+    <string name="glucose_overlay_description">Niveles de glucosa</string>
+    <string name="glucose_overlay_notification">Superposición de %1$s</string>
+    <string name="glucose_overlay_service_running">Servicio activo</string>
+    <string name="garmin_ui_id">ID de la app del reloj Garmin</string>
+    <string name="garmin_ui_length">El ID debe tener 32 caracteres (ahora tiene %1$d).</string>
+    <string name="garmin_ui_failed">No se pudo cambiar el ID.</string>
+    <string name="garmin_ui_empty">Nada seleccionado</string>
+    <string name="garmin_ui_ready">SDK listo · %1$s</string>
+    <string name="garmin_ui_registered">Registro · %1$s</string>
+    <string name="garmin_ui_yes">Sí</string>
+    <string name="garmin_ui_no">No</string>
+    <string name="garmin_ui_sent">Enviado</string>
+    <string name="garmin_ui_unsent">Sin enviar</string>
+    <string name="garmin_ui_received">Recibido</string>
+    <string name="garmin_ui_unreceived">Sin recibir</string>
+    <string name="garmin_ui_unknown">Sin información de estado</string>
+    <string name="garmin_ui_status">Estado</string>
+</resources>

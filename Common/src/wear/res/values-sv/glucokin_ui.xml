@@ -1,0 +1,17 @@
+<resources>
+    <string name="watch_accent_title">Klockans accentfärg</string>
+    <string name="watch_accent_blue">Blå</string>
+    <string name="watch_accent_mint">Mint</string>
+    <string name="watch_accent_violet">Violett</string>
+    <string name="watch_home_chart">Diagram på startsidan</string>
+    <string name="watch_large_digits">Större mätvärde</string>
+    <string name="watch_reading_local">Direkt från sensorn</string>
+    <string name="watch_reading_phone">Från telefonen</string>
+    <string name="watch_ambient_digits">Större mätvärde i viloläge</string>
+    <string name="watch_ambient_age">Stapeln för mätvärdets ålder i viloläge</string>
+    <string name="wear_ongoing_icon_title">Aktivitetsikon på urtavlan</string>
+    <string name="wear_ongoing_icon_normal">Standardikon</string>
+    <string name="wear_ongoing_icon_value">Glukosvärde</string>
+    <string name="wear_ongoing_icon_trend">Trendpil</string>
+    <string name="wear_ongoing_icon_combined">Värde och trendpil</string>
+</resources>
