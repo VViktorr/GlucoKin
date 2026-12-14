@@ -43,7 +43,7 @@ internal fun AppearanceProfile.effectiveProfile(): AppearanceProfile {
                 barDivider = s.barDivider,
                 navLabels = s.navLabels, selectedLabelOnly = s.selectedLabelOnly)
             PersonalizationGroup.INPUTS -> c.copy(checkmark = s.checkmark, offMark = s.offMark,
-                sliderPercent = s.sliderPercent, choicePercent = s.choicePercent)
+                sliderPercent = s.sliderPercent, choicePercent = s.choicePercent, switchPercent = s.switchPercent)
             PersonalizationGroup.MOTION -> c.copy(animationSpeed = s.animationSpeed, iconMotion = s.iconMotion)
             PersonalizationGroup.HAPTICS -> c
         }

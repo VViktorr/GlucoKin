@@ -10,7 +10,7 @@ import tk.glucodata.ui.designsystem.Design
 import tk.glucodata.ui.designsystem.LocalPreviewControls
 
 // Scale drawing only. Pointer coordinates, semantics and the slider's horizontal axis stay intact.
-private fun Modifier.scaleDrawing(x: Float, y: Float): Modifier =
+internal fun Modifier.scaleDrawing(x: Float, y: Float): Modifier =
     if (x == 1f && y == 1f) this else drawWithContent {
         scale(x, y) { this@drawWithContent.drawContent() }
     }

@@ -51,6 +51,7 @@
     <string name="design_inputs">Przełączniki i suwaki</string>
     <string name="design_slider_height">Wysokość suwaków</string>
     <string name="design_choice_size">Rozmiar symboli wyboru</string>
+    <string name="design_switch_size">Rozmiar przełączników</string>
     <string name="design_settings_border">Grubość obramowania kart</string>
     <string name="design_settings_shadow">Wysokość cienia kart</string>
     <string name="design_speed">Szybkość animacji</string>

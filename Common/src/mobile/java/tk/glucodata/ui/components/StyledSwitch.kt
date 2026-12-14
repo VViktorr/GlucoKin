@@ -68,11 +68,18 @@ fun StyledSwitch(
             )
         }
     } else null
-    if (cornerPercent == 50 && effectControls().animationSpeed == 100) {
-        Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier,
+    val controls = effectControls()
+    val scale = controls.switchPercent / 100f
+    // Keep the original hit area when shrinking and reserve room for larger tracks.
+    val extra = (scale - 1f).coerceAtLeast(0f)
+    val sized = if (scale == 1f) modifier else modifier
+        .padding(horizontal = 26.dp * extra, vertical = if (onCheckedChange == null) 16.dp * extra else 0.dp)
+        .scaleDrawing(scale, scale)
+    if (cornerPercent == 50 && controls.animationSpeed == 100) {
+        Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = sized,
             enabled = enabled, interactionSource = interactionSource, colors = colors, thumbContent = mark)
     } else {
-        ShapedSwitch(checked, onCheckedChange, modifier, enabled, interactionSource, colors, cornerPercent, mark)
+        ShapedSwitch(checked, onCheckedChange, sized, enabled, interactionSource, colors, cornerPercent, mark)
     }
 }
 

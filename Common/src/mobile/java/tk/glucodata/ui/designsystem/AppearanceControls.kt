@@ -94,7 +94,6 @@ internal fun FontOptions(profile: AppearanceProfile, update: (AppearanceProfile)
 
 @Composable
 internal fun LayoutHeading(label: Int) {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Text(stringResource(label), style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary)
 }
@@ -130,6 +129,9 @@ internal fun LayoutOptions(options: Controls, change: (Controls) -> Unit) {
 @Composable
 internal fun SwitchOptions(options: Controls, change: (Controls) -> Unit) {
     LayoutHeading(R.string.design_button_group)
+    ProfileSlider(R.string.design_switch_size, options.switchPercent, selectionScaleRange.last, "%", selectionScaleRange.first) {
+        change(options.copy(switchPercent = it))
+    }
     ProfileToggle(R.string.design_switch, options.checkmark, options.checkmark) { change(options.copy(checkmark = it)) }
     ProfileToggle(R.string.design_off_mark, options.offMark, options.checkmark) { change(options.copy(offMark = it)) }
     var sample by remember { mutableStateOf(true) }
@@ -229,7 +231,7 @@ internal fun InputOptions(options: Controls, change: (Controls) -> Unit) {
         ProfileSlider(R.string.design_slider_height, options.sliderPercent, inputScaleRange.last, "%", inputScaleRange.first) {
             change(options.copy(sliderPercent = it))
         }
-        ProfileSlider(R.string.design_choice_size, options.choicePercent, inputScaleRange.last, "%", inputScaleRange.first) {
+        ProfileSlider(R.string.design_choice_size, options.choicePercent, selectionScaleRange.last, "%", selectionScaleRange.first) {
             change(options.copy(choicePercent = it))
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {

@@ -48,7 +48,8 @@ internal object Design {
             navLabels = (values["navLabels"] as? Boolean) ?: defaults.navLabels,
             tileIconDp = (values["tileIconDp"] as? Int)?.takeIf { it in 18..32 } ?: defaults.tileIconDp,
             sliderPercent = (values["sliderPercent"] as? Int)?.takeIf { it in inputScaleRange } ?: defaults.sliderPercent,
-            choicePercent = (values["choicePercent"] as? Int)?.takeIf { it in inputScaleRange } ?: defaults.choicePercent,
+            choicePercent = (values["choicePercent"] as? Int)?.coerceIn(selectionScaleRange) ?: defaults.choicePercent,
+            switchPercent = (values["switchPercent"] as? Int)?.coerceIn(selectionScaleRange) ?: defaults.switchPercent,
             settingsBorderDp = (values["settingsBorderDp"] as? Int)?.takeIf { it in 0..3 } ?: defaults.settingsBorderDp,
             settingsShadowDp = (values["settingsShadowDp"] as? Int)?.takeIf { it in 0..6 } ?: defaults.settingsShadowDp,
             animationSpeed = ((values["animationSpeed"] as? Int) ?: (values["iconSpeed"] as? Int)
@@ -106,6 +107,7 @@ internal object Design {
             .remove("navIconDp").remove("fabScale")
             .putInt("sliderPercent", options.sliderPercent)
             .putInt("choicePercent", options.choicePercent)
+            .putInt("switchPercent", options.switchPercent)
             .putInt("settingsBorderDp", options.settingsBorderDp)
             .putInt("settingsShadowDp", options.settingsShadowDp)
             .remove("contentBorderDp").remove("contentShadowDp")

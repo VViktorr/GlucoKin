@@ -51,6 +51,7 @@
     <string name="design_inputs">Switches and sliders</string>
     <string name="design_slider_height">Slider height</string>
     <string name="design_choice_size">Selection indicator size</string>
+    <string name="design_switch_size">Switch size</string>
     <string name="design_settings_border">Card border width</string>
     <string name="design_settings_shadow">Card shadow height</string>
     <string name="design_speed">Animation speed</string>

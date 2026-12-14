@@ -6,6 +6,7 @@ import tk.glucodata.ui.ThemeMode
 
 internal val animationSpeedRange = 20..150
 internal val inputScaleRange = 40..120
+internal val selectionScaleRange = 60..120
 
 internal data class Controls(
     val checkmark: Boolean = true,
@@ -18,6 +19,7 @@ internal data class Controls(
     val tileIconDp: Int = 24,
     val sliderPercent: Int = 100,
     val choicePercent: Int = 100,
+    val switchPercent: Int = 100,
     val settingsBorderDp: Int = 0,
     val settingsShadowDp: Int = 0,
     val animationSpeed: Int = 100,
@@ -40,7 +42,7 @@ internal data class Controls(
         require(fabTone in 0..3)
         require(iconMotion in 0..2 && animationSpeed in animationSpeedRange)
         require(settingsBorderDp in 0..3 && settingsShadowDp in 0..6)
-        require(sliderPercent in inputScaleRange && choicePercent in inputScaleRange)
+        require(sliderPercent in inputScaleRange && choicePercent in selectionScaleRange && switchPercent in selectionScaleRange)
         require(tileIconDp in 18..32)
         require(textPercent in 90..120 && headingPercent in 90..120)
     }
@@ -78,6 +80,7 @@ internal data class AppearanceProfile(
         put("tileIconDp", controls.tileIconDp)
         put("sliderPercent", controls.sliderPercent)
         put("choicePercent", controls.choicePercent)
+        put("switchPercent", controls.switchPercent)
         put("settingsBorderDp", controls.settingsBorderDp)
         put("settingsShadowDp", controls.settingsShadowDp)
         put("animationSpeed", controls.animationSpeed)
@@ -125,7 +128,8 @@ internal data class AppearanceProfile(
                 json.optBoolean("navLabels", true),
                 json.optInt("tileIconDp", 24),
                 json.optInt("sliderPercent", 100),
-                json.optInt("choicePercent", 100),
+                json.optInt("choicePercent", 100).coerceIn(selectionScaleRange),
+                json.optInt("switchPercent", 100).coerceIn(selectionScaleRange),
                 json.optInt("settingsBorderDp", 0),
                 json.optInt("settingsShadowDp", 0),
                 json.optInt("animationSpeed", json.optInt("iconSpeed", json.optInt("controlSpeed", 100)))
