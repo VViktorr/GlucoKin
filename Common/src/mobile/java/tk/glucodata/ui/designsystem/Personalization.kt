@@ -175,11 +175,6 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         InputOptions(options) { update(profile.copy(controls = it)) }
                     }
                     OptionsGroup(PersonalizationGroup.MOTION, profile, ::toggle) {
-                        OutlinedButton(onClick = {
-                            editSection(profile.copy(controls = options.copy(
-                                motion = 1, iconMotion = 0, fabSpin = false, animationSpeed = animationSpeedRange.last)))
-                        }) { Text(stringResource(R.string.design_reduce_motion)) }
-                        Text(stringResource(R.string.design_reduce_detail), style = MaterialTheme.typography.bodySmall)
                         MotionOptions(options) { update(profile.copy(controls = it)) }
                         Text(stringResource(R.string.design_icon_motion), style = MaterialTheme.typography.titleSmall)
                         IconOptions(options) { update(profile.copy(controls = it)) }
