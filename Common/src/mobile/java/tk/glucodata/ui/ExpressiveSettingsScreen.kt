@@ -464,7 +464,7 @@ fun ExpressiveSettingsScreen(
             .fillMaxSize()
             .statusBarsPadding(), // Add status bar padding
         contentPadding = TabScreenDefaults.contentPadding(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(listSpacing(4.dp, 2.dp))
     ) {
         item(key = "title") {
             if (category == null) {
@@ -1297,7 +1297,7 @@ fun PredictiveSimulationSettingsScreen(
                 .fillMaxSize()
                 .padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(listSpacing(12.dp, 4.dp))
         ) {
             item(key = "master") {
                 MasterSwitchCard(
@@ -1487,7 +1487,7 @@ private fun PredictiveSimulationSettingsCard(
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = listSpacing(8.dp, 4.dp)),
             content = content
         )
     }
@@ -1505,7 +1505,7 @@ internal fun PredictiveSimulationParameterRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = listSpacing(8.dp, 4.dp)),
         verticalArrangement = Arrangement.spacedBy(SliderHeaderGap)
     ) {
         SliderHeader(label = title, value = valueLabel, enabled = enabled)

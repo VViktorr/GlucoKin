@@ -919,8 +919,8 @@ internal fun NumberStepper(
     AdaptiveTrailingRow(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 72.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .heightIn(min = listSpacing(72.dp, 56.dp))
+            .padding(horizontal = 16.dp, vertical = listSpacing(8.dp, 4.dp)),
         trailingContent = {
             Surface(
                 shape = cardShape(CardPosition.SINGLE, radius = 24.dp),

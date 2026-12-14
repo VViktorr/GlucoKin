@@ -1,4 +1,5 @@
 package tk.glucodata.ui.alerts
+import tk.glucodata.ui.listSpacing
 
 import tk.glucodata.ui.components.StyledSettingsCard
 import androidx.compose.animation.AnimatedVisibility
@@ -122,9 +123,9 @@ fun GlobalAlertSettingsCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 84.dp)
+                    .heightIn(min = listSpacing(84.dp, 64.dp))
                     .clickable { isExpanded = !isExpanded }
-                    .padding(16.dp),
+                    .padding(horizontal = 16.dp, vertical = listSpacing(16.dp, 6.dp)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconTile(
@@ -183,8 +184,8 @@ fun GlobalAlertSettingsCard(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f))
 
                     Column(
-                        modifier = Modifier.padding(top = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        modifier = Modifier.padding(top = listSpacing(16.dp, 6.dp)),
+                        verticalArrangement = Arrangement.spacedBy(listSpacing(16.dp, 6.dp))
                     ) {
                         Button(
                             onClick = {

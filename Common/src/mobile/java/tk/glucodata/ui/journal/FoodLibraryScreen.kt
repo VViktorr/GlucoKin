@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package tk.glucodata.ui.journal
+import tk.glucodata.ui.listSpacing
 
 import tk.glucodata.ui.SettingsSearchAnchors
 import android.widget.Toast
@@ -653,8 +654,8 @@ private fun FoodBrowseRow(
                     .fillMaxWidth()
                     .clip(shape)
                     .clickable(role = Role.Button, onClick = onToggle)
-                    .heightIn(min = 72.dp)
-                    .padding(16.dp),
+                    .heightIn(min = listSpacing(72.dp, 56.dp))
+                    .padding(horizontal = 16.dp, vertical = listSpacing(16.dp, 6.dp)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconTile(icon = Symbols.RestaurantFilled, tint = MaterialTheme.colorScheme.primary)

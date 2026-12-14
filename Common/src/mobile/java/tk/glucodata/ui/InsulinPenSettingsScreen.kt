@@ -176,7 +176,7 @@ fun InsulinPenSettingsScreen(navController: NavController) {
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ) {
                         Column(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = listSpacing(12.dp, 4.dp)),
                             verticalArrangement = Arrangement.spacedBy(SliderHeaderGap),
                         ) {
                             SliderHeader(

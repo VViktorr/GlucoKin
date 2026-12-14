@@ -405,7 +405,7 @@ private fun FewerReadingsCard(
             ) {
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(listSpacing(4.dp, 2.dp))
                 ) {
                     Text(
                         text = stringResource(R.string.data_smoothing_collapse_title),
@@ -434,7 +434,7 @@ private fun FewerReadingsCard(
             ) {
                 Column(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(listSpacing(12.dp, 4.dp))
                 ) {
                     ConnectedButtonGroup(
                         options = DataSmoothingPlace.entries,

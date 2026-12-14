@@ -2,6 +2,7 @@
 
 package tk.glucodata.ui.designsystem
 
+import tk.glucodata.ui.listSpacing
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.border
 import androidx.compose.foundation.selection.selectable
@@ -88,8 +89,8 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         ProfileSurface(profile, close) {
             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll.scrollsUnderTopBar()).padding(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll.scrollsUnderTopBar()).padding(vertical = listSpacing(8.dp, 4.dp)),
+                    verticalArrangement = Arrangement.spacedBy(listSpacing(4.dp, 2.dp))) {
                     previousDraft?.let { previous ->
                         TextButton(onClick = {
                             savedDraft = initial.importProfile(previous)

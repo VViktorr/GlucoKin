@@ -1,5 +1,6 @@
 package tk.glucodata.ui.alerts
 
+import tk.glucodata.ui.listSpacing
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -59,13 +60,13 @@ fun CommonAlertSettings(
     var advancedExpanded by LocalAlertsAdvancedOpen.current
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(listSpacing(16.dp, 6.dp))
     ) {
         // === Header (Thresholds/Durations) ===
         headerContent?.let {
             Column(
                 modifier = Modifier.padding(horizontal = sectionHorizontalPadding),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp))
             ) {
                 it()
             }
@@ -89,7 +90,7 @@ fun CommonAlertSettings(
         // === Feedback: sound / vibrate / flash ===
         // The buttons say what they are; a label over them repeated them.
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp)),
             modifier = Modifier.padding(horizontal = sectionHorizontalPadding)
         ) {
             val modes = listOf("Sound", "Vibrate", "Flash")
@@ -144,15 +145,15 @@ fun CommonAlertSettings(
             // === Sound Settings (Conditional) ===
             AnimatedVisibility(visible = config.soundEnabled) {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp))
                 ) {
                     // Alert Sound Picker
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 56.dp)
+                            .heightIn(min = listSpacing(56.dp, 48.dp))
                             .clickable { onPickSound(config) }
-                            .padding(horizontal = sectionHorizontalPadding, vertical = 8.dp),
+                            .padding(horizontal = sectionHorizontalPadding, vertical = listSpacing(8.dp, 4.dp)),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -210,7 +211,7 @@ fun CommonAlertSettings(
             // column: a hidden AnimatedVisibility in the spaced parent would
             // still claim its 16dp gap and leave a blank band under the card.
             AnimatedVisibility(visible = advancedExpanded) {
-                Column(modifier = Modifier.padding(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(modifier = Modifier.padding(top = listSpacing(16.dp, 6.dp), bottom = listSpacing(16.dp, 6.dp)), verticalArrangement = Arrangement.spacedBy(listSpacing(16.dp, 6.dp))) {
                     // === Overall alert intensity ===
                     AnimatedVisibility(visible = config.soundEnabled || config.vibrationEnabled) {
                         Column(modifier = Modifier.padding(horizontal = sectionHorizontalPadding)) {
@@ -277,7 +278,7 @@ fun CommonAlertSettings(
                     // Only meaningful when both sound and vibration are on: otherwise there
                     // is nothing to delay, or a silent gap with no signal at all.
                     AnimatedVisibility(visible = config.soundEnabled && config.vibrationEnabled) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp))) {
                             ClickableToggleRow(
                                 title = stringResource(R.string.sound_delay_title),
                                 subtitle = stringResource(R.string.sound_delay_desc),
@@ -285,7 +286,7 @@ fun CommonAlertSettings(
                                 onCheckedChange = { onConfigChange(config.copy(soundDelayEnabled = it)) }
                             )
                             AnimatedVisibility(visible = config.soundDelayEnabled) {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp))) {
                                     val maxDelay = maxSoundDelaySecondsFor(config.type)
                                     DurationSlider(
                                         label = stringResource(R.string.sound_delay_label),
@@ -361,7 +362,7 @@ fun CommonAlertSettings(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = sectionHorizontalPadding)
-                            .padding(bottom = 16.dp),
+                            .padding(bottom = listSpacing(16.dp, 6.dp)),
                         contentPadding = PaddingValues(vertical = 8.dp),
                         shapes = tk.glucodata.ui.util.appButtonShapes()
                     ) {
@@ -395,7 +396,7 @@ val LocalAlertsAdvancedOpen = compositionLocalOf<MutableState<Boolean>> { mutabl
 @Composable
 internal fun AdvancedSectionHeader(expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val rotation by animateFloatAsState(targetValue = if (expanded) 180f else 0f, label = "advancedChevron")
-    Column(modifier = modifier.fillMaxWidth().padding(top = 8.dp)) {
+    Column(modifier = modifier.fillMaxWidth().padding(top = listSpacing(8.dp, 4.dp))) {
         HorizontalDivider(
             modifier = Modifier.padding(horizontal = 16.dp),
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f)
@@ -403,9 +404,9 @@ internal fun AdvancedSectionHeader(expanded: Boolean, onToggle: () -> Unit, modi
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 40.dp)
+                .heightIn(min = listSpacing(40.dp, 48.dp))
                 .clickable(onClick = onToggle)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = listSpacing(16.dp, 6.dp)),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(

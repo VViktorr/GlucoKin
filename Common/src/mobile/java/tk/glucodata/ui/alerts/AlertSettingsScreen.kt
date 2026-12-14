@@ -2,6 +2,7 @@
 
 package tk.glucodata.ui.alerts
 
+import tk.glucodata.ui.listSpacing
 import tk.glucodata.ui.components.settingsCardBorder
 import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.designsystem.LocalSkin
@@ -730,9 +731,9 @@ fun CustomAlertCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 72.dp)
+                    .heightIn(min = listSpacing(72.dp, 56.dp))
                     .clickable(onClick = onExpand)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = listSpacing(8.dp, 4.dp)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Colored icon container (Identical to AlertCard)
@@ -1129,9 +1130,9 @@ internal fun ExpandableAlarmCard(
             ) {
                 Row(
                     modifier = Modifier.weight(1f)
-                        .heightIn(min = 72.dp)
+                        .heightIn(min = listSpacing(72.dp, 56.dp))
                         .clickable(onClick = onExpand)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = listSpacing(8.dp, 4.dp)),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconTile(icon = icon, tint = accentColor, motionTrigger = isExpanded to enabled)
@@ -1368,14 +1369,14 @@ private fun SensorExpiryThresholdSelector(
     selected: Set<Int>,
     onToggle: (Int) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp))) {
         Text(
             stringResource(R.string.sensor_expiry_warnings_title),
             style = MaterialTheme.typography.bodyMedium
         )
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp))
         ) {
             EXPIRY_WARNING_PRESETS.forEach { minutes ->
                 val isSelected = minutes in selected
@@ -1491,7 +1492,7 @@ private fun DeltaAlarmAdvancedSettings(
     }
     Column(
         modifier = Modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp))
     ) {
         // With checkpoint counting the window directly scales the confirmation time
         // (count x window), so it must not silently change with a display preference.
@@ -2262,8 +2263,8 @@ internal fun ExpressiveToggleCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 72.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .heightIn(min = listSpacing(72.dp, 56.dp))
+                .padding(horizontal = 16.dp, vertical = listSpacing(12.dp, 4.dp)),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Icon with tinted background

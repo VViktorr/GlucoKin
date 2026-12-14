@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
 package tk.glucodata.ui.alerts
+import tk.glucodata.ui.listSpacing
 
 import tk.glucodata.ui.components.settingsCardBorder
 import tk.glucodata.ui.components.settingsCardShadow
@@ -364,8 +365,8 @@ private fun SelectableAudioDeviceRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 72.dp)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .heightIn(min = listSpacing(72.dp, 56.dp))
+                .padding(horizontal = 16.dp, vertical = listSpacing(16.dp, 6.dp)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconTile(icon = icon, tint = tint)

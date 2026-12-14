@@ -2,6 +2,7 @@
 
 package tk.glucodata.ui.alerts
 
+import tk.glucodata.ui.listSpacing
 import tk.glucodata.ui.components.settingsCardBorder
 import tk.glucodata.ui.components.settingsCardShadow
 import tk.glucodata.ui.components.StyledSettingsCard
@@ -271,9 +272,9 @@ fun TalkerSettingsScreen(navController: NavController) {
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState().scrollsUnderTopBar())
-                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .padding(horizontal = 16.dp, vertical = listSpacing(16.dp, 6.dp))
                 .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(listSpacing(16.dp, 6.dp))
         ) {
 //            TalkerSummaryCard(
 //                headline = headlineSummary,
@@ -641,8 +642,8 @@ private fun TalkerSummaryCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 20.dp, vertical = listSpacing(16.dp, 6.dp)),
+            verticalArrangement = Arrangement.spacedBy(listSpacing(12.dp, 4.dp))
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -684,7 +685,7 @@ private fun TalkerSummaryCard(
 
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp))
             ) {
                 SummaryTag(profileLabel)
                 if (mediaEnabled) {
@@ -819,7 +820,7 @@ private fun SliderCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .padding(horizontal = 16.dp, vertical = listSpacing(16.dp, 6.dp))
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(icon = icon, tint = iconTint)
@@ -978,13 +979,13 @@ private fun VoiceBluetoothAudioCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(listSpacing(12.dp, 4.dp)),
                     ) {
                         if (activeTriggerBadges.isNotEmpty()) {
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp)),
                             ) {
                                 activeTriggerBadges.forEach { (badgeIcon, badgeLabel) ->
                                     Surface(

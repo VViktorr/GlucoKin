@@ -177,8 +177,8 @@ private fun LanguageOptionRow(
         Row(
             modifier = Modifier
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-                .heightIn(min = 72.dp)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .heightIn(min = listSpacing(72.dp, 56.dp))
+                .padding(horizontal = 16.dp, vertical = listSpacing(16.dp, 6.dp)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {

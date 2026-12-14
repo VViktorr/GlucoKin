@@ -178,7 +178,7 @@ fun GlucoseRangeDisplaySettings(viewModel: DashboardViewModel) {
             )
             HorizontalDivider()
             Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp)),
                 modifier = Modifier.settingsSearchAnchor(
                     SettingsSearchAnchors.forRow(R.string.chart_scale_limits_title),
                     RoundedCornerShape(12.dp), outset = 8.dp
@@ -247,7 +247,7 @@ fun GlucoseRangeDisplaySettings(viewModel: DashboardViewModel) {
             )
             // The target range: its two limits and its colours. A search for it lands here.
             Column(
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(listSpacing(16.dp, 6.dp)),
                 modifier = Modifier.settingsSearchAnchor(
                     SettingsSearchAnchors.TARGET_RANGE, RoundedCornerShape(12.dp), outset = 8.dp
                 )
@@ -318,7 +318,7 @@ private fun GlucoseRangeSliderSection(
     onLowValueChangeFinished: () -> Unit,
     onHighValueChangeFinished: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(listSpacing(16.dp, 6.dp))) {
         GlucoseRangeSliderRow(
             label = highLabel,
             value = highValue,

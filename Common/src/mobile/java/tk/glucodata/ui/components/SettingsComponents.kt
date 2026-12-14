@@ -1,5 +1,6 @@
 package tk.glucodata.ui.components
 
+import tk.glucodata.ui.listSpacing
 import tk.glucodata.ui.designsystem.controlStiffness
 import tk.glucodata.ui.designsystem.Area
 import tk.glucodata.ui.designsystem.LocalArea
@@ -83,8 +84,8 @@ fun ExpandableSettingsCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(enabled = customizationEnabled) { onExpandedChange(!expanded) }
-                    .heightIn(min = 72.dp)
-                    .padding(horizontal = LocalSkin.current.spacing, vertical = 16.dp),
+                    .heightIn(min = listSpacing(72.dp, 56.dp))
+                    .padding(horizontal = LocalSkin.current.spacing, vertical = listSpacing(16.dp, 6.dp)),
                 trailingContent = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (onCustomizationChange != null) {
@@ -132,8 +133,8 @@ fun ExpandableSettingsCard(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                     )
                     Column(
-                        modifier = Modifier.padding(horizontal = LocalSkin.current.spacing, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        modifier = Modifier.padding(horizontal = LocalSkin.current.spacing, vertical = listSpacing(12.dp, 4.dp)),
+                        verticalArrangement = Arrangement.spacedBy(listSpacing(16.dp, 6.dp))
                     ) {
                         content()
                     }
@@ -174,8 +175,8 @@ fun DisclosingSwitchCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(enabled = enabled) { onCheckedChange(!checked) }
-                    .heightIn(min = 72.dp)
-                    .padding(horizontal = LocalSkin.current.spacing, vertical = 16.dp),
+                    .heightIn(min = listSpacing(72.dp, 56.dp))
+                    .padding(horizontal = LocalSkin.current.spacing, vertical = listSpacing(16.dp, 6.dp)),
                 trailingContent = {
                     StyledSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
                 }
@@ -207,8 +208,8 @@ fun DisclosingSwitchCard(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                     )
                     Column(
-                        modifier = Modifier.padding(horizontal = LocalSkin.current.spacing, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        modifier = Modifier.padding(horizontal = LocalSkin.current.spacing, vertical = listSpacing(12.dp, 4.dp)),
+                        verticalArrangement = Arrangement.spacedBy(listSpacing(16.dp, 6.dp))
                     ) {
                         content()
                     }
@@ -224,7 +225,7 @@ fun SectionLabel(text: String, isError: Boolean = false, topPadding: Dp = 24.dp,
         text = text,
         style = MaterialTheme.typography.labelLarge,
         color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(top = topPadding, bottom = 8.dp)
+        modifier = modifier.padding(top = listSpacing(topPadding, topPadding * 0.5f), bottom = listSpacing(8.dp, 4.dp))
     )
 }
 
@@ -335,8 +336,8 @@ fun SettingsItem(
     ) {
         AdaptiveTrailingRow(
             modifier = Modifier
-                .heightIn(min = if (tk.glucodata.ui.LocalCompactLists.current) 56.dp else 72.dp)
-                .padding(horizontal = LocalSkin.current.spacing, vertical = if (tk.glucodata.ui.LocalCompactLists.current) 6.dp else 16.dp), // Coherent spacing
+                .heightIn(min = listSpacing(72.dp, 56.dp))
+                .padding(horizontal = LocalSkin.current.spacing, vertical = listSpacing(16.dp, 6.dp)), // Coherent spacing
             trailingContent = {
                 if (trailingContent != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) { trailingContent() }
@@ -490,8 +491,8 @@ fun MasterSwitchCard(
     ) {
         AdaptiveTrailingRow(
             modifier = Modifier
-                .heightIn(min = 56.dp)
-                .padding(horizontal = LocalSkin.current.spacing, vertical = 8.dp),
+                .heightIn(min = listSpacing(56.dp, 48.dp))
+                .padding(horizontal = LocalSkin.current.spacing, vertical = listSpacing(8.dp, 4.dp)),
             trailingContent = {
                 StyledSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
             },
@@ -541,8 +542,8 @@ fun SettingsControlsCard(
         Column(
             modifier = Modifier
                 .animateContentSize(animationSpec = spring(stiffness = controlStiffness(Spring.StiffnessMediumLow)))
-                .padding(start = LocalSkin.current.spacing, end = LocalSkin.current.spacing, top = 16.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(start = LocalSkin.current.spacing, end = LocalSkin.current.spacing, top = listSpacing(16.dp, 6.dp), bottom = listSpacing(8.dp, 4.dp)),
+            verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp)),
             content = content
         )
     }
@@ -623,8 +624,8 @@ fun <T> SettingsChoice(
         modifier = modifier
             .fillMaxWidth()
             .settingsSearchAnchor(searchAnchor, SearchAnchorInCardShape, outset = SearchAnchorInCardOutset)
-            .padding(bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(bottom = listSpacing(12.dp, 4.dp)),
+        verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 6.dp))
     ) {
         if (titleTrailingContent == null) {
             Text(title, style = MaterialTheme.typography.labelMedium)
@@ -638,7 +639,7 @@ fun <T> SettingsChoice(
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp))) {
             options.chunked(maxItemsPerRow).forEach { row ->
                 tk.glucodata.ui.util.ConnectedButtonGroup(
                     options = row,
@@ -691,8 +692,8 @@ fun DangerItem(
     ) {
         Row(
             modifier = Modifier
-                .heightIn(min = 72.dp)
-                .padding(horizontal = LocalSkin.current.spacing, vertical = 16.dp),
+                .heightIn(min = listSpacing(72.dp, 56.dp))
+                .padding(horizontal = LocalSkin.current.spacing, vertical = listSpacing(16.dp, 6.dp)),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconTile(icon = icon, tint = iconColor)

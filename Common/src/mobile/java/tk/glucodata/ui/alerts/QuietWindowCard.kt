@@ -1,5 +1,6 @@
 package tk.glucodata.ui.alerts
 
+import tk.glucodata.ui.listSpacing
 import tk.glucodata.ui.components.settingsCardBorder
 import tk.glucodata.ui.components.settingsCardShadow
 import androidx.compose.material3.TimePickerDefaults
@@ -118,9 +119,9 @@ fun QuietWindowCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 72.dp)
+                    .heightIn(min = listSpacing(72.dp, 56.dp))
                     .clickable { openedByUser = !expanded }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = listSpacing(8.dp, 4.dp)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconTile(icon = Symbols.DoNotDisturbOnFilled, tint = accent)
@@ -157,13 +158,13 @@ fun QuietWindowCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                        .padding(top = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                        .padding(top = listSpacing(16.dp, 6.dp)),
+                    verticalArrangement = Arrangement.spacedBy(listSpacing(16.dp, 6.dp))
                 ) {
                     if (state.active) {
                         Button(
                             onClick = { QuietWindow.end(context) },
-                            modifier = inset.fillMaxWidth().heightIn(min = 56.dp),
+                            modifier = inset.fillMaxWidth().heightIn(min = listSpacing(56.dp, 48.dp)),
                             shapes = tk.glucodata.ui.util.appButtonShapes(),
                             contentPadding = ButtonDefaults.ContentPadding
                         ) {
@@ -172,7 +173,7 @@ fun QuietWindowCard(
                     }
 
                     // Starting: every tap starts a window right away.
-                    Column(modifier = inset, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = inset, verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp))) {
                         Text(
                             text = stringResource(R.string.quiet_window_start_for),
                             style = MaterialTheme.typography.bodyMedium,
@@ -201,7 +202,7 @@ fun QuietWindowCard(
                     }
 
                     // The mode: what a silenced alarm keeps.
-                    if (anySound) Column(modifier = inset, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (anySound) Column(modifier = inset, verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp))) {
                         val modeLabels = mapOf(
                             AlertDeliveryPolicy.QUIET_VIBRATE_ONLY to stringResource(R.string.quiet_window_mode_vibrate_only),
                             AlertDeliveryPolicy.QUIET_NOTIFICATION_ONLY to stringResource(R.string.quiet_window_mode_notification_only)
@@ -285,10 +286,10 @@ private fun QuietWindowAdvanced() {
         exit = shrinkVertically() + fadeOut()
     ) {
         Column(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = listSpacing(16.dp, 6.dp)),
+            verticalArrangement = Arrangement.spacedBy(listSpacing(16.dp, 6.dp))
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp))) {
                 DurationSlider(
                     label = stringResource(R.string.quiet_window_breakthrough_title),
                     value = breakthroughMinutes,
@@ -302,7 +303,7 @@ private fun QuietWindowAdvanced() {
                 Caption(stringResource(R.string.quiet_window_breakthrough_desc))
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp))) {
                 Text(
                     text = stringResource(R.string.quiet_window_breakthrough_scope_title),
                     style = MaterialTheme.typography.bodyMedium,
@@ -334,7 +335,7 @@ private fun QuietWindowAdvanced() {
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(listSpacing(8.dp, 4.dp))) {
                 Text(
                     text = stringResource(R.string.quiet_window_tile_default_title),
                     style = MaterialTheme.typography.bodyMedium,
@@ -357,7 +358,7 @@ private fun QuietWindowAdvanced() {
                     Spacer(Modifier.height(8.dp))
                     OutlinedButton(
                         onClick = { requestAddQuietWindowTile(context) },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = listSpacing(56.dp, 48.dp)),
                         shapes = tk.glucodata.ui.util.appButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                     ) {
