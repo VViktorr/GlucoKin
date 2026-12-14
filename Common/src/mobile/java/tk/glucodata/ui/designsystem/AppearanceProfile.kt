@@ -22,7 +22,6 @@ internal data class Controls(
     val navLabels: Boolean = true,
     val switchCorners: Int = 50,
     val tileIconDp: Int = 24,
-    val navIconDp: Int = 24,
     val sliderPercent: Int = 100,
     val choicePercent: Int = 100,
     val settingsBorderDp: Int = 0,
@@ -37,17 +36,16 @@ internal data class Controls(
     val barSolid: Boolean = false,
     val barDivider: Boolean = false,
     val fabTone: Int = 0,
-    val fabScale: Int = 100,
     val fabSpin: Boolean = false
 ) {
     init {
-        require(fabTone in 0..3 && fabScale in 80..120)
+        require(fabTone in 0..3)
         require(barTitlePercent in 80..120)
         require(iconMotion in 0..2 && animationSpeed in animationSpeedRange)
         require(contentBorderDp in 0..3 && contentShadowDp in 0..6)
         require(settingsBorderDp in 0..3 && settingsShadowDp in 0..6)
         require(sliderPercent in inputScaleRange && choicePercent in inputScaleRange)
-        require(switchCorners in 0..50 && tileIconDp in 18..32 && navIconDp in 18..28)
+        require(switchCorners in 0..50 && tileIconDp in 18..32)
         require(textPercent in 90..120 && headingPercent in 90..120)
         require(motion in 0..2)
         require(corners in 0..150 && buttons in 0..50)
@@ -91,7 +89,6 @@ internal data class AppearanceProfile(
         put("navLabels", controls.navLabels)
         put("switchCorners", controls.switchCorners)
         put("tileIconDp", controls.tileIconDp)
-        put("navIconDp", controls.navIconDp)
         put("sliderPercent", controls.sliderPercent)
         put("choicePercent", controls.choicePercent)
         put("settingsBorderDp", controls.settingsBorderDp)
@@ -106,7 +103,6 @@ internal data class AppearanceProfile(
         put("barSolid", controls.barSolid)
         put("barDivider", controls.barDivider)
         put("fabTone", controls.fabTone)
-        put("fabScale", controls.fabScale)
         put("fabSpin", controls.fabSpin)
         put("areas", JSONObject().apply {
             styles.forEach { (area, skin) -> put(area.name, skin.name) }
@@ -128,6 +124,11 @@ internal data class AppearanceProfile(
         val color = Accent.valueOf(json.optString("accent", Accent.DEFAULT.name)).migrateStyle(areas.optString("APP"))
         if (version == 1) return copy(styles = mapped, accent = color,
             controls = controls.copy(amoled = areas.optString("APP") == "AMOLED"))
+        val inactive = json.optString("disabledGroups", "").split(',').toMutableSet()
+        // Keep active settings when only some of the former groups were disabled.
+        if (inactive.containsAll(listOf("GEOMETRY", "FAB", "TOOLBAR"))) {
+            inactive.add(PersonalizationGroup.LAYOUT.name)
+        }
         return AppearanceProfile(
             ThemeMode.valueOf(json.getString("mode")), FontCatalog.Family.valueOf(json.getString("font")),
             json.getBoolean("compact"), mapped, color,
@@ -141,7 +142,6 @@ internal data class AppearanceProfile(
                 json.optBoolean("navLabels", true),
                 json.optInt("switchCorners", 50),
                 json.optInt("tileIconDp", 24),
-                json.optInt("navIconDp", 24),
                 json.optInt("sliderPercent", 100),
                 json.optInt("choicePercent", 100),
                 json.optInt("settingsBorderDp", 0),
@@ -157,10 +157,9 @@ internal data class AppearanceProfile(
                 json.optBoolean("barSolid", false),
                 json.optBoolean("barDivider", false),
                 json.optInt("fabTone", 0),
-                json.optInt("fabScale", 100),
                 json.optBoolean("fabSpin", false)),
             json.getBoolean("tile_feedback"), json.getBoolean("navigation_feedback"), json.getBoolean("chart_feedback"),
-            json.optString("disabledGroups", "").split(',').mapNotNull { name ->
+            inactive.mapNotNull { name ->
                 PersonalizationGroup.entries.find { it.name == name }
             }.toSet()
         )

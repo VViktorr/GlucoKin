@@ -90,7 +90,28 @@ internal fun DisplayOptions(profile: AppearanceProfile, update: (AppearanceProfi
 }
 
 @Composable
+internal fun LayoutHeading(label: Int) {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Text(stringResource(label), style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary)
+}
+
+@Composable
 internal fun ShapeOptions(options: Controls, change: (Controls) -> Unit) {
+    ProfileSlider(R.string.design_tile_size, options.tileIconDp, 32, " dp", 18) {
+        change(options.copy(tileIconDp = it))
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        val symbols = tk.glucodata.ui.symbols.Symbols
+        for (glyph in listOf(symbols.PaletteFilled, symbols.SettingsFilled, symbols.MedicationFilled)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    Icon(glyph, null, Modifier.size(options.tileIconDp.dp))
+                }
+            }
+        }
+    }
+    LayoutHeading(R.string.design_cards)
     ProfileSlider(R.string.design_corners, options.corners, 150, "%") { change(options.copy(corners = it)) }
     ProfileSlider(R.string.design_settings_border, options.settingsBorderDp, 3, " dp") {
         change(options.copy(settingsBorderDp = it))
@@ -115,7 +136,12 @@ internal fun ShapeOptions(options: Controls, change: (Controls) -> Unit) {
             Text(stringResource(R.string.design_card_example), modifier = Modifier.padding(16.dp))
         }
     }
+    LayoutHeading(R.string.design_button_group)
     ProfileSlider(R.string.design_buttons, options.buttons, 50, "%") { change(options.copy(buttons = it)) }
+    Surface(shape = RoundedCornerShape(options.buttons), color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary) {
+        Text(stringResource(R.string.design_sample), Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
+    }
     ProfileSlider(R.string.design_switch_corners, options.switchCorners, 50, "%") {
         change(options.copy(switchCorners = it))
     }
@@ -129,23 +155,7 @@ internal fun ShapeOptions(options: Controls, change: (Controls) -> Unit) {
         StyledSwitch(false, null, enabled = false, showOffMark = options.offMark,
             cornerPercent = options.switchCorners)
     }
-    ProfileSlider(R.string.design_tile_size, options.tileIconDp, 32, " dp", 18) {
-        change(options.copy(tileIconDp = it))
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        val symbols = tk.glucodata.ui.symbols.Symbols
-        for (glyph in listOf(symbols.PaletteFilled, symbols.SettingsFilled, symbols.MedicationFilled)) {
-            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    Icon(glyph, null, Modifier.size(options.tileIconDp.dp))
-                }
-            }
-        }
-    }
-    Surface(shape = RoundedCornerShape(options.buttons), color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary) {
-        Text(stringResource(R.string.design_sample), Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
-    }
+
 }
 
 @Composable
@@ -162,8 +172,6 @@ internal fun OptionsGroup(
         R.string.design_style_colors -> Symbols.PaletteFilled
         R.string.design_text_layout -> Symbols.WidthFullFilled
         R.string.design_geometry -> Symbols.CropSquareFilled
-        R.string.design_fab -> Symbols.AddCircle
-        R.string.design_toolbar -> Symbols.SpaceDashboardFilled
         R.string.design_inputs -> Symbols.TuneFilled
         R.string.design_motion -> Symbols.SpeedFilled
         else -> Symbols.VibrationFilled
@@ -180,9 +188,7 @@ internal fun OptionsGroup(
                     else skin.label + " · " + androidx.compose.ui.res.stringArrayResource(R.array.design_accents)[profile.accent.ordinal]
                 }
                 PersonalizationGroup.TEXT -> stringResource(R.string.design_text_summary, c.textPercent, c.headingPercent)
-                PersonalizationGroup.GEOMETRY -> stringResource(R.string.design_corners) + " · ${c.corners}%"
-                PersonalizationGroup.FAB -> stringResource(R.string.design_fab_scale) + " · ${c.fabScale}%"
-                PersonalizationGroup.TOOLBAR -> stringResource(R.string.design_bar_summary, c.barTitlePercent, c.navIconDp)
+                PersonalizationGroup.LAYOUT -> stringResource(R.string.design_tile_size) + " · ${c.tileIconDp} dp"
                 PersonalizationGroup.INPUTS -> stringResource(R.string.design_slider_height) + " · ${c.sliderPercent}%"
                 PersonalizationGroup.MOTION -> stringResource(R.string.design_speed) + " · ${c.animationSpeed}%"
                 PersonalizationGroup.HAPTICS -> stringResource(R.string.design_feedback_summary,

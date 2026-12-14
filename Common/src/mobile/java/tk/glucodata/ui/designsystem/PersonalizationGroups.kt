@@ -6,9 +6,7 @@ import tk.glucodata.R
 internal enum class PersonalizationGroup(val label: Int) {
     STYLE(R.string.design_style_colors),
     TEXT(R.string.design_text_layout),
-    GEOMETRY(R.string.design_geometry),
-    FAB(R.string.design_fab),
-    TOOLBAR(R.string.design_toolbar),
+    LAYOUT(R.string.design_geometry),
     INPUTS(R.string.design_inputs),
     MOTION(R.string.design_motion),
     HAPTICS(R.string.haptics)
@@ -31,17 +29,16 @@ internal fun AppearanceProfile.replaceDisabledFrom(source: AppearanceProfile): A
             PersonalizationGroup.STYLE -> c.copy(customAccent = s.customAccent)
             PersonalizationGroup.TEXT -> c.copy(
                 textPercent = s.textPercent, headingPercent = s.headingPercent)
-            PersonalizationGroup.GEOMETRY -> c.copy(
+            PersonalizationGroup.LAYOUT -> c.copy(
                 corners = s.corners, buttons = s.buttons, checkmark = s.checkmark, offMark = s.offMark,
                 switchCorners = s.switchCorners, tileIconDp = s.tileIconDp,
                 settingsBorderDp = s.settingsBorderDp, settingsShadowDp = s.settingsShadowDp,
                 contentBorderDp = s.contentBorderDp, contentShadowDp = s.contentShadowDp,
-                glucoseRadius = s.glucoseRadius, sensorRadius = s.sensorRadius)
-            PersonalizationGroup.FAB -> c.copy(fabScale = s.fabScale, fabTone = s.fabTone, fabSpin = s.fabSpin)
-            PersonalizationGroup.TOOLBAR -> c.copy(
+                glucoseRadius = s.glucoseRadius, sensorRadius = s.sensorRadius,
+                fabTone = s.fabTone, fabSpin = s.fabSpin,
                 barTitlePercent = s.barTitlePercent, barBold = s.barBold, barSolid = s.barSolid,
                 barDivider = s.barDivider,
-                navIconDp = s.navIconDp, navLabels = s.navLabels, selectedLabelOnly = s.selectedLabelOnly)
+                navLabels = s.navLabels, selectedLabelOnly = s.selectedLabelOnly)
             PersonalizationGroup.INPUTS -> c.copy(sliderPercent = s.sliderPercent, choicePercent = s.choicePercent)
             PersonalizationGroup.MOTION -> c.copy(motion = s.motion, animationSpeed = s.animationSpeed, iconMotion = s.iconMotion)
             PersonalizationGroup.HAPTICS -> c

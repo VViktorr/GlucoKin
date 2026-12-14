@@ -75,7 +75,7 @@ fun TabIcon(
     val speed = options.animationSpeed / 100f
     if (options.iconMotion == 0) {
         androidx.compose.material3.Icon(if (isSelected) selectedIcon else unselectedIcon,
-            description, modifier.size(options.navIconDp.dp))
+            description, modifier.size(options.tileIconDp.dp))
         return
     }
     val outlined = rememberVectorPainter(unselectedIcon)
@@ -121,7 +121,7 @@ fun TabIcon(
 
     Spacer(
         modifier = modifier
-            .size(options.navIconDp.dp)
+            .size(options.tileIconDp.dp)
             .semantics {
                 contentDescription = description
                 role = Role.Image

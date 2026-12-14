@@ -133,8 +133,22 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         }
                     }
                     SectionLabel(stringResource(R.string.design_section_controls))
-                    OptionsGroup(PersonalizationGroup.GEOMETRY, profile, ::toggle) {
+                    OptionsGroup(PersonalizationGroup.LAYOUT, profile, ::toggle) {
                         ShapeOptions(options) { update(profile.copy(controls = it)) }
+                        LayoutHeading(R.string.design_toolbar)
+                        ToolbarOptions(options) { update(profile.copy(controls = it)) }
+                        Text(labels[Area.NAV.ordinal], style = MaterialTheme.typography.titleSmall)
+                        ProfileToggle(R.string.design_nav_labels, options.navLabels, options.checkmark) {
+                            update(profile.copy(controls = options.copy(navLabels = it)))
+                        }
+                        if (options.navLabels) ProfileToggle(R.string.design_active_label, options.selectedLabelOnly, options.checkmark) {
+                            update(profile.copy(controls = options.copy(selectedLabelOnly = it)))
+                        }
+                        LayoutHeading(R.string.design_fab)
+                        MaterialTheme(colorScheme = skin.appPalette(dark, tk.glucodata.ui.phoneColorScheme(dark), accent, options)) {
+                            FabOptions(options) { update(profile.copy(controls = it)) }
+                        }
+                        LayoutHeading(R.string.design_glucose_bars)
                         for (area in listOf(Area.HERO, Area.BARS)) {
                             val glucose = area == Area.HERO
                             Text(labels[area.ordinal], style = MaterialTheme.typography.titleSmall)
@@ -148,24 +162,6 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             }
                             if (radius >= 0) ProfileSlider(R.string.design_base_radius, radius, 32, " dp", change = ::setRadius)
                             if (glucose) Text(stringResource(R.string.design_trend), style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                    OptionsGroup(PersonalizationGroup.FAB, profile, ::toggle) {
-                        MaterialTheme(colorScheme = skin.appPalette(dark, tk.glucodata.ui.phoneColorScheme(dark), accent, options)) {
-                            FabOptions(options) { update(profile.copy(controls = it)) }
-                        }
-                    }
-                    OptionsGroup(PersonalizationGroup.TOOLBAR, profile, ::toggle) {
-                        ToolbarOptions(options) { update(profile.copy(controls = it)) }
-                        Text(labels[Area.NAV.ordinal], style = MaterialTheme.typography.titleSmall)
-                        ProfileSlider(R.string.design_nav_size, options.navIconDp, 28, " dp", 18) {
-                            update(profile.copy(controls = options.copy(navIconDp = it)))
-                        }
-                        ProfileToggle(R.string.design_nav_labels, options.navLabels, options.checkmark) {
-                            update(profile.copy(controls = options.copy(navLabels = it)))
-                        }
-                        if (options.navLabels) ProfileToggle(R.string.design_active_label, options.selectedLabelOnly, options.checkmark) {
-                            update(profile.copy(controls = options.copy(selectedLabelOnly = it)))
                         }
                     }
                     OptionsGroup(PersonalizationGroup.INPUTS, profile, ::toggle) {

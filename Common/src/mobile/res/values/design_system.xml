@@ -35,7 +35,7 @@
     <string name="design_black">AMOLED black</string>
     <string name="design_style_colors">Style and colors</string>
     <string name="design_style">Interface style</string>
-    <string name="design_geometry">Shapes</string>
+    <string name="design_geometry">Layout and shapes</string>
     <string name="design_corners">Card rounding</string>
     <string name="design_buttons">Button rounding</string>
     <string name="design_switch">Check mark on enabled switches</string>
@@ -57,8 +57,7 @@
     <string name="theme_store_undo">Undo profile change</string>
     <string name="design_switch_corners">Switch rounding</string>
     <string name="design_switch_sample">Try the switch</string>
-    <string name="design_tile_size">Card icon size</string>
-    <string name="design_nav_size">Navigation icon size</string>
+    <string name="design_tile_size">Icon size</string>
     <string name="design_inputs">Sliders and selection controls</string>
     <string name="design_slider_height">Slider height</string>
     <string name="design_choice_size">Selection indicator size</string>
@@ -82,8 +81,7 @@
     <string name="design_bar_bold">Bold title</string>
     <string name="design_bar_solid">Always show bar background</string>
     <string name="design_bar_divider">Divider below the bar</string>
-    <string name="design_fab">FAB buttons</string>
-    <string name="design_fab_scale">Icon size</string>
+    <string name="design_fab">Floating action button</string>
     <string name="design_fab_spin">Rotate the journal icon when opening</string>
     <string name="design_fab_default">Default</string>
     <string name="design_fab_bold">Strong accent</string>
@@ -104,6 +102,8 @@
     <string name="design_section_controls">Controls and motion</string>
     <string name="design_use_defaults">Using defaults</string>
     <string name="design_text_summary">Text %1$d%% · Headings %2$d%%</string>
-    <string name="design_bar_summary">Title %1$d%% · Icons %2$d dp</string>
     <string name="design_feedback_summary">%1$d of 3 enabled</string>
+    <string name="design_cards">Cards</string>
+    <string name="design_button_group">Buttons and switches</string>
+    <string name="design_glucose_bars">Glucose and sensor bars</string>
 </resources>

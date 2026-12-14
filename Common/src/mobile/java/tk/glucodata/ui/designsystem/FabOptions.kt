@@ -34,12 +34,12 @@ internal fun fabColors(options: Controls = effectControls(), secondaryDefault: B
 
 @Composable
 internal fun Modifier.fabIconScale(): Modifier {
-    val factor = effectControls().fabScale / 100f
+    val factor = effectControls().tileIconDp / 24f
     return if (factor == 1f) this else graphicsLayer { scaleX = factor; scaleY = factor }
 }
 
 internal fun Modifier.journalFabMotion(options: Controls, progress: () -> Float) = graphicsLayer {
-    scaleX = options.fabScale / 100f
+    scaleX = options.tileIconDp / 24f
     scaleY = scaleX
     rotationZ = if (options.fabSpin && options.iconMotion != 0) 90f * progress() else 0f
 }
@@ -58,9 +58,6 @@ internal fun FabOptions(options: Controls, change: (Controls) -> Unit) {
                 Text(stringResource(label), Modifier.padding(start = 12.dp))
             }
         }
-    }
-    ProfileSlider(R.string.design_fab_scale, options.fabScale, 120, "%", 80) {
-        change(options.copy(fabScale = it))
     }
     ProfileToggle(R.string.design_fab_spin, options.fabSpin && options.iconMotion != 0,
         options.checkmark, enabled = options.iconMotion != 0) { change(options.copy(fabSpin = it)) }

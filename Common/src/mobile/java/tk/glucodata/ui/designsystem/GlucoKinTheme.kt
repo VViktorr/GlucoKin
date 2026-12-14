@@ -53,7 +53,6 @@ internal object Design {
             navLabels = (values["navLabels"] as? Boolean) ?: defaults.navLabels,
             switchCorners = (values["switchCorners"] as? Int)?.takeIf { it in 0..50 } ?: defaults.switchCorners,
             tileIconDp = (values["tileIconDp"] as? Int)?.takeIf { it in 18..32 } ?: defaults.tileIconDp,
-            navIconDp = (values["navIconDp"] as? Int)?.takeIf { it in 18..28 } ?: defaults.navIconDp,
             sliderPercent = (values["sliderPercent"] as? Int)?.takeIf { it in inputScaleRange } ?: defaults.sliderPercent,
             choicePercent = (values["choicePercent"] as? Int)?.takeIf { it in inputScaleRange } ?: defaults.choicePercent,
             settingsBorderDp = (values["settingsBorderDp"] as? Int)?.takeIf { it in 0..3 } ?: defaults.settingsBorderDp,
@@ -69,7 +68,6 @@ internal object Design {
             barSolid = (values["barSolid"] as? Boolean) ?: defaults.barSolid,
             barDivider = (values["barDivider"] as? Boolean) ?: defaults.barDivider,
             fabTone = (values["fabTone"] as? Int)?.takeIf { it in 0..3 } ?: defaults.fabTone,
-            fabScale = (values["fabScale"] as? Int)?.takeIf { it in 80..120 } ?: defaults.fabScale,
             fabSpin = (values["fabSpin"] as? Boolean) ?: defaults.fabSpin,
         )
     }
@@ -109,7 +107,7 @@ internal object Design {
             .putBoolean("navLabels", options.navLabels)
             .putInt("switchCorners", options.switchCorners)
             .putInt("tileIconDp", options.tileIconDp)
-            .putInt("navIconDp", options.navIconDp)
+            .remove("navIconDp").remove("fabScale")
             .putInt("sliderPercent", options.sliderPercent)
             .putInt("choicePercent", options.choicePercent)
             .putInt("settingsBorderDp", options.settingsBorderDp)
@@ -126,7 +124,6 @@ internal object Design {
             .putBoolean("barDivider", options.barDivider)
             .remove("actionCorners").remove("actionPressed")
             .putInt("fabTone", options.fabTone)
-            .putInt("fabScale", options.fabScale)
             .putBoolean("fabSpin", options.fabSpin).apply()
         controls = options
         accent = color

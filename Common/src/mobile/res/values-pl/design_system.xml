@@ -35,7 +35,7 @@
     <string name="design_black">Czerń AMOLED</string>
     <string name="design_style_colors">Styl i kolory</string>
     <string name="design_style">Styl interfejsu</string>
-    <string name="design_geometry">Kształty</string>
+    <string name="design_geometry">Układ i kształty</string>
     <string name="design_corners">Zaokrąglenie kart</string>
     <string name="design_buttons">Zaokrąglenie przycisków</string>
     <string name="design_switch">Znacznik ✓ na włączonych przełącznikach</string>
@@ -57,8 +57,7 @@
     <string name="theme_store_undo">Cofnij zmianę profilu</string>
     <string name="design_switch_corners">Zaokrąglenie przełączników</string>
     <string name="design_switch_sample">Wypróbuj przełącznik</string>
-    <string name="design_tile_size">Rozmiar ikon na kartach</string>
-    <string name="design_nav_size">Rozmiar ikon nawigacji</string>
+    <string name="design_tile_size">Rozmiar ikon</string>
     <string name="design_inputs">Suwaki i pola wyboru</string>
     <string name="design_slider_height">Wysokość suwaków</string>
     <string name="design_choice_size">Rozmiar symboli wyboru</string>
@@ -82,8 +81,7 @@
     <string name="design_bar_bold">Pogrubiony tytuł</string>
     <string name="design_bar_solid">Zawsze pokazuj tło paska</string>
     <string name="design_bar_divider">Linia pod paskiem</string>
-    <string name="design_fab">Przyciski FAB</string>
-    <string name="design_fab_scale">Wielkość ikony</string>
+    <string name="design_fab">Przycisk akcji</string>
     <string name="design_fab_spin">Obrót ikony przy rozwijaniu menu dziennika</string>
     <string name="design_fab_default">Domyślny</string>
     <string name="design_fab_bold">Mocny akcent</string>
@@ -104,6 +102,8 @@
     <string name="design_section_controls">Elementy i animacje</string>
     <string name="design_use_defaults">Ustawienia domyślne</string>
     <string name="design_text_summary">Tekst %1$d%% · Nagłówki %2$d%%</string>
-    <string name="design_bar_summary">Tytuł %1$d%% · Ikony %2$d dp</string>
     <string name="design_feedback_summary">Włączone %1$d z 3</string>
+    <string name="design_cards">Karty</string>
+    <string name="design_button_group">Przyciski i przełączniki</string>
+    <string name="design_glucose_bars">Belki glukozy i czujnika</string>
 </resources>
