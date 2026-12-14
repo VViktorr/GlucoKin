@@ -54,7 +54,6 @@
     <string name="design_custom_accent">Własny kolor</string>
     <string name="design_custom_hint">Dla czytelności aplikacja dopasowuje jasność akcentu do tła.</string>
     <string name="design_nav_labels">Pokaż podpisy ikon nawigacji</string>
-    <string name="theme_store_undo">Cofnij zmianę profilu</string>
     <string name="design_switch_corners">Zaokrąglenie przełączników</string>
     <string name="design_switch_sample">Wypróbuj przełącznik</string>
     <string name="design_tile_size">Rozmiar ikon</string>
@@ -89,8 +88,6 @@
     <string name="design_fab_alt">Kontrastowy akcent</string>
     <string name="design_copy_skin">Kopiuj skórkę z…</string>
     <string name="design_reset_section">Resetuj sekcję „%1$s”</string>
-    <string name="design_compare">Przytrzymaj, aby porównać</string>
-    <string name="design_original">Zapisany wygląd</string>
     <string name="design_simulate">Symuluj glukozę i trend</string>
     <string name="design_sim_value">Glukoza w podglądzie</string>
     <string name="design_sim_trend">Trend w podglądzie · %1$+.1f mg/dL/min</string>

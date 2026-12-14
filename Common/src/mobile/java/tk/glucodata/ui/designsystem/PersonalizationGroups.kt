@@ -18,10 +18,10 @@ internal fun AppearanceProfile.groupEnabled(group: PersonalizationGroup): Boolea
 internal fun AppearanceProfile.toggleGroup(group: PersonalizationGroup, enabled: Boolean): AppearanceProfile =
     copy(disabledGroups = if (enabled) disabledGroups - group else disabledGroups + group)
 
-// Use the same field mapping to apply defaults and to restore only the dormant
-// fields after an edit. Other groups can be edited without touching these values.
-internal fun AppearanceProfile.replaceDisabledFrom(source: AppearanceProfile): AppearanceProfile {
+// Disabling a section discards its overrides, including values from older profiles.
+internal fun AppearanceProfile.effectiveProfile(): AppearanceProfile {
     if (disabledGroups.isEmpty()) return this
+    val source = AppearanceProfile(mode, font, compact = false)
     val s = source.controls
     var c = controls
     for (group in disabledGroups) {
@@ -51,6 +51,3 @@ internal fun AppearanceProfile.replaceDisabledFrom(source: AppearanceProfile): A
         tileFeedback = source.tileFeedback, navigationFeedback = source.navigationFeedback,
         chartFeedback = source.chartFeedback) else result
 }
-
-internal fun AppearanceProfile.effectiveProfile(): AppearanceProfile =
-    replaceDisabledFrom(AppearanceProfile(mode, font, compact = false))

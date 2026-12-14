@@ -16,8 +16,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalView
 import android.view.HapticFeedbackConstants
 import tk.glucodata.ui.playUiTick
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -26,7 +24,6 @@ import tk.glucodata.ui.util.GlucoseFormatter
 import tk.glucodata.ui.components.sliderDrawing
 import kotlin.math.roundToInt
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -65,25 +62,31 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
     val currentFont = tk.glucodata.rememberAppFont()
     val initial = AppearanceProfile(mode, currentFont, LocalCompactLists.current, Design.styles, Design.accent, Design.controls,
         phoneUiFlag("tile_feedback", true), phoneUiFlag("navigation_feedback", true), phoneUiFlag("chart_feedback", true))
-    var savedDraft by rememberSaveable(stateSaver = Saver<AppearanceProfile, String>(
-        save = { it.encode() }, restore = { runCatching { initial.importProfile(it) }.getOrNull() }
-    )) { mutableStateOf(Design.restoreGroups(initial)) }
-    var previousDraft by rememberSaveable { mutableStateOf<String?>(null) }
-    val profile = remember(savedDraft) { savedDraft.effectiveProfile() }
+    var profile by remember { mutableStateOf(Design.restoreGroups(initial)) }
     val draft = profile.styles
     val accent = profile.accent
     val options = profile.controls
     val dark = phoneDarkTheme(profile.mode)
     val skin = draft[Area.APP] ?: Skin.CLASSIC
     fun update(next: AppearanceProfile) {
-        savedDraft = next.replaceDisabledFrom(savedDraft)
+        val active = next.effectiveProfile()
+        val previous = profile
+        if (active == previous) return
+        profile = active
+        if (active.compact != previous.compact || active.tileFeedback != previous.tileFeedback ||
+            active.navigationFeedback != previous.navigationFeedback || active.chartFeedback != previous.chartFeedback) {
+            context.getSharedPreferences(context.packageName + "_preferences", 0)
+                .edit().putBoolean("compact_lists", active.compact)
+                .putBoolean("tile_feedback", active.tileFeedback)
+                .putBoolean("navigation_feedback", active.navigationFeedback)
+                .putBoolean("chart_feedback", active.chartFeedback).apply()
+        }
+        Design.save(active)
+        if (active.font != previous.font) FontCatalog.select(context, active.font)
+        if (active.mode != previous.mode) changeMode(active.mode)
     }
     fun toggle(group: PersonalizationGroup, enabled: Boolean) {
-        savedDraft = savedDraft.toggleGroup(group, enabled)
-    }
-    fun editSection(next: AppearanceProfile) {
-        if (next != profile) previousDraft = savedDraft.encode()
-        update(next)
+        update(profile.toggleGroup(group, enabled))
     }
     val scroll = rememberScrollState()
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -91,12 +94,6 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll.scrollsUnderTopBar()).padding(vertical = listSpacing(8.dp, 4.dp)),
                     verticalArrangement = Arrangement.spacedBy(listSpacing(4.dp, 2.dp))) {
-                    previousDraft?.let { previous ->
-                        TextButton(onClick = {
-                            savedDraft = initial.importProfile(previous)
-                            previousDraft = null
-                        }) { Text(stringResource(R.string.theme_store_undo)) }
-                    }
                     SectionLabel(stringResource(R.string.design_section_look))
                     DisplayOptions(profile, ::update)
                     OptionsGroup(PersonalizationGroup.STYLE, profile, ::toggle) {
@@ -114,7 +111,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             StyledDropdownMenu(expanded=choices,onDismissRequest={ choices=false }) {
                                 Skin.entries.forEach { option ->
                                     DropdownMenuItem(text={ Text(option.label) },
-                                        onClick={ editSection(profile.copy(styles = draft + (Area.APP to option))); choices=false })
+                                        onClick={ update(profile.copy(styles = draft + (Area.APP to option))); choices=false })
                                 }
                             }
                         }
@@ -124,7 +121,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                                 update(profile.copy(accent = value, controls = options.copy(customAccent = seed)))
                             }
                         }
-                        InteractivePreview(Area.APP, profile, initial, model, AlarmSample.LOW)
+                        InteractivePreview(Area.APP, profile, model, AlarmSample.LOW)
                     }
                     OptionsGroup(PersonalizationGroup.TEXT, profile, ::toggle) {
                         TextSizeOptions(options) { update(profile.copy(controls = it)) }
@@ -188,59 +185,38 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = close) { Text(stringResource(R.string.cancel)) }
-                    Button(onClick = {
-                        if (profile.font != currentFont) FontCatalog.select(context, profile.font)
-                        context.getSharedPreferences(context.packageName + "_preferences", 0)
-                            .edit().putBoolean("compact_lists", profile.compact)
-                            .putBoolean("tile_feedback", profile.tileFeedback)
-                            .putBoolean("navigation_feedback", profile.navigationFeedback)
-                            .putBoolean("chart_feedback", profile.chartFeedback).apply()
-                        if (profile.mode != mode) changeMode(profile.mode)
-                        Design.save(savedDraft)
-                        close()
-                    }) { Text(stringResource(R.string.save)) }
-                }
+
             }
         }
     }
 }
 
-// Keep slider ticks and press-to-compare local to the preview.
+// Keep slider ticks local to the preview.
 @Composable
 private fun InteractivePreview(
     selected: Area,
     profile: AppearanceProfile,
-    initial: AppearanceProfile,
     model: tk.glucodata.ui.viewmodel.DashboardViewModel,
     alarm: AlarmSample
 ) {
     var sample by rememberSaveable { mutableIntStateOf(120) }
     var slope by rememberSaveable { mutableIntStateOf(0) }
     var simulate by rememberSaveable { mutableStateOf(false) }
-    val comparison = remember { MutableInteractionSource() }
-    val held by comparison.collectIsPressedAsState()
-    val shown = if (held) initial else profile
-    val shownSkin = shown.styles[selected] ?: shown.styles[Area.APP] ?: Skin.CLASSIC
-    val previewDark = selected == Area.ALARMS || phoneDarkTheme(shown.mode)
-    val previewOptions = if (selected == Area.ALARMS) Controls(corners = shown.controls.corners) else shown.controls
+    val shownSkin = profile.styles[selected] ?: profile.styles[Area.APP] ?: Skin.CLASSIC
+    val previewDark = selected == Area.ALARMS || phoneDarkTheme(profile.mode)
+    val previewOptions = if (selected == Area.ALARMS) Controls(corners = profile.controls.corners) else profile.controls
     CompositionLocalProvider(LocalBaseDark provides previewDark, LocalAppDarkTheme provides previewDark,
-        LocalCompactLists provides shown.compact, LocalSkin provides shownSkin, LocalPreviewControls provides previewOptions) {
+        LocalCompactLists provides profile.compact, LocalSkin provides shownSkin, LocalPreviewControls provides previewOptions) {
         val preview = if (selected == Area.ALARMS)
             alarmColors(shownSkin, tk.glucodata.ui.severityColorScheme(alarm.severity))
-        else areaPalette(selected, shownSkin, shown.accent, previewOptions)
+        else areaPalette(selected, shownSkin, profile.accent, previewOptions)
         MaterialTheme(colorScheme = preview, shapes = shownSkin.shapes(),
             motionScheme = shownSkin.controlMotion(previewOptions),
-            typography = shownSkin.typography(shown.font, previewOptions)) {
+            typography = shownSkin.typography(profile.font, previewOptions)) {
             StylePreview(selected, shownSkin, model, alarm, previewOptions,
                 if (simulate) sample else null, slope / 10f)
             ContrastNotice()
         }
-    }
-    if (profile != initial) OutlinedButton(onClick = {}, interactionSource = comparison,
-        modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(if (held) R.string.design_original else R.string.design_compare))
     }
     if (selected == Area.HERO || selected == Area.CHART) {
         ProfileToggle(R.string.design_simulate, simulate, profile.controls.checkmark) { simulate = it }

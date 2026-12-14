@@ -83,18 +83,24 @@ internal object Design {
         private set
     fun skin(area: Area) = styles[area] ?: styles[Area.APP] ?: Skin.CLASSIC
     fun restoreGroups(active: AppearanceProfile): AppearanceProfile {
-        val raw = prefs.getString("inactiveOptions", null) ?: return active
-        val saved = runCatching { active.importProfile(raw) }.getOrNull() ?: return active
-        return active.copy(disabledGroups = saved.disabledGroups).replaceDisabledFrom(saved)
+        val disabled = prefs.getStringSet("disabledGroups", null)?.let { names ->
+            PersonalizationGroup.entries.filterTo(mutableSetOf()) { it.name in names }
+        } ?: prefs.getString("inactiveOptions", null)?.let { raw ->
+            runCatching { active.importProfile(raw).disabledGroups }.getOrNull()
+        }.orEmpty()
+        return active.copy(disabledGroups = disabled).effectiveProfile()
     }
 
-    fun save(profile: AppearanceProfile) {
-        val active = profile.effectiveProfile()
+    private val widgetHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    private val refreshWidgets = Runnable { tk.glucodata.widgets.WidgetConfigStore.refreshAppearance(Applic.app) }
+
+    fun save(active: AppearanceProfile) {
         val values = active.styles
         val color = active.accent
         val options = active.controls
-        val editor = prefs.edit().clear()
-        if (profile.disabledGroups.isNotEmpty()) editor.putString("inactiveOptions", profile.encode())
+        val editor = prefs.edit().remove("inactiveOptions")
+            .putStringSet("disabledGroups", active.disabledGroups.map { it.name }.toSet())
+        Area.entries.forEach { if (it !in values) editor.remove(it.name) }
         values.forEach { (area,skin) -> editor.putString(area.name,skin.name) }
         editor.putString("accent", color.name).putInt("corners", options.corners)
             .putInt("buttons", options.buttons).putBoolean("checkmark", options.checkmark)
@@ -128,7 +134,9 @@ internal object Design {
         controls = options
         accent = color
         styles = values.toMap()
-        tk.glucodata.widgets.WidgetConfigStore.refreshAppearance(Applic.app)
+        // Coalesce widget renders during slider drags, even if the dialog closes.
+        widgetHandler.removeCallbacks(refreshWidgets)
+        widgetHandler.postDelayed(refreshWidgets, 300L)
     }
 
 }
