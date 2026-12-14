@@ -19,7 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import tk.glucodata.ui.components.AppIcon as Icon
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -51,16 +51,20 @@ fun StyledSwitch(
     )
     val mark: (@Composable () -> Unit)? = if ((checked && showCheckmark) || (!checked && showOffMark)) {
         {
+            val symbol = if (checked) Symbols.CheckFilled else Symbols.CloseFilled
+            val tint = when {
+                checked && enabled -> colors.checkedIconColor
+                checked -> colors.disabledCheckedIconColor
+                enabled -> colors.uncheckedIconColor
+                else -> colors.disabledUncheckedIconColor
+            }
+            // The switch owns the gesture and the timing of its thumb mark.
             Icon(
-                imageVector = if (checked) Symbols.CheckFilled else Symbols.CloseFilled,
+                imageVector = symbol,
                 contentDescription = null,
-                modifier = Modifier.size(SwitchDefaults.IconSize),
-                tint = when {
-                    checked && enabled -> colors.checkedIconColor
-                    checked -> colors.disabledCheckedIconColor
-                    enabled -> colors.uncheckedIconColor
-                    else -> colors.disabledUncheckedIconColor
-                }
+                modifier = Modifier.size(SwitchDefaults.IconSize)
+                    .iconMotion(symbol.name, checked, tint, controlMark = true),
+                tint = tint
             )
         }
     } else null
