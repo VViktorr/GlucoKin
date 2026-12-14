@@ -87,15 +87,15 @@ fun ExpandableSettingsCard(
                     .heightIn(min = listSpacing(72.dp, 56.dp))
                     .padding(horizontal = LocalSkin.current.spacing, vertical = listSpacing(16.dp, 6.dp)),
                 trailingContent = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (onCustomizationChange != null) {
-                            StyledSwitch(
-                                checked = customizationEnabled,
-                                onCheckedChange = onCustomizationChange,
-                                modifier = Modifier.semantics { contentDescription = title }
-                            )
-                            Spacer(Modifier.width(8.dp))
-                        }
+                    if (onCustomizationChange != null) {
+                        NavSwitchControls(
+                            checked = customizationEnabled,
+                            onCheckedChange = onCustomizationChange,
+                            label = title,
+                            arrowModifier = Modifier.graphicsLayer { rotationZ = chevronRotation / 2f },
+                            arrowEnabled = customizationEnabled
+                        )
+                    } else {
                         Icon(
                             imageVector = Symbols.ExpandMoreFilled,
                             contentDescription = null,
@@ -116,7 +116,7 @@ fun ExpandableSettingsCard(
                             text = summary,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = if (onCustomizationChange == null) 1 else Int.MAX_VALUE,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -402,24 +402,41 @@ fun SettingsNavSwitchItem(
         modifier = modifier,
         searchAnchor = searchAnchor,
         trailingContent = {
-            Icon(
-                imageVector = Symbols.ChevronRightFilled,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.width(8.dp))
-            VerticalDivider(
-                modifier = Modifier.height(30.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
-            )
-            Spacer(Modifier.width(8.dp))
-            StyledSwitch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                enabled = switchEnabled
-            )
+            NavSwitchControls(checked, onCheckedChange, title, switchEnabled)
         }
     )
+}
+
+@Composable
+private fun NavSwitchControls(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    label: String,
+    switchEnabled: Boolean = true,
+    arrowModifier: Modifier = Modifier,
+    arrowEnabled: Boolean = true,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val tint = MaterialTheme.colorScheme.onSurfaceVariant
+        Icon(
+            imageVector = Symbols.ChevronRightFilled,
+            contentDescription = null,
+            modifier = arrowModifier,
+            tint = if (arrowEnabled) tint else tint.copy(alpha = .38f)
+        )
+        Spacer(Modifier.width(8.dp))
+        VerticalDivider(
+            modifier = Modifier.height(30.dp),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+        )
+        Spacer(Modifier.width(8.dp))
+        StyledSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = switchEnabled,
+            modifier = Modifier.semantics { contentDescription = label }
+        )
+    }
 }
 
 @Composable
