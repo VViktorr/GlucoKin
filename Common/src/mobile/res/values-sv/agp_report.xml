@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_style_libreview" formatted="false">LibreView-stil</string>
+    <string name="lv_report_no_data" formatted="false">Inga glukosdata för vald period.</string>
+    <string name="lv_report_no_data_short" formatted="false">Inga data</string>
+    <string name="lv_report_title" formatted="false">AGP-rapport</string>
+    <string name="lv_report_snapshot" formatted="false">Översikt</string>
+    <string name="lv_report_daily_trends" formatted="false">Dagliga trender</string>
+    <string name="lv_report_statistics" formatted="false">GLUKOSSTATISTIK</string>
+    <string name="lv_report_ranges" formatted="false">GLUKOSINTERVALL</string>
+    <string name="lv_report_coverage" formatted="false">Beräknad sensoraktivitet</string>
+    <string name="lv_report_readings" formatted="false">Glukosvärden</string>
+    <string name="lv_report_mean" formatted="false">Medelglukos</string>
+    <string name="lv_report_variability" formatted="false">Glukosvariation (CV)</string>
+    <string name="lv_report_target" formatted="false">Målområde</string>
+    <string name="lv_report_thresholds" formatted="false">Gränserna följer appens inställningar.</string>
+    <string name="lv_report_very_high" formatted="false">Mycket högt</string>
+    <string name="lv_report_high" formatted="false">Högt</string>
+    <string name="lv_report_low" formatted="false">Lågt</string>
+    <string name="lv_report_very_low" formatted="false">Mycket lågt</string>
+    <string name="lv_report_profile" formatted="false">Ambulatorisk glukosprofil (AGP)</string>
+    <string name="lv_report_percentiles" formatted="false">Median (50%) och percentilerna 25–75 och 5–95 per 15 minuter.</string>
+    <string name="lv_report_daily_profiles" formatted="false">Dagliga glukosprofiler</string>
+    <string name="lv_report_last_14" formatted="false">Högst de senaste 14 kalenderdagarna i vald period.</string>
+    <string name="lv_report_footer" formatted="false">GlucoKin | Rapport från registrerade glukosvärden och dagboksinlägg.</string>
+    <string name="lv_report_method" formatted="false">Procenttalen visar andelen mätvärden. Tiderna räknas om till 24 timmar. Luckor fylls inte i.</string>
+    <string name="lv_report_glucose" formatted="false">Glukos</string>
+    <string name="lv_report_above" formatted="false">Över målområdet</string>
+    <string name="lv_report_below" formatted="false">Under målområdet</string>
+    <string name="lv_report_low_events" formatted="false">Låga glukosvärden</string>
+    <string name="lv_report_event_count" formatted="false">Antal episoder</string>
+    <string name="lv_report_median_duration" formatted="false">Episodernas medianlängd</string>
+    <string name="lv_report_sensor_use" formatted="false">Sensoranvändning</string>
+    <string name="lv_report_days_with_data" formatted="false">Dagar med data</string>
+    <string name="lv_report_journal" formatted="false">REGISTRERADE KOLHYDRATER OCH INSULIN</string>
+    <string name="lv_report_carbs" formatted="false">Registrerade kolhydrater (g/dag)</string>
+    <string name="lv_report_insulin" formatted="false">Registrerat insulin (enheter/dag)</string>
+    <string name="lv_report_units" formatted="false">E</string>
+    <string name="lv_report_journal_note" formatted="false">Endast registrerade mängder ingår. Saknade poster betyder inte att intag eller dos var noll.</string>
+    <string name="lv_report_journal_note_2" formatted="false">Dagsmängderna är summorna delade med antalet valda dagar. De är inga behandlingsråd.</string>
+    <string name="lv_report_two_hour" formatted="false">MEDELGLUKOS PER TVÅTIMMARSPERIOD</string>
+    <string name="lv_report_recorded_trends" formatted="false">REGISTRERADE DAGSMÄNGDER PER TVÅTIMMARSPERIOD</string>
+    <string name="lv_group_insights" formatted="false">Analys av glukosmönster</string>
+    <string name="lv_group_weekly" formatted="false">Veckoöversikt</string>
+    <string name="lv_group_monthly" formatted="false">Månadsöversikt</string>
+    <string name="lv_group_daily_log" formatted="false">Dagslogg</string>
+    <string name="lv_group_meals" formatted="false">Glukosmönster vid måltider</string>
+    <string name="lv_group_device" formatted="false">Enhetsinformation</string>
+    <string name="lv_groups_title" formatted="false">PDF-rapportgrupper</string>
+    <string name="lv_groups_all" formatted="false">Välj alla</string>
+    <string name="lv_groups_clear" formatted="false">Avmarkera alla</string>
+    <string name="lv_groups_choose" formatted="false">Välj minst en rapportgrupp.</string>
+    <string name="lv_groups_pdf_only" formatted="false">PDF med kalenderdagar och standardintervall för AGP (54/70/180/250 mg/dL). Appens mål ändras inte.</string>
+    <string name="lv_groups_day_parts" formatted="false">GLUKOS PER TID PÅ DYGNET</string>
+    <string name="lv_groups_observations" formatted="false">OBSERVATIONER</string>
+    <string name="lv_groups_no_observations" formatted="false">Inga fler observationer för perioden.</string>
+    <string name="lv_groups_mean_short" formatted="false">Medel</string>
+    <string name="lv_groups_lows_short" formatted="false">Låga</string>
+    <string name="lv_groups_markers" formatted="false">Överst i diagrammet visas registrerat insulin i lila och kolhydrater i bärnstensgult.</string>
+    <string name="lv_groups_hourly_totals" formatted="false">Per timme visas högsta och lägsta värde samt summor för insulin och kolhydrater. Saknade data (-).</string>
+    <string name="lv_groups_max" formatted="false">Max</string>
+    <string name="lv_groups_min" formatted="false">Min</string>
+    <string name="lv_groups_meal_method" formatted="false">Medelglukos före och 1, 2 och 3 timmar efter registrerad måltid.</string>
+    <string name="lv_groups_meal_table" formatted="false">Dagsmedel före och 1 timme efter måltid</string>
+    <string name="lv_groups_meal_missing" formatted="false">Endast registrerade kolhydrater. Närmaste CGM-värde inom 15 min. Saknat värde (-).</string>
+    <string name="lv_groups_morning" formatted="false">Morgon</string>
+    <string name="lv_groups_midday" formatted="false">Mitt på dagen</string>
+    <string name="lv_groups_evening" formatted="false">Kväll</string>
+    <string name="lv_groups_night" formatted="false">Natt</string>
+    <string name="lv_groups_app_version" formatted="false">Appversion</string>
+    <string name="lv_groups_phone" formatted="false">Telefon</string>
+    <string name="lv_groups_data_sources" formatted="false">SENSOR-ID I VALD HISTORIK</string>
+    <string name="lv_match_days" formatted="false">dagar</string>
+    <string name="lv_match_generated" formatted="false">Skapad</string>
+    <string name="lv_match_page" formatted="false">Sida</string>
+    <string name="lv_match_time_ranges" formatted="false">Tid i intervall</string>
+    <string name="lv_match_metrics" formatted="false">Glukosmått</string>
+    <string name="lv_match_gmi" formatted="false">Glukoshanteringsindikator (GMI)</string>
+    <string name="lv_match_agp_explanation" formatted="false">AGP sammanfattar periodens glukosvärden genom att visa medianen (50%) och andra percentiler på samma dygnsaxel.</string>
+    <string name="lv_match_daily_explanation" formatted="false">Varje profil löper från midnatt till midnatt med datumet uppe till vänster.</string>
+    <string name="lv_match_carbs" formatted="false">Kolhydrater</string>
+    <string name="lv_match_insulin" formatted="false">Insulin</string>
+    <string name="lv_match_recorded_average" formatted="false">Dagsmedel för dagar med registreringar.</string>
+    <string name="lv_match_comments" formatted="false">Kommentarer</string>
+    <string name="lv_match_missing_insulin" formatted="false">Dagar utan registrerat insulin:</string>
+    <string name="lv_match_missing_carbs" formatted="false">Dagar utan registrerade kolhydrater:</string>
+    <string name="lv_match_no_scan_log" formatted="false">Appen sparar inte skannings- eller visningshistorik.</string>
+    <string name="lv_match_settings" formatted="false">Inställningar</string>
+    <string name="lv_match_clinical_thresholds" formatted="false">Gränser för mycket lågt och mycket högt</string>
+    <string name="lv_match_method" formatted="false">Appens glukosvärden och dagbok. AGP-intervall 54/70/180/250 mg/dL. Skanningshistorik saknas.</string>
+    <string name="lv_match_mean_duration" formatted="false">Genomsnittlig episodlängd</string>
+    <string name="lv_match_scans_per_day" formatted="false">Skanningar och visningar per dag i snitt</string>
+    <string name="lv_match_goal" formatted="false">Mål:</string>
+    <string name="lv_match_standard_targets" formatted="false">Standardmål T1/T2</string>
+    <string name="lv_ref_dob" formatted="false">Födelsedatum:</string>
+    <string name="lv_ref_coverage" formatted="false">Aktiv sensortid</string>
+    <string name="lv_ref_standard" formatted="false">Mål för diabetes typ 1 eller 2</string>
+    <string name="lv_ref_mean" formatted="false">Medelglukos</string>
+    <string name="lv_ref_variability" formatted="false">Glukosvariation</string>
+    <string name="lv_ref_cv" formatted="false">Variationskoefficient i procent (CV)</string>
+    <string name="lv_ref_range" formatted="false">Målområde</string>
+    <string name="lv_ref_range_short" formatted="false">Intervall</string>
+    <string name="lv_ref_agp" formatted="false">AGP sammanfattar periodens glukosvärden genom att visa medianen (50%) och andra percentiler på samma dygnsaxel.</string>
+    <string name="lv_ref_daily" formatted="false">Varje profil löper från midnatt till midnatt med datumet uppe till vänster.</string>
+    <string name="lv_ref_median" formatted="false">Median</string>
+    <string name="lv_ref_percentiles_inner" formatted="false">Percentil 25–75</string>
+    <string name="lv_ref_percentiles_outer" formatted="false">Percentil 5–95</string>
+    <string name="lv_ref_high" formatted="false">Högt glukos</string>
+    <string name="lv_ref_low" formatted="false">Lågt glukos</string>
+    <string name="lv_ref_legend" formatted="false">Teckenförklaring</string>
+    <string name="lv_ref_recorded_insulin" formatted="false">Registrerat insulin</string>
+    <string name="lv_ref_daily_average" formatted="false">Dagsmedel</string>
+    <string name="lv_ref_glucose_short" formatted="false">Glukos</string>
+    <string name="lv_ref_insights_profile" formatted="false">Glukostrender</string>
+    <string name="lv_ref_night" formatted="false">Nattetid</string>
+    <string name="lv_ref_app" formatted="false">App</string>
+    <string name="lv_ref_version" formatted="false">Fullständig programversion</string>
+    <string name="lv_ref_os" formatted="false">Operativsystemets version</string>
+    <string name="lv_ref_phone_model" formatted="false">Telefonmodell</string>
+    <string name="lv_ref_dose_anchor_note" formatted="false">Sprutan visas vid glukoskurvan eller överst om CGM-data saknas i närheten.</string>
+</resources>

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_style_libreview" formatted="false">LibreView stili</string>
+    <string name="lv_report_no_data" formatted="false">Seçilen dönemde glikoz verisi yok.</string>
+    <string name="lv_report_no_data_short" formatted="false">Veri yok</string>
+    <string name="lv_report_title" formatted="false">AGP raporu</string>
+    <string name="lv_report_snapshot" formatted="false">Genel bakış</string>
+    <string name="lv_report_daily_trends" formatted="false">Günlük eğilimler</string>
+    <string name="lv_report_statistics" formatted="false">GLİKOZ İSTATİSTİKLERİ</string>
+    <string name="lv_report_ranges" formatted="false">GLİKOZ ARALIKLARI</string>
+    <string name="lv_report_coverage" formatted="false">Tahmini sensör etkinliği</string>
+    <string name="lv_report_readings" formatted="false">Glikoz ölçümleri</string>
+    <string name="lv_report_mean" formatted="false">Ortalama glikoz</string>
+    <string name="lv_report_variability" formatted="false">Glikoz değişkenliği (CV)</string>
+    <string name="lv_report_target" formatted="false">Hedef aralık</string>
+    <string name="lv_report_thresholds" formatted="false">Eşikler uygulama ayarlarına göre belirlenir.</string>
+    <string name="lv_report_very_high" formatted="false">Çok yüksek</string>
+    <string name="lv_report_high" formatted="false">Yüksek</string>
+    <string name="lv_report_low" formatted="false">Düşük</string>
+    <string name="lv_report_very_low" formatted="false">Çok düşük</string>
+    <string name="lv_report_profile" formatted="false">Ambulatuvar glikoz profili (AGP)</string>
+    <string name="lv_report_percentiles" formatted="false">15 dakikalık dilimlerde medyan (50%) ve 25–75 ile 5–95 yüzdelikleri.</string>
+    <string name="lv_report_daily_profiles" formatted="false">Günlük glikoz profilleri</string>
+    <string name="lv_report_last_14" formatted="false">Seçilen dönemin en fazla son 14 takvim günü.</string>
+    <string name="lv_report_footer" formatted="false">GlucoKin | Kayıtlı glikoz ölçümleri ve günlükten oluşturulan rapor.</string>
+    <string name="lv_report_method" formatted="false">Yüzdeler ölçümlerin payını gösterir. Süreler 24 saate uyarlanır. Boşluklar doldurulmaz.</string>
+    <string name="lv_report_glucose" formatted="false">Glikoz</string>
+    <string name="lv_report_above" formatted="false">Hedefin üstünde</string>
+    <string name="lv_report_below" formatted="false">Hedefin altında</string>
+    <string name="lv_report_low_events" formatted="false">Düşük glikoz olayları</string>
+    <string name="lv_report_event_count" formatted="false">Olay sayısı</string>
+    <string name="lv_report_median_duration" formatted="false">Medyan olay süresi</string>
+    <string name="lv_report_sensor_use" formatted="false">Sensör kullanımı</string>
+    <string name="lv_report_days_with_data" formatted="false">Veri olan günler</string>
+    <string name="lv_report_journal" formatted="false">KAYITLI KARBONHİDRAT VE İNSÜLİN</string>
+    <string name="lv_report_carbs" formatted="false">Kayıtlı karbonhidrat (g/gün)</string>
+    <string name="lv_report_insulin" formatted="false">Kayıtlı insülin (ünite/gün)</string>
+    <string name="lv_report_units" formatted="false">Ü</string>
+    <string name="lv_report_journal_note" formatted="false">Yalnızca kayıtlı miktarlar dahildir. Eksik kayıt, alımın veya dozun sıfır olduğu anlamına gelmez.</string>
+    <string name="lv_report_journal_note_2" formatted="false">Günlük miktarlar toplamların seçilen gün sayısına bölünmesiyle hesaplanır. Tedavi önerisi değildir.</string>
+    <string name="lv_report_two_hour" formatted="false">İKİ SAATLİK DİLİMLERDE ORTALAMA GLİKOZ</string>
+    <string name="lv_report_recorded_trends" formatted="false">İKİ SAATLİK DİLİMLERDE KAYITLI GÜNLÜK MİKTARLAR</string>
+    <string name="lv_group_insights" formatted="false">Glikoz örüntüsü analizi</string>
+    <string name="lv_group_weekly" formatted="false">Haftalık özet</string>
+    <string name="lv_group_monthly" formatted="false">Aylık özet</string>
+    <string name="lv_group_daily_log" formatted="false">Günlük kayıt</string>
+    <string name="lv_group_meals" formatted="false">Öğünlerde glikoz örüntüleri</string>
+    <string name="lv_group_device" formatted="false">Cihaz ayrıntıları</string>
+    <string name="lv_groups_title" formatted="false">PDF rapor grupları</string>
+    <string name="lv_groups_all" formatted="false">Tümünü seç</string>
+    <string name="lv_groups_clear" formatted="false">Seçimi temizle</string>
+    <string name="lv_groups_choose" formatted="false">En az bir rapor grubu seçin.</string>
+    <string name="lv_groups_pdf_only" formatted="false">PDF takvim günlerini ve standart AGP aralıklarını (54/70/180/250 mg/dL) kullanır. Uygulama hedefleri değişmez.</string>
+    <string name="lv_groups_day_parts" formatted="false">GÜNÜN SAATİNE GÖRE GLİKOZ</string>
+    <string name="lv_groups_observations" formatted="false">GÖZLEMLER</string>
+    <string name="lv_groups_no_observations" formatted="false">Bu dönem için ek gözlem yok.</string>
+    <string name="lv_groups_mean_short" formatted="false">Ort.</string>
+    <string name="lv_groups_lows_short" formatted="false">Düşük</string>
+    <string name="lv_groups_markers" formatted="false">Grafiğin üstünde mor kayıtlı insülini, kehribar karbonhidratı gösterir.</string>
+    <string name="lv_groups_hourly_totals" formatted="false">Saatlik sütunlarda en yüksek ve en düşük değer ile insülin ve karbonhidrat toplamları bulunur. Eksik veri (-).</string>
+    <string name="lv_groups_max" formatted="false">Maks.</string>
+    <string name="lv_groups_min" formatted="false">Min.</string>
+    <string name="lv_groups_meal_method" formatted="false">Kayıtlı öğünden önceki ve 1, 2 ve 3 saat sonraki ortalama glikoz.</string>
+    <string name="lv_groups_meal_table" formatted="false">Öğün öncesi ve 1 saat sonrası günlük ortalamalar</string>
+    <string name="lv_groups_meal_missing" formatted="false">Yalnızca kayıtlı karbonhidratlar. 15 dk içindeki en yakın CGM ölçümü. Eksik ölçüm (-).</string>
+    <string name="lv_groups_morning" formatted="false">Sabah</string>
+    <string name="lv_groups_midday" formatted="false">Öğle</string>
+    <string name="lv_groups_evening" formatted="false">Akşam</string>
+    <string name="lv_groups_night" formatted="false">Gece</string>
+    <string name="lv_groups_app_version" formatted="false">Uygulama sürümü</string>
+    <string name="lv_groups_phone" formatted="false">Telefon</string>
+    <string name="lv_groups_data_sources" formatted="false">SEÇİLEN GEÇMİŞTEKİ SENSÖR KİMLİKLERİ</string>
+    <string name="lv_match_days" formatted="false">gün</string>
+    <string name="lv_match_generated" formatted="false">Oluşturulma</string>
+    <string name="lv_match_page" formatted="false">Sayfa</string>
+    <string name="lv_match_time_ranges" formatted="false">Aralıklarda geçen süre</string>
+    <string name="lv_match_metrics" formatted="false">Glikoz değerlendirme ölçütleri</string>
+    <string name="lv_match_gmi" formatted="false">Glikoz yönetim göstergesi (GMI)</string>
+    <string name="lv_match_agp_explanation" formatted="false">AGP, dönemin glikoz değerlerini medyanı (50%) ve diğer yüzdelikleri tek günlük bir zaman ekseninde göstererek özetler.</string>
+    <string name="lv_match_daily_explanation" formatted="false">Her profil gece yarısından gece yarısına uzanır. Tarih sol üsttedir.</string>
+    <string name="lv_match_carbs" formatted="false">Karbonhidrat</string>
+    <string name="lv_match_insulin" formatted="false">İnsülin</string>
+    <string name="lv_match_recorded_average" formatted="false">Kayıtlı günlerin günlük ortalaması.</string>
+    <string name="lv_match_comments" formatted="false">Yorumlar</string>
+    <string name="lv_match_missing_insulin" formatted="false">İnsülin kaydı olmayan günler:</string>
+    <string name="lv_match_missing_carbs" formatted="false">Karbonhidrat kaydı olmayan günler:</string>
+    <string name="lv_match_no_scan_log" formatted="false">Uygulama tarama ve görüntüleme geçmişini kaydetmez.</string>
+    <string name="lv_match_settings" formatted="false">Ayarlar</string>
+    <string name="lv_match_clinical_thresholds" formatted="false">Çok düşük ve çok yüksek eşikleri</string>
+    <string name="lv_match_method" formatted="false">Uygulama ölçümleri ve günlük kayıtları. AGP aralıkları 54/70/180/250 mg/dL. Tarama geçmişi yok.</string>
+    <string name="lv_match_mean_duration" formatted="false">Ortalama olay süresi</string>
+    <string name="lv_match_scans_per_day" formatted="false">Günlük ortalama tarama ve görüntüleme</string>
+    <string name="lv_match_goal" formatted="false">Hedef:</string>
+    <string name="lv_match_standard_targets" formatted="false">Standart T1/T2 hedefleri</string>
+    <string name="lv_ref_dob" formatted="false">Doğum tarihi:</string>
+    <string name="lv_ref_coverage" formatted="false">Sensörün etkin olduğu süre</string>
+    <string name="lv_ref_standard" formatted="false">Tip 1 veya tip 2 diyabet hedefleri</string>
+    <string name="lv_ref_mean" formatted="false">Ortalama glikoz</string>
+    <string name="lv_ref_variability" formatted="false">Glikoz değişkenliği</string>
+    <string name="lv_ref_cv" formatted="false">Yüzde olarak değişim katsayısı (CV)</string>
+    <string name="lv_ref_range" formatted="false">Hedef aralık</string>
+    <string name="lv_ref_range_short" formatted="false">Aralık</string>
+    <string name="lv_ref_agp" formatted="false">AGP, dönemin glikoz değerlerini medyanı (50%) ve diğer yüzdelikleri tek günlük bir zaman ekseninde göstererek özetler.</string>
+    <string name="lv_ref_daily" formatted="false">Her profil gece yarısından gece yarısına uzanır. Tarih sol üsttedir.</string>
+    <string name="lv_ref_median" formatted="false">Medyan</string>
+    <string name="lv_ref_percentiles_inner" formatted="false">25–75. yüzdelikler</string>
+    <string name="lv_ref_percentiles_outer" formatted="false">5–95. yüzdelikler</string>
+    <string name="lv_ref_high" formatted="false">Yüksek glikoz</string>
+    <string name="lv_ref_low" formatted="false">Düşük glikoz</string>
+    <string name="lv_ref_legend" formatted="false">Açıklama</string>
+    <string name="lv_ref_recorded_insulin" formatted="false">Kayıtlı insülin</string>
+    <string name="lv_ref_daily_average" formatted="false">Günlük ortalama</string>
+    <string name="lv_ref_glucose_short" formatted="false">Glikoz</string>
+    <string name="lv_ref_insights_profile" formatted="false">Glikoz eğilimleri</string>
+    <string name="lv_ref_night" formatted="false">Gece boyunca</string>
+    <string name="lv_ref_app" formatted="false">Uygulama</string>
+    <string name="lv_ref_version" formatted="false">Tam yazılım sürümü</string>
+    <string name="lv_ref_os" formatted="false">İşletim sistemi sürümü</string>
+    <string name="lv_ref_phone_model" formatted="false">Telefon modeli</string>
+    <string name="lv_ref_dose_anchor_note" formatted="false">Şırınga glikoz eğrisinin yanında, yakın CGM verisi yoksa üstte gösterilir.</string>
+</resources>

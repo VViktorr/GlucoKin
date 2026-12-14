@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_style_libreview" formatted="false">Qaabka LibreView</string>
+    <string name="lv_report_no_data" formatted="false">Xog gulukoos lagama hayo muddada la doortay.</string>
+    <string name="lv_report_no_data_short" formatted="false">Xog ma jirto</string>
+    <string name="lv_report_title" formatted="false">Warbixinta AGP</string>
+    <string name="lv_report_snapshot" formatted="false">Dulmar</string>
+    <string name="lv_report_daily_trends" formatted="false">Isbeddellada maalinlaha ah</string>
+    <string name="lv_report_statistics" formatted="false">TIRAKOOBKA GULUKOOSTA</string>
+    <string name="lv_report_ranges" formatted="false">HEERARKA GULUKOOSTA</string>
+    <string name="lv_report_coverage" formatted="false">Muddada la qiyaasay ee dareemuhu shaqaynayay</string>
+    <string name="lv_report_readings" formatted="false">Akhrisyada gulukoosta</string>
+    <string name="lv_report_mean" formatted="false">Celceliska gulukoosta</string>
+    <string name="lv_report_variability" formatted="false">Kala duwanaanta gulukoosta (CV)</string>
+    <string name="lv_report_target" formatted="false">Xadka la hiigsanayo</string>
+    <string name="lv_report_thresholds" formatted="false">Xuduuduhu waxay raacaan dejinta abka.</string>
+    <string name="lv_report_very_high" formatted="false">Aad u sarreeya</string>
+    <string name="lv_report_high" formatted="false">Sarreeya</string>
+    <string name="lv_report_low" formatted="false">Hooseeya</string>
+    <string name="lv_report_very_low" formatted="false">Aad u hooseeya</string>
+    <string name="lv_report_profile" formatted="false">Muuqaalka gulukoosta inta lagu jiro hawl maalmeedka (AGP)</string>
+    <string name="lv_report_percentiles" formatted="false">Dhexdhexaadka (50%) iyo boqolleeyada 25–75% iyo 5–95%, iyadoo maalinta loo qaybiyey 15 daqiiqo kasta.</string>
+    <string name="lv_report_daily_profiles" formatted="false">Muuqaalka gulukoosta maalin kasta</string>
+    <string name="lv_report_last_14" formatted="false">Ilaa 14-ka maalmood ee ugu dambeeya muddada la doortay.</string>
+    <string name="lv_report_footer" formatted="false">GlucoKin | Warbixinta waxaa laga sameeyey akhrisyada gulukoosta iyo diiwaanka.</string>
+    <string name="lv_report_method" formatted="false">Boqolleydu waa saamiga akhrisyada. Waqtiga maalinta waxaa loo rogay 24 saac. Meelaha xogtu ka maqan tahay lama buuxin.</string>
+    <string name="lv_report_glucose" formatted="false">Gulukoos</string>
+    <string name="lv_report_above" formatted="false">Ka sarreeya bartilmaameedka</string>
+    <string name="lv_report_below" formatted="false">Ka hooseeya bartilmaameedka</string>
+    <string name="lv_report_low_events" formatted="false">Dhacdooyinka gulukoos hooseysa</string>
+    <string name="lv_report_event_count" formatted="false">Tirada dhacdooyinka</string>
+    <string name="lv_report_median_duration" formatted="false">Muddada dhexe ee dhacdada</string>
+    <string name="lv_report_sensor_use" formatted="false">Isticmaalka dareemaha</string>
+    <string name="lv_report_days_with_data" formatted="false">Maalmaha xogta leh</string>
+    <string name="lv_report_journal" formatted="false">KARBOHAYDRAYTKA IYO INSULIINTA LA DIIWAANGELIYEY</string>
+    <string name="lv_report_carbs" formatted="false">Karbohaydraytka la qoray (g/maalin)</string>
+    <string name="lv_report_insulin" formatted="false">Insuliinta la qoray (unug/maalin)</string>
+    <string name="lv_report_units" formatted="false">unug</string>
+    <string name="lv_report_journal_note" formatted="false">Waxa keliya ee la tiriyey waa inta la diiwaangeliyey. Diiwaan la’aan macnaheedu ma aha in qadarka la cunay ama qiyaasta daawadu eber tahay.</string>
+    <string name="lv_report_journal_note_2" formatted="false">Wadarta ayaa loo qaybiyey tirada maalmaha la doortay si loo helo qadarka maalinlaha ah. Tani ma aha talo daaweyn.</string>
+    <string name="lv_report_two_hour" formatted="false">CELCELISKA GULUKOOSTA LABADII SAACBA</string>
+    <string name="lv_report_recorded_trends" formatted="false">QADDARKA MAALINLAHA AH EE LA QORAY LABADII SAACBA</string>
+    <string name="lv_group_insights" formatted="false">Falanqaynta isbeddelka gulukoosta</string>
+    <string name="lv_group_weekly" formatted="false">Soo koobid toddobaadle ah</string>
+    <string name="lv_group_monthly" formatted="false">Soo koobid bille ah</string>
+    <string name="lv_group_daily_log" formatted="false">Diiwaanka maalinlaha ah</string>
+    <string name="lv_group_meals" formatted="false">Gulukoosta xilliyada cuntada</string>
+    <string name="lv_group_device" formatted="false">Faahfaahinta qalabka</string>
+    <string name="lv_groups_title" formatted="false">Kooxaha warbixinta PDF</string>
+    <string name="lv_groups_all" formatted="false">Dhammaan dooro</string>
+    <string name="lv_groups_clear" formatted="false">Ka saar xulashada</string>
+    <string name="lv_groups_choose" formatted="false">Dooro ugu yaraan hal koox oo warbixin ah.</string>
+    <string name="lv_groups_pdf_only" formatted="false">PDF: maalmaha kalandarka iyo xuduudaha caadiga ah ee AGP (54/70/180/250 mg/dL). Bartilmaameedyada abku isma beddelaan.</string>
+    <string name="lv_groups_day_parts" formatted="false">GULUKOOSTA XILLIYADA MAALINTA</string>
+    <string name="lv_groups_observations" formatted="false">WAXA LA ARKAY</string>
+    <string name="lv_groups_no_observations" formatted="false">Ma jiraan wax kale oo la arkay muddadan.</string>
+    <string name="lv_groups_mean_short" formatted="false">Celcelis</string>
+    <string name="lv_groups_lows_short" formatted="false">Heerar hoose</string>
+    <string name="lv_groups_markers" formatted="false">Calaamadaha sare ee jaantuska: guduud waa insuliinta la qoray, huruud dahabi ahna waa karbohaydraytka la qoray.</string>
+    <string name="lv_groups_hourly_totals" formatted="false">Tiirarka saacadlaha ah: ugu badan, ugu yar iyo wadarta insuliinta iyo karbohaydraytka la qoray. Xog maqan: -.</string>
+    <string name="lv_groups_max" formatted="false">Ugu badan</string>
+    <string name="lv_groups_min" formatted="false">Ugu yar</string>
+    <string name="lv_groups_meal_method" formatted="false">Celceliska gulukoosta cuntada la qoray ka hor iyo 1, 2 iyo 3 saac ka dib.</string>
+    <string name="lv_groups_meal_table" formatted="false">Celceliska maalinta: cuntada ka hor / 1 saac ka dib</string>
+    <string name="lv_groups_meal_missing" formatted="false">Kaliya diiwaanka karbohaydraytka. Akhriska CGM ee ugu dhow 15 daqiiqo gudahood. Cabbir maqan: -.</string>
+    <string name="lv_groups_morning" formatted="false">Subax</string>
+    <string name="lv_groups_midday" formatted="false">Duhur</string>
+    <string name="lv_groups_evening" formatted="false">Fiid</string>
+    <string name="lv_groups_night" formatted="false">Habeen</string>
+    <string name="lv_groups_app_version" formatted="false">Nooca abka</string>
+    <string name="lv_groups_phone" formatted="false">Telefoon</string>
+    <string name="lv_groups_data_sources" formatted="false">AQOONSIYADA DAREEMAYAASHA EE TAARIIKHDA LA DOORTAY</string>
+    <string name="lv_match_days" formatted="false">Maalmo</string>
+    <string name="lv_match_generated" formatted="false">La sameeyey</string>
+    <string name="lv_match_page" formatted="false">Bog</string>
+    <string name="lv_match_time_ranges" formatted="false">Waqtiga heer kasta</string>
+    <string name="lv_match_metrics" formatted="false">Halbeegyada qiimaynta gulukoosta</string>
+    <string name="lv_match_gmi" formatted="false">Tilmaamaha maaraynta gulukoosta (GMI)</string>
+    <string name="lv_match_agp_explanation" formatted="false">AGP wuxuu soo koobaa gulukoosta muddada warbixinta oo dhan isagoo ku muujinaya dhexdhexaadka (50%) iyo boqolleeyada kale hal dhidib oo waqtiyeed oo maalin ah.</string>
+    <string name="lv_match_daily_explanation" formatted="false">Maalin kasta waxaa la muujiyaa saqda dhexe ilaa saqda dhexe ee xigta. Taariikhdu waxay ku taal geeska kore ee bidix.</string>
+    <string name="lv_match_carbs" formatted="false">Karbohaydrayt</string>
+    <string name="lv_match_insulin" formatted="false">Insuliin</string>
+    <string name="lv_match_recorded_average" formatted="false">Celceliska maalmaha wax la qoray.</string>
+    <string name="lv_match_comments" formatted="false">Faallooyin</string>
+    <string name="lv_match_missing_insulin" formatted="false">Maalmaha aan insuliin la qorin:</string>
+    <string name="lv_match_missing_carbs" formatted="false">Maalmaha aan karbohaydrayt la qorin:</string>
+    <string name="lv_match_no_scan_log" formatted="false">Abkani ma diiwaangeliyo taariikhda iskaanada ama daawashada.</string>
+    <string name="lv_match_settings" formatted="false">Dejinta</string>
+    <string name="lv_match_clinical_thresholds" formatted="false">Xuduudaha aad u hooseeya / aad u sarreeya</string>
+    <string name="lv_match_method" formatted="false">Isha: akhrisyada gulukoosta iyo diiwaanka abka. Xuduudaha AGP 54/70/180/250 mg/dL. Taariikhda iskaanada lama hayo.</string>
+    <string name="lv_match_mean_duration" formatted="false">Celceliska muddada dhacdada</string>
+    <string name="lv_match_scans_per_day" formatted="false">Celceliska iskaanada/daawashada maalintii</string>
+    <string name="lv_match_goal" formatted="false">Hadaf:</string>
+    <string name="lv_match_standard_targets" formatted="false">Hadafyada caadiga ah ee noocyada 1/2</string>
+    <string name="lv_ref_dob" formatted="false">Taariikhda dhalashada:</string>
+    <string name="lv_ref_coverage" formatted="false">Muddada dareemuhu shaqaynayay</string>
+    <string name="lv_ref_standard" formatted="false">Hadafyada sonkorowga nooca 1 ama 2</string>
+    <string name="lv_ref_mean" formatted="false">Celceliska gulukoosta</string>
+    <string name="lv_ref_variability" formatted="false">Kala duwanaanta gulukoosta</string>
+    <string name="lv_ref_cv" formatted="false">Isuduwaha kala duwanaanta (CV) oo boqolkiiba ah</string>
+    <string name="lv_ref_range" formatted="false">Xadka la hiigsanayo</string>
+    <string name="lv_ref_range_short" formatted="false">Xad</string>
+    <string name="lv_ref_agp" formatted="false">AGP wuxuu soo koobaa gulukoosta muddada warbixinta oo dhan isagoo ku muujinaya dhexdhexaadka (50%) iyo boqolleeyada kale hal dhidib oo waqtiyeed oo maalin ah.</string>
+    <string name="lv_ref_daily" formatted="false">Maalin kasta waxaa la muujiyaa saqda dhexe ilaa saqda dhexe ee xigta. Taariikhdu waxay ku taal geeska kore ee bidix.</string>
+    <string name="lv_ref_median" formatted="false">Dhexdhexaad</string>
+    <string name="lv_ref_percentiles_inner" formatted="false">Boqolleeyda 25aad ilaa 75aad</string>
+    <string name="lv_ref_percentiles_outer" formatted="false">Boqolleeyda 5aad ilaa 95aad</string>
+    <string name="lv_ref_high" formatted="false">Gulukoos sarreysa</string>
+    <string name="lv_ref_low" formatted="false">Gulukoos hooseysa</string>
+    <string name="lv_ref_legend" formatted="false">Furaha calaamadaha</string>
+    <string name="lv_ref_recorded_insulin" formatted="false">Insuliinta la qoray</string>
+    <string name="lv_ref_daily_average" formatted="false">Celceliska maalinta</string>
+    <string name="lv_ref_glucose_short" formatted="false">Gulukoos</string>
+    <string name="lv_ref_insights_profile" formatted="false">Isbeddellada gulukoosta</string>
+    <string name="lv_ref_night" formatted="false">Habeenkii</string>
+    <string name="lv_ref_app" formatted="false">Abka</string>
+    <string name="lv_ref_version" formatted="false">Nooca buuxa ee barnaamijka</string>
+    <string name="lv_ref_os" formatted="false">Nooca nidaamka hawlgalka</string>
+    <string name="lv_ref_phone_model" formatted="false">Nooca telefoonka casriga ah</string>
+    <string name="lv_ref_dose_anchor_note" formatted="false">Saliinguhu wuxuu u dhow yahay xariiqda gulukoosta. Haddii uu sare yaal, ma jirto xog CGM oo waqtigaas u dhow.</string>
+</resources>
