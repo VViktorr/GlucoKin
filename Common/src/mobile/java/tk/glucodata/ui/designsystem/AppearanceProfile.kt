@@ -5,6 +5,7 @@ import tk.glucodata.FontCatalog
 import tk.glucodata.ui.ThemeMode
 
 internal val animationSpeedRange = 20..150
+internal val inputScaleRange = 40..120
 
 internal data class Controls(
     val corners: Int = 100,
@@ -53,7 +54,7 @@ internal data class Controls(
         require(iconMotion in 0..2 && animationSpeed in animationSpeedRange)
         require(contentBorderDp in 0..3 && contentShadowDp in 0..6)
         require(settingsBorderDp in 0..3 && settingsShadowDp in 0..6)
-        require(sliderPercent in 65..115 && choicePercent in 85..115)
+        require(sliderPercent in inputScaleRange && choicePercent in inputScaleRange)
         require(switchCorners in 0..50 && tileIconDp in 18..32 && navIconDp in 18..28)
         require(textPercent in 90..120 && headingPercent in 90..120)
         require(motion in 0..2)

@@ -239,10 +239,10 @@ internal fun MotionOptions(options: Controls, change: (Controls) -> Unit) {
 @Composable
 internal fun InputOptions(options: Controls, change: (Controls) -> Unit) {
     CompositionLocalProvider(LocalPreviewControls provides options) {
-        ProfileSlider(R.string.design_slider_height, options.sliderPercent, 115, "%", 65) {
+        ProfileSlider(R.string.design_slider_height, options.sliderPercent, inputScaleRange.last, "%", inputScaleRange.first) {
             change(options.copy(sliderPercent = it))
         }
-        ProfileSlider(R.string.design_choice_size, options.choicePercent, 115, "%", 85) {
+        ProfileSlider(R.string.design_choice_size, options.choicePercent, inputScaleRange.last, "%", inputScaleRange.first) {
             change(options.copy(choicePercent = it))
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
