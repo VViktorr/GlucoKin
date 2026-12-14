@@ -3,6 +3,9 @@
 package tk.glucodata.ui.designsystem
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.platform.LocalView
+import android.view.HapticFeedbackConstants
+import tk.glucodata.ui.playUiTick
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.rememberScrollState
@@ -156,14 +159,18 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         IconOptions(options) { profile = profile.copy(controls = it) }
                     }
                     OptionsGroup(R.string.haptics) {
+                        val view = LocalView.current
                         ProfileToggle(R.string.tile_feedback, profile.tileFeedback, options.checkmark) {
                             profile = profile.copy(tileFeedback = it)
+                            if (it) view.playUiTick(HapticFeedbackConstants.LONG_PRESS)
                         }
                         ProfileToggle(R.string.navigation_feedback, profile.navigationFeedback, options.checkmark) {
                             profile = profile.copy(navigationFeedback = it)
+                            if (it) view.playUiTick(HapticFeedbackConstants.CONTEXT_CLICK)
                         }
                         ProfileToggle(R.string.chart_feedback, profile.chartFeedback, options.checkmark) {
                             profile = profile.copy(chartFeedback = it)
+                            if (it) view.playUiTick(HapticFeedbackConstants.CLOCK_TICK)
                         }
                     }
                 }

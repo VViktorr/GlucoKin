@@ -1,5 +1,7 @@
 package tk.glucodata.ui.stats
 
+import tk.glucodata.ui.playUiTick
+
 import tk.glucodata.ui.designsystem.StyledDropdownMenu
 import tk.glucodata.ui.util.appIconButtonShapes
 
@@ -1055,7 +1057,7 @@ private fun Modifier.metricDrag(
     tileShape: Shape,
 ): Modifier {
     if (dragState == null) return this
-    val feedback = tk.glucodata.ui.LocalTileFeedback.current
+    val feedback by androidx.compose.runtime.rememberUpdatedState(tk.glucodata.ui.LocalTileFeedback.current)
     val view = LocalView.current
     val isDragging = dragState.dragging == metric
     val lift by animateFloatAsState(
@@ -1081,8 +1083,8 @@ private fun Modifier.metricDrag(
         .draggableMetric(
             metric = metric,
             state = dragState,
-            onLift = { if (feedback) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) },
-            onTick = { if (feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
+            onLift = { if (feedback) view.playUiTick(HapticFeedbackConstants.LONG_PRESS) },
+            onTick = { if (feedback) view.playUiTick(HapticFeedbackConstants.CLOCK_TICK) }
         )
 }
 

@@ -7,10 +7,7 @@ import tk.glucodata.ui.util.toSharedGlucosePoint
 import androidx.compose.material3.ButtonDefaults
 import android.annotation.SuppressLint
 import android.content.Context
-import android.os.Build
 import android.view.HapticFeedbackConstants
-import android.os.Vibrator
-import android.os.VibrationEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -1133,19 +1130,6 @@ fun InteractiveGlucoseChart(
 
 
     val context = LocalContext.current
-    // 1. Get Vibrator & Check Capabilities ONCE (Performance)
-    val hapticsConfig = remember(context) {
-        val vib = context.getSystemService(Vibrator::class.java)
-        val hasCrispHaptics =
-            vib?.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_LOW_TICK) == true
-
-        Triple(vib, hasCrispHaptics, context)
-    }
-
-    val (vibrator, hasCrispHaptics, _) = hapticsConfig
-
-    // 2. Throttling State
-    // We store the last time we ACTUALLY vibrated to prevent "buzzing"
     var lastHapticExecutionTime by remember { mutableLongStateOf(0L) }
 
 
@@ -1877,56 +1861,13 @@ fun InteractiveGlucoseChart(
         }
     }
 
-//    fun performSubtleTick(isFrequent: Boolean = false) {
-//        val feedbackType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-//            if (isFrequent) HapticFeedbackConstants.SEGMENT_FREQUENT_TICK else HapticFeedbackConstants.CLOCK_TICK
-//        } else {
-//            if (isFrequent) HapticFeedbackConstants.NO_HAPTICS else HapticFeedbackConstants.KEYBOARD_TAP
-//        }
-//        view.performHapticFeedback(feedbackType)
-//    }
-
     val chartFeedback by androidx.compose.runtime.rememberUpdatedState(phoneUiFlag("chart_feedback", true))
     fun performSubtleTick(isFrequent: Boolean = false) {
         if (!chartFeedback) return
-        val now = System.currentTimeMillis()
-
-        // --- SAFEGUARD: DYNAMIC RATE LIMITING ---
-        // High-End: 15ms gap (allows ~60 ticks/sec). Feels like "texture".
-        // Low-End: 70ms gap (allows ~14 ticks/sec). Ensures motor stops spinning between ticks.
-        val minGap = if (hasCrispHaptics) 15L else 70L
-
-        if (now - lastHapticExecutionTime < minGap) {
-            return // Skip this tick to save the user's sanity
-        }
-
-        lastHapticExecutionTime = now
-
-        // --- EXECUTION ---
-        if (hasCrispHaptics && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            try {
-                // High-End Path: Variable amplitude
-                val amplitude = if (isFrequent) 0.2f else 0.5f
-                vibrator?.vibrate(
-                    VibrationEffect.startComposition()
-                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, amplitude)
-                        .compose()
-                )
-            } catch (e: Exception) {
-                // Fallback safe
-            }
-        } else {
-            // Low-End Path: Standard View Haptics
-            // We use KEYBOARD_TAP or VIRTUAL_KEY as they are usually shorter than CLOCK_TICK
-            // on older Android versions.
-            val feedbackConstant = if (isFrequent) {
-                // On old phones, TEXT_HANDLE_MOVE is often the quietest standard constant
-                HapticFeedbackConstants.TEXT_HANDLE_MOVE
-            } else {
-                HapticFeedbackConstants.KEYBOARD_TAP
-            }
-            view.performHapticFeedback(feedbackConstant)
-        }
+        val now = android.os.SystemClock.uptimeMillis()
+        if (lastHapticExecutionTime != 0L && now - lastHapticExecutionTime < 55L) return
+        val effect = if (isFrequent) HapticFeedbackConstants.CLOCK_TICK else HapticFeedbackConstants.VIRTUAL_KEY
+        if (view.playUiTick(effect)) lastHapticExecutionTime = now
     }
 
     fun markProgrammaticViewportChange(now: Long = System.currentTimeMillis()) {
@@ -2362,6 +2303,7 @@ fun InteractiveGlucoseChart(
                             if (isScrubbing) {
                                 dismissJournalActionIfNeeded()
                                 selectedPoint = pointAtTouch
+                                lastScrubHapticTimestamp = Long.MIN_VALUE
                                 performScrubHaptic(pointAtTouch)
                             }
 

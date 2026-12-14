@@ -1,77 +1,34 @@
 package tk.glucodata.ui
 
-import android.content.Context
-import android.os.Build
-import android.os.VibrationAttributes
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
-import androidx.annotation.RequiresApi
+import android.view.HapticFeedbackConstants
+import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalView
 
-/**
- * The tap under a tab switch: one short, hard-edged click.
- *
- * `PRIMITIVE_CLICK` is the one primitive built as a single sharp pulse. The tick primitives,
- * especially at low strength, smear into a soft buzz on many actuators (the Pixel 8 Pro's
- * among them), which reads as mush rather than a punch. Strength stays well above the
- * point where the pulse loses its edge; below that a lighter tap only gets vaguer.
- *
- * It plays only where it can be rendered cleanly. A device whose actuator supports the
- * composition primitives has the kind of motor that makes a crisp tap; an older or cheaper
- * motor would turn the same request into a dull buzz, so those devices get nothing.
- * It is sent as touch feedback, so the system's touch-vibration setting and intensity
- * still decide whether and how strongly it is felt.
- */
-class NavigationTick internal constructor(context: Context, enabled: Boolean = true) {
-    private val vibrator: Vibrator? =
-        if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) capableVibrator(context) else null
+// Use the device's touch feedback mapping, including the user's system settings.
+// No special vibration primitives or alarm audio attributes are required.
+internal fun View.playUiTick(effect: Int = HapticFeedbackConstants.VIRTUAL_KEY): Boolean {
+    if (!isAttachedToWindow || !isHapticFeedbackEnabled) return false
+    if (performHapticFeedback(effect)) return true
+    return effect != HapticFeedbackConstants.VIRTUAL_KEY &&
+        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+}
 
+class NavigationTick internal constructor(private val view: View, private val enabled: () -> Boolean) {
     fun play() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        val vibrator = vibrator ?: return
-        runCatching {
-            vibrator.vibrate(
-                VibrationEffect.startComposition()
-                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, CLICK_SCALE)
-                    .compose(),
-                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH)
-            )
-        }
+        if (enabled()) view.playUiTick(HapticFeedbackConstants.CONTEXT_CLICK)
     }
 
-    /** One light click, for the gentle end of something the user started, such as a hero's replay. */
     fun playLight() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        val vibrator = vibrator ?: return
-        runCatching {
-            vibrator.vibrate(
-                VibrationEffect.startComposition()
-                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, LIGHT_SCALE)
-                    .compose(),
-                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH)
-            )
-        }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private fun capableVibrator(context: Context): Vibrator? = runCatching {
-        context.getSystemService(VibratorManager::class.java)?.defaultVibrator
-            ?.takeIf { it.hasVibrator() }
-            ?.takeIf { it.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK) }
-    }.getOrNull()
-
-    private companion object {
-        const val CLICK_SCALE = 0.5f
-        const val LIGHT_SCALE = 0.3f
+        if (enabled()) view.playUiTick(HapticFeedbackConstants.CLOCK_TICK)
     }
 }
 
 @Composable
 fun rememberNavigationTick(): NavigationTick {
-    val context = LocalContext.current
-    val enabled = phoneUiFlag("navigation_feedback", true)
-    return remember(context, enabled) { NavigationTick(context.applicationContext, enabled) }
+    val view = LocalView.current
+    val enabled = rememberUpdatedState(phoneUiFlag("navigation_feedback", true))
+    return remember(view) { NavigationTick(view) { enabled.value } }
 }
