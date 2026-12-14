@@ -17,7 +17,7 @@ internal fun contentBorder(
     background: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     status: BorderStroke? = null
 ): BorderStroke? {
-    val width = effectControls().contentBorderDp
+    val width = effectControls().settingsBorderDp
     if (status != null) return BorderStroke(maxOf(width.dp, status.width), status.brush)
     if (width == 0) return null
     val scheme = MaterialTheme.colorScheme
@@ -28,7 +28,7 @@ internal fun contentBorder(
 }
 
 @Composable
-internal fun contentShadow() = effectControls().contentShadowDp.dp
+internal fun contentShadow() = effectControls().settingsShadowDp.dp
 
 // A spring's natural frequency is proportional to the square root of its stiffness.
 @Composable

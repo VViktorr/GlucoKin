@@ -11,27 +11,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import tk.glucodata.R
 import tk.glucodata.ui.symbols.Symbols
 import tk.glucodata.ui.util.actionIconShapes
 
 internal fun toolbarTitleStyle(base: TextStyle, options: Controls): TextStyle {
-    val factor = options.barTitlePercent / 100f
     return base.copy(
-        fontSize = if (base.fontSize == TextUnit.Unspecified) base.fontSize else base.fontSize * factor,
-        lineHeight = if (base.lineHeight == TextUnit.Unspecified) base.lineHeight else base.lineHeight * factor,
         fontWeight = if (options.barBold) FontWeight.Bold else base.fontWeight
     )
 }
 
 @Composable
 internal fun ToolbarOptions(options: Controls, change: (Controls) -> Unit) {
-    ProfileSlider(R.string.design_bar_size, options.barTitlePercent, 120, "%", 80) {
-        change(options.copy(barTitlePercent = it))
-    }
-    ProfileToggle(R.string.design_bar_bold, options.barBold, options.checkmark) { change(options.copy(barBold = it)) }
     ProfileToggle(R.string.design_bar_solid, options.barSolid, options.checkmark) { change(options.copy(barSolid = it)) }
     ProfileToggle(R.string.design_bar_divider, options.barDivider, options.checkmark) { change(options.copy(barDivider = it)) }
     CompositionLocalProvider(LocalPreviewControls provides options) {

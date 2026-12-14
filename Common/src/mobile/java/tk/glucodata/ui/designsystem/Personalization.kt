@@ -124,7 +124,11 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         InteractivePreview(Area.APP, profile, model, AlarmSample.LOW)
                     }
                     OptionsGroup(PersonalizationGroup.TEXT, profile, ::toggle) {
+                        FontOptions(profile, ::update)
                         TextSizeOptions(options) { update(profile.copy(controls = it)) }
+                        ProfileToggle(R.string.design_bar_bold, options.barBold, options.checkmark) {
+                            update(profile.copy(controls = options.copy(barBold = it)))
+                        }
                         ProfileToggle(R.string.compact_lists, profile.compact, options.checkmark) {
                             update(profile.copy(compact = it))
                         }
@@ -132,6 +136,13 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     SectionLabel(stringResource(R.string.design_section_controls))
                     OptionsGroup(PersonalizationGroup.LAYOUT, profile, ::toggle) {
                         LayoutOptions(options) { update(profile.copy(controls = it)) }
+                    }
+                    OptionsGroup(PersonalizationGroup.INPUTS, profile, ::toggle) {
+                        SwitchOptions(options) { update(profile.copy(controls = it)) }
+                        LayoutHeading(R.string.design_sliders)
+                        InputOptions(options) { update(profile.copy(controls = it)) }
+                    }
+                    OptionsGroup(PersonalizationGroup.NAVIGATION, profile, ::toggle) {
                         LayoutHeading(R.string.design_toolbar)
                         ToolbarOptions(options) { update(profile.copy(controls = it)) }
                         Text(labels[Area.NAV.ordinal], style = MaterialTheme.typography.titleSmall)
@@ -146,9 +157,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             FabOptions(options) { update(profile.copy(controls = it)) }
                         }
                     }
-                    OptionsGroup(PersonalizationGroup.INPUTS, profile, ::toggle) {
-                        InputOptions(options) { update(profile.copy(controls = it)) }
-                    }
+                    SectionLabel(stringResource(R.string.design_effects))
                     OptionsGroup(PersonalizationGroup.MOTION, profile, ::toggle) {
                         MotionOptions(options) { update(profile.copy(controls = it)) }
                         Text(stringResource(R.string.design_icon_motion), style = MaterialTheme.typography.titleSmall)
@@ -196,7 +205,7 @@ private fun InteractivePreview(
             alarmColors(shownSkin, tk.glucodata.ui.severityColorScheme(alarm.severity))
         else areaPalette(selected, shownSkin, profile.accent, previewOptions)
         MaterialTheme(colorScheme = preview, shapes = shownSkin.shapes(),
-            motionScheme = shownSkin.controlMotion(previewOptions),
+            motionScheme = shownSkin.controlMotion(),
             typography = shownSkin.typography(profile.font, previewOptions)) {
             StylePreview(selected, shownSkin, model, alarm, previewOptions,
                 if (simulate) sample else null, slope / 10f)
@@ -231,7 +240,7 @@ private fun ProfileSurface(profile: AppearanceProfile, close: () -> Unit, conten
         LocalAppDarkTheme provides dark, LocalBaseDark provides dark, LocalCompactLists provides profile.compact) {
         val colors = areaPalette(Area.SETTINGS, skin, profile.accent, options)
         MaterialTheme(colorScheme = colors, shapes = skin.shapes(),
-            typography = skin.typography(profile.font, options), motionScheme = skin.controlMotion(options)) {
+            typography = skin.typography(profile.font, options), motionScheme = skin.controlMotion()) {
             AppScaffold(modifier = Modifier.fillMaxSize().imePadding(),
                 topBar = { AppTopBar(title = stringResource(R.string.design_title), onNavigateBack = close) }
             ) { padding -> Box(Modifier.fillMaxSize().padding(padding)) { content() } }

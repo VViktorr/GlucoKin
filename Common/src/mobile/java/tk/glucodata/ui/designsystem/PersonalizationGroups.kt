@@ -8,6 +8,7 @@ internal enum class PersonalizationGroup(val label: Int) {
     TEXT(R.string.design_text_layout),
     LAYOUT(R.string.design_geometry),
     INPUTS(R.string.design_inputs),
+    NAVIGATION(R.string.design_navigation),
     MOTION(R.string.design_motion),
     HAPTICS(R.string.haptics)
 }
@@ -15,8 +16,12 @@ internal enum class PersonalizationGroup(val label: Int) {
 internal fun AppearanceProfile.groupEnabled(group: PersonalizationGroup): Boolean =
     group !in disabledGroups
 
-internal fun AppearanceProfile.toggleGroup(group: PersonalizationGroup, enabled: Boolean): AppearanceProfile =
-    copy(disabledGroups = if (enabled) disabledGroups - group else disabledGroups + group)
+internal fun AppearanceProfile.toggleGroup(group: PersonalizationGroup, enabled: Boolean): AppearanceProfile {
+    val next = copy(disabledGroups = if (enabled) disabledGroups - group else disabledGroups + group)
+    // Older versions allowed choosing a font independently of the text section.
+    return if (!enabled && group == PersonalizationGroup.TEXT)
+        next.copy(font = tk.glucodata.FontCatalog.Family.IBM_PLEX) else next
+}
 
 // Disabling a section discards its overrides, including values from older profiles.
 internal fun AppearanceProfile.effectiveProfile(): AppearanceProfile {
@@ -28,24 +33,25 @@ internal fun AppearanceProfile.effectiveProfile(): AppearanceProfile {
         c = when (group) {
             PersonalizationGroup.STYLE -> c.copy(customAccent = s.customAccent)
             PersonalizationGroup.TEXT -> c.copy(
-                textPercent = s.textPercent, headingPercent = s.headingPercent)
+                textPercent = s.textPercent, headingPercent = s.headingPercent, barBold = s.barBold)
             PersonalizationGroup.LAYOUT -> c.copy(
-                checkmark = s.checkmark, offMark = s.offMark,
                 tileIconDp = s.tileIconDp,
-                settingsBorderDp = s.settingsBorderDp, settingsShadowDp = s.settingsShadowDp,
-                contentBorderDp = s.contentBorderDp, contentShadowDp = s.contentShadowDp,
+                settingsBorderDp = s.settingsBorderDp, settingsShadowDp = s.settingsShadowDp)
+            PersonalizationGroup.NAVIGATION -> c.copy(
                 fabTone = s.fabTone, fabSpin = s.fabSpin,
-                barTitlePercent = s.barTitlePercent, barBold = s.barBold, barSolid = s.barSolid,
+                barSolid = s.barSolid,
                 barDivider = s.barDivider,
                 navLabels = s.navLabels, selectedLabelOnly = s.selectedLabelOnly)
-            PersonalizationGroup.INPUTS -> c.copy(sliderPercent = s.sliderPercent, choicePercent = s.choicePercent)
-            PersonalizationGroup.MOTION -> c.copy(motion = s.motion, animationSpeed = s.animationSpeed, iconMotion = s.iconMotion)
+            PersonalizationGroup.INPUTS -> c.copy(checkmark = s.checkmark, offMark = s.offMark,
+                sliderPercent = s.sliderPercent, choicePercent = s.choicePercent)
+            PersonalizationGroup.MOTION -> c.copy(animationSpeed = s.animationSpeed, iconMotion = s.iconMotion)
             PersonalizationGroup.HAPTICS -> c
         }
     }
-    val spacing = if (PersonalizationGroup.TEXT in disabledGroups) source.compact else compact
+    val textDisabled = PersonalizationGroup.TEXT in disabledGroups
+    val base = if (textDisabled) copy(compact = false) else this
     val result = if (PersonalizationGroup.STYLE in disabledGroups)
-        copy(controls = c, compact = spacing, styles = source.styles, accent = source.accent) else copy(controls = c, compact = spacing)
+        base.copy(controls = c, styles = source.styles, accent = source.accent) else base.copy(controls = c)
     return if (PersonalizationGroup.HAPTICS in disabledGroups) result.copy(
         tileFeedback = source.tileFeedback, navigationFeedback = source.navigationFeedback,
         chartFeedback = source.chartFeedback) else result

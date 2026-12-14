@@ -4,7 +4,6 @@ import tk.glucodata.ui.components.settingsCardBorder
 import tk.glucodata.ui.components.StyledRadioButton
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import tk.glucodata.ui.components.AppIcon as Icon
@@ -46,7 +45,6 @@ internal fun ProfileSlider(label: Int, value: Int, max: Int, suffix: String, min
 
 @Composable
 internal fun DisplayOptions(profile: AppearanceProfile, update: (AppearanceProfile) -> Unit) {
-    val context = LocalContext.current
     val options = profile.controls
     val modes = listOf(
         R.string.theme_system to ThemeMode.SYSTEM,
@@ -61,7 +59,6 @@ internal fun DisplayOptions(profile: AppearanceProfile, update: (AppearanceProfi
         ThemeMode.DARK -> stringResource(if (options.amoled) R.string.design_black else R.string.theme_dark)
     }
     var modeMenu by remember { mutableStateOf(false) }
-    var fonts by remember { mutableStateOf(false) }
     Box {
         SettingsItem(title = stringResource(R.string.design_mode), subtitle = modeLabel,
             icon = Symbols.WbTwilightFilled, position = CardPosition.SINGLE, onClick = { modeMenu = true },
@@ -76,6 +73,12 @@ internal fun DisplayOptions(profile: AppearanceProfile, update: (AppearanceProfi
             }
         }
     }
+}
+
+@Composable
+internal fun FontOptions(profile: AppearanceProfile, update: (AppearanceProfile) -> Unit) {
+    val context = LocalContext.current
+    var fonts by remember { mutableStateOf(false) }
     Box {
         SettingsItem(title = stringResource(R.string.app_font_title), subtitle = profile.font.displayName(context),
             icon = Symbols.WidthFullFilled, position = CardPosition.SINGLE, onClick = { fonts = true },
@@ -122,19 +125,10 @@ internal fun LayoutOptions(options: Controls, change: (Controls) -> Unit) {
         SettingsItem(title = stringResource(R.string.design_settings_card_example),
             icon = Symbols.SettingsFilled, modifier = Modifier.padding(10.dp))
     }
-    ProfileSlider(R.string.design_content_border, options.contentBorderDp, 3, " dp") {
-        change(options.copy(contentBorderDp = it))
-    }
-    ProfileSlider(R.string.design_content_shadow, options.contentShadowDp, 6, " dp") {
-        change(options.copy(contentShadowDp = it))
-    }
-    CompositionLocalProvider(LocalPreviewControls provides options) {
-        Surface(modifier = Modifier.fillMaxWidth().padding(10.dp), shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh, border = contentBorder(),
-            shadowElevation = contentShadow()) {
-            Text(stringResource(R.string.design_card_example), modifier = Modifier.padding(16.dp))
-        }
-    }
+}
+
+@Composable
+internal fun SwitchOptions(options: Controls, change: (Controls) -> Unit) {
     LayoutHeading(R.string.design_button_group)
     ProfileToggle(R.string.design_switch, options.checkmark, options.checkmark) { change(options.copy(checkmark = it)) }
     ProfileToggle(R.string.design_off_mark, options.offMark, options.checkmark) { change(options.copy(offMark = it)) }
@@ -163,6 +157,7 @@ internal fun OptionsGroup(
         R.string.design_style_colors -> Symbols.PaletteFilled
         R.string.design_text_layout -> Symbols.WidthFullFilled
         R.string.design_geometry -> Symbols.CropSquareFilled
+        R.string.design_navigation -> Symbols.SpaceDashboardFilled
         R.string.design_inputs -> Symbols.TuneFilled
         R.string.design_motion -> Symbols.SpeedFilled
         else -> Symbols.VibrationFilled
@@ -181,6 +176,11 @@ internal fun OptionsGroup(
                 PersonalizationGroup.TEXT -> stringResource(R.string.design_text_summary, c.textPercent, c.headingPercent)
                 PersonalizationGroup.LAYOUT -> stringResource(R.string.design_tile_size) + " · ${c.tileIconDp} dp"
                 PersonalizationGroup.INPUTS -> stringResource(R.string.design_slider_height) + " · ${c.sliderPercent}%"
+                PersonalizationGroup.NAVIGATION -> stringResource(when {
+                    !c.navLabels -> R.string.design_no_labels
+                    c.selectedLabelOnly -> R.string.design_active_label
+                    else -> R.string.design_all_labels
+                })
                 PersonalizationGroup.MOTION -> stringResource(R.string.design_speed) + " · ${c.animationSpeed}%"
                 PersonalizationGroup.HAPTICS -> stringResource(R.string.design_feedback_summary,
                     listOf(profile.tileFeedback, profile.navigationFeedback, profile.chartFeedback).count { it })
@@ -220,15 +220,7 @@ internal fun MotionOptions(options: Controls, change: (Controls) -> Unit) {
         StyledSwitch(sample, { sample = it }, cornerPercent = options.switchCorners,
             showCheckmark = options.checkmark, showOffMark = options.offMark)
     }
-    val labels = listOf(R.string.design_motion_skin, R.string.design_motion_standard, R.string.design_motion_expressive)
-    labels.forEachIndexed { index, label ->
-        Row(Modifier.fillMaxWidth().selectable(selected = options.motion == index, role = Role.RadioButton,
-            onClick = { change(options.copy(motion = index)) }).heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            StyledRadioButton(selected = options.motion == index, onClick = null)
-            Text(stringResource(label), Modifier.padding(start = 12.dp))
-        }
-    }
+
 }
 
 @Composable

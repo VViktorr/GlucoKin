@@ -13,7 +13,6 @@ internal data class Controls(
     val textPercent: Int = 100,
     val headingPercent: Int = 100,
     val offMark: Boolean = false,
-    val motion: Int = 0,
     val customAccent: Int = 0xFF00897B.toInt(),
     val navLabels: Boolean = true,
     val tileIconDp: Int = 24,
@@ -21,12 +20,9 @@ internal data class Controls(
     val choicePercent: Int = 100,
     val settingsBorderDp: Int = 0,
     val settingsShadowDp: Int = 0,
-    val contentBorderDp: Int = 0,
-    val contentShadowDp: Int = 0,
     val animationSpeed: Int = 100,
     val iconMotion: Int = 2,
     val selectedLabelOnly: Boolean = false,
-    val barTitlePercent: Int = 100,
     val barBold: Boolean = false,
     val barSolid: Boolean = false,
     val barDivider: Boolean = false,
@@ -42,14 +38,11 @@ internal data class Controls(
 
     init {
         require(fabTone in 0..3)
-        require(barTitlePercent in 80..120)
         require(iconMotion in 0..2 && animationSpeed in animationSpeedRange)
-        require(contentBorderDp in 0..3 && contentShadowDp in 0..6)
         require(settingsBorderDp in 0..3 && settingsShadowDp in 0..6)
         require(sliderPercent in inputScaleRange && choicePercent in inputScaleRange)
         require(tileIconDp in 18..32)
         require(textPercent in 90..120 && headingPercent in 90..120)
-        require(motion in 0..2)
     }
 }
 
@@ -80,7 +73,6 @@ internal data class AppearanceProfile(
         put("textPercent", controls.textPercent)
         put("headingPercent", controls.headingPercent)
         put("offMark", controls.offMark)
-        put("motion", controls.motion)
         put("customAccent", controls.customAccent)
         put("navLabels", controls.navLabels)
         put("tileIconDp", controls.tileIconDp)
@@ -88,12 +80,9 @@ internal data class AppearanceProfile(
         put("choicePercent", controls.choicePercent)
         put("settingsBorderDp", controls.settingsBorderDp)
         put("settingsShadowDp", controls.settingsShadowDp)
-        put("contentBorderDp", controls.contentBorderDp)
-        put("contentShadowDp", controls.contentShadowDp)
         put("animationSpeed", controls.animationSpeed)
         put("iconMotion", controls.iconMotion)
         put("selectedLabelOnly", controls.selectedLabelOnly)
-        put("barTitlePercent", controls.barTitlePercent)
         put("barBold", controls.barBold)
         put("barSolid", controls.barSolid)
         put("barDivider", controls.barDivider)
@@ -132,7 +121,6 @@ internal data class AppearanceProfile(
                 json.optInt("textPercent", 100),
                 json.optInt("headingPercent", 100),
                 json.optBoolean("offMark", false),
-                json.optInt("motion", 0),
                 json.optInt("customAccent", 0xFF00897B.toInt()) or 0xFF000000.toInt(),
                 json.optBoolean("navLabels", true),
                 json.optInt("tileIconDp", 24),
@@ -140,13 +128,10 @@ internal data class AppearanceProfile(
                 json.optInt("choicePercent", 100),
                 json.optInt("settingsBorderDp", 0),
                 json.optInt("settingsShadowDp", 0),
-                json.optInt("contentBorderDp", 0),
-                json.optInt("contentShadowDp", 0),
                 json.optInt("animationSpeed", json.optInt("iconSpeed", json.optInt("controlSpeed", 100)))
                     .coerceIn(animationSpeedRange),
                 json.optInt("iconMotion", 2),
                 json.optBoolean("selectedLabelOnly", false),
-                json.optInt("barTitlePercent", 100),
                 json.optBoolean("barBold", false),
                 json.optBoolean("barSolid", false),
                 json.optBoolean("barDivider", false),

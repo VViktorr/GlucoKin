@@ -44,7 +44,6 @@ internal object Design {
             textPercent = (values["textPercent"] as? Int)?.takeIf { it in 90..120 } ?: defaults.textPercent,
             headingPercent = (values["headingPercent"] as? Int)?.takeIf { it in 90..120 } ?: defaults.headingPercent,
             offMark = (values["offMark"] as? Boolean) ?: defaults.offMark,
-            motion = (values["motion"] as? Int)?.takeIf { it in 0..2 } ?: defaults.motion,
             customAccent = (values["customAccent"] as? Int)?.or(0xFF000000.toInt()) ?: defaults.customAccent,
             navLabels = (values["navLabels"] as? Boolean) ?: defaults.navLabels,
             tileIconDp = (values["tileIconDp"] as? Int)?.takeIf { it in 18..32 } ?: defaults.tileIconDp,
@@ -52,13 +51,10 @@ internal object Design {
             choicePercent = (values["choicePercent"] as? Int)?.takeIf { it in inputScaleRange } ?: defaults.choicePercent,
             settingsBorderDp = (values["settingsBorderDp"] as? Int)?.takeIf { it in 0..3 } ?: defaults.settingsBorderDp,
             settingsShadowDp = (values["settingsShadowDp"] as? Int)?.takeIf { it in 0..6 } ?: defaults.settingsShadowDp,
-            contentBorderDp = (values["contentBorderDp"] as? Int)?.takeIf { it in 0..3 } ?: defaults.contentBorderDp,
-            contentShadowDp = (values["contentShadowDp"] as? Int)?.takeIf { it in 0..6 } ?: defaults.contentShadowDp,
             animationSpeed = ((values["animationSpeed"] as? Int) ?: (values["iconSpeed"] as? Int)
                 ?: (values["controlSpeed"] as? Int) ?: defaults.animationSpeed).coerceIn(animationSpeedRange),
             iconMotion = (values["iconMotion"] as? Int)?.takeIf { it in 0..2 } ?: defaults.iconMotion,
             selectedLabelOnly = (values["selectedLabelOnly"] as? Boolean) ?: defaults.selectedLabelOnly,
-            barTitlePercent = (values["barTitlePercent"] as? Int)?.takeIf { it in 80..120 } ?: defaults.barTitlePercent,
             barBold = (values["barBold"] as? Boolean) ?: defaults.barBold,
             barSolid = (values["barSolid"] as? Boolean) ?: defaults.barSolid,
             barDivider = (values["barDivider"] as? Boolean) ?: defaults.barDivider,
@@ -103,7 +99,7 @@ internal object Design {
             .putInt("textPercent", options.textPercent)
             .putInt("headingPercent", options.headingPercent)
             .putBoolean("offMark", options.offMark)
-            .putInt("motion", options.motion).putInt("customAccent", options.customAccent)
+            .remove("motion").putInt("customAccent", options.customAccent)
             .putBoolean("navLabels", options.navLabels)
             .remove("switchCorners")
             .putInt("tileIconDp", options.tileIconDp)
@@ -112,13 +108,12 @@ internal object Design {
             .putInt("choicePercent", options.choicePercent)
             .putInt("settingsBorderDp", options.settingsBorderDp)
             .putInt("settingsShadowDp", options.settingsShadowDp)
-            .putInt("contentBorderDp", options.contentBorderDp)
-            .putInt("contentShadowDp", options.contentShadowDp)
+            .remove("contentBorderDp").remove("contentShadowDp")
             .putInt("animationSpeed", options.animationSpeed)
             .putInt("iconMotion", options.iconMotion)
             .putBoolean("selectedLabelOnly", options.selectedLabelOnly)
             .remove("customSurfaces").remove("dialogDp").remove("sheetDp").remove("fieldDp").remove("menuDp")
-            .putInt("barTitlePercent", options.barTitlePercent)
+            .remove("barTitlePercent")
             .putBoolean("barBold", options.barBold)
             .putBoolean("barSolid", options.barSolid)
             .putBoolean("barDivider", options.barDivider)
@@ -186,8 +181,8 @@ internal val Skin.spacing get() = when (this) {
     else -> 16.dp
 }
 
-internal fun Skin.controlMotion(options: Controls = Design.controls): MotionScheme =
-    if (options.motion == 1 || (options.motion == 0 && this == Skin.MINIMAL)) MotionScheme.standard()
+internal fun Skin.controlMotion(): MotionScheme =
+    if (this == Skin.MINIMAL) MotionScheme.standard()
     else MotionScheme.expressive()
 
 internal fun Skin.shapes(): Shapes {
