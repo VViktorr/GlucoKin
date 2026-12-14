@@ -30,11 +30,10 @@ internal fun AppearanceProfile.effectiveProfile(): AppearanceProfile {
             PersonalizationGroup.TEXT -> c.copy(
                 textPercent = s.textPercent, headingPercent = s.headingPercent)
             PersonalizationGroup.LAYOUT -> c.copy(
-                corners = s.corners, buttons = s.buttons, checkmark = s.checkmark, offMark = s.offMark,
-                switchCorners = s.switchCorners, tileIconDp = s.tileIconDp,
+                checkmark = s.checkmark, offMark = s.offMark,
+                tileIconDp = s.tileIconDp,
                 settingsBorderDp = s.settingsBorderDp, settingsShadowDp = s.settingsShadowDp,
                 contentBorderDp = s.contentBorderDp, contentShadowDp = s.contentShadowDp,
-                glucoseRadius = s.glucoseRadius, sensorRadius = s.sensorRadius,
                 fabTone = s.fabTone, fabSpin = s.fabSpin,
                 barTitlePercent = s.barTitlePercent, barBold = s.barBold, barSolid = s.barSolid,
                 barDivider = s.barDivider,

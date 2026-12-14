@@ -39,19 +39,14 @@ internal object Design {
     private fun readControls(values: Map<String, *>): Controls {
         val defaults = Controls()
         return Controls(
-            corners = (values["corners"] as? Int)?.takeIf { it in 0..150 } ?: defaults.corners,
-            buttons = (values["buttons"] as? Int)?.takeIf { it in 0..50 } ?: defaults.buttons,
             checkmark = (values["checkmark"] as? Boolean) ?: defaults.checkmark,
             amoled = (values["amoled"] as? Boolean) ?: (values["APP"] == "AMOLED"),
-            glucoseRadius = (values["glucoseRadius"] as? Int)?.takeIf { it in -1..32 } ?: defaults.glucoseRadius,
-            sensorRadius = (values["sensorRadius"] as? Int)?.takeIf { it in -1..32 } ?: defaults.sensorRadius,
             textPercent = (values["textPercent"] as? Int)?.takeIf { it in 90..120 } ?: defaults.textPercent,
             headingPercent = (values["headingPercent"] as? Int)?.takeIf { it in 90..120 } ?: defaults.headingPercent,
             offMark = (values["offMark"] as? Boolean) ?: defaults.offMark,
             motion = (values["motion"] as? Int)?.takeIf { it in 0..2 } ?: defaults.motion,
             customAccent = (values["customAccent"] as? Int)?.or(0xFF000000.toInt()) ?: defaults.customAccent,
             navLabels = (values["navLabels"] as? Boolean) ?: defaults.navLabels,
-            switchCorners = (values["switchCorners"] as? Int)?.takeIf { it in 0..50 } ?: defaults.switchCorners,
             tileIconDp = (values["tileIconDp"] as? Int)?.takeIf { it in 18..32 } ?: defaults.tileIconDp,
             sliderPercent = (values["sliderPercent"] as? Int)?.takeIf { it in inputScaleRange } ?: defaults.sliderPercent,
             choicePercent = (values["choicePercent"] as? Int)?.takeIf { it in inputScaleRange } ?: defaults.choicePercent,
@@ -102,16 +97,15 @@ internal object Design {
             .putStringSet("disabledGroups", active.disabledGroups.map { it.name }.toSet())
         Area.entries.forEach { if (it !in values) editor.remove(it.name) }
         values.forEach { (area,skin) -> editor.putString(area.name,skin.name) }
-        editor.putString("accent", color.name).putInt("corners", options.corners)
-            .putInt("buttons", options.buttons).putBoolean("checkmark", options.checkmark)
-            .putBoolean("amoled", options.amoled).putInt("glucoseRadius", options.glucoseRadius)
-            .putInt("sensorRadius", options.sensorRadius)
+        editor.putString("accent", color.name)
+            .remove("corners").remove("buttons").remove("glucoseRadius").remove("sensorRadius")
+            .putBoolean("checkmark", options.checkmark).putBoolean("amoled", options.amoled)
             .putInt("textPercent", options.textPercent)
             .putInt("headingPercent", options.headingPercent)
             .putBoolean("offMark", options.offMark)
             .putInt("motion", options.motion).putInt("customAccent", options.customAccent)
             .putBoolean("navLabels", options.navLabels)
-            .putInt("switchCorners", options.switchCorners)
+            .remove("switchCorners")
             .putInt("tileIconDp", options.tileIconDp)
             .remove("navIconDp").remove("fabScale")
             .putInt("sliderPercent", options.sliderPercent)

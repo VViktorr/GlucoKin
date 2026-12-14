@@ -8,19 +8,14 @@ internal val animationSpeedRange = 20..150
 internal val inputScaleRange = 40..120
 
 internal data class Controls(
-    val corners: Int = 100,
-    val buttons: Int = 50,
     val checkmark: Boolean = true,
     val amoled: Boolean = false,
-    val glucoseRadius: Int = -1,
-    val sensorRadius: Int = -1,
     val textPercent: Int = 100,
     val headingPercent: Int = 100,
     val offMark: Boolean = false,
     val motion: Int = 0,
     val customAccent: Int = 0xFF00897B.toInt(),
     val navLabels: Boolean = true,
-    val switchCorners: Int = 50,
     val tileIconDp: Int = 24,
     val sliderPercent: Int = 100,
     val choicePercent: Int = 100,
@@ -38,6 +33,13 @@ internal data class Controls(
     val fabTone: Int = 0,
     val fabSpin: Boolean = false
 ) {
+    // Shape defaults are fixed. Skin and trend adjustments are applied when drawing.
+    val corners = 100
+    val buttons = 50
+    val switchCorners = 50
+    val glucoseRadius = -1
+    val sensorRadius = -1
+
     init {
         require(fabTone in 0..3)
         require(barTitlePercent in 80..120)
@@ -45,11 +47,9 @@ internal data class Controls(
         require(contentBorderDp in 0..3 && contentShadowDp in 0..6)
         require(settingsBorderDp in 0..3 && settingsShadowDp in 0..6)
         require(sliderPercent in inputScaleRange && choicePercent in inputScaleRange)
-        require(switchCorners in 0..50 && tileIconDp in 18..32)
+        require(tileIconDp in 18..32)
         require(textPercent in 90..120 && headingPercent in 90..120)
         require(motion in 0..2)
-        require(corners in 0..150 && buttons in 0..50)
-        require(glucoseRadius in -1..32 && sensorRadius in -1..32)
     }
 }
 
@@ -75,19 +75,14 @@ internal data class AppearanceProfile(
         put("navigation_feedback", navigationFeedback)
         put("chart_feedback", chartFeedback)
         put("accent", accent.name)
-        put("corners", controls.corners)
-        put("buttons", controls.buttons)
         put("checkmark", controls.checkmark)
         put("amoled", controls.amoled)
-        put("glucoseRadius", controls.glucoseRadius)
-        put("sensorRadius", controls.sensorRadius)
         put("textPercent", controls.textPercent)
         put("headingPercent", controls.headingPercent)
         put("offMark", controls.offMark)
         put("motion", controls.motion)
         put("customAccent", controls.customAccent)
         put("navLabels", controls.navLabels)
-        put("switchCorners", controls.switchCorners)
         put("tileIconDp", controls.tileIconDp)
         put("sliderPercent", controls.sliderPercent)
         put("choicePercent", controls.choicePercent)
@@ -132,15 +127,14 @@ internal data class AppearanceProfile(
         return AppearanceProfile(
             ThemeMode.valueOf(json.getString("mode")), FontCatalog.Family.valueOf(json.getString("font")),
             json.getBoolean("compact"), mapped, color,
-            Controls(json.getInt("corners"), json.getInt("buttons"), json.getBoolean("checkmark"),
-                json.getBoolean("amoled"), json.getInt("glucoseRadius"), json.getInt("sensorRadius"),
+            Controls(json.getBoolean("checkmark"),
+                json.getBoolean("amoled"),
                 json.optInt("textPercent", 100),
                 json.optInt("headingPercent", 100),
                 json.optBoolean("offMark", false),
                 json.optInt("motion", 0),
                 json.optInt("customAccent", 0xFF00897B.toInt()) or 0xFF000000.toInt(),
                 json.optBoolean("navLabels", true),
-                json.optInt("switchCorners", 50),
                 json.optInt("tileIconDp", 24),
                 json.optInt("sliderPercent", 100),
                 json.optInt("choicePercent", 100),

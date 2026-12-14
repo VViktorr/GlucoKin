@@ -97,7 +97,7 @@ internal fun LayoutHeading(label: Int) {
 }
 
 @Composable
-internal fun ShapeOptions(options: Controls, change: (Controls) -> Unit) {
+internal fun LayoutOptions(options: Controls, change: (Controls) -> Unit) {
     ProfileSlider(R.string.design_tile_size, options.tileIconDp, 32, " dp", 18) {
         change(options.copy(tileIconDp = it))
     }
@@ -112,7 +112,6 @@ internal fun ShapeOptions(options: Controls, change: (Controls) -> Unit) {
         }
     }
     LayoutHeading(R.string.design_cards)
-    ProfileSlider(R.string.design_corners, options.corners, 150, "%") { change(options.copy(corners = it)) }
     ProfileSlider(R.string.design_settings_border, options.settingsBorderDp, 3, " dp") {
         change(options.copy(settingsBorderDp = it))
     }
@@ -137,14 +136,6 @@ internal fun ShapeOptions(options: Controls, change: (Controls) -> Unit) {
         }
     }
     LayoutHeading(R.string.design_button_group)
-    ProfileSlider(R.string.design_buttons, options.buttons, 50, "%") { change(options.copy(buttons = it)) }
-    Surface(shape = RoundedCornerShape(options.buttons), color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary) {
-        Text(stringResource(R.string.design_sample), Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
-    }
-    ProfileSlider(R.string.design_switch_corners, options.switchCorners, 50, "%") {
-        change(options.copy(switchCorners = it))
-    }
     ProfileToggle(R.string.design_switch, options.checkmark, options.checkmark) { change(options.copy(checkmark = it)) }
     ProfileToggle(R.string.design_off_mark, options.offMark, options.checkmark) { change(options.copy(offMark = it)) }
     var sample by remember { mutableStateOf(true) }

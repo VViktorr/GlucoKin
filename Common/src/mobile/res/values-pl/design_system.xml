@@ -35,13 +35,8 @@
     <string name="design_black">Czerń AMOLED</string>
     <string name="design_style_colors">Styl i kolory</string>
     <string name="design_style">Styl interfejsu</string>
-    <string name="design_geometry">Układ i kształty</string>
-    <string name="design_corners">Zaokrąglenie kart</string>
-    <string name="design_buttons">Zaokrąglenie przycisków</string>
+    <string name="design_geometry">Układ i ikony</string>
     <string name="design_switch">Znacznik ✓ na włączonych przełącznikach</string>
-    <string name="design_custom_radius">Własne zaokrąglenie belki</string>
-    <string name="design_base_radius">Promień bazowy</string>
-    <string name="design_trend">Przy spadku glukozy zaokrągla się prawy górny róg, a przy wzroście prawy dolny. Zmiana promienia bazowego zachowuje tę animację.</string>
     <string name="design_text_layout">Tekst i nagłówki</string>
     <string name="design_text_size">Wielkość tekstu</string>
     <string name="design_heading_size">Wielkość nagłówków</string>
@@ -54,7 +49,6 @@
     <string name="design_custom_accent">Własny kolor</string>
     <string name="design_custom_hint">Dla czytelności aplikacja dopasowuje jasność akcentu do tła.</string>
     <string name="design_nav_labels">Pokaż podpisy ikon nawigacji</string>
-    <string name="design_switch_corners">Zaokrąglenie przełączników</string>
     <string name="design_switch_sample">Wypróbuj przełącznik</string>
     <string name="design_tile_size">Rozmiar ikon</string>
     <string name="design_inputs">Suwaki i pola wyboru</string>
@@ -101,6 +95,5 @@
     <string name="design_text_summary">Tekst %1$d%% · Nagłówki %2$d%%</string>
     <string name="design_feedback_summary">Włączone %1$d z 3</string>
     <string name="design_cards">Karty</string>
-    <string name="design_button_group">Przyciski i przełączniki</string>
-    <string name="design_glucose_bars">Belki glukozy i czujnika</string>
+    <string name="design_button_group">Przełączniki</string>
 </resources>

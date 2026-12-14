@@ -131,7 +131,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     }
                     SectionLabel(stringResource(R.string.design_section_controls))
                     OptionsGroup(PersonalizationGroup.LAYOUT, profile, ::toggle) {
-                        ShapeOptions(options) { update(profile.copy(controls = it)) }
+                        LayoutOptions(options) { update(profile.copy(controls = it)) }
                         LayoutHeading(R.string.design_toolbar)
                         ToolbarOptions(options) { update(profile.copy(controls = it)) }
                         Text(labels[Area.NAV.ordinal], style = MaterialTheme.typography.titleSmall)
@@ -144,21 +144,6 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                         LayoutHeading(R.string.design_fab)
                         MaterialTheme(colorScheme = skin.appPalette(dark, tk.glucodata.ui.phoneColorScheme(dark), accent, options)) {
                             FabOptions(options) { update(profile.copy(controls = it)) }
-                        }
-                        LayoutHeading(R.string.design_glucose_bars)
-                        for (area in listOf(Area.HERO, Area.BARS)) {
-                            val glucose = area == Area.HERO
-                            Text(labels[area.ordinal], style = MaterialTheme.typography.titleSmall)
-                            val radius = if (glucose) options.glucoseRadius else options.sensorRadius
-                            fun setRadius(value: Int) {
-                                update(profile.copy(controls = if (glucose) options.copy(glucoseRadius = value)
-                                    else options.copy(sensorRadius = value)))
-                            }
-                            ProfileToggle(R.string.design_custom_radius, radius >= 0, options.checkmark) {
-                                setRadius(if (it) (draft[area] ?: skin).barRadius(options, glucose).value.toInt().coerceIn(0, 32) else -1)
-                            }
-                            if (radius >= 0) ProfileSlider(R.string.design_base_radius, radius, 32, " dp", change = ::setRadius)
-                            if (glucose) Text(stringResource(R.string.design_trend), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     OptionsGroup(PersonalizationGroup.INPUTS, profile, ::toggle) {
@@ -204,7 +189,7 @@ private fun InteractivePreview(
     var simulate by rememberSaveable { mutableStateOf(false) }
     val shownSkin = profile.styles[selected] ?: profile.styles[Area.APP] ?: Skin.CLASSIC
     val previewDark = selected == Area.ALARMS || phoneDarkTheme(profile.mode)
-    val previewOptions = if (selected == Area.ALARMS) Controls(corners = profile.controls.corners) else profile.controls
+    val previewOptions = if (selected == Area.ALARMS) Controls() else profile.controls
     CompositionLocalProvider(LocalBaseDark provides previewDark, LocalAppDarkTheme provides previewDark,
         LocalCompactLists provides profile.compact, LocalSkin provides shownSkin, LocalPreviewControls provides previewOptions) {
         val preview = if (selected == Area.ALARMS)
