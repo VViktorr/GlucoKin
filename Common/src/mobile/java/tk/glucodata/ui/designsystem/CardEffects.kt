@@ -49,7 +49,5 @@ internal fun profileCardShape(primary: Dp, secondary: Dp = primary): RoundedCorn
 
 @Composable
 internal fun profileFieldShape(original: Dp): RoundedCornerShape {
-    val controls = effectControls()
-    return if (controls.customSurfaces) RoundedCornerShape(controls.fieldDp.dp)
-        else profileCardShape(original)
+    return profileCardShape(original)
 }

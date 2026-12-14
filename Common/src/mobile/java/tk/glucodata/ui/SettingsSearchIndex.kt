@@ -337,8 +337,6 @@ internal object SettingsSearchIndex {
                 R.string.design_fab, R.string.design_fab_scale, R.string.design_fab_spin,
                 R.string.design_toolbar, R.string.design_bar_size, R.string.design_bar_bold, R.string.design_bar_solid,
                 R.string.design_bar_divider,
-                R.string.design_surfaces, R.string.design_dialog_radius, R.string.design_sheet_radius,
-                R.string.design_field_radius, R.string.design_menu_radius,
                 R.string.design_inputs, R.string.design_slider_height, R.string.design_choice_size,
                 R.string.design_switch_corners, R.string.design_tile_size, R.string.design_nav_size,
                 R.string.design_buttons, R.string.design_switch, R.string.design_motion,

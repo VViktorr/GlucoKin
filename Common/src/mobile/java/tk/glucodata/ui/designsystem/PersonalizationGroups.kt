@@ -9,18 +9,16 @@ internal enum class PersonalizationGroup(val label: Int) {
     GEOMETRY(R.string.design_geometry),
     FAB(R.string.design_fab),
     TOOLBAR(R.string.design_toolbar),
-    SURFACES(R.string.design_surfaces),
     INPUTS(R.string.design_inputs),
     MOTION(R.string.design_motion),
     HAPTICS(R.string.haptics)
 }
 
 internal fun AppearanceProfile.groupEnabled(group: PersonalizationGroup): Boolean =
-    if (group == PersonalizationGroup.SURFACES) controls.customSurfaces else group !in disabledGroups
+    group !in disabledGroups
 
 internal fun AppearanceProfile.toggleGroup(group: PersonalizationGroup, enabled: Boolean): AppearanceProfile =
-    if (group == PersonalizationGroup.SURFACES) copy(controls = controls.copy(customSurfaces = enabled))
-    else copy(disabledGroups = if (enabled) disabledGroups - group else disabledGroups + group)
+    copy(disabledGroups = if (enabled) disabledGroups - group else disabledGroups + group)
 
 // Use the same field mapping to apply defaults and to restore only the dormant
 // fields after an edit. Other groups can be edited without touching these values.
@@ -46,7 +44,7 @@ internal fun AppearanceProfile.replaceDisabledFrom(source: AppearanceProfile): A
                 navIconDp = s.navIconDp, navLabels = s.navLabels, selectedLabelOnly = s.selectedLabelOnly)
             PersonalizationGroup.INPUTS -> c.copy(sliderPercent = s.sliderPercent, choicePercent = s.choicePercent)
             PersonalizationGroup.MOTION -> c.copy(motion = s.motion, animationSpeed = s.animationSpeed, iconMotion = s.iconMotion)
-            PersonalizationGroup.SURFACES, PersonalizationGroup.HAPTICS -> c
+            PersonalizationGroup.HAPTICS -> c
         }
     }
     val spacing = if (PersonalizationGroup.TEXT in disabledGroups) source.compact else compact

@@ -164,7 +164,6 @@ internal fun OptionsGroup(
         R.string.design_geometry -> Symbols.CropSquareFilled
         R.string.design_fab -> Symbols.AddCircle
         R.string.design_toolbar -> Symbols.SpaceDashboardFilled
-        R.string.design_surfaces -> Symbols.LayersFilled
         R.string.design_inputs -> Symbols.TuneFilled
         R.string.design_motion -> Symbols.SpeedFilled
         else -> Symbols.VibrationFilled
@@ -184,7 +183,6 @@ internal fun OptionsGroup(
                 PersonalizationGroup.GEOMETRY -> stringResource(R.string.design_corners) + " · ${c.corners}%"
                 PersonalizationGroup.FAB -> stringResource(R.string.design_fab_scale) + " · ${c.fabScale}%"
                 PersonalizationGroup.TOOLBAR -> stringResource(R.string.design_bar_summary, c.barTitlePercent, c.navIconDp)
-                PersonalizationGroup.SURFACES -> stringResource(R.string.design_dialog_radius) + " · ${c.dialogDp} dp"
                 PersonalizationGroup.INPUTS -> stringResource(R.string.design_slider_height) + " · ${c.sliderPercent}%"
                 PersonalizationGroup.MOTION -> stringResource(R.string.design_speed) + " · ${c.animationSpeed}%"
                 PersonalizationGroup.HAPTICS -> stringResource(R.string.design_feedback_summary,

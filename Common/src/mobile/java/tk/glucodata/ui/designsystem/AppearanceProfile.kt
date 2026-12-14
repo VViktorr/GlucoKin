@@ -32,11 +32,6 @@ internal data class Controls(
     val animationSpeed: Int = 100,
     val iconMotion: Int = 2,
     val selectedLabelOnly: Boolean = false,
-    val customSurfaces: Boolean = false,
-    val dialogDp: Int = 28,
-    val sheetDp: Int = 28,
-    val fieldDp: Int = 4,
-    val menuDp: Int = 4,
     val barTitlePercent: Int = 100,
     val barBold: Boolean = false,
     val barSolid: Boolean = false,
@@ -48,7 +43,6 @@ internal data class Controls(
     init {
         require(fabTone in 0..3 && fabScale in 80..120)
         require(barTitlePercent in 80..120)
-        require(dialogDp in 0..40 && sheetDp in 0..40 && fieldDp in 0..24 && menuDp in 0..24)
         require(iconMotion in 0..2 && animationSpeed in animationSpeedRange)
         require(contentBorderDp in 0..3 && contentShadowDp in 0..6)
         require(settingsBorderDp in 0..3 && settingsShadowDp in 0..6)
@@ -107,11 +101,6 @@ internal data class AppearanceProfile(
         put("animationSpeed", controls.animationSpeed)
         put("iconMotion", controls.iconMotion)
         put("selectedLabelOnly", controls.selectedLabelOnly)
-        put("customSurfaces", controls.customSurfaces)
-        put("dialogDp", controls.dialogDp)
-        put("sheetDp", controls.sheetDp)
-        put("fieldDp", controls.fieldDp)
-        put("menuDp", controls.menuDp)
         put("barTitlePercent", controls.barTitlePercent)
         put("barBold", controls.barBold)
         put("barSolid", controls.barSolid)
@@ -163,11 +152,6 @@ internal data class AppearanceProfile(
                     .coerceIn(animationSpeedRange),
                 json.optInt("iconMotion", 2),
                 json.optBoolean("selectedLabelOnly", false),
-                json.optBoolean("customSurfaces", false),
-                json.optInt("dialogDp", 28),
-                json.optInt("sheetDp", 28),
-                json.optInt("fieldDp", 4),
-                json.optInt("menuDp", 4),
                 json.optInt("barTitlePercent", 100),
                 json.optBoolean("barBold", false),
                 json.optBoolean("barSolid", false),
@@ -177,7 +161,7 @@ internal data class AppearanceProfile(
                 json.optBoolean("fabSpin", false)),
             json.getBoolean("tile_feedback"), json.getBoolean("navigation_feedback"), json.getBoolean("chart_feedback"),
             json.optString("disabledGroups", "").split(',').mapNotNull { name ->
-                PersonalizationGroup.entries.find { it.name == name && it != PersonalizationGroup.SURFACES }
+                PersonalizationGroup.entries.find { it.name == name }
             }.toSet()
         )
     }

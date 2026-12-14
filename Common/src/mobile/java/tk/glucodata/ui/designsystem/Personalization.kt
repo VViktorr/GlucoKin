@@ -168,9 +168,6 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             update(profile.copy(controls = options.copy(selectedLabelOnly = it)))
                         }
                     }
-                    OptionsGroup(PersonalizationGroup.SURFACES, profile, ::toggle) {
-                        SurfaceOptions(options) { update(profile.copy(controls = it)) }
-                    }
                     OptionsGroup(PersonalizationGroup.INPUTS, profile, ::toggle) {
                         InputOptions(options) { update(profile.copy(controls = it)) }
                     }
@@ -237,7 +234,7 @@ private fun InteractivePreview(
         val preview = if (selected == Area.ALARMS)
             alarmColors(shownSkin, tk.glucodata.ui.severityColorScheme(alarm.severity))
         else areaPalette(selected, shownSkin, shown.accent, previewOptions)
-        MaterialTheme(colorScheme = preview, shapes = shownSkin.shapes(previewOptions),
+        MaterialTheme(colorScheme = preview, shapes = shownSkin.shapes(),
             motionScheme = shownSkin.controlMotion(previewOptions),
             typography = shownSkin.typography(shown.font, previewOptions)) {
             StylePreview(selected, shownSkin, model, alarm, previewOptions,
@@ -276,7 +273,7 @@ private fun ProfileSurface(profile: AppearanceProfile, close: () -> Unit, conten
     CompositionLocalProvider(LocalPreviewControls provides options, LocalSkin provides skin,
         LocalAppDarkTheme provides dark, LocalBaseDark provides dark, LocalCompactLists provides profile.compact) {
         val colors = areaPalette(Area.SETTINGS, skin, profile.accent, options)
-        MaterialTheme(colorScheme = colors, shapes = skin.shapes(options),
+        MaterialTheme(colorScheme = colors, shapes = skin.shapes(),
             typography = skin.typography(profile.font, options), motionScheme = skin.controlMotion(options)) {
             AppScaffold(modifier = Modifier.fillMaxSize().imePadding(),
                 topBar = { AppTopBar(title = stringResource(R.string.design_title), onNavigateBack = close) }

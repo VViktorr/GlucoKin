@@ -64,11 +64,6 @@ internal object Design {
                 ?: (values["controlSpeed"] as? Int) ?: defaults.animationSpeed).coerceIn(animationSpeedRange),
             iconMotion = (values["iconMotion"] as? Int)?.takeIf { it in 0..2 } ?: defaults.iconMotion,
             selectedLabelOnly = (values["selectedLabelOnly"] as? Boolean) ?: defaults.selectedLabelOnly,
-            customSurfaces = (values["customSurfaces"] as? Boolean) ?: defaults.customSurfaces,
-            dialogDp = (values["dialogDp"] as? Int)?.takeIf { it in 0..40 } ?: defaults.dialogDp,
-            sheetDp = (values["sheetDp"] as? Int)?.takeIf { it in 0..40 } ?: defaults.sheetDp,
-            fieldDp = (values["fieldDp"] as? Int)?.takeIf { it in 0..24 } ?: defaults.fieldDp,
-            menuDp = (values["menuDp"] as? Int)?.takeIf { it in 0..24 } ?: defaults.menuDp,
             barTitlePercent = (values["barTitlePercent"] as? Int)?.takeIf { it in 80..120 } ?: defaults.barTitlePercent,
             barBold = (values["barBold"] as? Boolean) ?: defaults.barBold,
             barSolid = (values["barSolid"] as? Boolean) ?: defaults.barSolid,
@@ -124,11 +119,7 @@ internal object Design {
             .putInt("animationSpeed", options.animationSpeed)
             .putInt("iconMotion", options.iconMotion)
             .putBoolean("selectedLabelOnly", options.selectedLabelOnly)
-            .putBoolean("customSurfaces", options.customSurfaces)
-            .putInt("dialogDp", options.dialogDp)
-            .putInt("sheetDp", options.sheetDp)
-            .putInt("fieldDp", options.fieldDp)
-            .putInt("menuDp", options.menuDp)
+            .remove("customSurfaces").remove("dialogDp").remove("sheetDp").remove("fieldDp").remove("menuDp")
             .putInt("barTitlePercent", options.barTitlePercent)
             .putBoolean("barBold", options.barBold)
             .putBoolean("barSolid", options.barSolid)
@@ -200,20 +191,12 @@ internal fun Skin.controlMotion(options: Controls = Design.controls): MotionSche
     if (options.motion == 1 || (options.motion == 0 && this == Skin.MINIMAL)) MotionScheme.standard()
     else MotionScheme.expressive()
 
-internal fun Skin.shapes(options: Controls = Design.controls): Shapes {
-    val base = when (this) {
+internal fun Skin.shapes(): Shapes {
+    return when (this) {
         Skin.MINIMAL -> Shapes(small = RoundedCornerShape(4.dp), medium = RoundedCornerShape(6.dp), large = RoundedCornerShape(8.dp))
         Skin.EXPRESSIVE -> Shapes(small = RoundedCornerShape(16.dp), medium = RoundedCornerShape(24.dp), large = RoundedCornerShape(32.dp))
         else -> Shapes()
     }
-    if (!options.customSurfaces) return base
-    return Shapes(
-        extraSmall = RoundedCornerShape(options.fieldDp.dp),
-        small = base.small,
-        medium = base.medium,
-        large = base.large,
-        extraLarge = RoundedCornerShape(options.dialogDp.dp)
-    )
 }
 
 @Composable
@@ -278,7 +261,7 @@ internal fun AlarmTheme(severity: AlarmSeverity, content: @Composable () -> Unit
     CompositionLocalProvider(LocalSkin provides skin, LocalAppDarkTheme provides true) {
         MaterialExpressiveTheme(
             colorScheme = alarmPalette(severity),
-            shapes = skin.shapes(Controls()),
+            shapes = skin.shapes(),
             typography = skin.typography(options = Controls()),
             motionScheme = if (skin == Skin.MINIMAL) MotionScheme.standard() else MotionScheme.expressive(),
             content = content
