@@ -1,5 +1,5 @@
 name: GlucoKin — testUI Phone Fast Debug
-# Phone build for icon animations and speed range cd932e5
+# Phone build for unified animation controls 9233ae2
 
 on:
   push:
