@@ -77,10 +77,12 @@ internal data class AppearanceProfile(
     val controls: Controls = Controls(),
     val tileFeedback: Boolean = true,
     val navigationFeedback: Boolean = true,
-    val chartFeedback: Boolean = true
+    val chartFeedback: Boolean = true,
+    val disabledGroups: Set<PersonalizationGroup> = emptySet()
 ) {
     fun encode(): String = JSONObject().apply {
         put("glucokin", 2)
+        put("disabledGroups", disabledGroups.joinToString(",") { it.name })
         put("mode", mode.name)
         put("font", font.name)
         put("compact", compact)
@@ -194,7 +196,10 @@ internal data class AppearanceProfile(
                 json.optInt("fabTone", 0),
                 json.optInt("fabScale", 100),
                 json.optBoolean("fabSpin", false)),
-            json.getBoolean("tile_feedback"), json.getBoolean("navigation_feedback"), json.getBoolean("chart_feedback")
+            json.getBoolean("tile_feedback"), json.getBoolean("navigation_feedback"), json.getBoolean("chart_feedback"),
+            json.optString("disabledGroups", "").split(',').mapNotNull { name ->
+                PersonalizationGroup.entries.find { it.name == name && it != PersonalizationGroup.SURFACES }
+            }.toSet()
         )
     }
 }

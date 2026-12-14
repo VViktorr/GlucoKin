@@ -87,8 +87,18 @@ internal object Design {
     var styles by mutableStateOf(read(prefs.all))
         private set
     fun skin(area: Area) = styles[area] ?: styles[Area.APP] ?: Skin.CLASSIC
-    fun save(values: Map<Area,Skin>, color: Accent, options: Controls) {
+    fun restoreGroups(active: AppearanceProfile): AppearanceProfile {
+        val raw = prefs.getString("inactiveOptions", null) ?: return active
+        val saved = runCatching { active.importProfile(raw) }.getOrNull() ?: return active
+        return active.copy(disabledGroups = saved.disabledGroups).replaceDisabledFrom(saved)
+    }
+
+    fun save(profile: AppearanceProfile) {
+        val values = profile.styles
+        val color = profile.accent
+        val options = profile.effectiveProfile().controls
         val editor = prefs.edit().clear()
+        if (profile.disabledGroups.isNotEmpty()) editor.putString("inactiveOptions", profile.encode())
         values.forEach { (area,skin) -> editor.putString(area.name,skin.name) }
         editor.putString("accent", color.name).putInt("corners", options.corners)
             .putInt("buttons", options.buttons).putBoolean("checkmark", options.checkmark)

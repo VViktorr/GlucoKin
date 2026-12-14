@@ -31,9 +31,6 @@ private enum class SampleSurface { DIALOG, SHEET, MENU }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SurfaceOptions(options: Controls, change: (Controls) -> Unit) {
-    ProfileToggle(R.string.design_surface_custom, options.customSurfaces, options.checkmark) {
-        change(options.copy(customSurfaces = it))
-    }
     if (!options.customSurfaces) return
     ProfileSlider(R.string.design_dialog_radius, options.dialogDp, 40, " dp") { change(options.copy(dialogDp = it)) }
     ProfileSlider(R.string.design_sheet_radius, options.sheetDp, 40, " dp") { change(options.copy(sheetDp = it)) }

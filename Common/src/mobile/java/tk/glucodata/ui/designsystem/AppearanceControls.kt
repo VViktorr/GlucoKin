@@ -144,7 +144,14 @@ internal fun ShapeOptions(options: Controls, change: (Controls) -> Unit) {
 }
 
 @Composable
-internal fun OptionsGroup(label: Int, content: @Composable () -> Unit) {
+internal fun OptionsGroup(
+    group: PersonalizationGroup,
+    profile: AppearanceProfile,
+    toggle: (PersonalizationGroup, Boolean) -> Unit,
+    content: @Composable () -> Unit
+) {
+    val label = group.label
+    val enabled = profile.groupEnabled(group)
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val (icon, summary) = when (label) {
         R.string.design_text_layout -> Symbols.WidthFullFilled to R.string.design_text_size
@@ -157,8 +164,14 @@ internal fun OptionsGroup(label: Int, content: @Composable () -> Unit) {
         else -> Symbols.VibrationFilled to R.string.tile_feedback
     }
     tk.glucodata.ui.components.ExpandableSettingsCard(
-        title = stringResource(label), summary = stringResource(summary), icon = icon,
-        expanded = open, onExpandedChange = { open = it },
+        title = stringResource(label),
+        summary = stringResource(if (enabled) summary else R.string.design_use_defaults), icon = icon,
+        customizationEnabled = enabled,
+        onCustomizationChange = {
+            if (!it) open = false
+            toggle(group, it)
+        },
+        expanded = enabled && open, onExpandedChange = { open = it },
         position = tk.glucodata.ui.components.CardPosition.SINGLE, content = content
     )
 }

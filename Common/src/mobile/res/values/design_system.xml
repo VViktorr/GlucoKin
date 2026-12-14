@@ -121,4 +121,5 @@
     <string name="design_icons_next">Next icons</string>
     <string name="design_section_look">Appearance</string>
     <string name="design_section_controls">Controls and motion</string>
+    <string name="design_use_defaults">Using defaults</string>
 </resources>

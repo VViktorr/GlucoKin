@@ -55,18 +55,25 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
     val currentFont = tk.glucodata.rememberAppFont()
     val initial = AppearanceProfile(mode, currentFont, LocalCompactLists.current, Design.styles, Design.accent, Design.controls,
         phoneUiFlag("tile_feedback", true), phoneUiFlag("navigation_feedback", true), phoneUiFlag("chart_feedback", true))
-    var profile by rememberSaveable(stateSaver = Saver<AppearanceProfile, String>(
+    var savedDraft by rememberSaveable(stateSaver = Saver<AppearanceProfile, String>(
         save = { it.encode() }, restore = { runCatching { initial.importProfile(it) }.getOrNull() }
-    )) { mutableStateOf(initial) }
+    )) { mutableStateOf(Design.restoreGroups(initial)) }
     var previousDraft by rememberSaveable { mutableStateOf<String?>(null) }
+    val profile = remember(savedDraft) { savedDraft.effectiveProfile() }
     val draft = profile.styles
     val accent = profile.accent
     val options = profile.controls
     val dark = phoneDarkTheme(profile.mode)
     val skin = draft[Area.APP] ?: Skin.CLASSIC
+    fun update(next: AppearanceProfile) {
+        savedDraft = next.replaceDisabledFrom(savedDraft)
+    }
+    fun toggle(group: PersonalizationGroup, enabled: Boolean) {
+        savedDraft = savedDraft.toggleGroup(group, enabled)
+    }
     fun editSection(next: AppearanceProfile) {
-        if (next != profile) previousDraft = profile.encode()
-        profile = next
+        if (next != profile) previousDraft = savedDraft.encode()
+        update(next)
     }
     val scroll = rememberScrollState()
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -76,13 +83,13 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     previousDraft?.let { previous ->
                         TextButton(onClick = {
-                            profile = initial.importProfile(previous)
+                            savedDraft = initial.importProfile(previous)
                             previousDraft = null
                         }) { Text(stringResource(R.string.theme_store_undo)) }
                     }
                     InteractivePreview(Area.APP, profile, initial, model, AlarmSample.LOW)
                     SectionLabel(stringResource(R.string.design_section_look))
-                    DisplayOptions(profile) { profile = it }
+                    DisplayOptions(profile, ::update)
                     var choices by remember { mutableStateOf(false) }
                     Box {
                         SettingsItem(title = stringResource(R.string.design_style), subtitle = skin.label,
@@ -98,24 +105,24 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                     if (skin == Skin.CONTRAST) Text(stringResource(R.string.design_contrast_accent))
                     else CompositionLocalProvider(LocalPreviewControls provides options) {
                         AccentPicker(accent, dark, options.customAccent) { value, seed ->
-                            profile = profile.copy(accent = value, controls = options.copy(customAccent = seed))
+                            update(profile.copy(accent = value, controls = options.copy(customAccent = seed)))
                         }
                     }
-                    OptionsGroup(R.string.design_text_layout) {
-                        TextAndLayout(profile, skin) { profile = profile.copy(controls = it) }
+                    OptionsGroup(PersonalizationGroup.TEXT, profile, ::toggle) {
+                        TextAndLayout(profile, skin) { update(profile.copy(controls = it)) }
                         Text(labels[Area.HERO.ordinal], style = MaterialTheme.typography.titleSmall)
-                        ReadingOptions(options) { profile = profile.copy(controls = it) }
+                        ReadingOptions(options) { update(profile.copy(controls = it)) }
                     }
                     SectionLabel(stringResource(R.string.design_section_controls))
-                    OptionsGroup(R.string.design_geometry) {
-                        ShapeOptions(options) { profile = profile.copy(controls = it) }
+                    OptionsGroup(PersonalizationGroup.GEOMETRY, profile, ::toggle) {
+                        ShapeOptions(options) { update(profile.copy(controls = it)) }
                         for (area in listOf(Area.HERO, Area.BARS)) {
                             val glucose = area == Area.HERO
                             Text(labels[area.ordinal], style = MaterialTheme.typography.titleSmall)
                             val radius = if (glucose) options.glucoseRadius else options.sensorRadius
                             fun setRadius(value: Int) {
-                                profile = profile.copy(controls = if (glucose) options.copy(glucoseRadius = value)
-                                    else options.copy(sensorRadius = value))
+                                update(profile.copy(controls = if (glucose) options.copy(glucoseRadius = value)
+                                    else options.copy(sensorRadius = value)))
                             }
                             ProfileToggle(R.string.design_custom_radius, radius >= 0, options.checkmark) {
                                 setRadius(if (it) (draft[area] ?: skin).barRadius(options, glucose).value.toInt().coerceIn(0, 32) else -1)
@@ -124,52 +131,52 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             if (glucose) Text(stringResource(R.string.design_trend), style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    OptionsGroup(R.string.design_fab) {
+                    OptionsGroup(PersonalizationGroup.FAB, profile, ::toggle) {
                         MaterialTheme(colorScheme = skin.appPalette(dark, tk.glucodata.ui.phoneColorScheme(dark), accent, options)) {
-                            FabOptions(options) { profile = profile.copy(controls = it) }
+                            FabOptions(options) { update(profile.copy(controls = it)) }
                         }
                     }
-                    OptionsGroup(R.string.design_toolbar) {
-                        ToolbarOptions(options) { profile = profile.copy(controls = it) }
+                    OptionsGroup(PersonalizationGroup.TOOLBAR, profile, ::toggle) {
+                        ToolbarOptions(options) { update(profile.copy(controls = it)) }
                         Text(labels[Area.NAV.ordinal], style = MaterialTheme.typography.titleSmall)
                         ProfileSlider(R.string.design_nav_size, options.navIconDp, 28, " dp", 18) {
-                            profile = profile.copy(controls = options.copy(navIconDp = it))
+                            update(profile.copy(controls = options.copy(navIconDp = it)))
                         }
                         ProfileToggle(R.string.design_nav_labels, options.navLabels, options.checkmark) {
-                            profile = profile.copy(controls = options.copy(navLabels = it))
+                            update(profile.copy(controls = options.copy(navLabels = it)))
                         }
                         if (options.navLabels) ProfileToggle(R.string.design_active_label, options.selectedLabelOnly, options.checkmark) {
-                            profile = profile.copy(controls = options.copy(selectedLabelOnly = it))
+                            update(profile.copy(controls = options.copy(selectedLabelOnly = it)))
                         }
                     }
-                    OptionsGroup(R.string.design_surfaces) {
-                        SurfaceOptions(options) { profile = profile.copy(controls = it) }
+                    OptionsGroup(PersonalizationGroup.SURFACES, profile, ::toggle) {
+                        SurfaceOptions(options) { update(profile.copy(controls = it)) }
                     }
-                    OptionsGroup(R.string.design_inputs) {
-                        InputOptions(options) { profile = profile.copy(controls = it) }
+                    OptionsGroup(PersonalizationGroup.INPUTS, profile, ::toggle) {
+                        InputOptions(options) { update(profile.copy(controls = it)) }
                     }
-                    OptionsGroup(R.string.design_motion) {
+                    OptionsGroup(PersonalizationGroup.MOTION, profile, ::toggle) {
                         OutlinedButton(onClick = {
                             editSection(profile.copy(controls = options.copy(
                                 motion = 1, iconMotion = 0, fabSpin = false, animationSpeed = animationSpeedRange.last)))
                         }) { Text(stringResource(R.string.design_reduce_motion)) }
                         Text(stringResource(R.string.design_reduce_detail), style = MaterialTheme.typography.bodySmall)
-                        MotionOptions(options) { profile = profile.copy(controls = it) }
+                        MotionOptions(options) { update(profile.copy(controls = it)) }
                         Text(stringResource(R.string.design_icon_motion), style = MaterialTheme.typography.titleSmall)
-                        IconOptions(options) { profile = profile.copy(controls = it) }
+                        IconOptions(options) { update(profile.copy(controls = it)) }
                     }
-                    OptionsGroup(R.string.haptics) {
+                    OptionsGroup(PersonalizationGroup.HAPTICS, profile, ::toggle) {
                         val view = LocalView.current
                         ProfileToggle(R.string.tile_feedback, profile.tileFeedback, options.checkmark) {
-                            profile = profile.copy(tileFeedback = it)
+                            update(profile.copy(tileFeedback = it))
                             if (it) view.playUiTick(HapticFeedbackConstants.LONG_PRESS)
                         }
                         ProfileToggle(R.string.navigation_feedback, profile.navigationFeedback, options.checkmark) {
-                            profile = profile.copy(navigationFeedback = it)
+                            update(profile.copy(navigationFeedback = it))
                             if (it) view.playUiTick(HapticFeedbackConstants.CONTEXT_CLICK)
                         }
                         ProfileToggle(R.string.chart_feedback, profile.chartFeedback, options.checkmark) {
-                            profile = profile.copy(chartFeedback = it)
+                            update(profile.copy(chartFeedback = it))
                             if (it) view.playUiTick(HapticFeedbackConstants.CLOCK_TICK)
                         }
                     }
@@ -184,7 +191,7 @@ internal fun Personalization(model: tk.glucodata.ui.viewmodel.DashboardViewModel
                             .putBoolean("navigation_feedback", profile.navigationFeedback)
                             .putBoolean("chart_feedback", profile.chartFeedback).apply()
                         if (profile.mode != mode) changeMode(profile.mode)
-                        Design.save(profile.styles, profile.accent, profile.controls)
+                        Design.save(savedDraft)
                         close()
                     }) { Text(stringResource(R.string.save)) }
                 }

@@ -35,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,6 +60,8 @@ fun ExpandableSettingsCard(
     position: CardPosition,
     iconTint: Color? = null,
     modifier: Modifier = Modifier,
+    customizationEnabled: Boolean = true,
+    onCustomizationChange: ((Boolean) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val tint = iconTint ?: MaterialTheme.colorScheme.primary
@@ -78,16 +82,27 @@ fun ExpandableSettingsCard(
             AdaptiveTrailingRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onExpandedChange(!expanded) }
+                    .clickable(enabled = customizationEnabled) { onExpandedChange(!expanded) }
                     .heightIn(min = 72.dp)
                     .padding(horizontal = LocalSkin.current.spacing, vertical = 16.dp),
                 trailingContent = {
-                    Icon(
-                        imageVector = Symbols.ExpandMoreFilled,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.graphicsLayer { rotationZ = chevronRotation }
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (onCustomizationChange != null) {
+                            StyledSwitch(
+                                checked = customizationEnabled,
+                                onCheckedChange = onCustomizationChange,
+                                modifier = Modifier.semantics { contentDescription = title }
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Icon(
+                            imageVector = Symbols.ExpandMoreFilled,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                alpha = if (customizationEnabled) 1f else .38f),
+                            modifier = Modifier.graphicsLayer { rotationZ = chevronRotation }
+                        )
+                    }
                 }
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
