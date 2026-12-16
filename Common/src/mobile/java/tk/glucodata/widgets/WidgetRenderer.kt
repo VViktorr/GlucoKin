@@ -127,7 +127,7 @@ class WidgetRenderer(private val context: Context) {
                 canvas.drawRoundRect(x, y, x + dash, y + thickness,
                     thickness / 2f, thickness / 2f, markerPaint)
                 if (fraction > 0f) {
-                    markerPaint.color = color
+                    markerPaint.color = if (day == 0) snapshot.sensorColor ?: color else color
                     canvas.drawRoundRect(x, y, x + dash * fraction, y + thickness,
                         thickness / 2f, thickness / 2f, markerPaint)
                 }

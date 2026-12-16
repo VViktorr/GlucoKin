@@ -50,6 +50,7 @@ import tk.glucodata.widgets.WidgetConfigStore
 import tk.glucodata.widgets.WidgetDataSource
 import tk.glucodata.widgets.WidgetSettingsKind
 import tk.glucodata.widgets.WidgetSnapshot
+import tk.glucodata.widgets.SensorWidgetPages
 import tk.glucodata.widgets.WidgetWeather
 import tk.glucodata.widgets.WidgetWeatherSource
 
@@ -87,7 +88,7 @@ class ExpressiveAppWidget : GlanceAppWidget() {
 
     private data class WidgetState(
         val config: WidgetConfig,
-        val snapshot: WidgetSnapshot,
+        val pages: List<WidgetSnapshot>,
         val weather: WidgetWeather?
     )
 
@@ -95,7 +96,7 @@ class ExpressiveAppWidget : GlanceAppWidget() {
         val config = WidgetConfigStore.renderConfig(context, WidgetSettingsKind.CHART)
         // Same reading freshness, delta, units and status as ClockWeatherWidget.
         // Keep the chart's own history window and saved appearance.
-        val snapshot = WidgetDataSource.load(context, config.graphHours * 3_600_000L)
+        val pages = WidgetDataSource.pages(context, config.graphHours * 3_600_000L)
         val app = context.applicationContext
         val weather = if (config.showWeather) WidgetWeatherSource.cached(app) else null
         if (config.showWeather && WidgetWeatherSource.needsRefresh(app) &&
@@ -114,7 +115,7 @@ class ExpressiveAppWidget : GlanceAppWidget() {
                 }
             }
         }
-        return WidgetState(config, snapshot, weather)
+        return WidgetState(config, pages, weather)
     }
 
     @Composable
@@ -122,7 +123,7 @@ class ExpressiveAppWidget : GlanceAppWidget() {
         val context = LocalContext.current
         val size = LocalSize.current
         val config = state.config
-        val snapshot = state.snapshot
+        val snapshot = state.pages.first()
         val density = context.resources.displayMetrics.density
         val fontScale = context.resources.configuration.fontScale
         val headerHeightDp = ChartWidgetSizing.headerHeightDp(
@@ -138,6 +139,21 @@ class ExpressiveAppWidget : GlanceAppWidget() {
                 night.uiMode = (night.uiMode and 0x30.inv()) or 0x20
                 context.createConfigurationContext(night)
             }
+        }
+        if (state.pages.size > 1) {
+            val views = remember(state, size, clockRevision, chartContext, headerHeightDp, density) {
+                val pixels = size.width.value * size.height.value * density * density * state.pages.size
+                val px = density * kotlin.math.sqrt(minOf(1f, 600_000f / pixels.coerceAtLeast(1f)))
+                SensorWidgetPages.stack(context, state.pages) { page ->
+                    SensorWidgetPages.chartPage(
+                        context, chartContext, page, config, state.weather,
+                        size.width.value, size.height.value, headerHeightDp, chartHeightDp, px
+                    )
+                }
+            }
+            AndroidRemoteViews(remoteViews = views, modifier = GlanceModifier.fillMaxSize()
+                .cornerRadius(config.cornerRadiusDp.coerceIn(0, 24).dp))
+            return
         }
         val headerViews = remember(darkSurface, snapshot, state.weather, config, size.width, headerHeightDp, clockRevision) {
             ClockWeatherWidgetViews.create(

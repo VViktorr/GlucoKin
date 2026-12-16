@@ -8,6 +8,10 @@ import tk.glucodata.GlucosePoint
 import tk.glucodata.Natives
 import tk.glucodata.Notify
 import tk.glucodata.R
+import tk.glucodata.SensorIdentity
+import tk.glucodata.SensorVisuals
+import tk.glucodata.NotificationHistorySource
+import tk.glucodata.DisplayTrendSource
 import tk.glucodata.WidgetDisplaySource
 import java.util.Calendar
 import kotlin.math.abs
@@ -40,7 +44,8 @@ data class WidgetSnapshot(
     val delta: Float?,
     val range: WidgetRange,
     val isMmol: Boolean,
-    val sensorDays: WidgetSensorDays? = null
+    val sensorDays: WidgetSensorDays? = null,
+    val sensorColor: Int? = null
 ) {
     val hasFreshReading: Boolean get() = current != null && dataState.isFresh
     val valueText: String get() = current?.primaryStr ?: "—"
@@ -99,11 +104,53 @@ object WidgetDataSource {
     internal fun preview(context: Context, historyMillis: Long): WidgetSnapshot =
         read(context, historyMillis, armDeadline = false)
 
-    private fun read(context: Context, historyMillis: Long, armDeadline: Boolean): WidgetSnapshot {
+    // Keep the dashboard's selected order for the colours, then include other active sensors.
+    // Paging never changes the application-wide main sensor.
+    internal fun pages(context: Context, historyMillis: Long): List<WidgetSnapshot> {
+        val primary = WidgetDisplaySource.resolveActiveSensorSerial()
+        val available = SensorIdentity.distinctLogicalSensorIds(buildList<String?> {
+            add(primary)
+            runCatching { Natives.activeSensors()?.forEach { add(it) } }
+            // Legacy callbacks may survive a finished sensor. Only drivers that manage
+            // their own active list can add a sensor missing from Natives.activeSensors().
+            runCatching {
+                tk.glucodata.SensorBluetooth.mygatts()?.forEach { driver ->
+                    if (driver is tk.glucodata.drivers.ManagedBluetoothSensorDriver &&
+                        driver.isManagedOutsideNativeActiveSet()
+                    ) add(driver.SerialNumber)
+                }
+            }
+            if (tk.glucodata.BuildConfig.SENSOR_DEMO) {
+                val demo = tk.glucodata.DemoGlucoseSource
+                demo.registeredFamilies().forEach { add(demo.serial(it)) }
+            }
+        })
+        if (available.size < 2) return listOf(load(context, historyMillis))
+        val selected = tk.glucodata.MultiSensorSelection.selectedAvailable(available, primary)
+        val order = SensorIdentity.distinctLogicalSensorIds(listOf(primary) + selected + available)
+        val colors = SensorVisuals.distinctColorArgbs(order)
+        return order.mapIndexed { index, serial ->
+            read(context, historyMillis, armDeadline = true, page = serial)
+                .copy(sensorColor = colors[index])
+        }
+    }
+
+    private fun read(context: Context, historyMillis: Long, armDeadline: Boolean, page: String? = null): WidgetSnapshot {
         val now = System.currentTimeMillis()
-        val serial = WidgetDisplaySource.resolveActiveSensorSerial()
+        val serial = page ?: WidgetDisplaySource.resolveActiveSensorSerial()
         val current = WidgetDisplaySource.resolveWidgetSnapshot(Notify.glucosetimeout, serial)
-        val history = WidgetDisplaySource.resolveChartHistory(current, historyMillis)
+            ?.takeIf { page == null || SensorIdentity.matches(it.sensorId, page) }
+        val history = if (page == null) {
+            WidgetDisplaySource.resolveChartHistory(current, historyMillis)
+        } else {
+            // The merged dashboard timeline can contain another sensor at the same time.
+            val start = (now - historyMillis).coerceAtLeast(0L)
+            val points = runCatching {
+                NotificationHistorySource.getDisplayHistory(start, Applic.unit == 1, page)
+                    .filter { it.sensorSerial == null || SensorIdentity.matches(it.sensorSerial, page) }
+            }.getOrDefault(emptyList())
+            DisplayTrendSource.augmentHistory(points, current, page, start)
+        }
         val display = WidgetDisplaySource.resolveDisplaySnapshot(current, history, serial)
         val state = WidgetDisplaySource.resolveDataState(display, history, serial)
         val viewMode = display?.viewMode ?: WidgetDisplaySource.resolveViewMode(serial)
@@ -123,7 +170,8 @@ object WidgetDataSource {
             delta = delta(display, history),
             range = thresholds(),
             isMmol = Applic.unit == 1,
-            sensorDays = sensorDays(context, serial)
+            sensorDays = sensorDays(context, serial),
+            sensorColor = serial?.let { SensorVisuals.colorArgb(it) }
         )
     }
 

@@ -100,7 +100,11 @@ object WidgetUpdater {
     private fun render(context:Context,manager:AppWidgetManager,targets:Map<WidgetKind,IntArray>){
         val configs=targets.keys.associateWith { WidgetConfigStore.load(context,it) }
         val history = configs.maxOfOrNull { (kind, config) -> historyWindow(kind, config) } ?: 30 * 60_000L
-        val snapshot=WidgetDataSource.load(context,history)
+        val pages = if (WidgetKind.CLOCK_WEATHER in targets) {
+            WidgetDataSource.pages(context, historyWindow(WidgetKind.CLOCK_WEATHER, configs.getValue(WidgetKind.CLOCK_WEATHER)))
+        } else emptyList()
+        val snapshot = if (targets.size == 1 && pages.isNotEmpty()) pages.first()
+            else WidgetDataSource.load(context, history)
         val wantsWeather = targets.containsKey(WidgetKind.CLOCK_WEATHER) &&
             configs[WidgetKind.CLOCK_WEATHER]?.showWeather == true
         val weather = if (wantsWeather) WidgetWeatherSource.cached(context) else null
@@ -118,6 +122,13 @@ object WidgetUpdater {
             ids.forEach { id ->
                 try {
                     manager.updateAppWidget(id,buildViews(context,manager,kind,id){w,h,px->
+                        if (kind == WidgetKind.CLOCK_WEATHER && pages.size > 1) {
+                            return@buildViews SensorWidgetPages.stack(context, pages) { page ->
+                                ClockWeatherWidgetViews.create(
+                                    context, config, page, w, h, px / sqrt(pages.size.toFloat()), weather
+                                )
+                            }
+                        }
                         val views = if (kind == WidgetKind.CLOCK_WEATHER) {
                             ClockWeatherWidgetViews.create(
                                 context, config, snapshot, w, h, px, weather, includeBackground = true
