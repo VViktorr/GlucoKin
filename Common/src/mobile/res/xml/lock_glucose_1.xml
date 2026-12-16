@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:widgetCategory="keyguard"
+    android:initialLayout="@layout/lock_glucose"
+    android:initialKeyguardLayout="@layout/lock_glucose"
+    android:previewLayout="@layout/lock_glucose_1_preview"
+    android:description="@string/lock_glucose_privacy"
+    android:minWidth="56dp"
+    android:minHeight="48dp"
+    android:targetCellWidth="1"
+    android:targetCellHeight="1"
+    android:resizeMode="none"
+    android:updatePeriodMillis="0" />

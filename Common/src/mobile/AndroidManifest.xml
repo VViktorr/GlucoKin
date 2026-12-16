@@ -291,6 +291,28 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/home_widget_clock_weather_info" />
         </receiver>
 
+
+        <receiver android:name=".widgets.LockGlucoseWidget"
+            android:exported="false"
+            android:icon="@mipmap/glucokin_app_icon"
+            android:label="@string/lock_glucose_1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="tk.glucodata.action.GLUCOSE_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/lock_glucose_1" />
+        </receiver>
+
+        <receiver android:name=".widgets.LockGlucoseChartWidget"
+            android:exported="false"
+            android:icon="@mipmap/glucokin_app_icon"
+            android:label="@string/lock_glucose_2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="tk.glucodata.action.GLUCOSE_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/lock_glucose_2" />
+        </receiver>
     </application>
 
 </manifest>

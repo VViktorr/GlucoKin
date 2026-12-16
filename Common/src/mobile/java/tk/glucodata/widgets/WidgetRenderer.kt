@@ -359,7 +359,7 @@ class WidgetRenderer(private val context: Context) {
         )
     }
 
-    private fun drawTrendArrow(
+    internal fun drawTrendArrow(
         canvas: Canvas,
         cx: Float,
         cy: Float,

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_glucose_1">Glukoza i trend</string>
+    <string name="lock_glucose_2">Glukoza, zmiana i wykres</string>
+    <string name="lock_glucose_privacy">Odczyty glukozy będą widoczne bez odblokowania telefonu.</string>
+</resources>
