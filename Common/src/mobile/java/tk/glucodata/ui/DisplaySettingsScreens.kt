@@ -1078,6 +1078,11 @@ fun AodSettingsScreen(navController: NavController) {
     }
     var serviceEnabled by remember { mutableStateOf(isAodAccessibilityEnabled(context)) }
 
+    val styles = listOf("CLASSIC", "RANGE", "CLOCK_WEATHER", "CHART")
+    var style by rememberSaveable {
+        mutableStateOf(prefs.getString(AODOverlayService.PREF_STYLE, null)?.takeIf { it in styles } ?: "CLASSIC")
+    }
+    val classic = style == "CLASSIC"
     var opacity by rememberSaveable { mutableFloatStateOf(prefs.getFloat("aod_opacity", 1.0f)) }
     var textScale by rememberSaveable { mutableFloatStateOf(prefs.getFloat("aod_text_scale", 1.5f)) }
     var chartScale by rememberSaveable { mutableFloatStateOf(prefs.getFloat("aod_chart_scale", 1.5f)) }
@@ -1158,33 +1163,60 @@ fun AodSettingsScreen(navController: NavController) {
             modifier = Modifier.padding(horizontal = screenHorizontalPadding)
         )
 
-        SectionLabel(
-            stringResource(R.string.typography),
-            modifier = Modifier.padding(horizontal = screenHorizontalPadding)
-        )
+        Spacer(Modifier.height(8.dp))
         SettingsControlsCard(modifier = Modifier.padding(horizontal = screenHorizontalPadding)) {
             SettingsChoice(
-                title = stringResource(R.string.font_source),
-                searchAnchor = SettingsSearchAnchors.forRow(R.string.font_source),
-                options = listOf("APP", "SYSTEM"),
-                labels = listOf(stringResource(R.string.font_app_plex), stringResource(R.string.font_system_google_sans)),
-                selectedOption = fontSource,
-                onOptionSelected = { fontSource = it; save() }
-            )
-            SettingsChoice(
-                title = stringResource(R.string.font_weight_label),
-                searchAnchor = SettingsSearchAnchors.forRow(R.string.font_weight_label),
-                options = listOf(300, 400, 500),
+                title = stringResource(R.string.aod_view_style),
+                options = styles,
+                maxItemsPerRow = 1,
                 labels = listOf(
-                    stringResource(R.string.font_weight_light),
-                    stringResource(R.string.font_weight_regular),
-                    stringResource(R.string.font_weight_medium)
+                    stringResource(R.string.aod_original_style),
+                    stringResource(R.string.widget_range),
+                    stringResource(R.string.widget_clock_weather),
+                    stringResource(R.string.aod_chart_style)
                 ),
-                selectedOption = fontWeight,
-                onOptionSelected = { fontWeight = it; save() }
+                selectedOption = style,
+                onOptionSelected = {
+                    style = it
+                    prefs.edit().putString(AODOverlayService.PREF_STYLE, it).apply()
+                    context.sendBroadcast(Intent(AODOverlayService.ACTION_IMMEDIATE_REFRESH).setPackage(context.packageName))
+                }
             )
+            if (!classic) {
+                androidx.compose.material3.TextButton(onClick = { navController.navigate("settings/widgets") }) {
+                    Text(stringResource(R.string.aod_shared_widget_settings))
+                }
+            }
         }
 
+        if (classic) {
+            SectionLabel(
+                stringResource(R.string.typography),
+                modifier = Modifier.padding(horizontal = screenHorizontalPadding)
+            )
+            SettingsControlsCard(modifier = Modifier.padding(horizontal = screenHorizontalPadding)) {
+                SettingsChoice(
+                    title = stringResource(R.string.font_source),
+                    searchAnchor = SettingsSearchAnchors.forRow(R.string.font_source),
+                    options = listOf("APP", "SYSTEM"),
+                    labels = listOf(stringResource(R.string.font_app_plex), stringResource(R.string.font_system_google_sans)),
+                    selectedOption = fontSource,
+                    onOptionSelected = { fontSource = it; save() }
+                )
+                SettingsChoice(
+                    title = stringResource(R.string.font_weight_label),
+                    searchAnchor = SettingsSearchAnchors.forRow(R.string.font_weight_label),
+                    options = listOf(300, 400, 500),
+                    labels = listOf(
+                        stringResource(R.string.font_weight_light),
+                        stringResource(R.string.font_weight_regular),
+                        stringResource(R.string.font_weight_medium)
+                    ),
+                    selectedOption = fontWeight,
+                    onOptionSelected = { fontWeight = it; save() }
+                )
+            }
+        }
         SectionLabel(
             stringResource(R.string.position_layout),
             modifier = Modifier.padding(horizontal = screenHorizontalPadding)
@@ -1209,14 +1241,16 @@ fun AodSettingsScreen(navController: NavController) {
                     save()
                 }
             )
-            SettingsChoice(
-                title = stringResource(R.string.text_alignment),
-                searchAnchor = SettingsSearchAnchors.forRow(R.string.text_alignment),
-                options = aodAlignmentOptions.map { it.first },
-                labels = aodAlignmentOptions.map { stringResource(it.second) },
-                selectedOption = alignment,
-                onOptionSelected = { alignment = it; save() }
-            )
+            if (classic) {
+                SettingsChoice(
+                    title = stringResource(R.string.text_alignment),
+                    searchAnchor = SettingsSearchAnchors.forRow(R.string.text_alignment),
+                    options = aodAlignmentOptions.map { it.first },
+                    labels = aodAlignmentOptions.map { stringResource(it.second) },
+                    selectedOption = alignment,
+                    onOptionSelected = { alignment = it; save() }
+                )
+            }
         }
 
         // Switches first, then the sliders; the chart and arrow sliders only
@@ -1229,38 +1263,40 @@ fun AodSettingsScreen(navController: NavController) {
             verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier.padding(horizontal = screenHorizontalPadding)
         ) {
-            SettingsSwitchItem(
-                title = stringResource(R.string.show_chart),
-                searchAnchor = SettingsSearchAnchors.forRow(R.string.show_chart),
-                checked = showChart,
-                onCheckedChange = { showChart = it; save() },
-                position = CardPosition.TOP
-            )
-            SettingsSwitchItem(
-                title = stringResource(R.string.show_trend_arrow),
-                checked = showArrow,
-                onCheckedChange = { showArrow = it; save() },
-                position = CardPosition.MIDDLE
-            )
-            SettingsSwitchItem(
-                title = stringResource(R.string.display_secondary_values),
-                subtitle = stringResource(R.string.display_secondary_values_desc),
-                checked = showSecondary,
-                onCheckedChange = { showSecondary = it; save() },
-                position = CardPosition.MIDDLE
-            )
-            SettingsSwitchItem(
-                title = stringResource(R.string.display_show_delta_title),
-                searchAnchor = SettingsSearchAnchors.forRow(R.string.display_show_delta_title),
-                checked = showDelta,
-                onCheckedChange = {
-                    showDelta = it
-                    save()
-                    context.sendBroadcast(Intent(AODOverlayService.ACTION_IMMEDIATE_REFRESH).setPackage(context.packageName))
-                },
-                position = CardPosition.MIDDLE
-            )
-            SettingsControlsCard(position = CardPosition.BOTTOM) {
+            if (classic) {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.show_chart),
+                    searchAnchor = SettingsSearchAnchors.forRow(R.string.show_chart),
+                    checked = showChart,
+                    onCheckedChange = { showChart = it; save() },
+                    position = CardPosition.TOP
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.show_trend_arrow),
+                    checked = showArrow,
+                    onCheckedChange = { showArrow = it; save() },
+                    position = CardPosition.MIDDLE
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.display_secondary_values),
+                    subtitle = stringResource(R.string.display_secondary_values_desc),
+                    checked = showSecondary,
+                    onCheckedChange = { showSecondary = it; save() },
+                    position = CardPosition.MIDDLE
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.display_show_delta_title),
+                    searchAnchor = SettingsSearchAnchors.forRow(R.string.display_show_delta_title),
+                    checked = showDelta,
+                    onCheckedChange = {
+                        showDelta = it
+                        save()
+                        context.sendBroadcast(Intent(AODOverlayService.ACTION_IMMEDIATE_REFRESH).setPackage(context.packageName))
+                    },
+                    position = CardPosition.MIDDLE
+                )
+            }
+            SettingsControlsCard(position = if (classic) CardPosition.BOTTOM else CardPosition.SINGLE) {
                 SettingsSlider(
                     title = stringResource(R.string.opacity_label),
                     valueText = stringResource(R.string.percentage_format, (opacity * 100).roundToInt()),
@@ -1268,30 +1304,32 @@ fun AodSettingsScreen(navController: NavController) {
                     onValueChange = { opacity = it; save() },
                     range = 0.1f..1.0f
                 )
-                SettingsSlider(
-                    title = stringResource(R.string.text_size_label),
-                    valueText = stringResource(R.string.percentage_format, (textScale * 100).roundToInt()),
-                    value = textScale,
-                    onValueChange = { textScale = it; save() },
-                    range = 0.5f..6.0f
-                )
-                if (showChart) {
+                if (classic) {
                     SettingsSlider(
-                        title = stringResource(R.string.chart_size_label),
-                        valueText = stringResource(R.string.percentage_format, (chartScale * 100).roundToInt()),
-                        value = chartScale,
-                        onValueChange = { chartScale = it; save() },
-                        range = 0.5f..2.0f
+                        title = stringResource(R.string.text_size_label),
+                        valueText = stringResource(R.string.percentage_format, (textScale * 100).roundToInt()),
+                        value = textScale,
+                        onValueChange = { textScale = it; save() },
+                        range = 0.5f..6.0f
                     )
-                }
-                if (showArrow) {
-                    SettingsSlider(
-                        title = stringResource(R.string.arrow_size_label),
-                        valueText = stringResource(R.string.percentage_format, (arrowScale * 100).roundToInt()),
-                        value = arrowScale,
-                        onValueChange = { arrowScale = it; save() },
-                        range = 0.5f..2.0f
-                    )
+                    if (showChart) {
+                        SettingsSlider(
+                            title = stringResource(R.string.chart_size_label),
+                            valueText = stringResource(R.string.percentage_format, (chartScale * 100).roundToInt()),
+                            value = chartScale,
+                            onValueChange = { chartScale = it; save() },
+                            range = 0.5f..2.0f
+                        )
+                    }
+                    if (showArrow) {
+                        SettingsSlider(
+                            title = stringResource(R.string.arrow_size_label),
+                            valueText = stringResource(R.string.percentage_format, (arrowScale * 100).roundToInt()),
+                            value = arrowScale,
+                            onValueChange = { arrowScale = it; save() },
+                            range = 0.5f..2.0f
+                        )
+                    }
                 }
             }
         }

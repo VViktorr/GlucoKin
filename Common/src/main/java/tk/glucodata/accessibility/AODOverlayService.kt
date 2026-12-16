@@ -29,6 +29,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import tk.glucodata.Applic
 import tk.glucodata.BatteryTrace
 import tk.glucodata.DisplayTrendSource
@@ -45,6 +48,7 @@ import java.util.Locale
 
 class AODOverlayService : AccessibilityService(), SensorEventListener {
     companion object {
+        const val PREF_STYLE = "aod_widget_style"
         private const val PERIODIC_REFRESH_MS = 60_000L
         /**
          * One reading announces itself several times: the broadcast, the refresh bus, then the
@@ -75,6 +79,10 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
     private var sensorManager: SensorManager? = null
     private var lightSensor: Sensor? = null
     private var overlayView: View? = null
+    private var widgetImage: ImageView? = null
+    private var widgetJob: Job? = null
+    private var weatherJob: Job? = null
+    private var renderedStyle: String? = null
     private var params: WindowManager.LayoutParams? = null
     private val handler = Handler(Looper.getMainLooper())
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -224,6 +232,11 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         lightSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_LIGHT)
 
+        serviceScope.launch {
+            AodWidgetRenderer.revision.collect {
+                if (widgetImage != null) requestEventRefresh()
+            }
+        }
         serviceScope.launch {
             UiRefreshBus.revision.collect { requestEventRefresh() }
         }
@@ -379,6 +392,7 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
     }
     
     private fun hideOverlay() {
+        clearWidget()
         // Unregister light sensor
         sensorManager?.unregisterListener(this)
         handler.removeCallbacks(updateRunnable)
@@ -508,9 +522,76 @@ class AODOverlayService : AccessibilityService(), SensorEventListener {
         } catch (e: Exception) {}
     }
 
+    private fun clearWidget() {
+        widgetJob?.cancel()
+        weatherJob?.cancel()
+        widgetJob = null
+        weatherJob = null
+        renderedStyle = null
+        val image = widgetImage ?: return
+        (image.parent as? android.view.ViewGroup)?.removeView(image)
+        widgetImage = null
+        overlayView?.findViewById<View>(R.id.aod_text_container)?.visibility = View.VISIBLE
+        drawnInputs = 0L
+    }
+
+    private fun renderWidget(view: View, style: String) {
+        if (style != renderedStyle) clearWidget()
+        renderedStyle = style
+        val root = view.requireViewById<android.widget.LinearLayout>(R.id.aod_root)
+        val image = widgetImage ?: ImageView(this).also {
+            it.isForceDarkAllowed = false
+            it.adjustViewBounds = true
+            it.scaleType = ImageView.ScaleType.FIT_CENTER
+            root.requireViewById<View>(R.id.aod_text_container).visibility = View.GONE
+            root.requireViewById<View>(R.id.notification_chart).visibility = View.GONE
+            root.addView(it, android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            widgetImage = it
+        }
+        val light = resolveUsesLightPalette()
+        val app = applicationContext
+        widgetJob?.cancel()
+        widgetJob = serviceScope.launch {
+            val bitmap = try {
+                withContext(Dispatchers.IO) { AodWidgetRenderer.render(app, style, light) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                tk.glucodata.Log.stack("AOD", "widget render", error)
+                null
+            }
+            if (widgetImage !== image) return@launch
+            image.setImageBitmap(bitmap)
+            applyBurnInProtection()
+        }
+        if (weatherJob?.isActive != true) {
+            weatherJob = serviceScope.launch {
+                try {
+                    val changed = withContext(Dispatchers.IO) { AodWidgetRenderer.refreshWeather(app, style) }
+                    if (changed && widgetImage === image) requestEventRefresh()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    tk.glucodata.Log.stack("AOD", "widget weather", error)
+                }
+            }
+        }
+    }
+
     /** [force] draws even when the readings on screen would not change. */
     private fun updateOverlayContent(force: Boolean = false) {
         val view = overlayView ?: return
+        val settings = getSharedPreferences("tk.glucodata_preferences", Context.MODE_PRIVATE)
+        val style = settings.getString(PREF_STYLE, null) ?: "CLASSIC"
+        cachedBaseOpacity = settings.getFloat("aod_opacity", 1f)
+        if (AodWidgetRenderer.supports(style)) {
+            renderWidget(view, style)
+            return
+        }
+        if (widgetImage != null) clearWidget()
         val usesLightPalette = resolveUsesLightPalette()
         NotificationChartDrawer.setAodUsesLightPalette(usesLightPalette)
 
