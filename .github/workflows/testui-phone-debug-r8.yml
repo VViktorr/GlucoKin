@@ -1,5 +1,5 @@
 name: GlucoKin — testUI Phone Fast Debug
-# Phone build for per-widget sensor selection 59d3b65
+# Phone build for lock screen widgets a4fe01b
 
 on:
   push:
