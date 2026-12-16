@@ -9,6 +9,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.util.TypedValue
 import android.widget.RemoteViews
 import kotlin.math.roundToInt
 import tk.glucodata.MainActivity
@@ -16,11 +17,12 @@ import tk.glucodata.NotificationChartDrawer
 import tk.glucodata.R
 import tk.glucodata.WidgetAppearance
 
-/** StackView handles vertical gestures in the launcher, independently for each widget. */
+/** Each launcher widget scrolls its own list without layering sensor readings. */
 internal object SensorWidgetPages {
-    fun stack(
+    fun scrollable(
         context: Context,
         pages: List<WidgetSnapshot>,
+        heightDp: Float,
         render: (WidgetSnapshot) -> RemoteViews
     ): RemoteViews {
         val items = RemoteViews.RemoteCollectionItems.Builder()
@@ -28,6 +30,11 @@ internal object SensorWidgetPages {
             .setViewTypeCount(1)
         for (page in pages) {
             val item = render(page)
+            // ListView measures rows with unbounded height. Size the image in launcher
+            // dp so bitmap downsampling cannot shrink the row or expose the next reading.
+            item.setViewLayoutHeight(
+                R.id.home_widget_image, heightDp.coerceAtLeast(1f), TypedValue.COMPLEX_UNIT_DIP
+            )
             item.setOnClickFillInIntent(R.id.home_widget_root, Intent())
             val key = requireNotNull(page.sensorSerial).fold(17L) { h, ch -> 31L * h + ch.code }
             items.addItem(key, item)
@@ -35,9 +42,9 @@ internal object SensorWidgetPages {
         val open = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val tap = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE)
-        return RemoteViews(context.packageName, R.layout.sensor_widget_stack).apply {
-            setPendingIntentTemplate(R.id.sensor_widget_stack, tap)
-            setRemoteAdapter(R.id.sensor_widget_stack, items.build())
+        return RemoteViews(context.packageName, R.layout.sensor_widget_pages).apply {
+            setPendingIntentTemplate(R.id.sensor_widget_pages, tap)
+            setRemoteAdapter(R.id.sensor_widget_pages, items.build())
         }
     }
 

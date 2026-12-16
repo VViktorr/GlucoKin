@@ -123,7 +123,7 @@ object WidgetUpdater {
                 try {
                     manager.updateAppWidget(id,buildViews(context,manager,kind,id){w,h,px->
                         if (kind == WidgetKind.CLOCK_WEATHER && pages.size > 1) {
-                            return@buildViews SensorWidgetPages.stack(context, pages) { page ->
+                            return@buildViews SensorWidgetPages.scrollable(context, pages, h) { page ->
                                 ClockWeatherWidgetViews.create(
                                     context, config, page, w, h, px / sqrt(pages.size.toFloat()), weather
                                 )

@@ -144,7 +144,7 @@ class ExpressiveAppWidget : GlanceAppWidget() {
             val views = remember(state, size, clockRevision, chartContext, headerHeightDp, density) {
                 val pixels = size.width.value * size.height.value * density * density * state.pages.size
                 val px = density * kotlin.math.sqrt(minOf(1f, 600_000f / pixels.coerceAtLeast(1f)))
-                SensorWidgetPages.stack(context, state.pages) { page ->
+                SensorWidgetPages.scrollable(context, state.pages, size.height.value) { page ->
                     SensorWidgetPages.chartPage(
                         context, chartContext, page, config, state.weather,
                         size.width.value, size.height.value, headerHeightDp, chartHeightDp, px
