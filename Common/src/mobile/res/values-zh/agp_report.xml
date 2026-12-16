@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_style_libreview" formatted="false">LibreView 样式</string>
+    <string name="lv_report_no_data" formatted="false">所选报告期内没有血糖数据。</string>
+    <string name="lv_report_no_data_short" formatted="false">无数据</string>
+    <string name="lv_report_title" formatted="false">AGP 报告</string>
+    <string name="lv_report_snapshot" formatted="false">概览</string>
+    <string name="lv_report_daily_trends" formatted="false">每日趋势</string>
+    <string name="lv_report_statistics" formatted="false">血糖统计</string>
+    <string name="lv_report_ranges" formatted="false">血糖范围</string>
+    <string name="lv_report_coverage" formatted="false">估算传感器活跃时间</string>
+    <string name="lv_report_readings" formatted="false">血糖读数</string>
+    <string name="lv_report_mean" formatted="false">平均血糖</string>
+    <string name="lv_report_variability" formatted="false">血糖变异性 (CV)</string>
+    <string name="lv_report_target" formatted="false">目标范围</string>
+    <string name="lv_report_thresholds" formatted="false">阈值取自应用设置。</string>
+    <string name="lv_report_very_high" formatted="false">极高</string>
+    <string name="lv_report_high" formatted="false">高</string>
+    <string name="lv_report_low" formatted="false">低</string>
+    <string name="lv_report_very_low" formatted="false">极低</string>
+    <string name="lv_report_profile" formatted="false">动态葡萄糖图谱 (AGP)</string>
+    <string name="lv_report_percentiles" formatted="false">按每天的时刻以 15 分钟为间隔，显示中位数 (50%)、25–75% 和 5–95% 分位区间。</string>
+    <string name="lv_report_daily_profiles" formatted="false">每日血糖图谱</string>
+    <string name="lv_report_last_14" formatted="false">最多显示所选时段的最后 14 个自然日。</string>
+    <string name="lv_report_footer" formatted="false">GlucoKin | 报告根据已记录的血糖和日志数据生成。</string>
+    <string name="lv_report_method" formatted="false">各范围百分比为读数占比。每日时长按 24 小时折算。缺失数据留空。</string>
+    <string name="lv_report_glucose" formatted="false">血糖</string>
+    <string name="lv_report_above" formatted="false">高于目标</string>
+    <string name="lv_report_below" formatted="false">低于目标</string>
+    <string name="lv_report_low_events" formatted="false">低血糖事件</string>
+    <string name="lv_report_event_count" formatted="false">事件次数</string>
+    <string name="lv_report_median_duration" formatted="false">事件持续时间中位数</string>
+    <string name="lv_report_sensor_use" formatted="false">传感器使用情况</string>
+    <string name="lv_report_days_with_data" formatted="false">有数据的天数</string>
+    <string name="lv_report_journal" formatted="false">已记录的碳水化合物和胰岛素</string>
+    <string name="lv_report_carbs" formatted="false">碳水化合物记录量（克/天）</string>
+    <string name="lv_report_insulin" formatted="false">胰岛素记录量（单位/天）</string>
+    <string name="lv_report_units" formatted="false">单位</string>
+    <string name="lv_report_journal_note" formatted="false">仅统计已记录的量。没有记录不代表摄入量或剂量为零。</string>
+    <string name="lv_report_journal_note_2" formatted="false">每日用量为总量除以所选天数，不作为治疗建议。</string>
+    <string name="lv_report_two_hour" formatted="false">每两小时的平均血糖</string>
+    <string name="lv_report_recorded_trends" formatted="false">按两小时时段统计的每日记录量</string>
+    <string name="lv_group_insights" formatted="false">血糖模式分析</string>
+    <string name="lv_group_weekly" formatted="false">每周摘要</string>
+    <string name="lv_group_monthly" formatted="false">每月摘要</string>
+    <string name="lv_group_daily_log" formatted="false">每日日志</string>
+    <string name="lv_group_meals" formatted="false">进餐时的血糖模式</string>
+    <string name="lv_group_device" formatted="false">设备详细信息</string>
+    <string name="lv_groups_title" formatted="false">PDF 报告分组</string>
+    <string name="lv_groups_all" formatted="false">全选</string>
+    <string name="lv_groups_clear" formatted="false">清除选择</string>
+    <string name="lv_groups_choose" formatted="false">请至少选择一组报告。</string>
+    <string name="lv_groups_pdf_only" formatted="false">PDF 使用自然日和标准 AGP 范围（54/70/180/250 mg/dL）。应用中的目标保持不变。</string>
+    <string name="lv_groups_day_parts" formatted="false">各时段血糖</string>
+    <string name="lv_groups_observations" formatted="false">观察结果</string>
+    <string name="lv_groups_no_observations" formatted="false">此时段没有其他观察结果。</string>
+    <string name="lv_groups_mean_short" formatted="false">平均值</string>
+    <string name="lv_groups_lows_short" formatted="false">低血糖次数</string>
+    <string name="lv_groups_markers" formatted="false">图表顶部标记：紫色表示已记录的胰岛素，琥珀色表示已记录的碳水化合物。</string>
+    <string name="lv_groups_hourly_totals" formatted="false">各小时列显示最高值、最低值、已记录的胰岛素和碳水化合物总量。缺失数据以 - 表示。</string>
+    <string name="lv_groups_max" formatted="false">最高</string>
+    <string name="lv_groups_min" formatted="false">最低</string>
+    <string name="lv_groups_meal_method" formatted="false">记录的进餐前及餐后 1、2 和 3 小时的平均血糖。</string>
+    <string name="lv_groups_meal_table" formatted="false">每日均值：餐前 / 餐后 1 小时</string>
+    <string name="lv_groups_meal_missing" formatted="false">仅统计碳水化合物记录。取 15 分钟内最近的 CGM 读数，缺失时显示 -。</string>
+    <string name="lv_groups_morning" formatted="false">早晨</string>
+    <string name="lv_groups_midday" formatted="false">中午</string>
+    <string name="lv_groups_evening" formatted="false">傍晚</string>
+    <string name="lv_groups_night" formatted="false">夜间</string>
+    <string name="lv_groups_app_version" formatted="false">应用版本</string>
+    <string name="lv_groups_phone" formatted="false">手机</string>
+    <string name="lv_groups_data_sources" formatted="false">所选历史记录中的传感器标识符</string>
+    <string name="lv_match_days" formatted="false">天数</string>
+    <string name="lv_match_generated" formatted="false">生成时间</string>
+    <string name="lv_match_page" formatted="false">页码</string>
+    <string name="lv_match_time_ranges" formatted="false">各范围内时间</string>
+    <string name="lv_match_metrics" formatted="false">血糖评估指标</string>
+    <string name="lv_match_gmi" formatted="false">血糖管理指标 (GMI)</string>
+    <string name="lv_match_agp_explanation" formatted="false">AGP 汇总整个报告期的血糖数据，在同一条单日时间轴上显示中位数 (50%) 和其他百分位数。</string>
+    <string name="lv_match_daily_explanation" formatted="false">每日图谱从午夜到次日午夜，日期位于左上角。</string>
+    <string name="lv_match_carbs" formatted="false">碳水化合物</string>
+    <string name="lv_match_insulin" formatted="false">胰岛素</string>
+    <string name="lv_match_recorded_average" formatted="false">有记录日的日均值。</string>
+    <string name="lv_match_comments" formatted="false">备注</string>
+    <string name="lv_match_missing_insulin" formatted="false">未记录胰岛素的天数：</string>
+    <string name="lv_match_missing_carbs" formatted="false">未记录碳水化合物的天数：</string>
+    <string name="lv_match_no_scan_log" formatted="false">此应用不记录扫描或查看历史。</string>
+    <string name="lv_match_settings" formatted="false">设置</string>
+    <string name="lv_match_clinical_thresholds" formatted="false">极低 / 极高阈值</string>
+    <string name="lv_match_method" formatted="false">来源：应用中的血糖读数和日志。AGP 范围为 54/70/180/250 mg/dL。无扫描历史。</string>
+    <string name="lv_match_mean_duration" formatted="false">事件平均持续时间</string>
+    <string name="lv_match_scans_per_day" formatted="false">日均扫描/查看次数</string>
+    <string name="lv_match_goal" formatted="false">目标：</string>
+    <string name="lv_match_standard_targets" formatted="false">1 型和 2 型糖尿病标准目标</string>
+    <string name="lv_ref_dob" formatted="false">出生日期:</string>
+    <string name="lv_ref_coverage" formatted="false">传感器活跃时间</string>
+    <string name="lv_ref_standard" formatted="false">1 型或 2 型糖尿病目标</string>
+    <string name="lv_ref_mean" formatted="false">平均血糖</string>
+    <string name="lv_ref_variability" formatted="false">血糖变异性</string>
+    <string name="lv_ref_cv" formatted="false">以百分比表示的变异系数 (CV)</string>
+    <string name="lv_ref_range" formatted="false">目标范围</string>
+    <string name="lv_ref_range_short" formatted="false">范围</string>
+    <string name="lv_ref_agp" formatted="false">AGP 汇总整个报告期的血糖数据，在同一条单日时间轴上显示中位数 (50%) 和其他百分位数。</string>
+    <string name="lv_ref_daily" formatted="false">每日图谱从午夜到次日午夜，日期位于左上角。</string>
+    <string name="lv_ref_median" formatted="false">中位数</string>
+    <string name="lv_ref_percentiles_inner" formatted="false">第 25 至第 75 百分位数</string>
+    <string name="lv_ref_percentiles_outer" formatted="false">第 5 至第 95 百分位数</string>
+    <string name="lv_ref_high" formatted="false">高血糖</string>
+    <string name="lv_ref_low" formatted="false">低血糖</string>
+    <string name="lv_ref_legend" formatted="false">图例</string>
+    <string name="lv_ref_recorded_insulin" formatted="false">已记录的胰岛素</string>
+    <string name="lv_ref_daily_average" formatted="false">日均值</string>
+    <string name="lv_ref_glucose_short" formatted="false">血糖</string>
+    <string name="lv_ref_insights_profile" formatted="false">血糖趋势</string>
+    <string name="lv_ref_night" formatted="false">夜间</string>
+    <string name="lv_ref_app" formatted="false">应用</string>
+    <string name="lv_ref_version" formatted="false">完整软件版本</string>
+    <string name="lv_ref_os" formatted="false">操作系统版本</string>
+    <string name="lv_ref_phone_model" formatted="false">智能手机型号</string>
+    <string name="lv_ref_dose_anchor_note" formatted="false">注射器标在附近的血糖曲线上。若附近没有 CGM 数据，则显示在顶部。</string>
+</resources>

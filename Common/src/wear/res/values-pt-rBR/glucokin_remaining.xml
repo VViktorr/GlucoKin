@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="colors_style_setting">@string/colors</string>
+</resources>

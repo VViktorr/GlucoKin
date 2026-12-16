@@ -1,0 +1,130 @@
+<resources>
+    <string name="design_bottom_nav">Доод навигац</string>
+    <string name="design_mode">Загвар</string>
+    <string name="design_accent">Онцлох өнгө</string>
+    <string name="design_contrast_accent">Өндөр ялгаралтай горимд тогтсон онцлох өнгө ашиглана.</string>
+    <string-array name="design_accents">
+        <item>Үндсэн</item>
+        <item>Шүрэн</item>
+        <item>Улбар шар</item>
+        <item>Хув шар</item>
+        <item>Ногоон</item>
+        <item>Хөх ногоон</item>
+        <item>Цэнхэр</item>
+        <item>Нил ягаан</item>
+        <item>Ягаан</item>
+        <item>Далайн цэнхэр</item>
+        <item>@string/design_custom_accent</item>
+    </string-array>
+    <string name="design_title">Харагдах байдал ба хувийн тохиргоо</string>
+    <string name="design_black">AMOLED хар</string>
+    <string name="design_style_colors">Загвар ба өнгө</string>
+    <string name="design_style">Интерфэйсийн загвар</string>
+    <string name="design_geometry">Карт ба дүрс</string>
+    <string name="design_switch">Идэвхтэй унтраалга дээр чагт харуулах</string>
+    <string name="design_text_layout">Бичвэр ба гарчиг</string>
+    <string name="design_text_size">Бичвэрийн хэмжээ</string>
+    <string name="design_heading_size">Гарчгийн хэмжээ</string>
+    <string name="design_off_mark">Унтраасан үед × тэмдэг харуулах</string>
+    <string name="design_motion">Хөдөлгөөнт дүрслэл</string>
+    <string name="design_custom_accent">Өөрийн өнгө</string>
+    <string name="design_custom_hint">Уншихад хялбар болгохын тулд апп онцлох өнгөний тодролыг дэвсгэрт тааруулна.</string>
+    <string name="design_nav_labels">Навигацын нэрийг харуулах</string>
+    <string name="design_switch_sample">Унтраалгыг турших</string>
+    <string name="design_tile_size">Дүрсний хэмжээ</string>
+    <string name="design_inputs">Унтраалга ба гулсуур</string>
+    <string name="design_slider_height">Гулсуурын өндөр</string>
+    <string name="design_choice_size">Сонголтын тэмдгийн хэмжээ</string>
+    <string name="design_switch_size">Унтраалгын хэмжээ</string>
+    <string name="design_settings_shadow">Картын сүүдрийн өндөр</string>
+    <string name="design_speed">Хөдөлгөөний хурд</string>
+    <string name="design_icon_motion">Дүрсний хөдөлгөөн</string>
+    <string name="design_icon_off">Унтраалттай</string>
+    <string name="design_icon_pulse">Зөөлөн лугшилт</string>
+    <string name="design_icon_full">Тус бүрийн хөдөлгөөн</string>
+    <string name="design_icon_try">Дүрсэн дээр дарж урьдчилан үзнэ үү</string>
+    <string name="design_active_label">Зөвхөн сонгосон табын нэрийг харуулах</string>
+    <string name="design_toolbar">Навигац ба мөрүүд</string>
+    <string name="design_bar_bold">Мөрийн гарчгийг тодруулах</string>
+    <string name="design_bar_solid">Мөрийн дэвсгэрийг үргэлж харуулах</string>
+    <string name="design_bar_divider">Мөрийн доорх тусгаарлагч</string>
+    <string name="design_fab">Хөвөгч үйлдлийн товч</string>
+    <string name="design_fab_spin">Нээхэд тэмдэглэлийн дүрсийг эргүүлэх</string>
+    <string name="design_fab_default">Үндсэн</string>
+    <string name="design_fab_bold">Тод өнгө</string>
+    <string name="design_fab_soft">Хоёрдогч</string>
+    <string name="design_fab_alt">Ялгарах өнгө</string>
+    <string name="design_contrast_warning">Урьдчилан харахад ялгарал бага байна (%1$.1f∶1). Өөр өнгө эсвэл загвар сонгоно уу.</string>
+    <string name="design_icons_previous">Өмнөх дүрсүүд</string>
+    <string name="design_icons_next">Дараагийн дүрсүүд</string>
+    <string name="design_section_look">Харагдах байдал</string>
+    <string name="design_section_controls">Интерфэйсийн элементүүд</string>
+    <string name="design_use_defaults">Үндсэн тохиргоо ашиглаж байна</string>
+    <string name="design_text_summary">Бичвэр %1$d%% · Гарчиг %2$d%%</string>
+    <string name="design_feedback_summary">3-аас %1$d идэвхтэй</string>
+    <string name="design_button_group">Унтраалга</string>
+    <string name="design_navigation">Навигац ба товчлуурууд</string>
+    <string name="design_effects">Эффект</string>
+    <string name="design_sliders">Гулсуур ба сонголтын удирдлага</string>
+    <string name="design_no_labels">Нэргүй</string>
+    <string name="design_all_labels">Бүх табын нэр</string>
+    <string name="basal_title">Урт хугацааны үйлдэлтэй инсулин</string>
+    <string name="basal_later">15 минутаар хойшлуулах</string>
+    <string name="basal_confirm">Тунгаа тарьснаа батлах</string>
+    <string name="basal_plan">Инсулины сануулга</string>
+    <string name="basal_dose">Ердийн тун (заавал биш)</string>
+    <string name="basal_taken">Тарьсан тун</string>
+    <string name="basal_link">Өнөөдрийн хуваарьт тооцох</string>
+    <string name="basal_error">Хадгалж чадсангүй. Дахин оролдоно уу.</string>
+    <string name="basal_twice">12 цаг тутам</string>
+    <string name="basal_daily">Өдөр бүр</string>
+    <string name="basal_weekly">Долоо хоног бүр</string>
+    <string name="basal_test">Дохио турших</string>
+    <string name="basal_snooze_minutes">%1$d минутаар хойшлуулах</string>
+    <string name="basal_alarm_settings">Дохионы тохиргоо</string>
+    <string name="basal_replay">Үзгэн тариурын хөдөлгөөнийг дахин үзэх</string>
+    <string name="basal_unit">нэгж</string>
+    <string name="other_medicines">Бусад эм</string>
+    <string name="medication_add">Шинэ дохио нэмэх</string>
+    <string name="medication_custom">Өөр эм эсвэл шахмал</string>
+    <string name="medication_reminder">Эмийн сануулга</string>
+    <string name="medication_name">Эмийн нэр</string>
+    <string name="medication_choose_insulin">Инсулинаа сонгож цаг тохируулна уу</string>
+    <string name="medication_none">Өөр инсулин алга. Тэмдэглэл дэх инсулины жагсаалтыг шалгана уу.</string>
+    <string name="medication_save">Хадгалж идэвхжүүлэх</string>
+    <string name="medication_edit">Хуваарь засах</string>
+    <string name="medication_delete">Дохио устгах</string>
+    <string name="medication_dismiss">Хаах</string>
+    <string name="basal_channel_warning">Дохиог бүтэн дэлгэцээр харуулахын тулд мэдэгдлийг идэвхжүүлж, Бусад эм сувгийн ач холбогдлыг өндөр болгоно уу.</string>
+    <string name="medication_replay">Сав ба шахмал эмийн хөдөлгөөнийг дахин үзэх</string>
+    <string name="basal_done">Дууссан</string>
+    <string name="basal_record_dose">Тарьсан тунгаа бүртгэх</string>
+    <string name="basal_schedule_hint">Хуваарь хадгалагдсан. Зөвхөн түүхэнд тун нэмэх бол сонгоно уу.</string>
+    <string name="basal_save_dose">Тарьсан тунг хадгалах</string>
+    <string name="sensor_connected_waiting">Bluetooth холбогдсон · хэмжилт хүлээж байна</string>
+    <string name="sensor_first_live_reading">Анхны шууд хэмжилтийг хүлээн авлаа</string>
+    <string name="compact_lists">Бага зай</string>
+    <string name="tile_feedback">Статистикийн карт зөөхөд чичиргэх</string>
+    <string name="journal_saved_time">Бичлэг хадгалагдсан · %1$s</string>
+    <string name="journal_show_saved">Харуулах</string>
+    <string name="navigation_feedback">Шилжихэд чичиргэх</string>
+    <string name="chart_feedback">Графикт хүрэхэд чичиргэх</string>
+    <string name="glucose_overlay_channel">%1$s үйлчилгээ</string>
+    <string name="glucose_overlay_description">Глюкозын түвшин</string>
+    <string name="glucose_overlay_notification">%1$s давхар цонх</string>
+    <string name="glucose_overlay_service_running">Үйлчилгээ ажиллаж байна</string>
+    <string name="garmin_ui_id">Garmin цагийн аппын ID</string>
+    <string name="garmin_ui_length">ID нь 32 тэмдэгттэй байх ёстой (одоо %1$d).</string>
+    <string name="garmin_ui_failed">ID өөрчилж чадсангүй.</string>
+    <string name="garmin_ui_empty">Сонголт хийгээгүй</string>
+    <string name="garmin_ui_ready">SDK бэлэн · %1$s</string>
+    <string name="garmin_ui_registered">Бүртгэгдсэн · %1$s</string>
+    <string name="garmin_ui_yes">Тийм</string>
+    <string name="garmin_ui_no">Үгүй</string>
+    <string name="garmin_ui_sent">Илгээсэн</string>
+    <string name="garmin_ui_unsent">Илгээгээгүй</string>
+    <string name="garmin_ui_received">Хүлээн авсан</string>
+    <string name="garmin_ui_unreceived">Хүлээн аваагүй</string>
+    <string name="garmin_ui_unknown">Төлөвийн мэдээлэл алга</string>
+    <string name="garmin_ui_status">Төлөв</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="ican_cloud_unavailable_channel">Xaaladda adeegga sixidda iCan</string>
+    <string name="ican_cloud_unavailable_title">Adeegaha sixidda iCan lama gaari karo</string>
+    <string name="ican_calibration_pending">Xogta sixidda ee dareemahan lama soo dejin karin sababtoo ah shabakad ma jirto ama daruurta soo saaraha lama gaari karo. Sixidda hadda jirta ayaa sii shaqaynaysa. Akhrisyadu way khaldami karaan ilaa xiriirku soo noqdo oo dareemaha dib loo xiro.</string>
+</resources>

@@ -133,12 +133,12 @@ class FloatingGlucoseService : Service(), LifecycleOwner, ViewModelStoreOwner, S
     private fun createForegroundNotification(): android.app.Notification {
         val channelId = "glucoseNotification"
         val appName = getString(tk.glucodata.R.string.app_display_name)
-        val channelName = "$appName Service"
+        val channelName = getString(tk.glucodata.R.string.glucose_overlay_channel, appName)
         
         val chan = android.app.NotificationChannel(channelId, channelName, android.app.NotificationManager.IMPORTANCE_HIGH)
         chan.lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
         chan.setShowBadge(true) // Standard behavior
-        chan.description = "Glucose Levels"
+        chan.description = getString(tk.glucodata.R.string.glucose_overlay_description)
 
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
         manager.createNotificationChannel(chan)
@@ -151,8 +151,8 @@ class FloatingGlucoseService : Service(), LifecycleOwner, ViewModelStoreOwner, S
         
         return builder.setOngoing(true)
             .setSmallIcon(icon)
-            .setContentTitle("$appName Overlay")
-            .setContentText("Service is running")
+            .setContentTitle(getString(tk.glucodata.R.string.glucose_overlay_notification, appName))
+            .setContentText(getString(tk.glucodata.R.string.glucose_overlay_service_running))
             .setCategory(android.app.Notification.CATEGORY_SERVICE)
             .build()
     }

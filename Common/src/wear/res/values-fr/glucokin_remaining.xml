@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ambient_style_name">Mode ambiant</string>
+    <string name="blue_style_name">Bleu</string>
+    <string name="colors_style_setting">@string/colors</string>
+    <string name="gray_style_name">Gris</string>
+    <string name="green_style_name">Vert</string>
+    <string name="red_style_name">Rouge</string>
+    <string name="title_activity_watch_face_config">Configuration</string>
+    <string name="wear_journal_pending">En attente du téléphone</string>
+    <string name="wear_multi_sensor_arrow_complication">Plusieurs capteurs : valeurs + flèches</string>
+    <string name="wear_multi_sensor_complication">Valeurs de plusieurs capteurs</string>
+    <string name="white_style_name">Blanc</string>
+    <string name="yellow_style_name">Jaune</string>
+</resources>

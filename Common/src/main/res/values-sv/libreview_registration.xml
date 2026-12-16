@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">Registrera Libre 2-enheten igen</string>
+    <string name="libreview_reregistering_libre2_device">Registrerar Libre 2-enheten igen…</string>
+    <string name="libreview_model_value">Appmodell i LibreView: %1$s</string>
+    <string name="libreview_uom_value">Enheter som skickas till LibreView: %1$s</string>
+    <string name="libreview_region_value">LibreView-region: %1$s</string>
+    <string name="libreview_identity_title">Libre 2-enhetens identitet</string>
+    <string name="libreview_identity_desc">Om du väljer Inställningar innehåller huvudkopian den sparade LibreView-anslutningen och Libre 2-enhetens identitet. Använd den separata filen endast vid återställning utan denna säkerhetskopia. Ange samma e-postadress efter en ny installation, återställ filen innan du aktiverar uppladdning eller begär ett konto-ID och logga sedan in.</string>
+    <string name="libreview_identity_already_present">En identitet för Libre 2-enheten har redan sparats. Du kan fortsätta använda den utan att importera en separat fil.</string>
+    <string name="libreview_identity_upload_active">Återställ den separata identitetsfilen efter en ny installation innan du aktiverar uppladdning.</string>
+    <string name="libreview_identity_export">Exportera Libre 2-identitet</string>
+    <string name="libreview_identity_import">Återställ Libre 2-identitet</string>
+    <string name="libreview_identity_export_failed">Ingen sparad identitet för den här e-postadressen eller så gick det inte att skriva filen. Logga in och spara inställningarna före export.</string>
+    <string name="libreview_identity_exported">Identiteten har sparats. Håll filen privat.</string>
+    <string name="libreview_identity_restored">Enhetsidentiteten har återställts. Aktivera LibreView och logga in som vanligt.</string>
+    <string name="libreview_identity_import_failed">Återställning nekad: fel konto, ogiltig fil, uppladdning redan aktiverad eller ett annat enhets-ID finns redan. Återställ efter en ny installation före den första anslutningen till LibreView.</string>
+</resources>

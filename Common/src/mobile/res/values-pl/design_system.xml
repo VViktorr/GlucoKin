@@ -95,4 +95,5 @@
     <string name="design_sliders">Suwaki i pola wyboru</string>
     <string name="design_no_labels">Bez podpisów</string>
     <string name="design_all_labels">Podpisy wszystkich zakładek</string>
+    <string name="design_bottom_nav">Dolna nawigacja</string>
 </resources>

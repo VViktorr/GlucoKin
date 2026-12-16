@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_info_action">Acerca de %1$s</string>
+    <string name="dashboard_info_converter">Convierte la glucosa entre mg/dL y mmol/L. Introduce un valor en cualquiera de los campos.</string>
+    <string name="dashboard_info_tir">Porcentaje de tiempo con la glucosa dentro del rango objetivo durante el periodo seleccionado.</string>
+    <string name="dashboard_info_average">Media de las lecturas de glucosa del periodo seleccionado.</string>
+    <string name="dashboard_info_gmi">Indicador de gestión de la glucosa estimado a partir de la glucosa media del sensor durante el periodo seleccionado.</string>
+    <string name="dashboard_info_median">Valor central de las lecturas de glucosa del periodo seleccionado ordenadas por valor.</string>
+    <string name="dashboard_info_low_episodes">Número de episodios por debajo del umbral de glucosa baja durante el periodo seleccionado.</string>
+    <string name="dashboard_info_high_episodes">Número de episodios por encima del umbral de glucosa alta durante el periodo seleccionado.</string>
+    <string name="dashboard_tile_row">Fila %1$d</string>
+    <string name="dashboard_tile_move">Mover</string>
+</resources>

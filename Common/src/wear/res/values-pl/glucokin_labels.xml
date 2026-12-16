@@ -1,0 +1,17 @@
+<resources>
+    <string name="QRmirror">Kopia lustrzana przez kod QR</string>
+    <string name="ambient_style_name">Styl trybu otoczenia</string>
+    <string name="blue_style_name">Styl niebieski</string>
+    <string name="colors_style_setting">@string/colors</string>
+    <string name="downloadinfo"></string>
+    <string name="gray_style_name">Styl szary</string>
+    <string name="green_style_name">Styl zielony</string>
+    <string name="red_style_name">Styl czerwony</string>
+    <string name="title_activity_watch_face_config">Konfiguracja</string>
+    <string name="watchhelp"></string>
+    <string name="wear_journal_pending">Oczekiwanie na telefon</string>
+    <string name="wear_multi_sensor_arrow_complication">Wartości i strzałki z kilku czujników</string>
+    <string name="wear_multi_sensor_complication">Wartości z kilku czujników</string>
+    <string name="white_style_name">Styl biały</string>
+    <string name="yellow_style_name">Styl żółty</string>
+</resources>

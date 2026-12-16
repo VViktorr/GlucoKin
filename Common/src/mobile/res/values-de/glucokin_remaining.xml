@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_glucose_capsule_layout">Chip-Layout</string>
+    <string name="system_glucose_capsule_settings">Statuschip</string>
+    <string name="system_glucose_content_body">Hauptinhalt</string>
+    <string name="system_glucose_content_caption">Untertitel</string>
+    <string name="system_glucose_content_header">Kopfzeile</string>
+    <string name="system_glucose_content_label">Bezeichnung Glukose anzeigen</string>
+    <string name="system_glucose_content_label_desc">Kurze Beschreibung des Messwerts hinzufügen.</string>
+    <string name="system_glucose_content_live_note">Gilt nur für diese Benachrichtigung. Aufgeklappt erscheint der Haupttext oder bei leerem Text der Untertitel. Android bestimmt die Position und kann Text kürzen. Die App-Kennung kann sichtbar bleiben.</string>
+    <string name="system_glucose_content_metric">Hauptinhalt</string>
+    <string name="system_glucose_content_metric_note">Gemeinsame Einstellungen mit Live Update. Der Hauptinhalt ist ab Android 17 der MetricStyle-Messwert, im Standardmodus der aufgeklappte Text. MetricStyle erfordert beide Felder und ersetzt fehlende Messwerte oder Untertitel durch einen Strich. Android bestimmt Schriftgröße und Position.</string>
+    <string name="system_glucose_content_position">Anzeigeposition</string>
+    <string name="system_glucose_content_section">Benachrichtigungsinhalt</string>
+    <string name="system_glucose_content_time">Messzeit anzeigen</string>
+    <string name="system_glucose_content_time_desc">Zeitpunkt der Messung, nicht der Aktualisierung der Benachrichtigung.</string>
+    <string name="system_glucose_content_trend">Trendpfeil anzeigen</string>
+    <string name="system_glucose_content_trend_desc">Änderungsrichtung der Glukose. Bei unbekanntem Trend erscheint kein waagerechter Pfeil.</string>
+    <string name="system_glucose_content_unit">Einheit anzeigen</string>
+    <string name="system_glucose_content_unit_desc">Je nach gewählter Einheit: mg/dL · mmol/L.</string>
+    <string name="system_glucose_content_value">Glukosewert anzeigen</string>
+    <string name="system_glucose_content_value_desc">Aktueller Wert in der Benachrichtigung. Der Statuschip bleibt unverändert.</string>
+    <string name="system_glucose_layout_arrow_value">Pfeilsymbol und Wert als Text: → 108</string>
+    <string name="system_glucose_layout_value_arrow">Wertsymbol und Pfeil als Text: 108 →</string>
+    <string name="system_glucose_live_summary">Android 16+: Glukosebenachrichtigung und Statuschip aktivieren. Ab Android 17 automatisch mit MetricStyle.</string>
+    <string name="system_glucose_live_title">Live Update</string>
+    <string name="system_glucose_metric_summary">Android 17+: Glukose mit der Messwertvorlage des Systems anzeigen.</string>
+    <string name="system_glucose_metric_title">MetricStyle</string>
+    <string name="system_glucose_notification_note">Unabhängig vom schwebenden Fenster. Live Update und automatisches MetricStyle ab Android 17 nutzen denselben Inhalt und dieselben Chip-Einstellungen. Bei Fehlern übernimmt Live Update diese Einstellungen. Das System entscheidet über die Hervorhebung. Ohne aktuelle Daten erscheint die normale Benachrichtigung.</string>
+    <string name="system_glucose_notification_permission">Systemeinstellungen für Live Update</string>
+    <string name="system_glucose_notification_section">Glukose-Systembenachrichtigung</string>
+</resources>

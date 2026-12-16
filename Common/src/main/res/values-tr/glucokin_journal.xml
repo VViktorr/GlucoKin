@@ -1,0 +1,26 @@
+<resources>
+    <string name="ican_cloud_unavailable_channel">iCan kalibrasyon bulutu durumu</string>
+    <string name="ican_cloud_unavailable_title">iCan kalibrasyon sunucusuna ulaşılamıyor</string>
+    <string name="ican_calibration_pending">Ağ bağlantısı olmadığından veya üreticinin bulutuna erişilemediğinden sensöre özel kalibrasyon alınamadı. Mevcut kalibrasyon korunur. Bağlantı sağlanıp sensör yeniden bağlanana kadar ölçümler hatalı olabilir.</string>
+    <string name="tts_missed_readings">Kaçırılan ölçümler</string>
+    <string name="voice_schedule_desc">Yalnızca bu zaman aralığında ölçümleri sesli oku</string>
+    <string name="voice_schedule_from">Başlangıç</string>
+    <string name="voice_schedule_title">Sesli okuma programı</string>
+    <string name="voice_schedule_until">Bitiş</string>
+    <string name="journal_archived_presets">Devre dışı insülin türleri</string>
+    <string name="journal_curve_add_point">Eğriye nokta ekle</string>
+    <string name="journal_curve_minutes">Dakika</string>
+    <string name="journal_curve_point">Nokta %1$d</string>
+    <string name="journal_curve_preview">Eğri önizlemesi</string>
+    <string name="journal_curve_reset">Eğriyi sıfırla</string>
+    <string name="journal_curve_title">Düzenlenebilir etki eğrisi</string>
+    <string name="journal_disable_preset">Devre dışı bırak</string>
+    <string name="journal_enable_preset">Geri yükle</string>
+    <string name="journal_preset_nph">Orta etkili / NPH</string>
+    <string name="journal_preset_ultra_long_basal">Ultra uzun etkili bazal</string>
+    <string name="journal_settings_summary">%1$s · İnsülin türleri (%2$d)</string>
+    <string name="calibration_apply_past_subtitle">Kapalıyken kalibrasyon ilk kalibrasyon noktası civarından itibaren uygulanır.</string>
+    <string name="calibration_overwrite_values_subtitle">İstatistikler, raporlar ve dışa aktarma için veritabanına kaydet.</string>
+    <string name="calibration_overwrite_values_title">Kalibre edilmiş değerleri kaydet</string>
+    <string name="calibration_visual_continuity_subtitle">Görsel mod · kalibrasyona görünen değerden devam et.</string>
+</resources>

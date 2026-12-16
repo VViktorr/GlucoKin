@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_style_libreview" formatted="false">LibreView-Stil</string>
+    <string name="lv_report_no_data" formatted="false">Keine Glukosedaten im gewählten Berichtszeitraum.</string>
+    <string name="lv_report_no_data_short" formatted="false">Keine Daten</string>
+    <string name="lv_report_title" formatted="false">AGP-Bericht</string>
+    <string name="lv_report_snapshot" formatted="false">Überblick</string>
+    <string name="lv_report_daily_trends" formatted="false">Tagestrends</string>
+    <string name="lv_report_statistics" formatted="false">GLUKOSESTATISTIK</string>
+    <string name="lv_report_ranges" formatted="false">GLUKOSEBEREICHE</string>
+    <string name="lv_report_coverage" formatted="false">Geschätzte Sensoraktivität</string>
+    <string name="lv_report_readings" formatted="false">Glukosemesswerte</string>
+    <string name="lv_report_mean" formatted="false">Mittlere Glukose</string>
+    <string name="lv_report_variability" formatted="false">Glukosevariabilität (CV)</string>
+    <string name="lv_report_target" formatted="false">Zielbereich</string>
+    <string name="lv_report_thresholds" formatted="false">Die Schwellenwerte entsprechen den App-Einstellungen.</string>
+    <string name="lv_report_very_high" formatted="false">Sehr hoch</string>
+    <string name="lv_report_high" formatted="false">Hoch</string>
+    <string name="lv_report_low" formatted="false">Niedrig</string>
+    <string name="lv_report_very_low" formatted="false">Sehr niedrig</string>
+    <string name="lv_report_profile" formatted="false">Ambulantes Glukoseprofil (AGP)</string>
+    <string name="lv_report_percentiles" formatted="false">Median (50%), Perzentile 25–75 und 5–95 in 15-Minuten-Intervallen.</string>
+    <string name="lv_report_daily_profiles" formatted="false">Tägliche Glukoseprofile</string>
+    <string name="lv_report_last_14" formatted="false">Bis zu 14 letzte Kalendertage des gewählten Zeitraums.</string>
+    <string name="lv_report_footer" formatted="false">GlucoKin | Bericht aus erfassten Glukosewerten und Tagebucheinträgen.</string>
+    <string name="lv_report_method" formatted="false">Prozentwerte zeigen den Messwertanteil. Tageszeiten sind auf 24 Stunden umgerechnet. Lücken bleiben offen.</string>
+    <string name="lv_report_glucose" formatted="false">Glukose</string>
+    <string name="lv_report_above" formatted="false">Über Zielbereich</string>
+    <string name="lv_report_below" formatted="false">Unter Zielbereich</string>
+    <string name="lv_report_low_events" formatted="false">Ereignisse mit niedriger Glukose</string>
+    <string name="lv_report_event_count" formatted="false">Anzahl der Ereignisse</string>
+    <string name="lv_report_median_duration" formatted="false">Mediane Ereignisdauer</string>
+    <string name="lv_report_sensor_use" formatted="false">Sensornutzung</string>
+    <string name="lv_report_days_with_data" formatted="false">Tage mit Daten</string>
+    <string name="lv_report_journal" formatted="false">ERFASSTE KOHLENHYDRATE UND INSULINMENGEN</string>
+    <string name="lv_report_carbs" formatted="false">Erfasste Kohlenhydrate (g/Tag)</string>
+    <string name="lv_report_insulin" formatted="false">Erfasstes Insulin (Einheiten/Tag)</string>
+    <string name="lv_report_units" formatted="false">IE</string>
+    <string name="lv_report_journal_note" formatted="false">Nur erfasste Mengen zählen. Fehlende Einträge bedeuten nicht, dass Aufnahme oder Dosis null waren.</string>
+    <string name="lv_report_journal_note_2" formatted="false">Tagesmengen sind Summen geteilt durch die Anzahl der gewählten Tage. Sie sind keine Therapieempfehlung.</string>
+    <string name="lv_report_two_hour" formatted="false">MITTLERE GLUKOSE IN ZWEISTUNDENBLÖCKEN</string>
+    <string name="lv_report_recorded_trends" formatted="false">ERFASSTE TAGESMENGEN IN ZWEISTUNDENBLÖCKEN</string>
+    <string name="lv_group_insights" formatted="false">Glukosemuster</string>
+    <string name="lv_group_weekly" formatted="false">Wochenübersicht</string>
+    <string name="lv_group_monthly" formatted="false">Monatsübersicht</string>
+    <string name="lv_group_daily_log" formatted="false">Tagesprotokoll</string>
+    <string name="lv_group_meals" formatted="false">Glukosemuster zu Mahlzeiten</string>
+    <string name="lv_group_device" formatted="false">Gerätedetails</string>
+    <string name="lv_groups_title" formatted="false">PDF-Berichtsgruppen</string>
+    <string name="lv_groups_all" formatted="false">Alle auswählen</string>
+    <string name="lv_groups_clear" formatted="false">Auswahl aufheben</string>
+    <string name="lv_groups_choose" formatted="false">Mindestens eine Berichtsgruppe auswählen.</string>
+    <string name="lv_groups_pdf_only" formatted="false">PDF mit Kalendertagen und AGP-Standardbereichen (54/70/180/250 mg/dL). Die App-Ziele bleiben unverändert.</string>
+    <string name="lv_groups_day_parts" formatted="false">GLUKOSE NACH TAGESZEIT</string>
+    <string name="lv_groups_observations" formatted="false">BEOBACHTUNGEN</string>
+    <string name="lv_groups_no_observations" formatted="false">Keine weiteren Beobachtungen für diesen Zeitraum.</string>
+    <string name="lv_groups_mean_short" formatted="false">Mittel</string>
+    <string name="lv_groups_lows_short" formatted="false">Tiefs</string>
+    <string name="lv_groups_markers" formatted="false">Oben markiert Violett das erfasste Insulin und Bernstein die erfassten Kohlenhydrate.</string>
+    <string name="lv_groups_hourly_totals" formatted="false">Stündlich Höchst- und Tiefstwert sowie Summen für Insulin und Kohlenhydrate. Fehlende Daten (-).</string>
+    <string name="lv_groups_max" formatted="false">Max.</string>
+    <string name="lv_groups_min" formatted="false">Min.</string>
+    <string name="lv_groups_meal_method" formatted="false">Mittlere Glukose vor einer erfassten Mahlzeit sowie 1, 2 und 3 Stunden danach.</string>
+    <string name="lv_groups_meal_table" formatted="false">Tagesmittel vor und 1 Stunde nach dem Essen</string>
+    <string name="lv_groups_meal_missing" formatted="false">Nur erfasste Kohlenhydrate. Nächster CGM-Wert innerhalb von 15 Min. Fehlende Messung (-).</string>
+    <string name="lv_groups_morning" formatted="false">Morgen</string>
+    <string name="lv_groups_midday" formatted="false">Mittag</string>
+    <string name="lv_groups_evening" formatted="false">Abend</string>
+    <string name="lv_groups_night" formatted="false">Nacht</string>
+    <string name="lv_groups_app_version" formatted="false">App-Version</string>
+    <string name="lv_groups_phone" formatted="false">Telefon</string>
+    <string name="lv_groups_data_sources" formatted="false">SENSOR-IDS IM AUSGEWÄHLTEN VERLAUF</string>
+    <string name="lv_match_days" formatted="false">Tage</string>
+    <string name="lv_match_generated" formatted="false">Erstellt</string>
+    <string name="lv_match_page" formatted="false">Seite</string>
+    <string name="lv_match_time_ranges" formatted="false">Zeit in Bereichen</string>
+    <string name="lv_match_metrics" formatted="false">Glukosekennzahlen</string>
+    <string name="lv_match_gmi" formatted="false">Glukosemanagement-Indikator (GMI)</string>
+    <string name="lv_match_agp_explanation" formatted="false">Das AGP fasst die Glukosewerte des Berichtszeitraums zusammen und zeigt den Median (50%) und weitere Perzentile auf einer gemeinsamen Tagesachse.</string>
+    <string name="lv_match_daily_explanation" formatted="false">Jedes Tagesprofil reicht von Mitternacht bis Mitternacht. Das Datum steht links oben.</string>
+    <string name="lv_match_carbs" formatted="false">Kohlenhydrate</string>
+    <string name="lv_match_insulin" formatted="false">Insulin</string>
+    <string name="lv_match_recorded_average" formatted="false">Tagesmittel der Tage mit Einträgen.</string>
+    <string name="lv_match_comments" formatted="false">Kommentare</string>
+    <string name="lv_match_missing_insulin" formatted="false">Tage ohne Insulineintrag:</string>
+    <string name="lv_match_missing_carbs" formatted="false">Tage ohne Kohlenhydrateintrag:</string>
+    <string name="lv_match_no_scan_log" formatted="false">Die App erfasst keinen Verlauf der Scans oder Ansichten.</string>
+    <string name="lv_match_settings" formatted="false">Einstellungen</string>
+    <string name="lv_match_clinical_thresholds" formatted="false">Schwellen für sehr niedrige und sehr hohe Werte</string>
+    <string name="lv_match_method" formatted="false">App-Messwerte und Tagebuch. AGP-Bereiche 54/70/180/250 mg/dL. Kein Scanverlauf verfügbar.</string>
+    <string name="lv_match_mean_duration" formatted="false">Mittlere Ereignisdauer</string>
+    <string name="lv_match_scans_per_day" formatted="false">Scans und Ansichten pro Tag im Mittel</string>
+    <string name="lv_match_goal" formatted="false">Ziel:</string>
+    <string name="lv_match_standard_targets" formatted="false">Standardziele T1/T2</string>
+    <string name="lv_ref_dob" formatted="false">Geburtsdatum:</string>
+    <string name="lv_ref_coverage" formatted="false">Sensoraktivzeit</string>
+    <string name="lv_ref_standard" formatted="false">Ziele bei Typ-1- oder Typ-2-Diabetes</string>
+    <string name="lv_ref_mean" formatted="false">Mittlere Glukose</string>
+    <string name="lv_ref_variability" formatted="false">Glukosevariabilität</string>
+    <string name="lv_ref_cv" formatted="false">Variationskoeffizient in Prozent (CV)</string>
+    <string name="lv_ref_range" formatted="false">Zielbereich</string>
+    <string name="lv_ref_range_short" formatted="false">Bereich</string>
+    <string name="lv_ref_agp" formatted="false">Das AGP fasst die Glukosewerte des Berichtszeitraums zusammen und zeigt den Median (50%) und weitere Perzentile auf einer gemeinsamen Tagesachse.</string>
+    <string name="lv_ref_daily" formatted="false">Jedes Tagesprofil reicht von Mitternacht bis Mitternacht. Das Datum steht links oben.</string>
+    <string name="lv_ref_median" formatted="false">Median</string>
+    <string name="lv_ref_percentiles_inner" formatted="false">25. bis 75. Perzentil</string>
+    <string name="lv_ref_percentiles_outer" formatted="false">5. bis 95. Perzentil</string>
+    <string name="lv_ref_high" formatted="false">Hohe Glukose</string>
+    <string name="lv_ref_low" formatted="false">Niedrige Glukose</string>
+    <string name="lv_ref_legend" formatted="false">Legende</string>
+    <string name="lv_ref_recorded_insulin" formatted="false">Erfasstes Insulin</string>
+    <string name="lv_ref_daily_average" formatted="false">Tagesmittel</string>
+    <string name="lv_ref_glucose_short" formatted="false">Glukose</string>
+    <string name="lv_ref_insights_profile" formatted="false">Glukosetrends</string>
+    <string name="lv_ref_night" formatted="false">Nachts</string>
+    <string name="lv_ref_app" formatted="false">App</string>
+    <string name="lv_ref_version" formatted="false">Vollständige Softwareversion</string>
+    <string name="lv_ref_os" formatted="false">Betriebssystemversion</string>
+    <string name="lv_ref_phone_model" formatted="false">Smartphone-Modell</string>
+    <string name="lv_ref_dose_anchor_note" formatted="false">Spritze an der Glukosekurve, bei fehlenden CGM-Daten in der Nähe am oberen Rand.</string>
+</resources>

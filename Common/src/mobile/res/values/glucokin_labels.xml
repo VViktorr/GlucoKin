@@ -1,0 +1,20 @@
+<resources>
+    <string name="glucose_overlay_channel">%1$s Service</string>
+    <string name="glucose_overlay_description">Glucose levels</string>
+    <string name="glucose_overlay_notification">%1$s Overlay</string>
+    <string name="glucose_overlay_service_running">Service is running</string>
+    <string name="garmin_ui_id">Garmin Watch app ID:</string>
+    <string name="garmin_ui_length">The ID must contain 32 characters (current length: %1$d).</string>
+    <string name="garmin_ui_failed">Could not change the ID.</string>
+    <string name="garmin_ui_empty">Nothing selected</string>
+    <string name="garmin_ui_ready">SDK ready: %1$s</string>
+    <string name="garmin_ui_registered">Registered: %1$s</string>
+    <string name="garmin_ui_yes">Yes</string>
+    <string name="garmin_ui_no">No</string>
+    <string name="garmin_ui_sent">Sent</string>
+    <string name="garmin_ui_unsent">Not sent</string>
+    <string name="garmin_ui_received">Received</string>
+    <string name="garmin_ui_unreceived">Not received</string>
+    <string name="garmin_ui_unknown">No status information</string>
+    <string name="garmin_ui_status">Status</string>
+</resources>

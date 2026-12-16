@@ -1,0 +1,5 @@
+<resources>
+    <string name="ican_cloud_unavailable_channel">Az iCan kalibrációs felhő állapota</string>
+    <string name="ican_cloud_unavailable_title">Az iCan kalibrációs szerver nem érhető el</string>
+    <string name="ican_calibration_pending">Hálózati hiba vagy a gyártó felhőjének elérhetetlensége miatt az érzékelő egyedi kalibrációja nem tölthető le. A jelenlegi kalibráció marad érvényben. A kapcsolat helyreállításáig és az érzékelő újracsatlakoztatásáig a mérések pontatlanok lehetnek.</string>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="ican_cloud_unavailable_channel">Стан хмарного калібрування iCan</string>
+    <string name="ican_cloud_unavailable_title">Сервер калібрування iCan недоступний</string>
+    <string name="ican_calibration_pending">Не вдалося отримати індивідуальне калібрування датчика. Немає мережі або недоступна хмара виробника. Поточне калібрування збережено. До відновлення зв’язку й повторного підключення датчика показники можуть бути неточними.</string>
+    <string name="tts_missed_readings">Пропущені показники</string>
+    <string name="voice_schedule_desc">Озвучувати показники лише в цей період</string>
+    <string name="voice_schedule_from">З</string>
+    <string name="voice_schedule_title">Розклад озвучування</string>
+    <string name="voice_schedule_until">До</string>
+    <string name="journal_archived_presets">Вимкнені типи інсуліну</string>
+    <string name="journal_curve_add_point">Додати точку кривої</string>
+    <string name="journal_curve_minutes">Хвилина</string>
+    <string name="journal_curve_point">Точка %1$d</string>
+    <string name="journal_curve_preview">Перегляд кривої</string>
+    <string name="journal_curve_title">Редагована крива дії</string>
+    <string name="journal_disable_preset">Вимкнути</string>
+    <string name="journal_enable_preset">Відновити</string>
+    <string name="journal_preset_nph">Середньої тривалості / НПХ</string>
+    <string name="journal_preset_ultra_long_basal">Базальний надтривалої дії</string>
+    <string name="journal_settings_summary">%1$s · Типи інсуліну (%2$d)</string>
+</resources>

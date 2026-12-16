@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_glucose_capsule_layout">Qaabka calaamadda</string>
+    <string name="system_glucose_capsule_settings">Calaamadda xaaladda</string>
+    <string name="system_glucose_content_body">Nuxurka ugu weyn</string>
+    <string name="system_glucose_content_caption">Qoraalka hoose</string>
+    <string name="system_glucose_content_header">Cinwaan</string>
+    <string name="system_glucose_content_label">Muuji summadda Gulukoos</string>
+    <string name="system_glucose_content_label_desc">Ku dar sharaxaad kooban oo akhriska ah.</string>
+    <string name="system_glucose_content_live_note">Kaliya ogeysiiskan ayay khusaysaa. Marka la ballaariyo waxaa muuqda qoraalka weyn ama haddii uu madhan yahay qoraalka hoose. Android ayaa go’aamiya goobta oo soo gaabin kara qoraalka. Aqoonsiga abka weli wuu muuqan karaa.</string>
+    <string name="system_glucose_content_metric">Nuxurka ugu weyn</string>
+    <string name="system_glucose_content_metric_note">Dejinta waxaa lala wadaagaa Live Update. Nuxurka weyn waa cabbirka MetricStyle ee Android 17+ ama qoraalka la ballaariyey ee qaabka caadiga ah. MetricStyle wuxuu u baahan yahay labada goobood. Xarriiqa gaaban ayaa beddela cabbirka ama qoraalka hoose ee madhan. Android ayaa maamula cabbirka farta iyo goobta.</string>
+    <string name="system_glucose_content_position">Goobta muuqaalka</string>
+    <string name="system_glucose_content_section">Nuxurka ogeysiiska</string>
+    <string name="system_glucose_content_time">Muuji waqtiga akhriska</string>
+    <string name="system_glucose_content_time_desc">Waqtiga cabbirka, ma aha waqtiga ogeysiiska la cusboonaysiiyey.</string>
+    <string name="system_glucose_content_trend">Muuji fallaaraha isbeddelka</string>
+    <string name="system_glucose_content_trend_desc">Jihada isbeddelka gulukoosta. Jiho aan la garanayn laguma muujiyo fallaar jiifta.</string>
+    <string name="system_glucose_content_unit">Muuji halbeegga</string>
+    <string name="system_glucose_content_unit_desc">Sida halbeegga la doortay: mg/dL · mmol/L.</string>
+    <string name="system_glucose_content_value">Muuji qiimaha gulukoosta</string>
+    <string name="system_glucose_content_value_desc">Akhriska hadda ee ogeysiiska. Calaamadda xaaladdu isma beddesho.</string>
+    <string name="system_glucose_layout_arrow_value">Astaanta fallaaraha iyo qiime qoraal ah: → 108</string>
+    <string name="system_glucose_layout_value_arrow">Astaanta qiimaha iyo fallaar qoraal ah: 108 →</string>
+    <string name="system_glucose_live_summary">Android 16+: hawlgeli ogeysiiska gulukoosta iyo calaamadda xaaladda. Android 17+ wuxuu si toos ah u adeegsadaa MetricStyle.</string>
+    <string name="system_glucose_live_title">Live Update</string>
+    <string name="system_glucose_metric_summary">Android 17+: muuji gulukoosta adigoo adeegsanaya qaabka cabbirka nidaamka.</string>
+    <string name="system_glucose_metric_title">MetricStyle</string>
+    <string name="system_glucose_notification_note">Waa ka madax bannaan yahay daaqadda dul sabbaysa. Live Update iyo MetricStyle-ka tooska ah ee Android 17+ waxay wadaagaan nuxurka iyo dejinta calaamadda. Haddii MetricStyle shaqayn waayo Live Update ayaa adeegsada isla dejinta. Nidaamku wuxuu go’aamiyaa muujinta gaarka ah. Xog cusub la’aanteed ogeysiiska caadiga ah ayaa soo noqda.</string>
+    <string name="system_glucose_notification_permission">Dejinta nidaamka ee Live Update</string>
+    <string name="system_glucose_notification_section">Ogeysiiska gulukoosta ee nidaamka</string>
+</resources>

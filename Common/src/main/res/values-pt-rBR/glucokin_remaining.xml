@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="QRmirror">Espelho por QR</string>
+    <string name="font_notice">Este aplicativo usa HarmonyOS Sans Fonts (Copyright 2021 Huawei Device Co., Ltd.) e outras fontes incluídas. As licenças e os avisos completos de direitos autorais estão abaixo.</string>
+    <string name="floating_layout_camera">Recorte da câmera</string>
+    <string name="floating_layout_camera_desc">Os itens acima ficam antes da câmera e os demais, depois</string>
+    <string name="floating_layout_order_desc">Arraste a alça para mover um item</string>
+    <string name="changestart">Alterar início</string>
+    <string name="getaccountidhelp">Ajuda para obter o ID da conta</string>
+    <string name="nightnumhelp">Ajuda sobre quantidades no Nightscout</string>
+    <string name="sensormirror">Espelhamento do sensor</string>
+</resources>

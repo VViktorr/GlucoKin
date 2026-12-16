@@ -1,0 +1,35 @@
+<resources>
+    <string name="broadcast_computed_trend_desc">Мэдрэгчийн оронд аппын тооцсон чиглэлийг ашиглах</string>
+    <string name="broadcast_computed_trend_title">Аппын чиглэлийг дамжуулах</string>
+    <string name="current_trend_auto">Автомат (өмнөх шиг)</string>
+    <string name="current_trend_delta">Харуулсан өөрчлөлттэй тааруулах (Δ)</string>
+    <string name="current_trend_method">Одоогийн чиглэлийн тооцоо</string>
+    <string name="current_trend_smoothed">Жигдрүүлсэн</string>
+    <string name="current_trend_window">Чиглэлийн хугацаа</string>
+    <string name="dashboard_sensor_ready_in_minutes">Мэдрэгч %1$d минутын дараа бэлэн болно</string>
+    <string name="libre2_confirmed_start">Мэдрэгчийн бодит эхлэл</string>
+    <string name="libre2_reconnect_profile">BLE дахин холболтын арга</string>
+    <string name="libre2_reconnect_profile_hint">Аргыг өөрчлөхөд мэдрэгч энэ төхөөрөмжид дахин холбогдоно.</string>
+    <string name="libre2_select_start">Огноо, цаг тохируулах</string>
+    <string name="libre2_start_in_future">Мэдрэгчийн эхлэх цаг ирээдүйд байж болохгүй.</string>
+    <string name="libre2_wear_scan_hint">Идэвхжүүлсэн цагаа оруулаад дор хаяж нэг хоног зүүсэний дараа мэдрэгчээ уншуулж дуусах хугацааг тооцно уу. Хожим уншуулахад тооцоо илүү нарийвчлалтай болно.</string>
+    <string name="libre3_reading_above">%1$d мг/дл-ээс дээш</string>
+    <string name="libre3_reading_below">%1$d мг/дл-ээс доош</string>
+    <string name="libre3_reading_condition">Утга алга (мэдрэгчийн төлөв %1$d)</string>
+    <string name="libre3_reading_ended">Нэрлэсэн ашиглалтын хугацаа хэтэрсэн</string>
+    <string name="libre3_reading_missing">Утга алга</string>
+    <string name="libre3_reading_quality">Утга алга (өгөгдлийн чанар)</string>
+    <string name="libre3_reading_warmup">Халж байна (%1$d минут үлдсэн)</string>
+    <string name="libreview_send_unconfirmed">LibreView 30 секундэд баталгаажуулсангүй.</string>
+    <string name="sensor_log_latest">Сүүлийн бичлэгүүд ↓</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="wear_app_update_available">Шинэчлэлт бэлэн · %1$s</string>
+    <string name="wear_app_update_confirm">Цаг дээрээ суулгалтыг батална уу.</string>
+    <string name="wear_app_update_installer_unavailable">Цаг суулгагчийг нээхгүй бол Wi-Fi-аар ADB ашиглан шинэчилнэ үү.</string>
+    <string name="wear_app_update_no_watch">Энэ шинэчлэлтийг дэмждэг цагтай холбогдож чадсангүй.</string>
+    <string name="wear_app_update_send">Цаг шинэчлэх</string>
+    <string name="wear_app_update_sent">Шалгах хүсэлт илгээв. Үр дүнг цаг дээрх аппын шинэчлэлтээс харна уу.</string>
+    <string name="wear_glucose_desc_arrow">Чиглэлийн сум</string>
+    <string name="wear_glucose_desc_both">Утга ба чиглэлийн сум</string>
+    <string name="wear_glucose_desc_value">Глюкозын утга</string>
+</resources>

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_style_libreview" formatted="false">LibreView-stílus</string>
+    <string name="lv_report_no_data" formatted="false">A kiválasztott időszakban nincs glükózadat.</string>
+    <string name="lv_report_no_data_short" formatted="false">Nincs adat</string>
+    <string name="lv_report_title" formatted="false">AGP-jelentés</string>
+    <string name="lv_report_snapshot" formatted="false">Áttekintés</string>
+    <string name="lv_report_daily_trends" formatted="false">Napi trendek</string>
+    <string name="lv_report_statistics" formatted="false">GLÜKÓZSTATISZTIKA</string>
+    <string name="lv_report_ranges" formatted="false">GLÜKÓZTARTOMÁNYOK</string>
+    <string name="lv_report_coverage" formatted="false">Becsült érzékelőaktivitás</string>
+    <string name="lv_report_readings" formatted="false">Glükózmérések</string>
+    <string name="lv_report_mean" formatted="false">Átlagos glükózszint</string>
+    <string name="lv_report_variability" formatted="false">Glükózingadozás (CV)</string>
+    <string name="lv_report_target" formatted="false">Céltartomány</string>
+    <string name="lv_report_thresholds" formatted="false">A küszöbök az alkalmazás beállításait követik.</string>
+    <string name="lv_report_very_high" formatted="false">Nagyon magas</string>
+    <string name="lv_report_high" formatted="false">Magas</string>
+    <string name="lv_report_low" formatted="false">Alacsony</string>
+    <string name="lv_report_very_low" formatted="false">Nagyon alacsony</string>
+    <string name="lv_report_profile" formatted="false">Ambuláns glükózprofil (AGP)</string>
+    <string name="lv_report_percentiles" formatted="false">Medián (50%), 25–75. és 5–95. percentilis 15 perces időszakokban.</string>
+    <string name="lv_report_daily_profiles" formatted="false">Napi glükózprofilok</string>
+    <string name="lv_report_last_14" formatted="false">A kiválasztott időszak legfeljebb utolsó 14 naptári napja.</string>
+    <string name="lv_report_footer" formatted="false">GlucoKin | Jelentés a rögzített glükózértékekből és naplóadatokból.</string>
+    <string name="lv_report_method" formatted="false">A százalékok a mérések arányát mutatják. Az időtartamok 24 órára vetítve értendők. A hiányok üresen maradnak.</string>
+    <string name="lv_report_glucose" formatted="false">Glükóz</string>
+    <string name="lv_report_above" formatted="false">Céltartomány felett</string>
+    <string name="lv_report_below" formatted="false">Céltartomány alatt</string>
+    <string name="lv_report_low_events" formatted="false">Alacsony glükózszintű események</string>
+    <string name="lv_report_event_count" formatted="false">Események száma</string>
+    <string name="lv_report_median_duration" formatted="false">Medián időtartam</string>
+    <string name="lv_report_sensor_use" formatted="false">Érzékelőhasználat</string>
+    <string name="lv_report_days_with_data" formatted="false">Adatot tartalmazó napok</string>
+    <string name="lv_report_journal" formatted="false">RÖGZÍTETT SZÉNHIDRÁT ÉS INZULIN</string>
+    <string name="lv_report_carbs" formatted="false">Rögzített szénhidrát (g/nap)</string>
+    <string name="lv_report_insulin" formatted="false">Rögzített inzulin (egység/nap)</string>
+    <string name="lv_report_units" formatted="false">NE</string>
+    <string name="lv_report_journal_note" formatted="false">Csak a rögzített mennyiségek szerepelnek. A hiányzó bejegyzés nem jelent nulla bevitelt vagy adagot.</string>
+    <string name="lv_report_journal_note_2" formatted="false">A napi mennyiség az összeg osztva a kiválasztott napok számával. Nem kezelési javaslat.</string>
+    <string name="lv_report_two_hour" formatted="false">ÁTLAGOS GLÜKÓZSZINT KÉTÓRÁS BONTÁSBAN</string>
+    <string name="lv_report_recorded_trends" formatted="false">RÖGZÍTETT NAPI MENNYISÉGEK KÉTÓRÁS BONTÁSBAN</string>
+    <string name="lv_group_insights" formatted="false">Glükózmintázatok elemzése</string>
+    <string name="lv_group_weekly" formatted="false">Heti összegzés</string>
+    <string name="lv_group_monthly" formatted="false">Havi összegzés</string>
+    <string name="lv_group_daily_log" formatted="false">Napi napló</string>
+    <string name="lv_group_meals" formatted="false">Étkezési glükózmintázatok</string>
+    <string name="lv_group_device" formatted="false">Eszközadatok</string>
+    <string name="lv_groups_title" formatted="false">PDF-jelentéscsoportok</string>
+    <string name="lv_groups_all" formatted="false">Összes kijelölése</string>
+    <string name="lv_groups_clear" formatted="false">Kijelölés törlése</string>
+    <string name="lv_groups_choose" formatted="false">Válasszon legalább egy jelentéscsoportot.</string>
+    <string name="lv_groups_pdf_only" formatted="false">A PDF naptári napokat és szabványos AGP-sávokat (54/70/180/250 mg/dL) használ. Az alkalmazás célértékei változatlanok.</string>
+    <string name="lv_groups_day_parts" formatted="false">GLÜKÓZ NAPSZAKONKÉNT</string>
+    <string name="lv_groups_observations" formatted="false">MEGFIGYELÉSEK</string>
+    <string name="lv_groups_no_observations" formatted="false">Nincs további megfigyelés erre az időszakra.</string>
+    <string name="lv_groups_mean_short" formatted="false">Átlag</string>
+    <string name="lv_groups_lows_short" formatted="false">Alacsony</string>
+    <string name="lv_groups_markers" formatted="false">A grafikon tetején a lila a rögzített inzulint, a borostyán a szénhidrátot jelöli.</string>
+    <string name="lv_groups_hourly_totals" formatted="false">Óránkénti maximum, minimum, rögzített inzulin és szénhidrát összege. Hiányzó adat (-).</string>
+    <string name="lv_groups_max" formatted="false">Max.</string>
+    <string name="lv_groups_min" formatted="false">Min.</string>
+    <string name="lv_groups_meal_method" formatted="false">Átlagos glükózszint az étkezés előtt és 1, 2, 3 órával utána.</string>
+    <string name="lv_groups_meal_table" formatted="false">Napi átlagok étkezés előtt és 1 órával utána</string>
+    <string name="lv_groups_meal_missing" formatted="false">Csak rögzített szénhidrátok. Legközelebbi CGM-mérés 15 percen belül. Hiányzó mérés (-).</string>
+    <string name="lv_groups_morning" formatted="false">Reggel</string>
+    <string name="lv_groups_midday" formatted="false">Dél</string>
+    <string name="lv_groups_evening" formatted="false">Este</string>
+    <string name="lv_groups_night" formatted="false">Éjjel</string>
+    <string name="lv_groups_app_version" formatted="false">Alkalmazásverzió</string>
+    <string name="lv_groups_phone" formatted="false">Telefon</string>
+    <string name="lv_groups_data_sources" formatted="false">ÉRZÉKELŐAZONOSÍTÓK A KIVÁLASZTOTT ELŐZMÉNYEKBEN</string>
+    <string name="lv_match_days" formatted="false">nap</string>
+    <string name="lv_match_generated" formatted="false">Létrehozva</string>
+    <string name="lv_match_page" formatted="false">Oldal</string>
+    <string name="lv_match_time_ranges" formatted="false">Tartományokban töltött idő</string>
+    <string name="lv_match_metrics" formatted="false">Glükózmutatók</string>
+    <string name="lv_match_gmi" formatted="false">Glükózkezelési mutató (GMI)</string>
+    <string name="lv_match_agp_explanation" formatted="false">Az AGP egyetlen nap időtengelyén mutatja be az időszak glükózértékeinek mediánját (50%) és többi percentilisét.</string>
+    <string name="lv_match_daily_explanation" formatted="false">Minden profil éjféltől éjfélig tart. A dátum a bal felső sarokban látható.</string>
+    <string name="lv_match_carbs" formatted="false">Szénhidrát</string>
+    <string name="lv_match_insulin" formatted="false">Inzulin</string>
+    <string name="lv_match_recorded_average" formatted="false">A bejegyzéssel rendelkező napok átlaga.</string>
+    <string name="lv_match_comments" formatted="false">Megjegyzések</string>
+    <string name="lv_match_missing_insulin" formatted="false">Inzulinbejegyzés nélküli napok:</string>
+    <string name="lv_match_missing_carbs" formatted="false">Szénhidrátbejegyzés nélküli napok:</string>
+    <string name="lv_match_no_scan_log" formatted="false">Az alkalmazás nem rögzíti a beolvasások és megtekintések előzményeit.</string>
+    <string name="lv_match_settings" formatted="false">Beállítások</string>
+    <string name="lv_match_clinical_thresholds" formatted="false">Nagyon alacsony és nagyon magas küszöbök</string>
+    <string name="lv_match_method" formatted="false">Az alkalmazás mérései és naplója. AGP-sávok 54/70/180/250 mg/dL. Beolvasási előzmény nincs.</string>
+    <string name="lv_match_mean_duration" formatted="false">Átlagos eseményhossz</string>
+    <string name="lv_match_scans_per_day" formatted="false">Napi átlagos beolvasás és megtekintés</string>
+    <string name="lv_match_goal" formatted="false">Cél:</string>
+    <string name="lv_match_standard_targets" formatted="false">T1/T2 standard célok</string>
+    <string name="lv_ref_dob" formatted="false">Születési idő:</string>
+    <string name="lv_ref_coverage" formatted="false">Érzékelő aktív ideje</string>
+    <string name="lv_ref_standard" formatted="false">Célok 1-es vagy 2-es típusú cukorbetegség esetén</string>
+    <string name="lv_ref_mean" formatted="false">Átlagos glükózszint</string>
+    <string name="lv_ref_variability" formatted="false">Glükózingadozás</string>
+    <string name="lv_ref_cv" formatted="false">Százalékos variációs együttható (CV)</string>
+    <string name="lv_ref_range" formatted="false">Céltartomány</string>
+    <string name="lv_ref_range_short" formatted="false">Tartomány</string>
+    <string name="lv_ref_agp" formatted="false">Az AGP egyetlen nap időtengelyén mutatja be az időszak glükózértékeinek mediánját (50%) és többi percentilisét.</string>
+    <string name="lv_ref_daily" formatted="false">Minden profil éjféltől éjfélig tart. A dátum a bal felső sarokban látható.</string>
+    <string name="lv_ref_median" formatted="false">Medián</string>
+    <string name="lv_ref_percentiles_inner" formatted="false">25–75. percentilis</string>
+    <string name="lv_ref_percentiles_outer" formatted="false">5–95. percentilis</string>
+    <string name="lv_ref_high" formatted="false">Magas glükóz</string>
+    <string name="lv_ref_low" formatted="false">Alacsony glükóz</string>
+    <string name="lv_ref_legend" formatted="false">Jelmagyarázat</string>
+    <string name="lv_ref_recorded_insulin" formatted="false">Rögzített inzulin</string>
+    <string name="lv_ref_daily_average" formatted="false">Napi átlag</string>
+    <string name="lv_ref_glucose_short" formatted="false">Glükóz</string>
+    <string name="lv_ref_insights_profile" formatted="false">Glükóztrendek</string>
+    <string name="lv_ref_night" formatted="false">Éjszaka</string>
+    <string name="lv_ref_app" formatted="false">Alkalmazás</string>
+    <string name="lv_ref_version" formatted="false">Teljes szoftververzió</string>
+    <string name="lv_ref_os" formatted="false">Operációs rendszer verziója</string>
+    <string name="lv_ref_phone_model" formatted="false">Telefonmodell</string>
+    <string name="lv_ref_dose_anchor_note" formatted="false">A fecskendő a glükózgörbénél látszik, közeli CGM-adat hiányában felül.</string>
+</resources>

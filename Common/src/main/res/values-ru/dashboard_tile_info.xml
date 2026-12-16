@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_info_action">О показателе «%1$s»</string>
+    <string name="dashboard_info_converter">Переводит значения глюкозы между mg/dL и mmol/L. Введите значение в любое поле.</string>
+    <string name="dashboard_info_tir">Процент времени за выбранный период, когда уровень глюкозы был в целевом диапазоне.</string>
+    <string name="dashboard_info_average">Среднее значение глюкозы за выбранный период.</string>
+    <string name="dashboard_info_gmi">Индикатор управления глюкозой, рассчитанный по среднему значению глюкозы с сенсора за выбранный период.</string>
+    <string name="dashboard_info_median">Значение в середине упорядоченного по величине ряда показаний глюкозы за выбранный период.</string>
+    <string name="dashboard_info_low_episodes">Число эпизодов ниже нижнего порога глюкозы за выбранный период.</string>
+    <string name="dashboard_info_high_episodes">Число эпизодов выше верхнего порога глюкозы за выбранный период.</string>
+    <string name="dashboard_tile_row">Строка %1$d</string>
+    <string name="dashboard_tile_move">Переместить</string>
+</resources>

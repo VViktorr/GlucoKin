@@ -1,0 +1,26 @@
+<resources>
+    <string name="ican_cloud_unavailable_channel">Status iCan-kalibratiecloud</string>
+    <string name="ican_cloud_unavailable_title">iCan-kalibratieserver onbereikbaar</string>
+    <string name="ican_calibration_pending">De kalibratie voor deze sensor kon niet worden opgehaald. Er is geen netwerk of de cloud van de fabrikant is onbereikbaar. De huidige kalibratie blijft actief. Metingen kunnen onnauwkeurig zijn tot de verbinding is hersteld en de sensor opnieuw is verbonden.</string>
+    <string name="tts_missed_readings">Gemiste metingen</string>
+    <string name="voice_schedule_desc">Metingen alleen binnen deze periode voorlezen</string>
+    <string name="voice_schedule_from">Van</string>
+    <string name="voice_schedule_title">Voorleesschema</string>
+    <string name="voice_schedule_until">Tot</string>
+    <string name="journal_archived_presets">Uitgeschakelde insulinesoorten</string>
+    <string name="journal_curve_add_point">Punt toevoegen aan curve</string>
+    <string name="journal_curve_minutes">Minuut</string>
+    <string name="journal_curve_point">Punt %1$d</string>
+    <string name="journal_curve_preview">Curvevoorbeeld</string>
+    <string name="journal_curve_reset">Curve herstellen</string>
+    <string name="journal_curve_title">Bewerkbare werkingscurve</string>
+    <string name="journal_disable_preset">Uitschakelen</string>
+    <string name="journal_enable_preset">Herstellen</string>
+    <string name="journal_preset_nph">Middellang / NPH</string>
+    <string name="journal_preset_ultra_long_basal">Ultralangwerkende basale insuline</string>
+    <string name="journal_settings_summary">%1$s · Insulinesoorten (%2$d)</string>
+    <string name="calibration_apply_past_subtitle">Indien uitgeschakeld geldt de kalibratie vanaf ongeveer het eerste kalibratiepunt.</string>
+    <string name="calibration_overwrite_values_subtitle">In de database opslaan voor statistieken, rapporten en export.</string>
+    <string name="calibration_overwrite_values_title">Gekalibreerde waarden opslaan</string>
+    <string name="calibration_visual_continuity_subtitle">Visuele modus · ga door met kalibreren vanaf de getoonde waarde.</string>
+</resources>

@@ -25,7 +25,7 @@ import tk.glucodata.ui.sensorElapsedOverlay
 internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmodel.DashboardViewModel, alarm: AlarmSample, options: Controls, sampleMg: Int? = null, rate: Float = 0f) {
     val colors = MaterialTheme.colorScheme
     val widget = area == Area.WIDGETS
-    val primary = area == Area.BARS
+    val bar = if (area == Area.BARS) tk.glucodata.ui.sensorBarColors() else null
     val radius = when (area) {
         Area.BARS -> skin.barRadius(options, glucose = false)
         Area.ALARMS -> skin.radius(32.dp, options.corners)
@@ -33,9 +33,9 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
         Area.STATS -> skin.radius(28.dp, options.corners)
         else -> skin.radius(16.dp, options.corners)
     }
-    val ink = if (primary) colors.onPrimaryContainer else colors.onSurface
+    val ink = bar?.content ?: colors.onSurface
     val background = when {
-        primary -> colors.primaryContainer
+        bar != null -> bar.remaining
         widget -> colors.background
         area == Area.SETTINGS || area == Area.JOURNAL -> colors.background
         area == Area.NAV -> colors.surfaceContainer
@@ -55,8 +55,8 @@ internal fun StylePreview(area: Area, skin: Skin, model: tk.glucodata.ui.viewmod
         },
         shape = if (area == Area.STATS) profileCardShape(28.dp, 16.dp) else RoundedCornerShape(radius),
         modifier = Modifier.fillMaxWidth()) {
-        val sample = if (area == Area.BARS) Modifier.fillMaxWidth().sensorElapsedOverlay(
-            1f - 6.25f / 14f, colors.sensorElapsedColor(background, ink, skin)
+        val sample = if (bar != null) Modifier.fillMaxWidth().sensorElapsedOverlay(
+            1f - 6.25f / 14f, bar.elapsed
         ) else Modifier
         Column(sample.padding(skin.spacing), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (area != Area.HERO && !widget) Text(stringResource(R.string.design_sample),

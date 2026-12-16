@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">Libre 2 төхөөрөмжийг дахин бүртгэх</string>
+    <string name="libreview_reregistering_libre2_device">Libre 2 төхөөрөмжийг дахин бүртгэж байна…</string>
+    <string name="libreview_model_value">LibreView аппын загвар: %1$s</string>
+    <string name="libreview_uom_value">LibreView рүү илгээсэн нэгжүүд: %1$s</string>
+    <string name="libreview_region_value">LibreView бүс: %1$s</string>
+    <string name="libreview_identity_title">Libre 2 төхөөрөмжийн таних мэдээлэл</string>
+    <string name="libreview_identity_desc">Тохиргоог сонговол үндсэн нөөц хуулбарт хадгалсан LibreView холболт болон Libre 2 төхөөрөмжийн таних мэдээлэл багтана. Зөвхөн энэ хуулбаргүйгээр сэргээх үед тусдаа файлыг ашиглана уу. Шинээр суулгасны дараа өмнөх цахим шуудангийн хаягаа оруулж, өгөгдөл илгээхийг идэвхжүүлэх эсвэл бүртгэлийн ID хүсэхээс өмнө файлыг сэргээгээд нэвтэрнэ үү.</string>
+    <string name="libreview_identity_already_present">Libre 2 төхөөрөмжийн таних мэдээлэл хадгалагдсан байна. Тусдаа файл импортлохгүйгээр үргэлжлүүлэн ашиглаж болно.</string>
+    <string name="libreview_identity_upload_active">Шинээр суулгасны дараа өгөгдөл илгээхийг идэвхжүүлэхээс өмнө таних мэдээллийн тусдаа файлыг сэргээнэ үү.</string>
+    <string name="libreview_identity_export">Libre 2 таних мэдээллийг экспортлох</string>
+    <string name="libreview_identity_import">Libre 2 таних мэдээллийг сэргээх</string>
+    <string name="libreview_identity_export_failed">Энэ цахим шуудангийн хаягт хадгалсан таних мэдээлэл алга эсвэл файл бичиж чадсангүй. Экспортлохын өмнө нэвтэрч тохиргоогоо хадгална уу.</string>
+    <string name="libreview_identity_exported">Таних мэдээллийг хадгаллаа. Файлыг нууцална уу.</string>
+    <string name="libreview_identity_restored">Төхөөрөмжийн таних мэдээллийг сэргээлээ. LibreView-г идэвхжүүлж хэвийн нэвтэрнэ үү.</string>
+    <string name="libreview_identity_import_failed">Сэргээхээс татгалзлаа. Бүртгэл буруу, файл хүчингүй, илгээлт идэвхтэй эсвэл өөр төхөөрөмжийн ID байна. Шинээр суулгасны дараа LibreView-д анх холбогдохоос өмнө сэргээнэ үү.</string>
+</resources>

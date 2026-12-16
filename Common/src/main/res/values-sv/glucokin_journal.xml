@@ -1,0 +1,26 @@
+<resources>
+    <string name="ican_cloud_unavailable_channel">Status för iCan-kalibreringstjänsten</string>
+    <string name="ican_cloud_unavailable_title">Kan inte nå iCans kalibreringsserver</string>
+    <string name="ican_calibration_pending">Kunde inte hämta sensorns specifika kalibrering. Nätverk saknas eller tillverkarens molntjänst kan inte nås. Nuvarande kalibrering behålls. Mätvärden kan vara felaktiga tills anslutningen återställts och sensorn återanslutits.</string>
+    <string name="tts_missed_readings">Missade mätvärden</string>
+    <string name="voice_schedule_desc">Läs bara upp mätvärden under denna tid</string>
+    <string name="voice_schedule_from">Från</string>
+    <string name="voice_schedule_title">Uppläsningsschema</string>
+    <string name="voice_schedule_until">Till</string>
+    <string name="journal_archived_presets">Inaktiverade insulintyper</string>
+    <string name="journal_curve_add_point">Lägg till kurvpunkt</string>
+    <string name="journal_curve_minutes">Minut</string>
+    <string name="journal_curve_point">Punkt %1$d</string>
+    <string name="journal_curve_preview">Förhandsvisa kurva</string>
+    <string name="journal_curve_reset">Återställ kurva</string>
+    <string name="journal_curve_title">Redigerbar aktivitetskurva</string>
+    <string name="journal_disable_preset">Inaktivera</string>
+    <string name="journal_enable_preset">Återställ</string>
+    <string name="journal_preset_nph">Medellångverkande / NPH</string>
+    <string name="journal_preset_ultra_long_basal">Ultralångverkande basinsulin</string>
+    <string name="journal_settings_summary">%1$s · Insulintyper (%2$d)</string>
+    <string name="calibration_apply_past_subtitle">När detta är avstängt gäller kalibreringen från ungefär den första kalibreringspunkten och framåt.</string>
+    <string name="calibration_overwrite_values_subtitle">Spara i databasen för statistik, rapporter och export.</string>
+    <string name="calibration_overwrite_values_title">Spara kalibrerade värden</string>
+    <string name="calibration_visual_continuity_subtitle">Visuellt läge · fortsätt kalibreringen från det visade värdet.</string>
+</resources>

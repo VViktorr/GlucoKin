@@ -1,0 +1,130 @@
+<resources>
+    <string name="design_bottom_nav">底部导航</string>
+    <string name="design_mode">主题</string>
+    <string name="design_accent">强调色</string>
+    <string name="design_contrast_accent">高对比度模式使用固定的强调色。</string>
+    <string-array name="design_accents">
+        <item>默认</item>
+        <item>珊瑚色</item>
+        <item>橙色</item>
+        <item>琥珀色</item>
+        <item>绿色</item>
+        <item>青绿色</item>
+        <item>蓝色</item>
+        <item>紫色</item>
+        <item>粉色</item>
+        <item>海洋蓝</item>
+        <item>@string/design_custom_accent</item>
+    </string-array>
+    <string name="design_title">外观与个性化</string>
+    <string name="design_black">AMOLED 纯黑</string>
+    <string name="design_style_colors">样式和颜色</string>
+    <string name="design_style">界面样式</string>
+    <string name="design_geometry">卡片和图标</string>
+    <string name="design_switch">在开启的开关上显示对勾</string>
+    <string name="design_text_layout">文字和标题</string>
+    <string name="design_text_size">文字大小</string>
+    <string name="design_heading_size">标题大小</string>
+    <string name="design_off_mark">在关闭的开关上显示 ×</string>
+    <string name="design_motion">动画</string>
+    <string name="design_custom_accent">自定义颜色</string>
+    <string name="design_custom_hint">应用会根据背景调整强调色的亮度，方便阅读。</string>
+    <string name="design_nav_labels">显示导航标签</string>
+    <string name="design_switch_sample">试用开关</string>
+    <string name="design_tile_size">图标大小</string>
+    <string name="design_inputs">开关和滑块</string>
+    <string name="design_slider_height">滑块高度</string>
+    <string name="design_choice_size">选择标记大小</string>
+    <string name="design_switch_size">开关大小</string>
+    <string name="design_settings_shadow">卡片阴影高度</string>
+    <string name="design_speed">动画速度</string>
+    <string name="design_icon_motion">图标动画</string>
+    <string name="design_icon_off">关闭</string>
+    <string name="design_icon_pulse">轻微脉动</string>
+    <string name="design_icon_full">独立动画</string>
+    <string name="design_icon_try">点按图标预览</string>
+    <string name="design_active_label">仅显示所选标签页的名称</string>
+    <string name="design_toolbar">导航和工具栏</string>
+    <string name="design_bar_bold">栏标题加粗</string>
+    <string name="design_bar_solid">始终显示栏背景</string>
+    <string name="design_bar_divider">栏下方分隔线</string>
+    <string name="design_fab">浮动操作按钮</string>
+    <string name="design_fab_spin">打开时旋转日记图标</string>
+    <string name="design_fab_default">默认</string>
+    <string name="design_fab_bold">强强调色</string>
+    <string name="design_fab_soft">次要色</string>
+    <string name="design_fab_alt">对比强调色</string>
+    <string name="design_contrast_warning">预览对比度较低（%1$.1f∶1）。请尝试其他强调色或样式。</string>
+    <string name="design_icons_previous">上一组图标</string>
+    <string name="design_icons_next">下一组图标</string>
+    <string name="design_section_look">外观</string>
+    <string name="design_section_controls">界面元素</string>
+    <string name="design_use_defaults">使用默认设置</string>
+    <string name="design_text_summary">文字 %1$d%% · 标题 %2$d%%</string>
+    <string name="design_feedback_summary">已开启 %1$d 项，共 3 项</string>
+    <string name="design_button_group">开关</string>
+    <string name="design_navigation">导航和按钮</string>
+    <string name="design_effects">效果</string>
+    <string name="design_sliders">滑块和选择控件</string>
+    <string name="design_no_labels">无标签</string>
+    <string name="design_all_labels">显示所有标签页名称</string>
+    <string name="basal_title">长效胰岛素</string>
+    <string name="basal_later">推迟 15 分钟</string>
+    <string name="basal_confirm">确认已注射</string>
+    <string name="basal_plan">胰岛素提醒</string>
+    <string name="basal_dose">常用剂量（可选）</string>
+    <string name="basal_taken">已注射剂量</string>
+    <string name="basal_link">计入今日计划</string>
+    <string name="basal_error">无法保存，请重试。</string>
+    <string name="basal_twice">每 12 小时</string>
+    <string name="basal_daily">每天</string>
+    <string name="basal_weekly">每周</string>
+    <string name="basal_test">测试闹钟</string>
+    <string name="basal_snooze_minutes">推迟 %1$d 分钟</string>
+    <string name="basal_alarm_settings">闹钟设置</string>
+    <string name="basal_replay">重播注射笔动画</string>
+    <string name="basal_unit">单位</string>
+    <string name="other_medicines">其他药物</string>
+    <string name="medication_add">添加闹钟</string>
+    <string name="medication_custom">其他药物或药片</string>
+    <string name="medication_reminder">用药提醒</string>
+    <string name="medication_name">药物名称</string>
+    <string name="medication_choose_insulin">选择胰岛素并设置时间</string>
+    <string name="medication_none">没有其他可用的胰岛素。请检查日记中的胰岛素列表。</string>
+    <string name="medication_save">保存并启用</string>
+    <string name="medication_edit">编辑计划</string>
+    <string name="medication_delete">删除闹钟</string>
+    <string name="medication_dismiss">关闭</string>
+    <string name="basal_channel_warning">要使用全屏闹钟，请开启通知，并将“其他药物”通知渠道的重要程度设为高。</string>
+    <string name="medication_replay">重播药瓶和药片动画</string>
+    <string name="basal_done">完成</string>
+    <string name="basal_record_dose">记录已注射的剂量</string>
+    <string name="basal_schedule_hint">计划已保存。仅在需要将剂量添加到历史记录时勾选此项。</string>
+    <string name="basal_save_dose">保存已注射剂量</string>
+    <string name="sensor_connected_waiting">蓝牙已连接 · 等待读数</string>
+    <string name="sensor_first_live_reading">已收到首个实时读数</string>
+    <string name="compact_lists">紧凑间距</string>
+    <string name="tile_feedback">在统计页面移动卡片时振动</string>
+    <string name="journal_saved_time">记录已保存 · %1$s</string>
+    <string name="journal_show_saved">显示</string>
+    <string name="navigation_feedback">导航振动</string>
+    <string name="chart_feedback">触摸图表时振动</string>
+    <string name="glucose_overlay_channel">%1$s 服务</string>
+    <string name="glucose_overlay_description">血糖水平</string>
+    <string name="glucose_overlay_notification">%1$s 悬浮窗</string>
+    <string name="glucose_overlay_service_running">服务正在运行</string>
+    <string name="garmin_ui_id">Garmin 手表应用 ID</string>
+    <string name="garmin_ui_length">ID 必须为 32 个字符（当前为 %1$d 个）。</string>
+    <string name="garmin_ui_failed">无法更改 ID。</string>
+    <string name="garmin_ui_empty">未选择任何项目</string>
+    <string name="garmin_ui_ready">SDK 已就绪 · %1$s</string>
+    <string name="garmin_ui_registered">已注册 · %1$s</string>
+    <string name="garmin_ui_yes">是</string>
+    <string name="garmin_ui_no">否</string>
+    <string name="garmin_ui_sent">已发送</string>
+    <string name="garmin_ui_unsent">未发送</string>
+    <string name="garmin_ui_received">已接收</string>
+    <string name="garmin_ui_unreceived">未接收</string>
+    <string name="garmin_ui_unknown">无状态信息</string>
+    <string name="garmin_ui_status">状态</string>
+</resources>

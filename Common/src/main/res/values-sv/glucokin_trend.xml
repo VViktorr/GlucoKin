@@ -1,0 +1,35 @@
+<resources>
+    <string name="broadcast_computed_trend_desc">Använd appens trend i stället för sensorns</string>
+    <string name="broadcast_computed_trend_title">Sänd appens trend</string>
+    <string name="current_trend_auto">Automatisk (som tidigare)</string>
+    <string name="current_trend_delta">Följ visad förändring (Δ)</string>
+    <string name="current_trend_method">Beräkning av aktuell trend</string>
+    <string name="current_trend_smoothed">Utjämnad</string>
+    <string name="current_trend_window">Trendfönster</string>
+    <string name="dashboard_sensor_ready_in_minutes">Sensorn är klar om %1$d min</string>
+    <string name="libre2_confirmed_start">Faktisk sensorstart</string>
+    <string name="libre2_reconnect_profile">Strategi för BLE-återanslutning</string>
+    <string name="libre2_reconnect_profile_hint">Vid ändring återansluts sensorn på den här enheten.</string>
+    <string name="libre2_select_start">Ange datum och tid</string>
+    <string name="libre2_start_in_future">Sensorstarten kan inte ligga i framtiden.</string>
+    <string name="libre2_wear_scan_hint">Ange aktiveringstid och skanna sensorn efter minst en dags användning för att uppskatta sluttiden. En senare skanning ger bättre uppskattning.</string>
+    <string name="libre3_reading_above">Över %1$d mg/dL</string>
+    <string name="libre3_reading_below">Under %1$d mg/dL</string>
+    <string name="libre3_reading_condition">Inget mätvärde (sensorstatus %1$d)</string>
+    <string name="libre3_reading_ended">Nominell användningstid passerad</string>
+    <string name="libre3_reading_missing">Inget mätvärde</string>
+    <string name="libre3_reading_quality">Inget mätvärde (datakvalitet)</string>
+    <string name="libre3_reading_warmup">Uppvärmning (%1$d min kvar)</string>
+    <string name="libreview_send_unconfirmed">Ingen bekräftelse från LibreView inom 30 sekunder.</string>
+    <string name="sensor_log_latest">Senaste poster ↓</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="wear_app_update_available">Uppdatering tillgänglig · %1$s</string>
+    <string name="wear_app_update_confirm">Bekräfta installationen på klockan.</string>
+    <string name="wear_app_update_installer_unavailable">Om klockan inte kan öppna installationsprogrammet, uppdatera via wifi med ADB.</string>
+    <string name="wear_app_update_no_watch">Ingen nåbar klocka har denna uppdateringsfunktion.</string>
+    <string name="wear_app_update_send">Uppdatera klockan</string>
+    <string name="wear_app_update_sent">Kontroll begärd. Se resultatet i Appuppdateringar på klockan.</string>
+    <string name="wear_glucose_desc_arrow">Trendpil</string>
+    <string name="wear_glucose_desc_both">Värde och trendpil</string>
+    <string name="wear_glucose_desc_value">Glukosvärde</string>
+</resources>

@@ -210,8 +210,8 @@
  <string name="getaccountidquestion">Uzyskać nr ID konta Libreview?</string>
  <string name="getaccountidmessage">Identyfikator konta jest potrzebny do używania sensorów Libre3, które są aktywowane za pomocą aplikacji Abbott Libre3 z tym kontem Libreview.</string>
  <string name="deleteconnection">Usunąć połączenie?</string>
- <string name="wakelock">Wakelock</string>
- <string name="wifi">Wifi</string>
+ <string name="wakelock">Blokada uśpienia</string>
+ <string name="wifi">Wi-Fi</string>
  <string name="heartrate">Tętno</string>
  <string name="xdripbroadcast">Transm. jak z xDrip</string>
  <string name="sensorpermission">Uprawnienie do dostępu do czujników potrzebne do wyświetlania tętna.</string>
@@ -236,7 +236,7 @@
  <string name="finish">Rozłącz</string>
  <string name="finishsensormessage">Przestać używać tego sensora do przesyłania strumieniowego?</string>
  
- <string name="email">E-Mail:</string>
+ <string name="email">E-mail</string>
  <string name="getaccountid">Uzyskaj identyfikator konta Libreview</string>
 
  <string name="emailaddresstooshort">Adres e-mail jest zbyt krótki</string>
@@ -467,7 +467,7 @@
     <string name="hostname_ip">Nazwa hosta / IP</string>
     <string name="test_ip">IP Testowe</string>
     <string name="test_label">Etykieta Testowa</string>
-    <string name="master">Master</string>
+    <string name="master">Urządzenie główne</string>
     <string name="passive_only">Tylko pasywne</string>
     <string name="active_only">Tylko aktywne</string>
     <string name="data_present_until">Dane dostępne do:</string>
@@ -754,7 +754,7 @@
     <string name="accuchek_scan_instruction">Zeskanuj matrycę danych na czujniku Accu-Chek SmartGuide</string>
     <string name="accuchek_setup_title">Konfiguracja Accu-Chek</string>
     <string name="add_sensor">Dodaj czujnik</string>
-    <string name="advanced_title">Advanced</string>
+    <string name="advanced_title">Zaawansowane</string>
     <string name="aidex_connected">Połączono!</string>
     <string name="aidex_connecting_to">Łączę z %1$s…</string>
     <string name="aidex_parse_error">AiDex: nie można przeanalizować numeru seryjnego czujnika z „%1$s”</string>
@@ -782,8 +782,8 @@
     <string name="alert_mode">Alert Mode</string>
     <string name="alert_persistent_high">Utrzymujący się wysoki</string>
     <string name="alert_sensor_expiry">Koniec sensora</string>
-    <string name="missed_reading_channel_description">Alerts when no glucose reading arrives for the configured duration</string>
-    <string name="sensor_expiry_channel_description">Alerts when the current sensor is nearing expiry</string>
+    <string name="missed_reading_channel_description">Powiadomienia o braku odczytów glukozy przez ustawiony czas</string>
+    <string name="sensor_expiry_channel_description">Powiadomienia o zbliżającym się końcu pracy czujnika</string>
     <string name="alert_value_available">Wartość dostępna</string>
     <string name="alert_very_high">Bardzo wysoki</string>
     <string name="alert_very_low">Bardzo niski</string>
@@ -815,7 +815,7 @@
     <string name="connecting_to_sensor_wait">Proszę poczekać, aż nawiążemy połączenie.</string>
     <string name="daily_trends">Codzienne trendy</string>
     <string name="dashboard">Główna</string>
-    <string name="days_to_export">Days to export</string>
+    <string name="days_to_export">Liczba dni do wyeksportowania</string>
     <string name="quick_range">Szybki zakres</string>
     <string name="add_patient_info">Dodaj dane pacjenta</string>
     <string name="hide_patient_info">Ukryj dane pacjenta</string>
@@ -834,7 +834,7 @@
     <string name="disconnect_sensor_desc">Spowoduje to trwałe zakończenie sesji czujnika.</string>
     <string name="disconnect_sensor_failed">Nie udało się usunąć sensora. Nadal jest aktywny. Spróbuj ponownie.</string>
     <string name="disconnect_sensor_title">Rozłączyć czujnik?</string>
-    <string name="enabled_status">Enabled</string>
+    <string name="enabled_status">Włączone</string>
     <string name="enternums">Wpisuj wartości na</string>
     <string name="exclude">Wyklucz</string>
     <string name="expired">Zakończony</string>
@@ -854,14 +854,14 @@
     <string name="hide">Ukryj</string>
     <string name="high_label">Wysoki</string>
     <string name="high_range">Wysoka</string>
-    <string name="homenet">Home net</string>
-    <string name="icelabel">ICE Label</string>
+    <string name="homenet">Sieć domowa</string>
+    <string name="icelabel">Etykieta ICE</string>
     <string name="in_range">W zasięgu</string>
     <string name="insights">Spostrzeżenia</string>
     <string name="isconnected">Połączony</string>
     <string name="isdisconnected">Odłączony</string>
     <string name="keep_auto_calibration">Zachowaj dane automatycznej kalibracji</string>
-    <string name="keep_data">Keep sensor info</string>
+    <string name="keep_data">Zachowaj informacje o czujniku</string>
     <string name="remove_sensor_history">Usuń historię glukozy</string>
     <string name="last">"Ostatni: "</string>
     <string name="last_ble_status">Ostatni stan połączenia Bluetooth</string>
@@ -958,7 +958,7 @@
     <string name="range_30d">30D</string>
     <string name="range_7d">7D</string>
     <string name="range_90d">90D</string>
-    <string name="range_all">ALL</string>
+    <string name="range_all">Wszystko</string>
     <string name="raw">Surowy</string>
     <string name="raw_auto">Surowy + automatyczny</string>
     <string name="reconnect">Połącz ponownie</string>
@@ -989,9 +989,9 @@
     <string name="theme_light">Jasny</string>
     <string name="theme_system">Zgodny z systemem</string>
     <string name="theme_title">Motyw</string>
-    <string name="trend_falling">The trend is falling by %1$s percent.</string>
-    <string name="trend_rising">The trend is rising by %1$s percent.</string>
-    <string name="trend_unchanged">The trend remains unchanged.</string>
+    <string name="trend_falling">Spadek o %1$s mg/dl na minutę.</string>
+    <string name="trend_rising">Wzrost o %1$s mg/dl na minutę.</string>
+    <string name="trend_unchanged">Trend bez zmian.</string>
     <string name="turnserver">Serwer TURN</string>
     <string name="hybrid_configuration">Konfiguracja Hybrid</string>
     <string name="hybrid_configuration_summary">Wykrywanie lokalne, rendezvous, STUN i TURN</string>
@@ -1031,7 +1031,7 @@
     <string name="xdrip_report_as_libre2_title">Identyfikuj jako Libre 2</string>
     <string name="xdrip_report_as_libre2_desc">Pozwala AAPS włączyć SMB zawsze dla tego sensora. Włącz tylko, jeśli ufasz jego odczytom</string>
     <string name="xdrip_compatible_desc">Local broadcast</string>
-    <string name="xdrip_follower_title">xDrip+ Sync Follower</string>
+    <string name="xdrip_follower_title">Obserwowanie przez xDrip+ Sync</string>
     <string name="xdrip_follower_desc">Wysyłaj odczyty glukozy do xDrip+ na tym telefonie</string>
     <string name="health_connect_title">Health Connect</string>
     <string name="zero">0</string>
@@ -1498,12 +1498,12 @@
     <string name="sibionics_use_fake_qr_from_ble">Użyj fałszywych danych QR z tej nazwy BLE</string>
     <string name="sibionics_use_ble_device">Użyj tego urządzenia Bluetooth</string>
     <string name="sibionics_managed_sensor_added">Dodano zarządzany sensor Sibionics: %1$s</string>
-    <string name="wear_transport">Wear transport</string>
-    <string name="wear_transport_desc">Configure Wear OS data transport and sync state.</string>
-    <string name="wear_transport_runtime_available">Wear transport runtime is available.</string>
-    <string name="wear_transport_runtime_unavailable">Wear transport runtime is unavailable for this app session.</string>
-    <string name="wear_transport_gms_unavailable">Google Play Services unavailable; Wear transport is disabled.</string>
-    <string name="wear_transport_reinit_desc">Force a fresh watch discovery and network sync cycle.</string>
+    <string name="wear_transport">Przesyłanie danych Wear OS</string>
+    <string name="wear_transport_desc">Skonfiguruj przesyłanie danych i synchronizację z Wear OS.</string>
+    <string name="wear_transport_runtime_available">Przesyłanie danych Wear OS jest dostępne.</string>
+    <string name="wear_transport_runtime_unavailable">Przesyłanie danych Wear OS jest niedostępne w tej sesji aplikacji.</string>
+    <string name="wear_transport_gms_unavailable">Usługi Google Play są niedostępne. Przesyłanie danych Wear OS jest wyłączone.</string>
+    <string name="wear_transport_reinit_desc">Wyszukaj zegarek ponownie i rozpocznij synchronizację przez sieć.</string>
     <string name="wear_watch_app_missing">Brak aplikacji na zegarku</string>
     <string name="wear_watch_app_missing_hint">Zainstaluj GlucoKin na tym zegarku, a potem stuknij odśwież.</string>
     <string name="wear_auto_sensor_switch">Automatyczne przełączanie czujnika</string>
@@ -1516,7 +1516,7 @@
     <string name="wear_claim_state_requesting">Zegarek żąda sensora</string>
     <string name="wear_claim_state_connected">Zegarek połączony z sensorem</string>
     <string name="web_server_desc">Serwer WWW zgodny z Nightscout</string>
-    <string name="invalid_interval">Invalid interval value</string>
+    <string name="invalid_interval">Nieprawidłowy odstęp czasu</string>
     <string name="status_waiting_for_connection">Oczekiwanie na połączenie</string>
     <string name="status_ready_in_minutes">Sensor gotowy za %1$d minut(y).</string>
     <string name="dashboard_sensor_ready_in_minutes">Sensor gotowy za: %1$d min</string>
@@ -1945,7 +1945,7 @@
     <string name="mirror_reconnect_all">Połącz ponownie wszystko</string>
     <string name="mirror_broadcast_network">Rozgłaszaj w sieci</string>
     <string name="mirror_broadcast_network_desc">Pozwól pobliskim urządzeniom znaleźć to urządzenie</string>
-    <string name="mirror_relay">Relay</string>
+    <string name="mirror_relay">Serwer pośredniczący</string>
     <string name="mirror_turn_server_desc">Relay TURN dla połączeń zdalnych</string>
     <string name="mirror_connections">Połączenia</string>
     <string name="mirror_default_local_label">Klon lokalny</string>
@@ -2288,12 +2288,16 @@
     <string name="sound_delay_label">Opóźnienie dźwięku</string>
     <string name="sound_delay_title">Opóźnij dźwięk alarmu</string>
     <plurals name="sensor_expires_in_days">
-        <item quantity="one">Czujnik traci ważność za dzień %d</item>
-        <item quantity="other">Czujnik traci ważność za %d dni</item>
+        <item quantity="one">Czujnik zakończy pracę za %d dzień</item>
+        <item quantity="few">Czujnik zakończy pracę za %d dni</item>
+        <item quantity="many">Czujnik zakończy pracę za %d dni</item>
+        <item quantity="other">Czujnik zakończy pracę za %d dni</item>
     </plurals>
     <plurals name="sensor_expires_in_hours">
-        <item quantity="one">Czujnik traci ważność za godzinę %d</item>
-        <item quantity="other">Ważność czujnika wygasa za %d godzin</item>
+        <item quantity="one">Czujnik zakończy pracę za %d godzinę</item>
+        <item quantity="few">Czujnik zakończy pracę za %d godziny</item>
+        <item quantity="many">Czujnik zakończy pracę za %d godzin</item>
+        <item quantity="other">Czujnik zakończy pracę za %d godzin</item>
     </plurals>
     <string name="sibionics_glucose_model">Model glukozy</string>
     <string name="sibionics_stock_model_detail">Dokładny algorytm sensora Sibionics</string>
@@ -3001,7 +3005,7 @@
         <item quantity="many">%d wpisów</item>
         <item quantity="other">%d wpisu</item>
     </plurals>
-    <string name="watch_transport_section">Transport</string>
+    <string name="watch_transport_section">Przesyłanie danych</string>
     <string name="watch_wearos_enable_desc">Włącz przesyłanie wiadomości Wear OS</string>
     <string name="watch_gms_unavailable">Usługi Google Play niedostępne</string>
     <string name="watch_gms_unavailable_device">Usługi Google Play są niedostępne na tym urządzeniu</string>
@@ -3019,7 +3023,7 @@
     <string name="watch_status_section">Stan zegarka</string>
     <string name="watch_none_found">Nie znaleziono zegarków Wear OS</string>
     <string name="watch_none_found_hint">Otwórz GlucoKin na zegarku, a potem stuknij Odśwież</string>
-    <string name="watch_routing_section">Routing</string>
+    <string name="watch_routing_section">Kierowanie danych</string>
     <string name="watch_enter_amounts">Wprowadzaj ilości na zegarku</string>
     <string name="watch_enter_amounts_on">Wpisy z zegarka są zapisywane i synchronizowane z telefonem.</string>
     <string name="watch_enter_amounts_off">Ilości można wprowadzać tylko na telefonie.</string>
@@ -3044,7 +3048,7 @@
     <string name="webserver_paused">Serwer WWW jest wstrzymany</string>
     <string name="webserver_local_only_desc">Ogranicz serwer do localhost</string>
     <string name="webserver_wifi_unavailable">Adres IP Wi-Fi niedostępny, używany jest adres loopback.</string>
-    <string name="webserver_loopback">Loopback: %1$s</string>
+    <string name="webserver_loopback">Adres lokalny – %1$s</string>
     <string name="webserver_endpoint_current">Bieżące</string>
     <string name="webserver_endpoint_entries">Wpisy</string>
     <string name="webserver_endpoint_report">Raport</string>

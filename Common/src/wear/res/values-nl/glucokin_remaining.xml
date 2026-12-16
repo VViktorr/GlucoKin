@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ambient_style_name">Omgevingsmodus</string>
+    <string name="blue_style_name">Blauw</string>
+    <string name="colors_style_setting">@string/colors</string>
+    <string name="gray_style_name">Grijs</string>
+    <string name="green_style_name">Groen</string>
+    <string name="red_style_name">Rood</string>
+    <string name="title_activity_watch_face_config">Configuratie</string>
+    <string name="wear_journal_pending">Wachten op telefoon</string>
+    <string name="wear_multi_sensor_arrow_complication">Meerdere sensoren: waarden + pijlen</string>
+    <string name="wear_multi_sensor_complication">Waarden van meerdere sensoren</string>
+    <string name="white_style_name">Wit</string>
+    <string name="yellow_style_name">Geel</string>
+</resources>

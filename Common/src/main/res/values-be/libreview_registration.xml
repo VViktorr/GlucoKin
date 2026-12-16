@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">Паўторна зарэгістраваць прыладу Libre 2</string>
+    <string name="libreview_reregistering_libre2_device">Паўторная рэгістрацыя прылады Libre 2…</string>
+    <string name="libreview_model_value">Мадэль праграмы LibreView: %1$s</string>
+    <string name="libreview_uom_value">Адзінкі вымярэння, дасланыя ў LibreView: %1$s</string>
+    <string name="libreview_region_value">Рэгіён LibreView: %1$s</string>
+    <string name="libreview_identity_title">Ідэнтыфікацыйныя даныя прылады Libre 2</string>
+    <string name="libreview_identity_desc">Калі выбраць «Налады», асноўная рэзервовая копія будзе змяшчаць захаванае падключэнне да LibreView і ідэнтыфікацыйныя даныя прылады Libre 2. Выкарыстоўвайце асобны файл толькі для аднаўлення без гэтай копіі. Пасля новага ўсталявання ўвядзіце той жа адрас электроннай пошты, аднавіце файл да ўключэння адпраўкі даных або запыту ID уліковага запісу, затым увайдзіце.</string>
+    <string name="libreview_identity_already_present">Ідэнтыфікацыйныя даныя прылады Libre 2 ужо захаваны. Імі можна карыстацца без імпарту асобнага файла.</string>
+    <string name="libreview_identity_upload_active">Пасля новага ўсталявання аднавіце асобны файл ідэнтыфікацыйных даных да ўключэння адпраўкі даных.</string>
+    <string name="libreview_identity_export">Экспарт ідэнтыфікацыйных даных Libre 2</string>
+    <string name="libreview_identity_import">Аднаўленне ідэнтыфікацыйных даных Libre 2</string>
+    <string name="libreview_identity_export_failed">Для гэтага адраса няма захаваных ідэнтыфікацыйных даных або не ўдалося запісаць файл. Перад экспартам увайдзіце і захавайце налады.</string>
+    <string name="libreview_identity_exported">Даныя захаваны. Не перадавайце файл іншым асобам.</string>
+    <string name="libreview_identity_restored">Ідэнтыфікацыйныя даныя прылады адноўлены. Уключыце LibreView і ўвайдзіце як звычайна.</string>
+    <string name="libreview_identity_import_failed">У аднаўленні адмоўлена: няправільны ўліковы запіс, несапраўдны файл, адпраўка ўжо ўключана або ёсць іншы ID прылады. Пасля новага ўсталявання выканайце аднаўленне да першага падключэння да LibreView.</string>
+</resources>

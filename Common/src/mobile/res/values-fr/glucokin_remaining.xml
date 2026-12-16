@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="QRmirror" formatted="false"><![CDATA[<h1>Miroir par code QR</h1><p>Sur le second téléphone, ouvrez le menu gauche → Photo et scannez le code QR pour configurer l’autre extrémité de la connexion miroir.</p><p>Menu central gauche → Miroir → QR automatique configure les deux côtés pour envoyer toutes les données de ce téléphone à un autre.</p><p>Si vous créez trop de connexions par erreur, touchez celle à retirer, puis Modifier et Supprimer.</p><p>Pour configurer manuellement un côté, ouvrez le menu central gauche → Miroir → Ajouter une connexion → QR. Scannez le code sur l’autre téléphone.</p>]]></string>
+    <string name="system_glucose_capsule_layout">Disposition de la pastille</string>
+    <string name="system_glucose_capsule_settings">Pastille d’état</string>
+    <string name="system_glucose_content_body">Contenu principal</string>
+    <string name="system_glucose_content_caption">Légende</string>
+    <string name="system_glucose_content_header">En-tête</string>
+    <string name="system_glucose_content_label">Afficher le libellé Glucose</string>
+    <string name="system_glucose_content_label_desc">Ajoute une courte description de la mesure.</string>
+    <string name="system_glucose_content_live_note">Ces options concernent uniquement cette notification. Une fois dépliée, elle affiche le texte principal ou, à défaut, la légende. Android définit la position et peut raccourcir le texte. L’identité de l’application peut rester visible.</string>
+    <string name="system_glucose_content_metric">Contenu principal</string>
+    <string name="system_glucose_content_metric_note">Réglages communs avec Live Update. Le contenu principal sert de mesure MetricStyle sous Android 17+ et de texte déplié en mode standard. MetricStyle exige les deux champs et remplace toute mesure ou légende vide par un tiret. Android règle la taille du texte et la position.</string>
+    <string name="system_glucose_content_position">Emplacement</string>
+    <string name="system_glucose_content_section">Contenu de la notification</string>
+    <string name="system_glucose_content_time">Afficher l’heure de mesure</string>
+    <string name="system_glucose_content_time_desc">Heure de la mesure, pas de l’actualisation de la notification.</string>
+    <string name="system_glucose_content_trend">Afficher la flèche de tendance</string>
+    <string name="system_glucose_content_trend_desc">Sens de variation du glucose. Une tendance inconnue ne donne pas de flèche horizontale.</string>
+    <string name="system_glucose_content_unit">Afficher l’unité</string>
+    <string name="system_glucose_content_unit_desc">Selon l’unité choisie : mg/dL · mmol/L.</string>
+    <string name="system_glucose_content_value">Afficher la valeur du glucose</string>
+    <string name="system_glucose_content_value_desc">Mesure actuelle dans la notification, sans modifier la pastille.</string>
+    <string name="system_glucose_layout_arrow_value">Icône flèche et valeur en texte : → 108</string>
+    <string name="system_glucose_layout_value_arrow">Icône valeur et flèche en texte : 108 →</string>
+    <string name="system_glucose_live_summary">Android 16+ : active la notification de glucose et la pastille d’état. MetricStyle automatique sous Android 17+.</string>
+    <string name="system_glucose_live_title">Live Update</string>
+    <string name="system_glucose_metric_summary">Android 17+ : affiche le glucose avec le modèle de mesure du système.</string>
+    <string name="system_glucose_metric_title">MetricStyle</string>
+    <string name="system_glucose_notification_note">Indépendant de la fenêtre flottante. Live Update et MetricStyle automatique sous Android 17+ partagent le contenu et les réglages de la pastille. Si MetricStyle échoue, Live Update garde ces réglages. Le système décide de la mise en avant. Sans données récentes, la notification classique revient.</string>
+    <string name="system_glucose_notification_permission">Paramètres système de Live Update</string>
+    <string name="system_glucose_notification_section">Notification système du glucose</string>
+</resources>

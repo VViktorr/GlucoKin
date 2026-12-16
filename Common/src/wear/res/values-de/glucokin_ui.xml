@@ -1,0 +1,17 @@
+<resources>
+    <string name="watch_accent_title">Akzentfarbe der Uhr</string>
+    <string name="watch_accent_blue">Blau</string>
+    <string name="watch_accent_mint">Mint</string>
+    <string name="watch_accent_violet">Violett</string>
+    <string name="watch_home_chart">Diagramm auf der Startseite</string>
+    <string name="watch_large_digits">Größerer Messwert</string>
+    <string name="watch_reading_local">Direkt vom Sensor</string>
+    <string name="watch_reading_phone">Vom Smartphone</string>
+    <string name="watch_ambient_digits">Größerer Messwert im Umgebungsmodus</string>
+    <string name="watch_ambient_age">Balken für das Messwertalter im Umgebungsmodus</string>
+    <string name="wear_ongoing_icon_title">Aktivitätssymbol auf dem Zifferblatt</string>
+    <string name="wear_ongoing_icon_normal">Standardsymbol</string>
+    <string name="wear_ongoing_icon_value">Glukosewert</string>
+    <string name="wear_ongoing_icon_trend">Trendpfeil</string>
+    <string name="wear_ongoing_icon_combined">Wert und Trendpfeil</string>
+</resources>

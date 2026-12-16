@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ambient_style_name">Omgivningsläge</string>
+    <string name="blue_style_name">Blå</string>
+    <string name="colors_style_setting">@string/colors</string>
+    <string name="gray_style_name">Grå</string>
+    <string name="green_style_name">Grön</string>
+    <string name="red_style_name">Röd</string>
+    <string name="title_activity_watch_face_config">Konfiguration</string>
+    <string name="wear_calibration_clear">Rensa kalibreringar</string>
+    <string name="wear_calibration_delete">Ta bort kalibrering</string>
+    <string name="wear_calibration_edit">Ändra kalibrering</string>
+    <string name="wear_calibration_off">Kalibrering av</string>
+    <string name="wear_calibration_on">Kalibrering på</string>
+    <string name="wear_claim_waiting">Väntar på sensoranslutning</string>
+    <string name="wear_claim_watch_owns">Klockan läser sensorn</string>
+    <string name="wear_color_in_range">Färga värden inom intervallet</string>
+    <string name="wear_color_in_range_off">Bara höga och låga färgas</string>
+    <string name="wear_color_in_range_on">Alla värden färgas</string>
+    <string name="wear_journal_add">Lägg till i dagboken</string>
+    <string name="wear_journal_carbs">Kolhydrater</string>
+    <string name="wear_journal_cob">COB %1$s</string>
+    <string name="wear_journal_delete">Ta bort</string>
+    <string name="wear_journal_derived_title">Dagbok IOB / COB</string>
+    <string name="wear_journal_disabled">Aktivera dagboken på telefonen för att använda den här.</string>
+    <string name="wear_journal_insulin">Insulin</string>
+    <string name="wear_journal_iob">IOB %1$s</string>
+    <string name="wear_journal_pending">Väntar på telefonen</string>
+    <string name="wear_multi_sensor_arrow_complication">Flera sensorer: värden + pilar</string>
+    <string name="wear_multi_sensor_complication">Värden från flera sensorer</string>
+    <string name="wear_reading_actions_title">Avläsning</string>
+    <string name="wear_return_sensor_to_phone">Lämna tillbaka sensorn till telefonen</string>
+    <string name="wear_sensor_day_format">Dag %1$s</string>
+    <string name="wear_sensor_day_label">Dag</string>
+    <string name="wear_sensor_forget">Glöm sensor</string>
+    <string name="white_style_name">Vit</string>
+    <string name="yellow_style_name">Gul</string>
+</resources>

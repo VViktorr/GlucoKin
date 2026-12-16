@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_glucose_capsule_layout">Indeling van de chip</string>
+    <string name="system_glucose_capsule_settings">Statuschip</string>
+    <string name="system_glucose_content_body">Hoofdinhoud</string>
+    <string name="system_glucose_content_caption">Bijschrift</string>
+    <string name="system_glucose_content_header">Koptekst</string>
+    <string name="system_glucose_content_label">Label Glucose tonen</string>
+    <string name="system_glucose_content_label_desc">Voeg een korte beschrijving van de meting toe.</string>
+    <string name="system_glucose_content_live_note">Alleen voor deze melding. Uitgeklapt zie je de hoofdtekst of, als die leeg is, het bijschrift. Android bepaalt de plaats en kan tekst inkorten. De app-identiteit kan zichtbaar blijven.</string>
+    <string name="system_glucose_content_metric">Hoofdinhoud</string>
+    <string name="system_glucose_content_metric_note">Gedeelde Live Update-instellingen. De hoofdinhoud is op Android 17+ de MetricStyle-meetwaarde en in de standaardmodus de uitgeklapte tekst. MetricStyle vereist beide velden en vervangt een lege meetwaarde of bijschrift door een streepje. Android bepaalt tekstgrootte en plaats.</string>
+    <string name="system_glucose_content_position">Positie</string>
+    <string name="system_glucose_content_section">Inhoud van de melding</string>
+    <string name="system_glucose_content_time">Meettijd tonen</string>
+    <string name="system_glucose_content_time_desc">Tijd van de meting, niet van het vernieuwen van de melding.</string>
+    <string name="system_glucose_content_trend">Trendpijl tonen</string>
+    <string name="system_glucose_content_trend_desc">Richting van de glucoseverandering. Bij een onbekende trend verschijnt geen horizontale pijl.</string>
+    <string name="system_glucose_content_unit">Eenheid tonen</string>
+    <string name="system_glucose_content_unit_desc">Volgens de gekozen eenheid: mg/dL · mmol/L.</string>
+    <string name="system_glucose_content_value">Glucosewaarde tonen</string>
+    <string name="system_glucose_content_value_desc">Huidige meting in de melding. De statuschip verandert niet.</string>
+    <string name="system_glucose_layout_arrow_value">Pijlpictogram en waarde als tekst: → 108</string>
+    <string name="system_glucose_layout_value_arrow">Waardepictogram en pijl als tekst: 108 →</string>
+    <string name="system_glucose_live_summary">Android 16+: schakel de glucosemelding en statuschip in. Automatisch MetricStyle op Android 17+.</string>
+    <string name="system_glucose_live_title">Live Update</string>
+    <string name="system_glucose_metric_summary">Android 17+: toon glucose met de systeemsjabloon voor meetwaarden.</string>
+    <string name="system_glucose_metric_title">MetricStyle</string>
+    <string name="system_glucose_notification_note">Los van het zwevende venster. Live Update en automatisch MetricStyle op Android 17+ delen de inhoud en chipinstellingen. Bij een fout in MetricStyle behoudt Live Update de instellingen. Het systeem bepaalt de nadruk. Zonder recente gegevens komt de gewone melding terug.</string>
+    <string name="system_glucose_notification_permission">Systeeminstellingen voor Live Update</string>
+    <string name="system_glucose_notification_section">Glucosemelding van het systeem</string>
+</resources>

@@ -1,0 +1,130 @@
+<resources>
+    <string name="design_bottom_nav">Alsó navigáció</string>
+    <string name="design_mode">Téma</string>
+    <string name="design_accent">Kiemelőszín</string>
+    <string name="design_contrast_accent">Az erős kontraszt rögzített kiemelőszíneket használ.</string>
+    <string-array name="design_accents">
+        <item>Alapértelmezett</item>
+        <item>Korall</item>
+        <item>Narancs</item>
+        <item>Borostyán</item>
+        <item>Zöld</item>
+        <item>Kékeszöld</item>
+        <item>Kék</item>
+        <item>Ibolya</item>
+        <item>Rózsaszín</item>
+        <item>Óceán</item>
+        <item>@string/design_custom_accent</item>
+    </string-array>
+    <string name="design_title">Megjelenés és személyre szabás</string>
+    <string name="design_black">AMOLED-fekete</string>
+    <string name="design_style_colors">Stílus és színek</string>
+    <string name="design_style">Felület stílusa</string>
+    <string name="design_geometry">Kártyák és ikonok</string>
+    <string name="design_switch">Pipa a bekapcsolt kapcsolókon</string>
+    <string name="design_text_layout">Szöveg és címsorok</string>
+    <string name="design_text_size">Szövegméret</string>
+    <string name="design_heading_size">Címsorméret</string>
+    <string name="design_off_mark">× jel a kikapcsolt kapcsolókon</string>
+    <string name="design_motion">Animációk</string>
+    <string name="design_custom_accent">Egyéni szín</string>
+    <string name="design_custom_hint">Az alkalmazás az olvashatóság érdekében a háttérhez igazítja a kiemelőszín fényerejét.</string>
+    <string name="design_nav_labels">Navigációs feliratok megjelenítése</string>
+    <string name="design_switch_sample">Kapcsoló kipróbálása</string>
+    <string name="design_tile_size">Ikonméret</string>
+    <string name="design_inputs">Kapcsolók és csúszkák</string>
+    <string name="design_slider_height">Csúszka magassága</string>
+    <string name="design_choice_size">Kijelölésjelző mérete</string>
+    <string name="design_switch_size">Kapcsoló mérete</string>
+    <string name="design_settings_shadow">Kártyaárnyék magassága</string>
+    <string name="design_speed">Animáció sebessége</string>
+    <string name="design_icon_motion">Ikonanimációk</string>
+    <string name="design_icon_off">Ki</string>
+    <string name="design_icon_pulse">Finom pulzálás</string>
+    <string name="design_icon_full">Egyedi animációk</string>
+    <string name="design_icon_try">Az előnézethez koppintson egy ikonra</string>
+    <string name="design_active_label">Csak a kiválasztott lap felirata</string>
+    <string name="design_toolbar">Navigáció és sávok</string>
+    <string name="design_bar_bold">Félkövér sávfelirat</string>
+    <string name="design_bar_solid">Mindig látszódjon a sáv háttere</string>
+    <string name="design_bar_divider">Elválasztó a sáv alatt</string>
+    <string name="design_fab">Lebegő műveletgomb</string>
+    <string name="design_fab_spin">Naplóikon forgatása megnyitáskor</string>
+    <string name="design_fab_default">Alapértelmezett</string>
+    <string name="design_fab_bold">Erős kiemelés</string>
+    <string name="design_fab_soft">Másodlagos</string>
+    <string name="design_fab_alt">Kontrasztos kiemelés</string>
+    <string name="design_contrast_warning">Gyenge kontraszt az előnézetben (%1$.1f∶1). Próbáljon másik színt vagy stílust.</string>
+    <string name="design_icons_previous">Előző ikonok</string>
+    <string name="design_icons_next">Következő ikonok</string>
+    <string name="design_section_look">Megjelenés</string>
+    <string name="design_section_controls">Felületelemek</string>
+    <string name="design_use_defaults">Alapértékek használata</string>
+    <string name="design_text_summary">Szöveg %1$d%% · Címsorok %2$d%%</string>
+    <string name="design_feedback_summary">3 közül %1$d bekapcsolva</string>
+    <string name="design_button_group">Kapcsolók</string>
+    <string name="design_navigation">Navigáció és gombok</string>
+    <string name="design_effects">Hatások</string>
+    <string name="design_sliders">Csúszkák és választóelemek</string>
+    <string name="design_no_labels">Feliratok nélkül</string>
+    <string name="design_all_labels">Minden lap felirata</string>
+    <string name="basal_title">Hosszú hatású inzulin</string>
+    <string name="basal_later">Halasztás 15 perccel</string>
+    <string name="basal_confirm">Beadott adag megerősítése</string>
+    <string name="basal_plan">Inzulinemlékeztető</string>
+    <string name="basal_dose">Szokásos adag (nem kötelező)</string>
+    <string name="basal_taken">Beadott adag</string>
+    <string name="basal_link">Beszámítás a mai tervbe</string>
+    <string name="basal_error">Sikertelen mentés. Próbálja újra.</string>
+    <string name="basal_twice">12 óránként</string>
+    <string name="basal_daily">Naponta</string>
+    <string name="basal_weekly">Hetente</string>
+    <string name="basal_test">Riasztás tesztelése</string>
+    <string name="basal_snooze_minutes">Halasztás %1$d perccel</string>
+    <string name="basal_alarm_settings">Riasztás beállításai</string>
+    <string name="basal_replay">Toll animációjának újrajátszása</string>
+    <string name="basal_unit">NE</string>
+    <string name="other_medicines">Egyéb gyógyszerek</string>
+    <string name="medication_add">Új riasztás</string>
+    <string name="medication_custom">Más gyógyszer vagy tabletta</string>
+    <string name="medication_reminder">Gyógyszeremlékeztető</string>
+    <string name="medication_name">Gyógyszer neve</string>
+    <string name="medication_choose_insulin">Válasszon inzulint és időpontot</string>
+    <string name="medication_none">Nincs több elérhető inzulin. Ellenőrizze a napló inzulinlistáját.</string>
+    <string name="medication_save">Mentés és bekapcsolás</string>
+    <string name="medication_edit">Ütemezés szerkesztése</string>
+    <string name="medication_delete">Riasztás törlése</string>
+    <string name="medication_dismiss">Bezárás</string>
+    <string name="basal_channel_warning">A teljes képernyős riasztásokhoz engedélyezze az értesítéseket, és állítsa magasra az Egyéb gyógyszerek csatorna fontosságát.</string>
+    <string name="medication_replay">Üveg és tabletták animációjának újrajátszása</string>
+    <string name="basal_done">Kész</string>
+    <string name="basal_record_dose">Már beadott adag rögzítése</string>
+    <string name="basal_schedule_hint">Az ütemezést mentettük. Csak akkor jelölje be, ha adagot szeretne rögzíteni az előzményekben.</string>
+    <string name="basal_save_dose">Beadott adag mentése</string>
+    <string name="sensor_connected_waiting">Bluetooth csatlakoztatva · várakozás mérésre</string>
+    <string name="sensor_first_live_reading">Megérkezett az első élő mérés</string>
+    <string name="compact_lists">Kis térköz</string>
+    <string name="tile_feedback">Rezgés a statisztikai csempék mozgatásakor</string>
+    <string name="journal_saved_time">Bejegyzés mentve · %1$s</string>
+    <string name="journal_show_saved">Megjelenítés</string>
+    <string name="navigation_feedback">Rezgés navigáláskor</string>
+    <string name="chart_feedback">Rezgés a grafikon érintésekor</string>
+    <string name="glucose_overlay_channel">%1$s szolgáltatás</string>
+    <string name="glucose_overlay_description">Glükózszintek</string>
+    <string name="glucose_overlay_notification">%1$s lebegő ablaka</string>
+    <string name="glucose_overlay_service_running">A szolgáltatás fut</string>
+    <string name="garmin_ui_id">Garmin óra alkalmazásazonosítója</string>
+    <string name="garmin_ui_length">Az azonosító 32 karakterből álljon (jelenleg %1$d).</string>
+    <string name="garmin_ui_failed">Az azonosító módosítása sikertelen.</string>
+    <string name="garmin_ui_empty">Nincs kijelölés</string>
+    <string name="garmin_ui_ready">SDK kész · %1$s</string>
+    <string name="garmin_ui_registered">Regisztrálva · %1$s</string>
+    <string name="garmin_ui_yes">Igen</string>
+    <string name="garmin_ui_no">Nem</string>
+    <string name="garmin_ui_sent">Elküldve</string>
+    <string name="garmin_ui_unsent">Nincs elküldve</string>
+    <string name="garmin_ui_received">Fogadva</string>
+    <string name="garmin_ui_unreceived">Nem érkezett meg</string>
+    <string name="garmin_ui_unknown">Nincs állapotinformáció</string>
+    <string name="garmin_ui_status">Állapot</string>
+</resources>

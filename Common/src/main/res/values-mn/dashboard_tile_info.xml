@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_info_action">%1$s үзүүлэлтийн тухай</string>
+    <string name="dashboard_info_converter">Глюкозын утгыг mg/dL ба mmol/L хооронд хөрвүүлнэ. Аль нэг талбарт утга оруулна уу.</string>
+    <string name="dashboard_info_tir">Сонгосон хугацаанд глюкоз зорилтот мужид байсан хугацааны хувь.</string>
+    <string name="dashboard_info_average">Сонгосон хугацааны глюкозын заалтын дундаж.</string>
+    <string name="dashboard_info_gmi">Сонгосон хугацааны мэдрэгчийн глюкозын дундаж утгаар тооцсон глюкозын удирдлагын үзүүлэлт.</string>
+    <string name="dashboard_info_median">Сонгосон хугацааны глюкозын заалтуудыг утгаар нь эрэмбэлэхэд голд байрлах утга.</string>
+    <string name="dashboard_info_low_episodes">Сонгосон хугацаанд глюкоз доод босгоос буурсан тохиолдлын тоо.</string>
+    <string name="dashboard_info_high_episodes">Сонгосон хугацаанд глюкоз дээд босгоос давсан тохиолдлын тоо.</string>
+    <string name="dashboard_tile_row">%1$d-р мөр</string>
+    <string name="dashboard_tile_move">Зөөх</string>
+</resources>

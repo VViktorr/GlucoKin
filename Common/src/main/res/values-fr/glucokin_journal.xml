@@ -1,0 +1,26 @@
+<resources>
+    <string name="ican_cloud_unavailable_channel">État du service d’étalonnage iCan</string>
+    <string name="ican_cloud_unavailable_title">Serveur d’étalonnage iCan inaccessible</string>
+    <string name="ican_calibration_pending">Impossible de récupérer l’étalonnage propre au capteur, faute de réseau ou d’accès au cloud du fabricant. L’étalonnage actuel reste actif. Les mesures peuvent être inexactes jusqu’au rétablissement de la connexion et à la reconnexion du capteur.</string>
+    <string name="tts_missed_readings">Mesures manquées</string>
+    <string name="voice_schedule_desc">Lire les mesures à voix haute uniquement pendant cette plage horaire</string>
+    <string name="voice_schedule_from">De</string>
+    <string name="voice_schedule_title">Horaires de lecture vocale</string>
+    <string name="voice_schedule_until">À</string>
+    <string name="journal_archived_presets">Types d’insuline désactivés</string>
+    <string name="journal_curve_add_point">Ajouter un point à la courbe</string>
+    <string name="journal_curve_minutes">Minute</string>
+    <string name="journal_curve_point">Point %1$d</string>
+    <string name="journal_curve_preview">Aperçu de la courbe</string>
+    <string name="journal_curve_reset">Réinitialiser la courbe</string>
+    <string name="journal_curve_title">Courbe d’activité modifiable</string>
+    <string name="journal_disable_preset">Désactiver</string>
+    <string name="journal_enable_preset">Restaurer</string>
+    <string name="journal_preset_nph">Intermédiaire / NPH</string>
+    <string name="journal_preset_ultra_long_basal">Basale à action ultra-longue</string>
+    <string name="journal_settings_summary">%1$s · Types d’insuline (%2$d)</string>
+    <string name="calibration_apply_past_subtitle">Si cette option est désactivée, l’étalonnage s’applique à partir des environs du premier point d’étalonnage.</string>
+    <string name="calibration_overwrite_values_subtitle">Enregistrer dans la base pour les statistiques, rapports et exportations.</string>
+    <string name="calibration_overwrite_values_title">Enregistrer les valeurs étalonnées</string>
+    <string name="calibration_visual_continuity_subtitle">Mode visuel · poursuivre l’étalonnage à partir de la valeur affichée.</string>
+</resources>

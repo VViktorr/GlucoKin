@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_info_action">Über %1$s</string>
+    <string name="dashboard_info_converter">Rechnet Glukosewerte zwischen mg/dL und mmol/L um. Gib einen Wert in eines der Felder ein.</string>
+    <string name="dashboard_info_tir">Zeitanteil im ausgewählten Zeitraum, in dem die Glukose im Zielbereich lag.</string>
+    <string name="dashboard_info_average">Mittelwert der Glukosemesswerte im ausgewählten Zeitraum.</string>
+    <string name="dashboard_info_gmi">Glukosemanagement-Indikator, geschätzt aus dem Mittelwert der Sensorglukose im ausgewählten Zeitraum.</string>
+    <string name="dashboard_info_median">Mittlerer Wert der nach Größe sortierten Glukosemesswerte im ausgewählten Zeitraum.</string>
+    <string name="dashboard_info_low_episodes">Anzahl der Episoden unterhalb der unteren Glukoseschwelle im ausgewählten Zeitraum.</string>
+    <string name="dashboard_info_high_episodes">Anzahl der Episoden oberhalb der oberen Glukoseschwelle im ausgewählten Zeitraum.</string>
+    <string name="dashboard_tile_row">Zeile %1$d</string>
+    <string name="dashboard_tile_move">Verschieben</string>
+</resources>

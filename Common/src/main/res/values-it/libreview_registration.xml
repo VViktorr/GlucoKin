@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">Registra di nuovo il dispositivo Libre 2</string>
+    <string name="libreview_reregistering_libre2_device">Nuova registrazione del dispositivo Libre 2…</string>
+    <string name="libreview_model_value">Modello dell’app LibreView: %1$s</string>
+    <string name="libreview_uom_value">Unità inviate a LibreView: %1$s</string>
+    <string name="libreview_region_value">Regione LibreView: %1$s</string>
+    <string name="libreview_identity_title">Identità del dispositivo Libre 2</string>
+    <string name="libreview_identity_desc">Se selezioni Impostazioni, il backup principale include la connessione LibreView salvata e l’identità del dispositivo Libre 2. Usa il file separato solo per il ripristino senza questo backup. Dopo una nuova installazione, inserisci la stessa email, ripristina il file prima di attivare il caricamento o richiedere un ID account, quindi accedi.</string>
+    <string name="libreview_identity_already_present">È già salvata un’identità del dispositivo Libre 2. Puoi continuare a usarla senza importare un file separato.</string>
+    <string name="libreview_identity_upload_active">Dopo una nuova installazione, ripristina il file di identità separato prima di attivare il caricamento.</string>
+    <string name="libreview_identity_export">Esporta identità Libre 2</string>
+    <string name="libreview_identity_import">Ripristina identità Libre 2</string>
+    <string name="libreview_identity_export_failed">Nessuna identità salvata per questa email o impossibile scrivere il file. Accedi e salva le impostazioni prima di esportare.</string>
+    <string name="libreview_identity_exported">Identità salvata. Mantieni riservato il file.</string>
+    <string name="libreview_identity_restored">Identità del dispositivo ripristinata. Attiva LibreView e accedi come al solito.</string>
+    <string name="libreview_identity_import_failed">Ripristino rifiutato: account errato, file non valido, caricamento già attivo o altro ID dispositivo già presente. Dopo una nuova installazione, esegui il ripristino prima della prima connessione a LibreView.</string>
+</resources>

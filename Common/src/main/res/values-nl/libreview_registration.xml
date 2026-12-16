@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">Libre 2-apparaat opnieuw registreren</string>
+    <string name="libreview_reregistering_libre2_device">Libre 2-apparaat wordt opnieuw geregistreerd…</string>
+    <string name="libreview_model_value">Appmodel in LibreView: %1$s</string>
+    <string name="libreview_uom_value">Eenheden verzonden naar LibreView: %1$s</string>
+    <string name="libreview_region_value">LibreView-regio: %1$s</string>
+    <string name="libreview_identity_title">Identiteit van het Libre 2-apparaat</string>
+    <string name="libreview_identity_desc">Als je Instellingen selecteert, bevat de hoofdback-up de opgeslagen LibreView-verbinding en de identiteit van het Libre 2-apparaat. Gebruik het aparte bestand alleen bij herstel zonder deze back-up. Voer na een nieuwe installatie hetzelfde e-mailadres in, herstel het bestand voordat je uploaden inschakelt of een account-ID aanvraagt en meld je daarna aan.</string>
+    <string name="libreview_identity_already_present">Er is al een identiteit voor het Libre 2-apparaat opgeslagen. Je kunt deze blijven gebruiken zonder een apart bestand te importeren.</string>
+    <string name="libreview_identity_upload_active">Herstel na een nieuwe installatie het aparte identiteitsbestand voordat je uploaden inschakelt.</string>
+    <string name="libreview_identity_export">Libre 2-identiteit exporteren</string>
+    <string name="libreview_identity_import">Libre 2-identiteit herstellen</string>
+    <string name="libreview_identity_export_failed">Geen identiteit opgeslagen voor dit e-mailadres of het bestand kon niet worden geschreven. Meld je aan en sla de instellingen op voordat je exporteert.</string>
+    <string name="libreview_identity_exported">Identiteit opgeslagen. Houd het bestand privé.</string>
+    <string name="libreview_identity_restored">Apparaatidentiteit hersteld. Schakel LibreView in en meld je zoals gewoonlijk aan.</string>
+    <string name="libreview_identity_import_failed">Herstel geweigerd: verkeerd account, ongeldig bestand, uploaden al ingeschakeld of er bestaat al een andere apparaat-ID. Herstel na een nieuwe installatie vóór de eerste verbinding met LibreView.</string>
+</resources>

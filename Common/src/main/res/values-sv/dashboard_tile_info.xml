@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_info_action">Om %1$s</string>
+    <string name="dashboard_info_converter">Omvandlar glukosvärden mellan mg/dL och mmol/L. Ange ett värde i något av fälten.</string>
+    <string name="dashboard_info_tir">Andel av tiden i procent då glukosvärdet låg inom målområdet under den valda perioden.</string>
+    <string name="dashboard_info_average">Medelvärdet av glukosavläsningarna under den valda perioden.</string>
+    <string name="dashboard_info_gmi">Glukoshanteringsindikator beräknad utifrån sensorns genomsnittliga glukosvärde under den valda perioden.</string>
+    <string name="dashboard_info_median">Det mittersta glukosvärdet när periodens avläsningar sorterats efter värde.</string>
+    <string name="dashboard_info_low_episodes">Antal episoder under gränsen för lågt glukos under den valda perioden.</string>
+    <string name="dashboard_info_high_episodes">Antal episoder över gränsen för högt glukos under den valda perioden.</string>
+    <string name="dashboard_tile_row">Rad %1$d</string>
+    <string name="dashboard_tile_move">Flytta</string>
+</resources>

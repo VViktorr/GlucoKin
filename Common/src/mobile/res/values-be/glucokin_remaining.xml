@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_glucose_capsule_layout">Выгляд індыкатара</string>
+    <string name="system_glucose_capsule_settings">Індыкатар стану</string>
+    <string name="system_glucose_content_body">Асноўны змест</string>
+    <string name="system_glucose_content_caption">Подпіс</string>
+    <string name="system_glucose_content_header">Загаловак</string>
+    <string name="system_glucose_content_label">Паказваць метку «Глюкоза»</string>
+    <string name="system_glucose_content_label_desc">Дадаць кароткае апісанне паказання.</string>
+    <string name="system_glucose_content_live_note">Толькі для гэтага апавяшчэння. Пры разгортванні бачны асноўны тэкст, а калі ён пусты — подпіс. Android вызначае размяшчэнне і можа скараціць тэкст. Звесткі пра праграму могуць застацца бачнымі.</string>
+    <string name="system_glucose_content_metric">Асноўны змест</string>
+    <string name="system_glucose_content_metric_note">Агульныя налады Live Update. Асноўны змест у Android 17+ — паказчык MetricStyle, у звычайным рэжыме — разгорнуты тэкст. У MetricStyle абодва палі абавязковыя, пусты паказчык або подпіс замяняюцца рыскай. Памер шрыфту і размяшчэнне вызначае Android.</string>
+    <string name="system_glucose_content_position">Размяшчэнне</string>
+    <string name="system_glucose_content_section">Змест апавяшчэння</string>
+    <string name="system_glucose_content_time">Паказваць час вымярэння</string>
+    <string name="system_glucose_content_time_desc">Час вымярэння, а не абнаўлення апавяшчэння.</string>
+    <string name="system_glucose_content_trend">Паказваць стрэлку тэндэнцыі</string>
+    <string name="system_glucose_content_trend_desc">Кірунак змены глюкозы. Пры невядомай тэндэнцыі гарызантальная стрэлка не паказваецца.</string>
+    <string name="system_glucose_content_unit">Паказваць адзінкі</string>
+    <string name="system_glucose_content_unit_desc">У выбраных адзінках: mg/dL · mmol/L.</string>
+    <string name="system_glucose_content_value">Паказваць узровень глюкозы</string>
+    <string name="system_glucose_content_value_desc">Бягучае паказанне ў апавяшчэнні. Індыкатар не змяняецца.</string>
+    <string name="system_glucose_layout_arrow_value">Значок стрэлкі і значэнне тэкстам: → 108</string>
+    <string name="system_glucose_layout_value_arrow">Значок значэння і стрэлка тэкстам: 108 →</string>
+    <string name="system_glucose_live_summary">Android 16+: уключыць апавяшчэнне пра глюкозу і індыкатар стану. У Android 17+ аўтаматычна выкарыстоўваецца MetricStyle.</string>
+    <string name="system_glucose_live_title">Live Update</string>
+    <string name="system_glucose_metric_summary">Android 17+: паказваць глюкозу паводле сістэмнага шаблону паказчыкаў.</string>
+    <string name="system_glucose_metric_title">MetricStyle</string>
+    <string name="system_glucose_notification_note">Не залежыць ад плаваючага акна. У Android 17+ Live Update і аўтаматычны MetricStyle маюць агульны змест і налады індыкатара. Пры збоі MetricStyle іх выкарыстоўвае Live Update. Сістэма вызначае прыярытэт. Без свежых даных вяртаецца звычайнае апавяшчэнне.</string>
+    <string name="system_glucose_notification_permission">Сістэмныя налады Live Update</string>
+    <string name="system_glucose_notification_section">Сістэмнае апавяшчэнне пра глюкозу</string>
+</resources>

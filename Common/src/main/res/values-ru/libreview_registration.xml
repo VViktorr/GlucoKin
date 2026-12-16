@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">Повторно зарегистрировать устройство Libre 2</string>
+    <string name="libreview_reregistering_libre2_device">Повторная регистрация устройства Libre 2…</string>
+    <string name="libreview_model_value">Модель приложения LibreView: %1$s</string>
+    <string name="libreview_uom_value">Единицы измерения, передаваемые в LibreView: %1$s</string>
+    <string name="libreview_region_value">Регион LibreView: %1$s</string>
+    <string name="libreview_identity_title">Идентификационные данные устройства Libre 2</string>
+    <string name="libreview_identity_desc">Если выбрать «Настройки», основная резервная копия включает сохранённое подключение к LibreView и идентификационные данные устройства Libre 2. Используйте отдельный файл только при восстановлении без этой копии. После новой установки введите тот же адрес электронной почты, восстановите файл до включения отправки данных или запроса ID аккаунта, затем войдите в аккаунт.</string>
+    <string name="libreview_identity_already_present">Идентификационные данные устройства Libre 2 уже сохранены. Их можно использовать без импорта отдельного файла.</string>
+    <string name="libreview_identity_upload_active">После новой установки восстановите отдельный файл идентификационных данных до включения отправки данных.</string>
+    <string name="libreview_identity_export">Экспорт идентификационных данных Libre 2</string>
+    <string name="libreview_identity_import">Восстановление идентификационных данных Libre 2</string>
+    <string name="libreview_identity_export_failed">Для этого адреса нет сохранённых данных идентификации или не удалось записать файл. Перед экспортом войдите в аккаунт и сохраните настройки.</string>
+    <string name="libreview_identity_exported">Данные сохранены. Не передавайте файл другим лицам.</string>
+    <string name="libreview_identity_restored">Идентификационные данные устройства восстановлены. Включите LibreView и войдите как обычно.</string>
+    <string name="libreview_identity_import_failed">Восстановление отклонено: неверный аккаунт, недопустимый файл, отправка уже включена или есть другой ID устройства. После новой установки выполните восстановление до первого подключения к LibreView.</string>
+</resources>

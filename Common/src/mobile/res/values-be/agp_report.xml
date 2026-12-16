@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_style_libreview" formatted="false">Стыль LibreView</string>
+    <string name="lv_report_no_data" formatted="false">За выбраны перыяд няма даных пра глюкозу.</string>
+    <string name="lv_report_no_data_short" formatted="false">Няма даных</string>
+    <string name="lv_report_title" formatted="false">Справаздача AGP</string>
+    <string name="lv_report_snapshot" formatted="false">Агляд</string>
+    <string name="lv_report_daily_trends" formatted="false">Сутачныя тэндэнцыі</string>
+    <string name="lv_report_statistics" formatted="false">СТАТЫСТЫКА ГЛЮКОЗЫ</string>
+    <string name="lv_report_ranges" formatted="false">ДЫЯПАЗОНЫ ГЛЮКОЗЫ</string>
+    <string name="lv_report_coverage" formatted="false">Разліковы час актыўнасці сенсара</string>
+    <string name="lv_report_readings" formatted="false">Паказанні глюкозы</string>
+    <string name="lv_report_mean" formatted="false">Сярэдні ўзровень глюкозы</string>
+    <string name="lv_report_variability" formatted="false">Варыябельнасць глюкозы (CV)</string>
+    <string name="lv_report_target" formatted="false">Мэтавы дыяпазон</string>
+    <string name="lv_report_thresholds" formatted="false">Парогі адпавядаюць наладам праграмы.</string>
+    <string name="lv_report_very_high" formatted="false">Вельмі высокі</string>
+    <string name="lv_report_high" formatted="false">Высокі</string>
+    <string name="lv_report_low" formatted="false">Нізкі</string>
+    <string name="lv_report_very_low" formatted="false">Вельмі нізкі</string>
+    <string name="lv_report_profile" formatted="false">Амбулаторны глікемічны профіль (AGP)</string>
+    <string name="lv_report_percentiles" formatted="false">Медыяна (50%), працэнтылі 25–75% і 5–95% па 15-хвілінных інтэрвалах сутак.</string>
+    <string name="lv_report_daily_profiles" formatted="false">Сутачныя профілі глюкозы</string>
+    <string name="lv_report_last_14" formatted="false">Да 14 апошніх каляндарных дзён выбранага перыяду.</string>
+    <string name="lv_report_footer" formatted="false">GlucoKin | Справаздача створана паводле паказанняў глюкозы і запісаў журнала.</string>
+    <string name="lv_report_method" formatted="false">Працэнты паказваюць долю вымярэнняў, сутачны час пералічаны на 24 гадзіны. Прагалы не запаўняюцца.</string>
+    <string name="lv_report_glucose" formatted="false">Глюкоза</string>
+    <string name="lv_report_above" formatted="false">Вышэй за мэту</string>
+    <string name="lv_report_below" formatted="false">Ніжэй за мэту</string>
+    <string name="lv_report_low_events" formatted="false">Эпізоды нізкага ўзроўню глюкозы</string>
+    <string name="lv_report_event_count" formatted="false">Колькасць эпізодаў</string>
+    <string name="lv_report_median_duration" formatted="false">Медыянная працягласць эпізоду</string>
+    <string name="lv_report_sensor_use" formatted="false">Выкарыстанне сенсара</string>
+    <string name="lv_report_days_with_data" formatted="false">Дні з данымі</string>
+    <string name="lv_report_journal" formatted="false">ЗАПІСАНЫЯ ВУГЛЯВОДЫ І ІНСУЛІН</string>
+    <string name="lv_report_carbs" formatted="false">Вугляводы (г/суткі)</string>
+    <string name="lv_report_insulin" formatted="false">Інсулін (адз./суткі)</string>
+    <string name="lv_report_units" formatted="false">адз.</string>
+    <string name="lv_report_journal_note" formatted="false">Улічаны толькі запісы. Адсутнасць запісу не азначае нулявога спажывання ці дозы.</string>
+    <string name="lv_report_journal_note_2" formatted="false">Сутачныя значэнні атрыманы дзяленнем сумы на колькасць дзён перыяду. Гэта не рэкамендацыя па лячэнні.</string>
+    <string name="lv_report_two_hour" formatted="false">СЯРЭДНІ ЎЗРОВЕНЬ ГЛЮКОЗЫ ЗА ДВУХГАДЗІННЫЯ ІНТЭРВАЛЫ</string>
+    <string name="lv_report_recorded_trends" formatted="false">СУТАЧНЫЯ КОЛЬКАСЦІ ПА ДВУХГАДЗІННЫХ ІНТЭРВАЛАХ</string>
+    <string name="lv_group_insights" formatted="false">Аналіз дынамікі глюкозы</string>
+    <string name="lv_group_weekly" formatted="false">Тыднёвая зводка</string>
+    <string name="lv_group_monthly" formatted="false">Месячная зводка</string>
+    <string name="lv_group_daily_log" formatted="false">Дзённік</string>
+    <string name="lv_group_meals" formatted="false">Глюкоза падчас ежы</string>
+    <string name="lv_group_device" formatted="false">Звесткі пра прыладу</string>
+    <string name="lv_groups_title" formatted="false">Групы справаздач PDF</string>
+    <string name="lv_groups_all" formatted="false">Выбраць усё</string>
+    <string name="lv_groups_clear" formatted="false">Зняць выбар</string>
+    <string name="lv_groups_choose" formatted="false">Выберыце хаця б адну групу справаздач.</string>
+    <string name="lv_groups_pdf_only" formatted="false">PDF: каляндарныя дні і стандартныя дыяпазоны AGP (54/70/180/250 mg/dL). Мэты ў праграме не змяняюцца.</string>
+    <string name="lv_groups_day_parts" formatted="false">ГЛЮКОЗА ПА ЧАСЕ СУТАК</string>
+    <string name="lv_groups_observations" formatted="false">НАЗІРАННІ</string>
+    <string name="lv_groups_no_observations" formatted="false">Дадатковых назіранняў за гэты перыяд няма.</string>
+    <string name="lv_groups_mean_short" formatted="false">Сярэдняе</string>
+    <string name="lv_groups_lows_short" formatted="false">Зніжэнні</string>
+    <string name="lv_groups_markers" formatted="false">Пазнакі ўверсе графіка: фіялетавыя — інсулін, бурштынавыя — вугляводы.</string>
+    <string name="lv_groups_hourly_totals" formatted="false">Па гадзінах: максімум, мінімум, сумы інсуліну і вугляводаў. Няма даных: -.</string>
+    <string name="lv_groups_max" formatted="false">Макс.</string>
+    <string name="lv_groups_min" formatted="false">Мін.</string>
+    <string name="lv_groups_meal_method" formatted="false">Сярэдні ўзровень глюкозы да запісанага прыёму ежы і праз 1, 2 і 3 гадзіны.</string>
+    <string name="lv_groups_meal_table" formatted="false">Сярэднія за дзень: да ежы / праз 1 гадзіну</string>
+    <string name="lv_groups_meal_missing" formatted="false">Толькі запісы вугляводаў. Найбліжэйшае паказанне CGM у межах 15 хв. Няма даных: -.</string>
+    <string name="lv_groups_morning" formatted="false">Раніца</string>
+    <string name="lv_groups_midday" formatted="false">Поўдзень</string>
+    <string name="lv_groups_evening" formatted="false">Вечар</string>
+    <string name="lv_groups_night" formatted="false">Ноч</string>
+    <string name="lv_groups_app_version" formatted="false">Версія праграмы</string>
+    <string name="lv_groups_phone" formatted="false">Тэлефон</string>
+    <string name="lv_groups_data_sources" formatted="false">ІДЭНТЫФІКАТАРЫ СЕНСАРАЎ ЗА ВЫБРАНЫ ПЕРЫЯД</string>
+    <string name="lv_match_days" formatted="false">Дні</string>
+    <string name="lv_match_generated" formatted="false">Створана</string>
+    <string name="lv_match_page" formatted="false">Старонка</string>
+    <string name="lv_match_time_ranges" formatted="false">Час у дыяпазонах</string>
+    <string name="lv_match_metrics" formatted="false">Паказчыкі ацэнкі глюкозы</string>
+    <string name="lv_match_gmi" formatted="false">Індыкатар кіравання глюкозай (GMI)</string>
+    <string name="lv_match_agp_explanation" formatted="false">AGP абагульняе даныя за ўвесь перыяд і паказвае медыяну (50%) і іншыя працэнтылі на агульнай сутачнай шкале.</string>
+    <string name="lv_match_daily_explanation" formatted="false">Кожны профіль ахоплівае суткі ад поўначы да поўначы. Дата ўверсе злева.</string>
+    <string name="lv_match_carbs" formatted="false">Вугляводы</string>
+    <string name="lv_match_insulin" formatted="false">Інсулін</string>
+    <string name="lv_match_recorded_average" formatted="false">Сярэдняе за дні з запісамі.</string>
+    <string name="lv_match_comments" formatted="false">Каментарыі</string>
+    <string name="lv_match_missing_insulin" formatted="false">Дзён без запісаў інсуліну:</string>
+    <string name="lv_match_missing_carbs" formatted="false">Дзён без запісаў вугляводаў:</string>
+    <string name="lv_match_no_scan_log" formatted="false">Праграма не захоўвае гісторыю сканаванняў і праглядаў.</string>
+    <string name="lv_match_settings" formatted="false">Налады</string>
+    <string name="lv_match_clinical_thresholds" formatted="false">Парогі вельмі нізкага і вельмі высокага ўзроўню</string>
+    <string name="lv_match_method" formatted="false">Крыніца: паказанні глюкозы і журнал праграмы. Дыяпазоны AGP 54/70/180/250 mg/dL. Гісторыя сканаванняў недаступная.</string>
+    <string name="lv_match_mean_duration" formatted="false">Сярэдняя працягласць эпізоду</string>
+    <string name="lv_match_scans_per_day" formatted="false">У сярэднім сканаванняў/праглядаў за суткі</string>
+    <string name="lv_match_goal" formatted="false">Мэта:</string>
+    <string name="lv_match_standard_targets" formatted="false">Стандартныя мэты для ЦД1/ЦД2</string>
+    <string name="lv_ref_dob" formatted="false">Дата нараджэння:</string>
+    <string name="lv_ref_coverage" formatted="false">Час актыўнасці сенсара</string>
+    <string name="lv_ref_standard" formatted="false">Мэты пры дыябеце 1 або 2 тыпу</string>
+    <string name="lv_ref_mean" formatted="false">Сярэдні ўзровень глюкозы</string>
+    <string name="lv_ref_variability" formatted="false">Варыябельнасць глюкозы</string>
+    <string name="lv_ref_cv" formatted="false">Каэфіцыент варыяцыі (CV) у працэнтах</string>
+    <string name="lv_ref_range" formatted="false">Мэтавы дыяпазон</string>
+    <string name="lv_ref_range_short" formatted="false">Дыяпазон</string>
+    <string name="lv_ref_agp" formatted="false">AGP абагульняе даныя за ўвесь перыяд і паказвае медыяну (50%) і іншыя працэнтылі на агульнай сутачнай шкале.</string>
+    <string name="lv_ref_daily" formatted="false">Кожны профіль ахоплівае суткі ад поўначы да поўначы. Дата ўверсе злева.</string>
+    <string name="lv_ref_median" formatted="false">Медыяна</string>
+    <string name="lv_ref_percentiles_inner" formatted="false">Ад 25-га да 75-га працэнтыля</string>
+    <string name="lv_ref_percentiles_outer" formatted="false">Ад 5-га да 95-га працэнтыля</string>
+    <string name="lv_ref_high" formatted="false">Высокі ўзровень глюкозы</string>
+    <string name="lv_ref_low" formatted="false">Нізкі ўзровень глюкозы</string>
+    <string name="lv_ref_legend" formatted="false">Умоўныя абазначэнні</string>
+    <string name="lv_ref_recorded_insulin" formatted="false">Запісаны інсулін</string>
+    <string name="lv_ref_daily_average" formatted="false">Сярэдняе за суткі</string>
+    <string name="lv_ref_glucose_short" formatted="false">Глюкоза</string>
+    <string name="lv_ref_insights_profile" formatted="false">Дынаміка глюкозы</string>
+    <string name="lv_ref_night" formatted="false">Уначы</string>
+    <string name="lv_ref_app" formatted="false">Праграма</string>
+    <string name="lv_ref_version" formatted="false">Поўная версія ПЗ</string>
+    <string name="lv_ref_os" formatted="false">Версія АС</string>
+    <string name="lv_ref_phone_model" formatted="false">Мадэль смартфона</string>
+    <string name="lv_ref_dose_anchor_note" formatted="false">Шпрыц каля крывой глюкозы паказвае найбліжэйшае паказанне. Уверсе — няма блізкіх па часе даных CGM.</string>
+</resources>

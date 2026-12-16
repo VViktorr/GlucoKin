@@ -95,4 +95,5 @@
     <string name="design_sliders">Sliders and selection controls</string>
     <string name="design_no_labels">No labels</string>
     <string name="design_all_labels">All tab labels</string>
+    <string name="design_bottom_nav">Bottom navigation</string>
 </resources>

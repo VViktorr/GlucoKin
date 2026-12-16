@@ -1,0 +1,35 @@
+<resources>
+    <string name="broadcast_computed_trend_desc">Isticmaal jihada abka halkii aad ka isticmaali lahayd tan dareemaha</string>
+    <string name="broadcast_computed_trend_title">Baahi jihada abka</string>
+    <string name="current_trend_auto">Toos ah (sidii hore)</string>
+    <string name="current_trend_delta">La jaanqaad isbeddelka muuqda (Δ)</string>
+    <string name="current_trend_method">Xisaabinta jihada hadda</string>
+    <string name="current_trend_smoothed">La simay</string>
+    <string name="current_trend_window">Muddada jihada</string>
+    <string name="dashboard_sensor_ready_in_minutes">Dareemuhu wuxuu diyaar noqonayaa %1$d daqiiqo ka dib</string>
+    <string name="libre2_confirmed_start">Bilowga dhabta ah ee dareemaha</string>
+    <string name="libre2_reconnect_profile">Habka dib loogu xiro BLE</string>
+    <string name="libre2_reconnect_profile_hint">Markaad habka beddesho dareemuhu mar kale ayuu qalabkan ku xirmayaa.</string>
+    <string name="libre2_select_start">Deji taariikhda iyo waqtiga</string>
+    <string name="libre2_start_in_future">Bilowga dareemuhu ma noqon karo waqti mustaqbalka ah.</string>
+    <string name="libre2_wear_scan_hint">Deji waqtiga hawlgelinta oo iskaan garee dareemaha markaad ugu yaraan hal maalin xirato si loo qiyaaso dhammaadka. Iskaan dambe ayaa hagaajiya qiyaasta.</string>
+    <string name="libre3_reading_above">Ka sarreeya %1$d mg/dL</string>
+    <string name="libre3_reading_below">Ka hooseeya %1$d mg/dL</string>
+    <string name="libre3_reading_condition">Akhris ma jiro (xaaladda dareemaha %1$d)</string>
+    <string name="libre3_reading_ended">Muddadii xirashada waa la dhaafay</string>
+    <string name="libre3_reading_missing">Akhris ma jiro</string>
+    <string name="libre3_reading_quality">Akhris ma jiro (tayada xogta)</string>
+    <string name="libre3_reading_warmup">Kululaanaya (%1$d daqiiqo ayaa hartay)</string>
+    <string name="libreview_send_unconfirmed">LibreView wax xaqiijin ah kuma soo dirin 30 ilbiriqsi gudahood.</string>
+    <string name="sensor_log_latest">Gelinnadii ugu dambeeyey ↓</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="wear_app_update_available">Cusboonaysiin diyaar ah · %1$s</string>
+    <string name="wear_app_update_confirm">Ku xaqiiji rakibidda saacaddaada.</string>
+    <string name="wear_app_update_installer_unavailable">Haddii saacaddu furi weydo rakibaha, ku cusboonaysii ADB adigoo isticmaalaya Wi-Fi.</string>
+    <string name="wear_app_update_no_watch">Ma jiro saacad la gaari karo oo taageerta habkan cusboonaysiinta.</string>
+    <string name="wear_app_update_send">Cusboonaysii saacadda</string>
+    <string name="wear_app_update_sent">Codsi hubin ayaa la diray. Natiijada ka eeg cusboonaysiinta abka ee saacadda.</string>
+    <string name="wear_glucose_desc_arrow">Fallaarta isbeddelka</string>
+    <string name="wear_glucose_desc_both">Qiimaha iyo fallaarta isbeddelka</string>
+    <string name="wear_glucose_desc_value">Qiimaha gulukoosta</string>
+</resources>

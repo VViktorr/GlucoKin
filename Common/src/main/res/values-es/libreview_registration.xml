@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">Volver a registrar el dispositivo Libre 2</string>
+    <string name="libreview_reregistering_libre2_device">Registrando de nuevo el dispositivo Libre 2…</string>
+    <string name="libreview_model_value">Modelo de aplicación en LibreView: %1$s</string>
+    <string name="libreview_uom_value">Unidades enviadas a LibreView: %1$s</string>
+    <string name="libreview_region_value">Región de LibreView: %1$s</string>
+    <string name="libreview_identity_title">Identidad del dispositivo Libre 2</string>
+    <string name="libreview_identity_desc">Si seleccionas Ajustes, la copia de seguridad principal incluye la conexión guardada de LibreView y la identidad del dispositivo Libre 2. Usa el archivo independiente solo si restauras sin esa copia. Tras una instalación nueva, introduce el mismo correo electrónico, restaura el archivo antes de activar la subida o solicitar un ID de cuenta y luego inicia sesión.</string>
+    <string name="libreview_identity_already_present">Ya hay una identidad de dispositivo Libre 2 guardada. Puedes seguir usándola sin importar otro archivo.</string>
+    <string name="libreview_identity_upload_active">Tras una instalación nueva, restaura el archivo de identidad independiente antes de activar la subida.</string>
+    <string name="libreview_identity_export">Exportar identidad de Libre 2</string>
+    <string name="libreview_identity_import">Restaurar identidad de Libre 2</string>
+    <string name="libreview_identity_export_failed">No hay ninguna identidad guardada para este correo o no se pudo escribir el archivo. Inicia sesión y guarda los ajustes antes de exportar.</string>
+    <string name="libreview_identity_exported">Identidad guardada. Mantén el archivo en privado.</string>
+    <string name="libreview_identity_restored">Identidad del dispositivo restaurada. Activa LibreView e inicia sesión como de costumbre.</string>
+    <string name="libreview_identity_import_failed">Restauración rechazada: cuenta incorrecta, archivo no válido, subida ya activada o ya existe otro ID de dispositivo. Restaura tras una instalación nueva antes de la primera conexión a LibreView.</string>
+</resources>

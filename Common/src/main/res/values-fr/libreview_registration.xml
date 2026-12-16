@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">Réenregistrer l’appareil Libre 2</string>
+    <string name="libreview_reregistering_libre2_device">Réenregistrement de l’appareil Libre 2…</string>
+    <string name="libreview_model_value">Modèle d’application LibreView : %1$s</string>
+    <string name="libreview_uom_value">Unités envoyées à LibreView : %1$s</string>
+    <string name="libreview_region_value">Région LibreView : %1$s</string>
+    <string name="libreview_identity_title">Identité de l’appareil Libre 2</string>
+    <string name="libreview_identity_desc">Si vous sélectionnez Paramètres, la sauvegarde principale inclut la connexion LibreView enregistrée et l’identité de l’appareil Libre 2. Utilisez le fichier séparé uniquement pour une restauration sans cette sauvegarde. Après une nouvelle installation, saisissez la même adresse e-mail, restaurez le fichier avant d’activer l’envoi ou de demander un identifiant de compte, puis connectez-vous.</string>
+    <string name="libreview_identity_already_present">Une identité d’appareil Libre 2 est déjà enregistrée. Vous pouvez continuer à l’utiliser sans importer de fichier séparé.</string>
+    <string name="libreview_identity_upload_active">Après une nouvelle installation, restaurez le fichier d’identité séparé avant d’activer l’envoi.</string>
+    <string name="libreview_identity_export">Exporter l’identité Libre 2</string>
+    <string name="libreview_identity_import">Restaurer l’identité Libre 2</string>
+    <string name="libreview_identity_export_failed">Aucune identité enregistrée pour cette adresse e-mail ou écriture du fichier impossible. Connectez-vous et enregistrez les paramètres avant l’exportation.</string>
+    <string name="libreview_identity_exported">Identité enregistrée. Gardez ce fichier confidentiel.</string>
+    <string name="libreview_identity_restored">Identité de l’appareil restaurée. Activez LibreView et connectez-vous comme d’habitude.</string>
+    <string name="libreview_identity_import_failed">Restauration refusée : compte incorrect, fichier non valide, envoi déjà activé ou autre identifiant d’appareil existant. Après une nouvelle installation, effectuez la restauration avant la première connexion à LibreView.</string>
+</resources>

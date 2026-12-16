@@ -1,0 +1,17 @@
+<resources>
+    <string name="watch_accent_title">Saat vurgu rengi</string>
+    <string name="watch_accent_blue">Mavi</string>
+    <string name="watch_accent_mint">Nane</string>
+    <string name="watch_accent_violet">Mor</string>
+    <string name="watch_home_chart">Ana ekran grafiği</string>
+    <string name="watch_large_digits">Daha büyük ölçüm değeri</string>
+    <string name="watch_reading_local">Doğrudan sensörden</string>
+    <string name="watch_reading_phone">Telefondan</string>
+    <string name="watch_ambient_digits">Ortam modunda daha büyük ölçüm</string>
+    <string name="watch_ambient_age">Ortam modunda ölçümden beri geçen süre çubuğu</string>
+    <string name="wear_ongoing_icon_title">Saat kadranında etkinlik simgesi</string>
+    <string name="wear_ongoing_icon_normal">Standart simge</string>
+    <string name="wear_ongoing_icon_value">Glikoz değeri</string>
+    <string name="wear_ongoing_icon_trend">Eğilim oku</string>
+    <string name="wear_ongoing_icon_combined">Değer ve eğilim oku</string>
+</resources>

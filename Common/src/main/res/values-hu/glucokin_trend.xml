@@ -1,0 +1,35 @@
+<resources>
+    <string name="broadcast_computed_trend_desc">Az alkalmazás trendje az érzékelőé helyett</string>
+    <string name="broadcast_computed_trend_title">Alkalmazástrend továbbítása</string>
+    <string name="current_trend_auto">Automatikus (mint eddig)</string>
+    <string name="current_trend_delta">A kijelzett változás követése (Δ)</string>
+    <string name="current_trend_method">Aktuális trend számítása</string>
+    <string name="current_trend_smoothed">Simított</string>
+    <string name="current_trend_window">Trendablak</string>
+    <string name="dashboard_sensor_ready_in_minutes">Az érzékelő %1$d perc múlva kész</string>
+    <string name="libre2_confirmed_start">Érzékelő tényleges indítása</string>
+    <string name="libre2_reconnect_profile">BLE-újracsatlakozási stratégia</string>
+    <string name="libre2_reconnect_profile_hint">A stratégia módosításakor az érzékelő újracsatlakozik ezen az eszközön.</string>
+    <string name="libre2_select_start">Dátum és idő beállítása</string>
+    <string name="libre2_start_in_future">Az indítás ideje nem lehet a jövőben.</string>
+    <string name="libre2_wear_scan_hint">Adja meg az aktiválás idejét, és legalább egy nap viselés után olvassa be az érzékelőt a lejárat becsléséhez. Későbbi beolvasással pontosabb a becslés.</string>
+    <string name="libre3_reading_above">%1$d mg/dL felett</string>
+    <string name="libre3_reading_below">%1$d mg/dL alatt</string>
+    <string name="libre3_reading_condition">Nincs mérés (érzékelőállapot %1$d)</string>
+    <string name="libre3_reading_ended">A névleges viselési idő lejárt</string>
+    <string name="libre3_reading_missing">Nincs mérés</string>
+    <string name="libre3_reading_quality">Nincs mérés (adatminőség)</string>
+    <string name="libre3_reading_warmup">Bemelegítés (még %1$d perc)</string>
+    <string name="libreview_send_unconfirmed">A LibreView 30 másodpercen belül nem igazolta vissza.</string>
+    <string name="sensor_log_latest">Legújabb bejegyzések ↓</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="wear_app_update_available">Elérhető frissítés · %1$s</string>
+    <string name="wear_app_update_confirm">Erősítse meg a telepítést az órán.</string>
+    <string name="wear_app_update_installer_unavailable">Ha az óra nem nyitja meg a telepítőt, frissítse Wi-Fi-n ADB segítségével.</string>
+    <string name="wear_app_update_no_watch">Nem érhető el ilyen frissítést támogató óra.</string>
+    <string name="wear_app_update_send">Óra frissítése</string>
+    <string name="wear_app_update_sent">Ellenőrzés kérve. Az eredmény az óra alkalmazásfrissítéseinél látható.</string>
+    <string name="wear_glucose_desc_arrow">Trendnyíl</string>
+    <string name="wear_glucose_desc_both">Érték és trendnyíl</string>
+    <string name="wear_glucose_desc_value">Glükózérték</string>
+</resources>

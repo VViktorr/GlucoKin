@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_style_libreview" formatted="false">LibreView-stijl</string>
+    <string name="lv_report_no_data" formatted="false">Geen glucosegegevens in de gekozen periode.</string>
+    <string name="lv_report_no_data_short" formatted="false">Geen gegevens</string>
+    <string name="lv_report_title" formatted="false">AGP-rapport</string>
+    <string name="lv_report_snapshot" formatted="false">Overzicht</string>
+    <string name="lv_report_daily_trends" formatted="false">Dagtrends</string>
+    <string name="lv_report_statistics" formatted="false">GLUCOSESTATISTIEKEN</string>
+    <string name="lv_report_ranges" formatted="false">GLUCOSEBEREIKEN</string>
+    <string name="lv_report_coverage" formatted="false">Geschatte sensoractiviteit</string>
+    <string name="lv_report_readings" formatted="false">Glucosemetingen</string>
+    <string name="lv_report_mean" formatted="false">Gemiddelde glucose</string>
+    <string name="lv_report_variability" formatted="false">Glucosevariabiliteit (CV)</string>
+    <string name="lv_report_target" formatted="false">Doelbereik</string>
+    <string name="lv_report_thresholds" formatted="false">De drempels volgen de app-instellingen.</string>
+    <string name="lv_report_very_high" formatted="false">Zeer hoog</string>
+    <string name="lv_report_high" formatted="false">Hoog</string>
+    <string name="lv_report_low" formatted="false">Laag</string>
+    <string name="lv_report_very_low" formatted="false">Zeer laag</string>
+    <string name="lv_report_profile" formatted="false">Ambulant glucoseprofiel (AGP)</string>
+    <string name="lv_report_percentiles" formatted="false">Mediaan (50%) en percentielen 25–75 en 5–95 per 15 minuten.</string>
+    <string name="lv_report_daily_profiles" formatted="false">Dagelijkse glucoseprofielen</string>
+    <string name="lv_report_last_14" formatted="false">Maximaal de laatste 14 kalenderdagen van de gekozen periode.</string>
+    <string name="lv_report_footer" formatted="false">GlucoKin | Rapport op basis van glucosemetingen en dagboekgegevens.</string>
+    <string name="lv_report_method" formatted="false">Percentages tonen het aandeel metingen. Tijden zijn omgerekend naar 24 uur. Hiaten blijven open.</string>
+    <string name="lv_report_glucose" formatted="false">Glucose</string>
+    <string name="lv_report_above" formatted="false">Boven doelbereik</string>
+    <string name="lv_report_below" formatted="false">Onder doelbereik</string>
+    <string name="lv_report_low_events" formatted="false">Voorvallen met lage glucose</string>
+    <string name="lv_report_event_count" formatted="false">Aantal voorvallen</string>
+    <string name="lv_report_median_duration" formatted="false">Mediane duur</string>
+    <string name="lv_report_sensor_use" formatted="false">Sensorgebruik</string>
+    <string name="lv_report_days_with_data" formatted="false">Dagen met gegevens</string>
+    <string name="lv_report_journal" formatted="false">GEREGISTREERDE KOOLHYDRATEN EN INSULINE</string>
+    <string name="lv_report_carbs" formatted="false">Koolhydraten vastgelegd (g/dag)</string>
+    <string name="lv_report_insulin" formatted="false">Insuline vastgelegd (eenheden/dag)</string>
+    <string name="lv_report_units" formatted="false">E</string>
+    <string name="lv_report_journal_note" formatted="false">Alleen vastgelegde hoeveelheden tellen mee. Geen invoer betekent niet dat de inname of dosis nul was.</string>
+    <string name="lv_report_journal_note_2" formatted="false">Daghoeveelheden zijn totalen gedeeld door het aantal gekozen dagen. Dit is geen behandeladvies.</string>
+    <string name="lv_report_two_hour" formatted="false">GEMIDDELDE GLUCOSE PER TWEE UUR</string>
+    <string name="lv_report_recorded_trends" formatted="false">GEREGISTREERDE DAGHOEVEELHEDEN PER TWEE UUR</string>
+    <string name="lv_group_insights" formatted="false">Inzicht in glucosepatronen</string>
+    <string name="lv_group_weekly" formatted="false">Weekoverzicht</string>
+    <string name="lv_group_monthly" formatted="false">Maandoverzicht</string>
+    <string name="lv_group_daily_log" formatted="false">Daglogboek</string>
+    <string name="lv_group_meals" formatted="false">Glucosepatronen bij maaltijden</string>
+    <string name="lv_group_device" formatted="false">Apparaatdetails</string>
+    <string name="lv_groups_title" formatted="false">PDF-rapportgroepen</string>
+    <string name="lv_groups_all" formatted="false">Alles selecteren</string>
+    <string name="lv_groups_clear" formatted="false">Selectie wissen</string>
+    <string name="lv_groups_choose" formatted="false">Kies minstens één rapportgroep.</string>
+    <string name="lv_groups_pdf_only" formatted="false">PDF met kalenderdagen en standaard AGP-bereiken (54/70/180/250 mg/dL). App-doelen blijven gelijk.</string>
+    <string name="lv_groups_day_parts" formatted="false">GLUCOSE PER DAGDEEL</string>
+    <string name="lv_groups_observations" formatted="false">WAARNEMINGEN</string>
+    <string name="lv_groups_no_observations" formatted="false">Geen extra waarnemingen in deze periode.</string>
+    <string name="lv_groups_mean_short" formatted="false">Gem.</string>
+    <string name="lv_groups_lows_short" formatted="false">Laag</string>
+    <string name="lv_groups_markers" formatted="false">Bovenaan staat paars voor geregistreerde insuline en amber voor koolhydraten.</string>
+    <string name="lv_groups_hourly_totals" formatted="false">Per uur maximum, minimum en geregistreerde totalen voor insuline en koolhydraten. Geen gegevens (-).</string>
+    <string name="lv_groups_max" formatted="false">Max.</string>
+    <string name="lv_groups_min" formatted="false">Min.</string>
+    <string name="lv_groups_meal_method" formatted="false">Gemiddelde glucose vóór en 1, 2 en 3 uur na een geregistreerde maaltijd.</string>
+    <string name="lv_groups_meal_table" formatted="false">Daggemiddelden vóór en 1 uur na de maaltijd</string>
+    <string name="lv_groups_meal_missing" formatted="false">Alleen geregistreerde koolhydraten. Dichtstbijzijnde CGM-meting binnen 15 min. Geen meting (-).</string>
+    <string name="lv_groups_morning" formatted="false">Ochtend</string>
+    <string name="lv_groups_midday" formatted="false">Middag</string>
+    <string name="lv_groups_evening" formatted="false">Avond</string>
+    <string name="lv_groups_night" formatted="false">Nacht</string>
+    <string name="lv_groups_app_version" formatted="false">App-versie</string>
+    <string name="lv_groups_phone" formatted="false">Telefoon</string>
+    <string name="lv_groups_data_sources" formatted="false">SENSOR-ID’S IN DE GEKOZEN GESCHIEDENIS</string>
+    <string name="lv_match_days" formatted="false">dagen</string>
+    <string name="lv_match_generated" formatted="false">Gemaakt op</string>
+    <string name="lv_match_page" formatted="false">Pagina</string>
+    <string name="lv_match_time_ranges" formatted="false">Tijd binnen bereiken</string>
+    <string name="lv_match_metrics" formatted="false">Glucosekengetallen</string>
+    <string name="lv_match_gmi" formatted="false">Glucosemanagementindicator (GMI)</string>
+    <string name="lv_match_agp_explanation" formatted="false">Het AGP vat de glucosewaarden over de hele periode samen met de mediaan (50%) en andere percentielen op één dagas.</string>
+    <string name="lv_match_daily_explanation" formatted="false">Elk dagprofiel loopt van middernacht tot middernacht. De datum staat linksboven.</string>
+    <string name="lv_match_carbs" formatted="false">Koolhydraten</string>
+    <string name="lv_match_insulin" formatted="false">Insuline</string>
+    <string name="lv_match_recorded_average" formatted="false">Gemiddelde van dagen met invoer.</string>
+    <string name="lv_match_comments" formatted="false">Opmerkingen</string>
+    <string name="lv_match_missing_insulin" formatted="false">Dagen zonder insuline-invoer:</string>
+    <string name="lv_match_missing_carbs" formatted="false">Dagen zonder koolhydraatinvoer:</string>
+    <string name="lv_match_no_scan_log" formatted="false">De app houdt geen scan- of weergavegeschiedenis bij.</string>
+    <string name="lv_match_settings" formatted="false">Instellingen</string>
+    <string name="lv_match_clinical_thresholds" formatted="false">Drempels voor zeer laag en zeer hoog</string>
+    <string name="lv_match_method" formatted="false">App-metingen en dagboek. AGP-bereiken 54/70/180/250 mg/dL. Geen scangeschiedenis beschikbaar.</string>
+    <string name="lv_match_mean_duration" formatted="false">Gemiddelde duur</string>
+    <string name="lv_match_scans_per_day" formatted="false">Gemiddeld aantal scans en weergaven per dag</string>
+    <string name="lv_match_goal" formatted="false">Doel:</string>
+    <string name="lv_match_standard_targets" formatted="false">Standaarddoelen T1/T2</string>
+    <string name="lv_ref_dob" formatted="false">Geboortedatum:</string>
+    <string name="lv_ref_coverage" formatted="false">Actieve sensortijd</string>
+    <string name="lv_ref_standard" formatted="false">Doelen bij diabetes type 1 of 2</string>
+    <string name="lv_ref_mean" formatted="false">Gemiddelde glucose</string>
+    <string name="lv_ref_variability" formatted="false">Glucosevariabiliteit</string>
+    <string name="lv_ref_cv" formatted="false">Variatiecoëfficiënt als percentage (CV)</string>
+    <string name="lv_ref_range" formatted="false">Doelbereik</string>
+    <string name="lv_ref_range_short" formatted="false">Bereik</string>
+    <string name="lv_ref_agp" formatted="false">Het AGP vat de glucosewaarden over de hele periode samen met de mediaan (50%) en andere percentielen op één dagas.</string>
+    <string name="lv_ref_daily" formatted="false">Elk dagprofiel loopt van middernacht tot middernacht. De datum staat linksboven.</string>
+    <string name="lv_ref_median" formatted="false">Mediaan</string>
+    <string name="lv_ref_percentiles_inner" formatted="false">25e tot 75e percentiel</string>
+    <string name="lv_ref_percentiles_outer" formatted="false">5e tot 95e percentiel</string>
+    <string name="lv_ref_high" formatted="false">Hoge glucose</string>
+    <string name="lv_ref_low" formatted="false">Lage glucose</string>
+    <string name="lv_ref_legend" formatted="false">Legenda</string>
+    <string name="lv_ref_recorded_insulin" formatted="false">Geregistreerde insuline</string>
+    <string name="lv_ref_daily_average" formatted="false">Daggemiddelde</string>
+    <string name="lv_ref_glucose_short" formatted="false">Glucose</string>
+    <string name="lv_ref_insights_profile" formatted="false">Glucosetrends</string>
+    <string name="lv_ref_night" formatted="false">’s Nachts</string>
+    <string name="lv_ref_app" formatted="false">App</string>
+    <string name="lv_ref_version" formatted="false">Volledige softwareversie</string>
+    <string name="lv_ref_os" formatted="false">Versie besturingssysteem</string>
+    <string name="lv_ref_phone_model" formatted="false">Telefoonmodel</string>
+    <string name="lv_ref_dose_anchor_note" formatted="false">Spuit bij de glucosecurve of bovenaan als er geen CGM-gegevens in de buurt zijn.</string>
+</resources>

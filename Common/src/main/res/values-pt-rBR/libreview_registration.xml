@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">Registrar novamente o dispositivo Libre 2</string>
+    <string name="libreview_reregistering_libre2_device">Registrando novamente o dispositivo Libre 2…</string>
+    <string name="libreview_model_value">Modelo do aplicativo LibreView: %1$s</string>
+    <string name="libreview_uom_value">Unidades enviadas para o LibreView: %1$s</string>
+    <string name="libreview_region_value">Região do LibreView: %1$s</string>
+    <string name="libreview_identity_title">Identidade do dispositivo Libre 2</string>
+    <string name="libreview_identity_desc">Se selecionar Configurações, a cópia de segurança principal inclui a conexão salva ao LibreView e a identidade do dispositivo Libre 2. Use o arquivo separado apenas se restaurar sem essa cópia. Após uma nova instalação, digite o mesmo e-mail, restaure o arquivo antes de ativar o envio ou pedir um ID de conta e depois faça login.</string>
+    <string name="libreview_identity_already_present">Já existe uma identidade de dispositivo Libre 2 salva. Pode continuar a usá-la sem importar um arquivo separado.</string>
+    <string name="libreview_identity_upload_active">Após uma nova instalação, restaure o arquivo de identidade separado antes de ativar o envio.</string>
+    <string name="libreview_identity_export">Exportar identidade do Libre 2</string>
+    <string name="libreview_identity_import">Restaurar identidade do Libre 2</string>
+    <string name="libreview_identity_export_failed">Não há identidade salva para este e-mail ou não foi possível gravar o arquivo. Faça login e salve as configurações antes de exportar.</string>
+    <string name="libreview_identity_exported">Identidade salva. Mantenha o arquivo privado.</string>
+    <string name="libreview_identity_restored">Identidade do dispositivo restaurada. Ative o LibreView e faça login normalmente.</string>
+    <string name="libreview_identity_import_failed">Restauração recusada: conta incorreta, arquivo inválido, envio já ativo ou já existe outro ID de dispositivo. Após uma nova instalação, restaure antes da primeira conexão ao LibreView.</string>
+</resources>

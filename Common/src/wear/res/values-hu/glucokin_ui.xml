@@ -1,0 +1,17 @@
+<resources>
+    <string name="watch_accent_title">Óra kiemelőszíne</string>
+    <string name="watch_accent_blue">Kék</string>
+    <string name="watch_accent_mint">Menta</string>
+    <string name="watch_accent_violet">Ibolya</string>
+    <string name="watch_home_chart">Kezdőképernyő grafikonja</string>
+    <string name="watch_large_digits">Nagyobb mérési érték</string>
+    <string name="watch_reading_local">Közvetlenül az érzékelőről</string>
+    <string name="watch_reading_phone">Telefonról</string>
+    <string name="watch_ambient_digits">Nagyobb érték környezeti módban</string>
+    <string name="watch_ambient_age">A mérés óta eltelt idő sávja környezeti módban</string>
+    <string name="wear_ongoing_icon_title">Tevékenységikon a számlapon</string>
+    <string name="wear_ongoing_icon_normal">Normál ikon</string>
+    <string name="wear_ongoing_icon_value">Glükózérték</string>
+    <string name="wear_ongoing_icon_trend">Trendnyíl</string>
+    <string name="wear_ongoing_icon_combined">Érték és trendnyíl</string>
+</resources>

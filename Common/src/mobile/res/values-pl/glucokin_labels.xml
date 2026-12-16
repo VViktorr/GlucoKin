@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_widget_description">Widżet glukozy</string>
+    <string name="glucose_overlay_channel">Usługa %1$s</string>
+    <string name="glucose_overlay_description">Poziom glukozy</string>
+    <string name="glucose_overlay_notification">Nakładka %1$s</string>
+    <string name="glucose_overlay_service_running">Usługa jest uruchomiona</string>
+    <string name="garmin_ui_id">Identyfikator aplikacji na zegarku Garmin</string>
+    <string name="garmin_ui_length">Identyfikator musi mieć 32 znaki (obecna długość – %1$d).</string>
+    <string name="garmin_ui_failed">Nie udało się zmienić identyfikatora.</string>
+    <string name="garmin_ui_empty">Nic nie wybrano</string>
+    <string name="garmin_ui_ready">Pakiet SDK gotowy – %1$s</string>
+    <string name="garmin_ui_registered">Zarejestrowano – %1$s</string>
+    <string name="garmin_ui_yes">Tak</string>
+    <string name="garmin_ui_no">Nie</string>
+    <string name="garmin_ui_sent">Wysłano</string>
+    <string name="garmin_ui_unsent">Nie wysłano</string>
+    <string name="garmin_ui_received">Odebrano</string>
+    <string name="garmin_ui_unreceived">Nie odebrano</string>
+    <string name="garmin_ui_unknown">Brak informacji o stanie</string>
+    <string name="garmin_ui_status">Stan</string>
+</resources>

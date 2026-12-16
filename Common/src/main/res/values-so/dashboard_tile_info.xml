@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_info_action">Ku saabsan %1$s</string>
+    <string name="dashboard_info_converter">Wuxuu u kala beddelaa qiimaha gulukoosta mg/dL iyo mmol/L. Geli qiime labada goobood midkood.</string>
+    <string name="dashboard_info_tir">Boqolleyda waqtiga ay gulukoostu ku jirtay xadka la hiigsanayo muddada la doortay.</string>
+    <string name="dashboard_info_average">Celceliska akhrisyada gulukoosta muddada la doortay.</string>
+    <string name="dashboard_info_gmi">Tilmaamaha maaraynta gulukoosta oo laga qiyaasay celceliska gulukoosta dareemuhu cabbiray muddada la doortay.</string>
+    <string name="dashboard_info_median">Akhriska dhexda ku jira marka akhrisyada gulukoosta muddada la doortay loo kala hormariyo qiimahooda.</string>
+    <string name="dashboard_info_low_episodes">Tirada dhacdooyinka ka hooseeya xadka gulukoosta hoose muddada la doortay.</string>
+    <string name="dashboard_info_high_episodes">Tirada dhacdooyinka ka sarreeya xadka gulukoosta sare muddada la doortay.</string>
+    <string name="dashboard_tile_row">Saf %1$d</string>
+    <string name="dashboard_tile_move">Dhaqaaji</string>
+</resources>

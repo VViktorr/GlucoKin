@@ -1,0 +1,23 @@
+<resources>
+    <string name="sensor_card_actions">Ações do sensor</string>
+    <string name="sensor_card_make_primary">Definir como principal</string>
+    <string name="sensor_card_primary">Principal</string>
+    <string name="sensor_card_details">Detalhes do sensor</string>
+    <string name="sensor_card_serial">Número de série</string>
+    <string name="sensor_card_remaining">Tempo restante · %1$s</string>
+    <string name="sensor_card_pause">Pausar</string>
+    <string name="sensor_card_resume">Retomar</string>
+    <string name="system_glucose_reading_label">Glicose</string>
+    <string name="system_glucose_current_reading">Leitura atual</string>
+    <string name="sensor_log_full">Registro completo de conexão</string>
+    <string name="sensor_log_empty">Sem eventos de conexão</string>
+    <string name="glucose_converter_title">Conversor de glicose</string>
+    <string name="glucose_converter_dashboard_order">Ordem dos cartões do painel</string>
+    <string name="dashboard_glucose_chart_history_dots">Mostrar histórico do sensor como pontos</string>
+    <string name="chart_scale_limits_title">Limites da escala</string>
+    <string name="chart_scale_limits_description">Valores mínimo e máximo apresentados, mesmo com escala automática. Arraste os valores à esquerda na vertical para ajustar a escala.</string>
+    <string name="app_font_title">Fonte do aplicativo</string>
+    <string name="app_font_system">Sistema</string>
+    <string name="widget_font_title">Fonte do widget</string>
+    <string name="font_licenses_title">Licenças das fontes</string>
+</resources>

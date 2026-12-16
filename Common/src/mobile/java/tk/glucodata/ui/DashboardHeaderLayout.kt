@@ -1,8 +1,5 @@
 package tk.glucodata.ui
 
-import tk.glucodata.ui.designsystem.LocalSkin
-import tk.glucodata.ui.designsystem.sensorElapsedColor
-
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
@@ -289,8 +286,6 @@ internal fun DashboardSensorPanel(
     /** Null hides the reading-age counter. */
     readingMillis: Long?,
     sensorEndTimeMs: Long,
-    containerColor: Color,
-    contentColor: Color,
     shape: Shape,
     modifier: Modifier = Modifier,
     bluetoothRssi: Int? = null,
@@ -314,12 +309,14 @@ internal fun DashboardSensorPanel(
     val warmupText = if (warmingUp) {
         stringResource(R.string.dashboard_sensor_ready_in_minutes, ((warmupRemainingMs + 59_999L) / 60_000L).toInt())
     } else null
+    val bar = sensorBarColors(warmingUp = warmingUp)
+    val contentColor = bar.content
     Card(
         modifier = modifier.height(DashboardBarHeight),
         border = tk.glucodata.ui.designsystem.contentBorder(),
         elevation = CardDefaults.cardElevation(defaultElevation = tk.glucodata.ui.designsystem.contentShadow()),
         colors = CardDefaults.cardColors(
-            containerColor = if (warmingUp) MaterialTheme.colorScheme.errorContainer else containerColor,
+            containerColor = bar.remaining,
             contentColor = contentColor,
         ),
         shape = shape
@@ -353,13 +350,8 @@ internal fun DashboardSensorPanel(
                 }
             }
         }
-        val scheme = MaterialTheme.colorScheme
-        val skin = LocalSkin.current
-        val elapsedColor = remember(scheme, skin, warmingUp, containerColor, contentColor) {
-            scheme.sensorElapsedColor(if (warmingUp) scheme.errorContainer else containerColor, contentColor, skin)
-        }
         val elapsedProgress = if (warmingUp) 1f - warmupRemainingMs.toFloat() / GEN1_WARMUP_MS else progress
-        Box(Modifier.fillMaxSize().sensorElapsedOverlay(elapsedProgress, elapsedColor)) {
+        Box(Modifier.fillMaxSize().sensorElapsedOverlay(elapsedProgress, bar.elapsed)) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -395,7 +387,7 @@ internal fun DashboardSensorPanel(
                                 compactSignal -> compactLabel
                                 else -> MaterialTheme.typography.labelMedium
                             },
-                            color = contentColor.copy(alpha = 0.7f)
+                            color = contentColor
                         )
                     }
                 }
@@ -448,13 +440,13 @@ internal fun DashboardSensorPanel(
                                     // Turns faster as the last hours run out.
                                     val duration = (500 + (1500 * (hoursRemaining / 24f))).toInt().coerceAtLeast(500)
                                     AnimatedHourglassIcon(
-                                        color = contentColor.copy(alpha = 0.8f),
+                                        color = contentColor,
                                         modifier = Modifier.size(SensorPanelIconSize),
                                         cycleDuration = duration
                                     )
                                 } else {
                                     CustomCalendarIcon(
-                                        color = contentColor.copy(alpha = 0.6f),
+                                        color = contentColor,
                                         modifier = Modifier
                                             .size(SensorPanelIconSize)
                                             .padding(SensorPanelDrawnIconInset),
@@ -477,7 +469,7 @@ internal fun DashboardSensorPanel(
                             compactSignal -> compactLabel
                             else -> MaterialTheme.typography.labelMedium
                         },
-                        color = contentColor.copy(alpha = 0.85f),
+                        color = contentColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = modifier,

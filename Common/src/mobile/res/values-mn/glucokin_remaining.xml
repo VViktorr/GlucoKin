@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_glucose_capsule_layout">Төлөвийн тэмдгийн байрлал</string>
+    <string name="system_glucose_capsule_settings">Төлөвийн тэмдэг</string>
+    <string name="system_glucose_content_body">Үндсэн агуулга</string>
+    <string name="system_glucose_content_caption">Тайлбар</string>
+    <string name="system_glucose_content_header">Гарчиг</string>
+    <string name="system_glucose_content_label">Глюкоз шошгыг харуулах</string>
+    <string name="system_glucose_content_label_desc">Заалтад товч тайлбар нэмнэ.</string>
+    <string name="system_glucose_content_live_note">Зөвхөн энэ мэдэгдэлд үйлчилнэ. Дэлгэхэд үндсэн бичвэр, хоосон бол тайлбар харагдана. Android байрлалыг тогтоож бичвэрийг богиносгож болно. Аппын таних тэмдэг харагдсан хэвээр байж болно.</string>
+    <string name="system_glucose_content_metric">Үндсэн агуулга</string>
+    <string name="system_glucose_content_metric_note">Live Update-тай ижил тохиргоотой. Үндсэн агуулга нь Android 17+ дээр MetricStyle үзүүлэлт, энгийн горимд дэлгэсэн бичвэр байна. MetricStyle хоёр талбарыг заавал шаарддаг тул хоосон үзүүлэлт эсвэл тайлбарыг зураасаар орлуулна. Android үсгийн хэмжээ, байрлалыг тогтооно.</string>
+    <string name="system_glucose_content_position">Харуулах байрлал</string>
+    <string name="system_glucose_content_section">Мэдэгдлийн агуулга</string>
+    <string name="system_glucose_content_time">Хэмжсэн цагийг харуулах</string>
+    <string name="system_glucose_content_time_desc">Мэдэгдлийг шинэчилсэн цаг биш, хэмжилт хийсэн цаг.</string>
+    <string name="system_glucose_content_trend">Хандлагын сум харуулах</string>
+    <string name="system_glucose_content_trend_desc">Глюкозын өөрчлөлтийн чиглэл. Хандлага тодорхойгүй бол хэвтээ сум харуулахгүй.</string>
+    <string name="system_glucose_content_unit">Нэгж харуулах</string>
+    <string name="system_glucose_content_unit_desc">Сонгосон нэгжээр: mg/dL · mmol/L.</string>
+    <string name="system_glucose_content_value">Глюкозын утга харуулах</string>
+    <string name="system_glucose_content_value_desc">Мэдэгдэл дэх одоогийн заалт. Төлөвийн тэмдэг өөрчлөгдөхгүй.</string>
+    <string name="system_glucose_layout_arrow_value">Суман дүрс ба утгын бичвэр: → 108</string>
+    <string name="system_glucose_layout_value_arrow">Утгын дүрс ба суман бичвэр: 108 →</string>
+    <string name="system_glucose_live_summary">Android 16+: глюкозын мэдэгдэл ба төлөвийн тэмдгийг идэвхжүүлнэ. Android 17+ дээр MetricStyle автоматаар ажиллана.</string>
+    <string name="system_glucose_live_title">Live Update</string>
+    <string name="system_glucose_metric_summary">Android 17+: глюкозыг системийн үзүүлэлтийн загвараар харуулна.</string>
+    <string name="system_glucose_metric_title">MetricStyle</string>
+    <string name="system_glucose_notification_note">Хөвөгч цонхноос хамаарахгүй. Android 17+ дээр Live Update ба автомат MetricStyle нь ижил агуулга, тэмдгийн тохиргоотой. MetricStyle ажиллахгүй бол Live Update тохиргоог хадгална. Систем онцлох эсэхийг шийднэ. Шинэ өгөгдөлгүй бол энгийн мэдэгдэл гарна.</string>
+    <string name="system_glucose_notification_permission">Live Update системийн тохиргоо</string>
+    <string name="system_glucose_notification_section">Глюкозын системийн мэдэгдэл</string>
+</resources>

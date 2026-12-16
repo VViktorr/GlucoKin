@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">Dib u diiwaangeli qalabka Libre 2</string>
+    <string name="libreview_reregistering_libre2_device">Dib ayaa loo diiwaangelinayaa qalabka Libre 2…</string>
+    <string name="libreview_model_value">Nooca abka LibreView: %1$s</string>
+    <string name="libreview_uom_value">Halbeegyada loo diray LibreView: %1$s</string>
+    <string name="libreview_region_value">Gobolka LibreView: %1$s</string>
+    <string name="libreview_identity_title">Aqoonsiga qalabka Libre 2</string>
+    <string name="libreview_identity_desc">Marka aad doorato Dejinta, kaydka ugu weyn waxaa ku jira xiriirka LibreView ee la kaydiyey iyo aqoonsiga qalabka Libre 2. Faylka gaarka ah isticmaal keliya markaad soo celinayso xogta adigoon adeegsan kaydkaas. Rakibid cusub ka dib, geli isla cinwaanka iimaylka, soo celi faylka ka hor intaadan hawlgelin dirista xogta ama codsan aqoonsiga koontada, dabadeed gal koontada.</string>
+    <string name="libreview_identity_already_present">Aqoonsiga qalabka Libre 2 hore ayaa loo kaydiyey. Waad sii isticmaali kartaa adigoon soo dejin fayl gaar ah.</string>
+    <string name="libreview_identity_upload_active">Rakibid cusub ka dib, soo celi faylka aqoonsiga ee gaarka ah ka hor intaadan hawlgelin dirista xogta.</string>
+    <string name="libreview_identity_export">Dhoofi aqoonsiga Libre 2</string>
+    <string name="libreview_identity_import">Soo celi aqoonsiga Libre 2</string>
+    <string name="libreview_identity_export_failed">Aqoonsi looma kaydin iimaylkan ama faylka lama qori karin. Gal koontada oo kaydi dejinta ka hor dhoofinta.</string>
+    <string name="libreview_identity_exported">Aqoonsiga waa la kaydiyey. Faylka sir ka dhig.</string>
+    <string name="libreview_identity_restored">Aqoonsiga qalabka waa la soo celiyey. Hawlgeli LibreView oo u gal sidii caadiga ahayd.</string>
+    <string name="libreview_identity_import_failed">Soo celinta waa la diiday: koonto khaldan, fayl aan sax ahayn, dirista xogta oo hore loo hawlgeliyey ama aqoonsi qalab kale oo jira. Rakibid cusub ka dib, soo celi ka hor xiriirka ugu horreeya ee LibreView.</string>
+</resources>

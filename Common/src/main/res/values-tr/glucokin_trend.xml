@@ -1,0 +1,35 @@
+<resources>
+    <string name="broadcast_computed_trend_desc">Sensör yerine uygulamanın eğilimini kullan</string>
+    <string name="broadcast_computed_trend_title">Uygulama eğilimini yayınla</string>
+    <string name="current_trend_auto">Otomatik (önceki gibi)</string>
+    <string name="current_trend_delta">Gösterilen değişimle eşleştir (Δ)</string>
+    <string name="current_trend_method">Geçerli eğilim hesabı</string>
+    <string name="current_trend_smoothed">Yumuşatılmış</string>
+    <string name="current_trend_window">Eğilim aralığı</string>
+    <string name="dashboard_sensor_ready_in_minutes">Sensör %1$d dk sonra hazır</string>
+    <string name="libre2_confirmed_start">Gerçek sensör başlangıcı</string>
+    <string name="libre2_reconnect_profile">BLE yeniden bağlanma stratejisi</string>
+    <string name="libre2_reconnect_profile_hint">Strateji değişince bu sensör bu cihazda yeniden bağlanır.</string>
+    <string name="libre2_select_start">Tarih ve saati ayarla</string>
+    <string name="libre2_start_in_future">Sensör başlangıcı gelecekte olamaz.</string>
+    <string name="libre2_wear_scan_hint">Bitişi tahmin etmek için etkinleştirme zamanını ayarlayıp sensörü en az bir gün kullandıktan sonra tarayın. Daha geç tarama tahmini iyileştirir.</string>
+    <string name="libre3_reading_above">%1$d mg/dL üzerinde</string>
+    <string name="libre3_reading_below">%1$d mg/dL altında</string>
+    <string name="libre3_reading_condition">Ölçüm yok (sensör durumu %1$d)</string>
+    <string name="libre3_reading_ended">Nominal kullanım süresi aşıldı</string>
+    <string name="libre3_reading_missing">Ölçüm yok</string>
+    <string name="libre3_reading_quality">Ölçüm yok (veri kalitesi)</string>
+    <string name="libre3_reading_warmup">Isınıyor (%1$d dk kaldı)</string>
+    <string name="libreview_send_unconfirmed">LibreView 30 saniye içinde onay vermedi.</string>
+    <string name="sensor_log_latest">Son kayıtlar ↓</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="wear_app_update_available">Güncelleme mevcut · %1$s</string>
+    <string name="wear_app_update_confirm">Kurulumu saatinizde onaylayın.</string>
+    <string name="wear_app_update_installer_unavailable">Saat yükleyiciyi açamazsa Wi-Fi üzerinden ADB ile güncelleyin.</string>
+    <string name="wear_app_update_no_watch">Bu güncelleme özelliğine sahip erişilebilir saat yok.</string>
+    <string name="wear_app_update_send">Saati güncelle</string>
+    <string name="wear_app_update_sent">Kontrol istendi. Sonucu saatinizde Uygulama güncellemeleri bölümünde görün.</string>
+    <string name="wear_glucose_desc_arrow">Eğilim oku</string>
+    <string name="wear_glucose_desc_both">Değer ve eğilim oku</string>
+    <string name="wear_glucose_desc_value">Glikoz değeri</string>
+</resources>

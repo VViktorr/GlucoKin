@@ -1,0 +1,17 @@
+<resources>
+    <string name="watch_accent_title">Acento del reloj</string>
+    <string name="watch_accent_blue">Azul</string>
+    <string name="watch_accent_mint">Menta</string>
+    <string name="watch_accent_violet">Violeta</string>
+    <string name="watch_home_chart">Gráfico de inicio</string>
+    <string name="watch_large_digits">Lectura más grande</string>
+    <string name="watch_reading_local">Del sensor directamente</string>
+    <string name="watch_reading_phone">Del teléfono</string>
+    <string name="watch_ambient_digits">Lectura más grande en modo ambiente</string>
+    <string name="watch_ambient_age">Barra de antigüedad de la lectura en modo ambiente</string>
+    <string name="wear_ongoing_icon_title">Icono de actividad en la esfera</string>
+    <string name="wear_ongoing_icon_normal">Icono estándar</string>
+    <string name="wear_ongoing_icon_value">Valor de glucosa</string>
+    <string name="wear_ongoing_icon_trend">Flecha de tendencia</string>
+    <string name="wear_ongoing_icon_combined">Valor y flecha de tendencia</string>
+</resources>

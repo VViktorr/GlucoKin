@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_style_libreview" formatted="false">LibreView загвар</string>
+    <string name="lv_report_no_data" formatted="false">Сонгосон тайлангийн хугацаанд глюкозын өгөгдөл алга.</string>
+    <string name="lv_report_no_data_short" formatted="false">Өгөгдөл алга</string>
+    <string name="lv_report_title" formatted="false">AGP тайлан</string>
+    <string name="lv_report_snapshot" formatted="false">Тойм</string>
+    <string name="lv_report_daily_trends" formatted="false">Өдрийн хандлага</string>
+    <string name="lv_report_statistics" formatted="false">ГЛЮКОЗЫН СТАТИСТИК</string>
+    <string name="lv_report_ranges" formatted="false">ГЛЮКОЗЫН МУЖ</string>
+    <string name="lv_report_coverage" formatted="false">Мэдрэгчийн идэвхтэй хугацааны тооцоо</string>
+    <string name="lv_report_readings" formatted="false">Глюкозын заалт</string>
+    <string name="lv_report_mean" formatted="false">Дундаж глюкоз</string>
+    <string name="lv_report_variability" formatted="false">Глюкозын хэлбэлзэл (CV)</string>
+    <string name="lv_report_target" formatted="false">Зорилтот муж</string>
+    <string name="lv_report_thresholds" formatted="false">Босго утгыг аппын тохиргооноос авна.</string>
+    <string name="lv_report_very_high" formatted="false">Маш өндөр</string>
+    <string name="lv_report_high" formatted="false">Өндөр</string>
+    <string name="lv_report_low" formatted="false">Бага</string>
+    <string name="lv_report_very_low" formatted="false">Маш бага</string>
+    <string name="lv_report_profile" formatted="false">Амбулаторийн глюкозын профайл (AGP)</string>
+    <string name="lv_report_percentiles" formatted="false">Хоногийн 15 минутын интервал бүрийн медиан (50%), 25–75% ба 5–95% перцентиль.</string>
+    <string name="lv_report_daily_profiles" formatted="false">Глюкозын өдрийн профайл</string>
+    <string name="lv_report_last_14" formatted="false">Сонгосон хугацааны сүүлийн 14 хүртэлх хуанлийн өдөр.</string>
+    <string name="lv_report_footer" formatted="false">GlucoKin | Тайланг глюкозын заалт болон тэмдэглэлийн бүртгэлээр үүсгэв.</string>
+    <string name="lv_report_method" formatted="false">Мужийн хувь нь нийт заалтад эзлэх хувь юм. Өдрийн хугацааг 24 цагт шилжүүлэн тооцов. Хоосон зайг нөхөөгүй.</string>
+    <string name="lv_report_glucose" formatted="false">Глюкоз</string>
+    <string name="lv_report_above" formatted="false">Зорилтоос дээш</string>
+    <string name="lv_report_below" formatted="false">Зорилтоос доош</string>
+    <string name="lv_report_low_events" formatted="false">Глюкоз буурсан тохиолдол</string>
+    <string name="lv_report_event_count" formatted="false">Тохиолдлын тоо</string>
+    <string name="lv_report_median_duration" formatted="false">Үргэлжилсэн хугацааны медиан</string>
+    <string name="lv_report_sensor_use" formatted="false">Мэдрэгчийн хэрэглээ</string>
+    <string name="lv_report_days_with_data" formatted="false">Өгөгдөлтэй өдөр</string>
+    <string name="lv_report_journal" formatted="false">БҮРТГЭСЭН НҮҮРС УС БА ИНСУЛИН</string>
+    <string name="lv_report_carbs" formatted="false">Бүртгэсэн нүүрс ус (г/өдөр)</string>
+    <string name="lv_report_insulin" formatted="false">Бүртгэсэн инсулин (нэгж/өдөр)</string>
+    <string name="lv_report_units" formatted="false">нэгж</string>
+    <string name="lv_report_journal_note" formatted="false">Зөвхөн бүртгэсэн хэмжээг оруулав. Бүртгэлгүй бол хэрэглээ эсвэл тун тэг гэсэн үг биш.</string>
+    <string name="lv_report_journal_note_2" formatted="false">Нийт хэмжээг сонгосон хоногийн тоонд хувааж өдрийн хэмжээг гаргасан. Энэ нь эмчилгээний зөвлөмж биш.</string>
+    <string name="lv_report_two_hour" formatted="false">ХОЁР ЦАГ ТУТМЫН ДУНДАЖ ГЛЮКОЗ</string>
+    <string name="lv_report_recorded_trends" formatted="false">ХОЁР ЦАГААР БҮЛЭГЛЭСЭН ӨДРИЙН БҮРТГЭЛ</string>
+    <string name="lv_group_insights" formatted="false">Глюкозын өөрчлөлтийн шинжилгээ</string>
+    <string name="lv_group_weekly" formatted="false">Долоо хоногийн тойм</string>
+    <string name="lv_group_monthly" formatted="false">Сарын тойм</string>
+    <string name="lv_group_daily_log" formatted="false">Өдрийн тэмдэглэл</string>
+    <string name="lv_group_meals" formatted="false">Хооллох үеийн глюкозын өөрчлөлт</string>
+    <string name="lv_group_device" formatted="false">Төхөөрөмжийн дэлгэрэнгүй мэдээлэл</string>
+    <string name="lv_groups_title" formatted="false">PDF тайлангийн бүлгүүд</string>
+    <string name="lv_groups_all" formatted="false">Бүгдийг сонгох</string>
+    <string name="lv_groups_clear" formatted="false">Сонголтыг арилгах</string>
+    <string name="lv_groups_choose" formatted="false">Дор хаяж нэг бүлэг сонгоно уу.</string>
+    <string name="lv_groups_pdf_only" formatted="false">PDF: хуанлийн өдөр ба AGP стандарт муж (54/70/180/250 mg/dL). Аппын зорилт өөрчлөгдөхгүй.</string>
+    <string name="lv_groups_day_parts" formatted="false">ГЛЮКОЗ ХОНОГИЙН ЦАГААР</string>
+    <string name="lv_groups_observations" formatted="false">АЖИГЛАЛТ</string>
+    <string name="lv_groups_no_observations" formatted="false">Энэ хугацаанд нэмэлт ажиглалт алга.</string>
+    <string name="lv_groups_mean_short" formatted="false">Дундаж</string>
+    <string name="lv_groups_lows_short" formatted="false">Бага утгууд</string>
+    <string name="lv_groups_markers" formatted="false">Графикийн дээд тэмдэглэгээ: нил ягаан нь инсулин, улбар шар нь нүүрс усны бүртгэл.</string>
+    <string name="lv_groups_hourly_totals" formatted="false">Цаг бүрийн багана: дээд ба доод утга, бүртгэсэн инсулин ба нүүрс усны нийлбэр. Өгөгдөлгүй: -.</string>
+    <string name="lv_groups_max" formatted="false">Их</string>
+    <string name="lv_groups_min" formatted="false">Бага</string>
+    <string name="lv_groups_meal_method" formatted="false">Бүртгэсэн хоолны өмнөх болон 1, 2, 3 цагийн дараах дундаж глюкоз.</string>
+    <string name="lv_groups_meal_table" formatted="false">Өдрийн дундаж: хоолны өмнө / 1 цагийн дараа</string>
+    <string name="lv_groups_meal_missing" formatted="false">Зөвхөн нүүрс усны бүртгэл. 15 минутын доторх хамгийн ойрын CGM заалт. Хэмжилтгүй: -.</string>
+    <string name="lv_groups_morning" formatted="false">Өглөө</string>
+    <string name="lv_groups_midday" formatted="false">Үд</string>
+    <string name="lv_groups_evening" formatted="false">Орой</string>
+    <string name="lv_groups_night" formatted="false">Шөнө</string>
+    <string name="lv_groups_app_version" formatted="false">Аппын хувилбар</string>
+    <string name="lv_groups_phone" formatted="false">Утас</string>
+    <string name="lv_groups_data_sources" formatted="false">СОНГОСОН ТҮҮХ ДЭХ МЭДРЭГЧИЙН ДУГААРУУД</string>
+    <string name="lv_match_days" formatted="false">Хоног</string>
+    <string name="lv_match_generated" formatted="false">Үүсгэсэн</string>
+    <string name="lv_match_page" formatted="false">Хуудас</string>
+    <string name="lv_match_time_ranges" formatted="false">Муж тус бүрд байсан хугацаа</string>
+    <string name="lv_match_metrics" formatted="false">Глюкозын үнэлгээний үзүүлэлтүүд</string>
+    <string name="lv_match_gmi" formatted="false">Глюкозын удирдлагын үзүүлэлт (GMI)</string>
+    <string name="lv_match_agp_explanation" formatted="false">AGP нь тайлангийн хугацааны глюкозын утгуудыг нэгтгэж, медиан (50%) болон бусад перцентилийг нэг хоногийн цагийн тэнхлэг дээр харуулна.</string>
+    <string name="lv_match_daily_explanation" formatted="false">Өдрийн профайл бүр шөнө дундаас дараагийн шөнө дунд хүртэл үргэлжилнэ. Огноо зүүн дээд буланд байна.</string>
+    <string name="lv_match_carbs" formatted="false">Нүүрс ус</string>
+    <string name="lv_match_insulin" formatted="false">Инсулин</string>
+    <string name="lv_match_recorded_average" formatted="false">Бүртгэлтэй өдрүүдийн дундаж.</string>
+    <string name="lv_match_comments" formatted="false">Тайлбар</string>
+    <string name="lv_match_missing_insulin" formatted="false">Инсулин бүртгээгүй өдөр:</string>
+    <string name="lv_match_missing_carbs" formatted="false">Нүүрс ус бүртгээгүй өдөр:</string>
+    <string name="lv_match_no_scan_log" formatted="false">Апп нь скан хийсэн болон үзсэн түүхийг хадгалдаггүй.</string>
+    <string name="lv_match_settings" formatted="false">Тохиргоо</string>
+    <string name="lv_match_clinical_thresholds" formatted="false">Маш бага / маш өндөр утгын босго</string>
+    <string name="lv_match_method" formatted="false">Эх сурвалж: аппын глюкозын заалт ба тэмдэглэл. AGP муж 54/70/180/250 mg/dL. Скан хийсэн түүх байхгүй.</string>
+    <string name="lv_match_mean_duration" formatted="false">Үргэлжилсэн дундаж хугацаа</string>
+    <string name="lv_match_scans_per_day" formatted="false">Өдөрт скан хийсэн/үзсэн дундаж тоо</string>
+    <string name="lv_match_goal" formatted="false">Зорилт:</string>
+    <string name="lv_match_standard_targets" formatted="false">1/2-р хэлбэрийн стандарт зорилт</string>
+    <string name="lv_ref_dob" formatted="false">Төрсөн огноо:</string>
+    <string name="lv_ref_coverage" formatted="false">Мэдрэгч идэвхтэй байсан хугацаа</string>
+    <string name="lv_ref_standard" formatted="false">1 эсвэл 2-р хэлбэрийн чихрийн шижингийн зорилт</string>
+    <string name="lv_ref_mean" formatted="false">Дундаж глюкоз</string>
+    <string name="lv_ref_variability" formatted="false">Глюкозын хэлбэлзэл</string>
+    <string name="lv_ref_cv" formatted="false">Хувиар илэрхийлсэн вариацын коэффициент (CV)</string>
+    <string name="lv_ref_range" formatted="false">Зорилтот муж</string>
+    <string name="lv_ref_range_short" formatted="false">Муж</string>
+    <string name="lv_ref_agp" formatted="false">AGP нь тайлангийн хугацааны глюкозын утгуудыг нэгтгэж, медиан (50%) болон бусад перцентилийг нэг хоногийн цагийн тэнхлэг дээр харуулна.</string>
+    <string name="lv_ref_daily" formatted="false">Өдрийн профайл бүр шөнө дундаас дараагийн шөнө дунд хүртэл үргэлжилнэ. Огноо зүүн дээд буланд байна.</string>
+    <string name="lv_ref_median" formatted="false">Медиан</string>
+    <string name="lv_ref_percentiles_inner" formatted="false">25-аас 75 хүртэлх перцентиль</string>
+    <string name="lv_ref_percentiles_outer" formatted="false">5-аас 95 хүртэлх перцентиль</string>
+    <string name="lv_ref_high" formatted="false">Өндөр глюкоз</string>
+    <string name="lv_ref_low" formatted="false">Бага глюкоз</string>
+    <string name="lv_ref_legend" formatted="false">Тэмдэглэгээ</string>
+    <string name="lv_ref_recorded_insulin" formatted="false">Бүртгэсэн инсулин</string>
+    <string name="lv_ref_daily_average" formatted="false">Өдрийн дундаж</string>
+    <string name="lv_ref_glucose_short" formatted="false">Глюкоз</string>
+    <string name="lv_ref_insights_profile" formatted="false">Глюкозын хандлага</string>
+    <string name="lv_ref_night" formatted="false">Шөнийн цагаар</string>
+    <string name="lv_ref_app" formatted="false">Апп</string>
+    <string name="lv_ref_version" formatted="false">Програмын бүрэн хувилбар</string>
+    <string name="lv_ref_os" formatted="false">Үйлдлийн системийн хувилбар</string>
+    <string name="lv_ref_phone_model" formatted="false">Ухаалаг утасны загвар</string>
+    <string name="lv_ref_dose_anchor_note" formatted="false">Тариурыг глюкозын муруйн ойролцоо харуулна. Ойролцоо CGM өгөгдөл байхгүй бол дээд талд байрлана.</string>
+</resources>

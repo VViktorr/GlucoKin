@@ -222,12 +222,8 @@ fun DashboardCombinedHeader(
     // Determine Colors based on logic
     // Glucose: primary tonal surface with a very light range tint when fresh data is out of range.
     val heroPalette = areaPalette(Area.HERO)
-    val barsPalette = areaPalette(Area.BARS)
     val glucoseBaseContainerColor = heroPalette.primaryContainer
     val glucoseContentColor = heroPalette.onPrimaryContainer
-
-    val sensorContainerColor = barsPalette.primaryContainer
-    val sensorContentColor = barsPalette.onPrimaryContainer
 
     // 1. Resolve Values using shared logic (with calibration if active)
     val refreshRevision by UiRefreshBus.revision.collectAsStateWithLifecycle(initialValue = 0L)
@@ -592,8 +588,6 @@ fun DashboardCombinedHeader(
                     sensorEndTimeMs = sensorEndTimeMs,
                     warmupStartMs = sensorWarmupStartMs,
                     bluetoothRssi = sensorBluetoothRssi.takeUnless { isCloneSource },
-                    containerColor = sensorContainerColor,
-                    contentColor = sensorContentColor,
                     shape = sensorShape,
                     modifier = modifier
                 )
@@ -2267,7 +2261,8 @@ fun SignalQualityIndicator(
     noiseLevel: Float, // Error Variance from Poly Fit
     modifier: Modifier = Modifier,
     iconSize: Dp = SensorPanelIconSize,
-    iconGap: Dp = SensorPanelIconGap
+    iconGap: Dp = SensorPanelIconGap,
+    valueColor: Color? = null,
 ) {
     // Color thresholds (Standard xDrip 0-200+ scale)
     // <10: Clean (Green), 10-25: Light (Lt Green), 25-60: Medium (Amber), >60: Heavy (Red)
@@ -2345,7 +2340,7 @@ fun SignalQualityIndicator(
         Text(
             text = String.format(java.util.Locale.getDefault(), "%.1f", noiseLevel),
             style = MaterialTheme.typography.labelSmall,
-            color = color.copy(alpha = 0.9f)
+            color = valueColor ?: color.copy(alpha = 0.9f)
         )
     }
 }
@@ -2447,6 +2442,7 @@ internal fun SignalQualityAndReadingAgeRow(
             if (noiseLevel > 0f) {
                 SignalQualityIndicator(
                     noiseLevel = noiseLevel,
+                    valueColor = contentColor,
                     modifier = Modifier
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
@@ -2484,8 +2480,8 @@ internal fun SignalQualityAndReadingAgeRow(
                 tk.glucodata.ui.util.SensorReadingAgeLabel(
                     readingMillis = readingMillis,
                     // Match the lifetime calendar's tint.
-                    iconTint = contentColor.copy(alpha = 0.6f),
-                    textColor = contentColor.copy(alpha = 0.75f),
+                    iconTint = contentColor,
+                    textColor = contentColor,
                     textStyle = counterStyle,
                     iconSize = readingAgeIconSize,
                     iconGap = SIGNAL_AGE_CLOCK_GAP

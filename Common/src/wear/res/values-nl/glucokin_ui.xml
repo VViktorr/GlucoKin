@@ -1,0 +1,17 @@
+<resources>
+    <string name="watch_accent_title">Accentkleur horloge</string>
+    <string name="watch_accent_blue">Blauw</string>
+    <string name="watch_accent_mint">Mint</string>
+    <string name="watch_accent_violet">Violet</string>
+    <string name="watch_home_chart">Startgrafiek</string>
+    <string name="watch_large_digits">Grotere meetwaarde</string>
+    <string name="watch_reading_local">Direct van sensor</string>
+    <string name="watch_reading_phone">Van telefoon</string>
+    <string name="watch_ambient_digits">Grotere meetwaarde in omgevingsmodus</string>
+    <string name="watch_ambient_age">Balk voor ouderdom van de meting in omgevingsmodus</string>
+    <string name="wear_ongoing_icon_title">Activiteitspictogram op wijzerplaat</string>
+    <string name="wear_ongoing_icon_normal">Standaardpictogram</string>
+    <string name="wear_ongoing_icon_value">Glucosewaarde</string>
+    <string name="wear_ongoing_icon_trend">Trendpijl</string>
+    <string name="wear_ongoing_icon_combined">Waarde en trendpijl</string>
+</resources>

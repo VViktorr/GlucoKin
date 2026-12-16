@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="QRmirror" formatted="false"><![CDATA[<h1>Spegling via QR</h1><p>Öppna vänstermenyn → Foto på den andra telefonen och skanna QR-koden för att konfigurera den andra sidan av speglingen.</p><p>Vänstra mittmenyn → Spegling → Automatisk QR skapar båda sidor av anslutningen så att alla uppgifter kan skickas till den andra telefonen.</p><p>Om du skapar för många anslutningar av misstag kan du trycka på en anslutning, välja Ändra och sedan Ta bort.</p><p>För manuell konfiguration av ena sidan väljer du vänstra mittmenyn → Spegling → Lägg till anslutning → QR. Skanna sedan koden på den andra telefonen.</p>]]></string>
+    <string name="system_glucose_capsule_layout">Brickans layout</string>
+    <string name="system_glucose_capsule_settings">Statusbricka</string>
+    <string name="system_glucose_content_body">Huvudinnehåll</string>
+    <string name="system_glucose_content_caption">Bildtext</string>
+    <string name="system_glucose_content_header">Rubrik</string>
+    <string name="system_glucose_content_label">Visa etiketten Glukos</string>
+    <string name="system_glucose_content_label_desc">Lägg till en kort beskrivning av värdet.</string>
+    <string name="system_glucose_content_live_note">Gäller bara denna avisering. När den utökas visas huvudtexten eller, om den är tom, bildtexten. Android bestämmer placeringen och kan korta texten. Appens identitet kan förbli synlig.</string>
+    <string name="system_glucose_content_metric">Huvudinnehåll</string>
+    <string name="system_glucose_content_metric_note">Gemensamma inställningar för Live Update. Huvudinnehållet är mätvärdet i MetricStyle på Android 17+ och den utökade texten i standardläget. MetricStyle kräver båda fälten och ersätter tomma mätvärden eller bildtexter med ett streck. Android styr textstorlek och placering.</string>
+    <string name="system_glucose_content_position">Placering</string>
+    <string name="system_glucose_content_section">Aviseringens innehåll</string>
+    <string name="system_glucose_content_time">Visa mättid</string>
+    <string name="system_glucose_content_time_desc">Tiden för mätningen, inte när aviseringen uppdaterades.</string>
+    <string name="system_glucose_content_trend">Visa trendpil</string>
+    <string name="system_glucose_content_trend_desc">Glukosens ändringsriktning. Okänd trend visas inte som en vågrät pil.</string>
+    <string name="system_glucose_content_unit">Visa enhet</string>
+    <string name="system_glucose_content_unit_desc">Enligt vald enhet: mg/dL · mmol/L.</string>
+    <string name="system_glucose_content_value">Visa glukosvärde</string>
+    <string name="system_glucose_content_value_desc">Aktuellt värde i aviseringen. Statusbrickan påverkas inte.</string>
+    <string name="system_glucose_layout_arrow_value">Pilikon och värde som text: → 108</string>
+    <string name="system_glucose_layout_value_arrow">Värdeikon och pil som text: 108 →</string>
+    <string name="system_glucose_live_summary">Android 16+: aktivera glukosavisering och statusbricka. Automatiskt MetricStyle på Android 17+.</string>
+    <string name="system_glucose_live_title">Live Update</string>
+    <string name="system_glucose_metric_summary">Android 17+: visa glukos med systemets mall för mätvärden.</string>
+    <string name="system_glucose_metric_title">MetricStyle</string>
+    <string name="system_glucose_notification_note">Oberoende av det flytande fönstret. Live Update och automatiskt MetricStyle på Android 17+ delar innehåll och brickinställningar. Vid fel på MetricStyle behåller Live Update inställningarna. Systemet styr framhävningen. Utan nya data återgår aviseringen till normalläget.</string>
+    <string name="system_glucose_notification_permission">Systeminställningar för Live Update</string>
+    <string name="system_glucose_notification_section">Systemavisering för glukos</string>
+</resources>

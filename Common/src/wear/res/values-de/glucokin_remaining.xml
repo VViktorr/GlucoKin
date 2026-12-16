@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_journal_pending">Warten auf das Telefon</string>
+    <string name="wear_multi_sensor_arrow_complication">Mehrere Sensoren: Werte + Pfeile</string>
+    <string name="wear_multi_sensor_complication">Werte mehrerer Sensoren</string>
+</resources>

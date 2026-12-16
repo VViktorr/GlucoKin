@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">Libre 2 cihazını yeniden kaydet</string>
+    <string name="libreview_reregistering_libre2_device">Libre 2 cihazı yeniden kaydediliyor…</string>
+    <string name="libreview_model_value">LibreView uygulama modeli: %1$s</string>
+    <string name="libreview_uom_value">LibreView’a gönderilen birimler: %1$s</string>
+    <string name="libreview_region_value">LibreView bölgesi: %1$s</string>
+    <string name="libreview_identity_title">Libre 2 cihaz kimliği</string>
+    <string name="libreview_identity_desc">Ayarlar seçildiğinde ana yedek, kayıtlı LibreView bağlantısını ve Libre 2 cihaz kimliğini içerir. Ayrı dosyayı yalnızca bu yedek olmadan geri yükleme yaparken kullanın. Yeni kurulumda aynı e-posta adresini girin, veri yüklemeyi etkinleştirmeden veya hesap kimliği istemeden önce dosyayı geri yükleyin ve ardından oturum açın.</string>
+    <string name="libreview_identity_already_present">Bir Libre 2 cihaz kimliği zaten kayıtlı. Ayrı bir dosya içe aktarmadan kullanmaya devam edebilirsiniz.</string>
+    <string name="libreview_identity_upload_active">Yeni kurulumda veri yüklemeyi etkinleştirmeden önce ayrı kimlik dosyasını geri yükleyin.</string>
+    <string name="libreview_identity_export">Libre 2 kimliğini dışa aktar</string>
+    <string name="libreview_identity_import">Libre 2 kimliğini geri yükle</string>
+    <string name="libreview_identity_export_failed">Bu e-posta için kayıtlı kimlik yok veya dosya yazılamadı. Dışa aktarmadan önce oturum açıp ayarları kaydedin.</string>
+    <string name="libreview_identity_exported">Kimlik kaydedildi. Dosyayı gizli tutun.</string>
+    <string name="libreview_identity_restored">Cihaz kimliği geri yüklendi. LibreView’ı etkinleştirip her zamanki gibi oturum açın.</string>
+    <string name="libreview_identity_import_failed">Geri yükleme reddedildi: hesap yanlış, dosya geçersiz, veri yükleme zaten etkin veya farklı bir cihaz kimliği var. Yeni kurulumdan sonra ilk LibreView bağlantısından önce geri yükleyin.</string>
+</resources>

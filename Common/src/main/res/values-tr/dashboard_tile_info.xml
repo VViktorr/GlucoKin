@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_info_action">%1$s hakkında</string>
+    <string name="dashboard_info_converter">Glikoz değerini mg/dL ile mmol/L arasında dönüştürür. Alanlardan birine değer girin.</string>
+    <string name="dashboard_info_tir">Seçilen dönemde glikozun hedef aralıkta kaldığı sürenin yüzdesi.</string>
+    <string name="dashboard_info_average">Seçilen dönemdeki glikoz ölçümlerinin ortalaması.</string>
+    <string name="dashboard_info_gmi">Seçilen dönemdeki ortalama sensör glikozundan tahmin edilen glikoz yönetim göstergesi.</string>
+    <string name="dashboard_info_median">Seçilen dönemdeki glikoz ölçümleri değere göre sıralandığında ortada kalan değer.</string>
+    <string name="dashboard_info_low_episodes">Seçilen dönemde düşük glikoz eşiğinin altında kalan olay sayısı.</string>
+    <string name="dashboard_info_high_episodes">Seçilen dönemde yüksek glikoz eşiğinin üzerinde kalan olay sayısı.</string>
+    <string name="dashboard_tile_row">Satır %1$d</string>
+    <string name="dashboard_tile_move">Taşı</string>
+</resources>

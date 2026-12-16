@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_info_action">Over %1$s</string>
+    <string name="dashboard_info_converter">Rekent glucosewaarden om tussen mg/dL en mmol/L. Vul een waarde in een van beide velden in.</string>
+    <string name="dashboard_info_tir">Percentage van de tijd dat de glucose binnen het streefbereik lag in de gekozen periode.</string>
+    <string name="dashboard_info_average">Gemiddelde van de glucosemetingen in de gekozen periode.</string>
+    <string name="dashboard_info_gmi">Glucosemanagementindicator geschat op basis van de gemiddelde sensorglucose in de gekozen periode.</string>
+    <string name="dashboard_info_median">De middelste glucosemeting in de gekozen periode na sortering op waarde.</string>
+    <string name="dashboard_info_low_episodes">Aantal episodes onder de grens voor lage glucose in de gekozen periode.</string>
+    <string name="dashboard_info_high_episodes">Aantal episodes boven de grens voor hoge glucose in de gekozen periode.</string>
+    <string name="dashboard_tile_row">Rij %1$d</string>
+    <string name="dashboard_tile_move">Verplaatsen</string>
+</resources>

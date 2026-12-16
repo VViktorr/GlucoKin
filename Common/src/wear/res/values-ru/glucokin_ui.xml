@@ -1,0 +1,17 @@
+<resources>
+    <string name="watch_accent_title">Цвет акцента часов</string>
+    <string name="watch_accent_blue">Синий</string>
+    <string name="watch_accent_mint">Мятный</string>
+    <string name="watch_accent_violet">Фиолетовый</string>
+    <string name="watch_home_chart">График на главном экране</string>
+    <string name="watch_large_digits">Крупное значение</string>
+    <string name="watch_reading_local">Напрямую с датчика</string>
+    <string name="watch_reading_phone">С телефона</string>
+    <string name="watch_ambient_digits">Крупное значение в фоновом режиме</string>
+    <string name="watch_ambient_age">Шкала давности показания в фоновом режиме</string>
+    <string name="wear_ongoing_icon_title">Значок активности на циферблате</string>
+    <string name="wear_ongoing_icon_normal">Обычный значок</string>
+    <string name="wear_ongoing_icon_value">Значение глюкозы</string>
+    <string name="wear_ongoing_icon_trend">Стрелка тренда</string>
+    <string name="wear_ongoing_icon_combined">Значение и стрелка тренда</string>
+</resources>

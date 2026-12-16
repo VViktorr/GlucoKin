@@ -1,0 +1,17 @@
+<resources>
+    <string name="watch_accent_title">Колер акцэнту гадзінніка</string>
+    <string name="watch_accent_blue">Сіні</string>
+    <string name="watch_accent_mint">Мятны</string>
+    <string name="watch_accent_violet">Фіялетавы</string>
+    <string name="watch_home_chart">Графік на галоўным экране</string>
+    <string name="watch_large_digits">Павялічанае паказанне</string>
+    <string name="watch_reading_local">Наўпрост з датчыка</string>
+    <string name="watch_reading_phone">З тэлефона</string>
+    <string name="watch_ambient_digits">Павялічанае паказанне ў фонавым рэжыме</string>
+    <string name="watch_ambient_age">Шкала часу ад вымярэння ў фонавым рэжыме</string>
+    <string name="wear_ongoing_icon_title">Значок актыўнасці на цыферблаце</string>
+    <string name="wear_ongoing_icon_normal">Звычайны значок</string>
+    <string name="wear_ongoing_icon_value">Значэнне глюкозы</string>
+    <string name="wear_ongoing_icon_trend">Стрэлка трэнду</string>
+    <string name="wear_ongoing_icon_combined">Значэнне і стрэлка трэнду</string>
+</resources>

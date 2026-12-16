@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="libreview_reregister_libre2_device">重新注册 Libre 2 设备</string>
+    <string name="libreview_reregistering_libre2_device">正在重新注册 Libre 2 设备…</string>
+    <string name="libreview_model_value">LibreView 应用型号：%1$s</string>
+    <string name="libreview_uom_value">发送至 LibreView 的单位：%1$s</string>
+    <string name="libreview_region_value">LibreView 地区：%1$s</string>
+    <string name="libreview_identity_title">Libre 2 设备身份信息</string>
+    <string name="libreview_identity_desc">选中“设置”后，主备份会包含已保存的 LibreView 连接和 Libre 2 设备身份信息。仅在不使用此备份恢复时才需要单独的文件。全新安装后，请输入相同的电子邮箱地址，在启用上传或请求账户 ID 之前恢复该文件，然后登录。</string>
+    <string name="libreview_identity_already_present">已保存 Libre 2 设备身份信息。无需导入单独的文件即可继续使用。</string>
+    <string name="libreview_identity_upload_active">全新安装后，请在启用上传前恢复单独的身份信息文件。</string>
+    <string name="libreview_identity_export">导出 Libre 2 身份信息</string>
+    <string name="libreview_identity_import">恢复 Libre 2 身份信息</string>
+    <string name="libreview_identity_export_failed">此邮箱没有已保存的身份信息，或无法写入文件。请先登录并保存设置，然后再导出。</string>
+    <string name="libreview_identity_exported">身份信息已保存。请勿与他人分享该文件。</string>
+    <string name="libreview_identity_restored">设备身份信息已恢复。请启用 LibreView 并照常登录。</string>
+    <string name="libreview_identity_import_failed">恢复被拒绝：账户错误、文件无效、已启用上传或已存在其他设备 ID。请在全新安装后首次连接 LibreView 之前恢复。</string>
+</resources>
