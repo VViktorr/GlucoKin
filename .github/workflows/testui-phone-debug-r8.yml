@@ -1,5 +1,5 @@
 name: GlucoKin — testUI Phone Fast Debug
-# Phone build for lock screen widgets a4fe01b
+# Phone build for shared AOD widget styles e28a3bb
 
 on:
   push:
