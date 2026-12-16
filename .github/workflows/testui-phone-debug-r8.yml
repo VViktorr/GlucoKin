@@ -1,5 +1,5 @@
 name: GlucoKin — testUI Phone Fast Debug
-# Phone build for swipeable sensor widgets cca18da
+# Phone build for per-widget sensor selection 59d3b65
 
 on:
   push:
