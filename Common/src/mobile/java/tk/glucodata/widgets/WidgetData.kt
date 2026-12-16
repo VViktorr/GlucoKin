@@ -105,8 +105,7 @@ object WidgetDataSource {
         read(context, historyMillis, armDeadline = false)
 
     // Keep the dashboard's selected order for the colours, then include other active sensors.
-    // Paging never changes the application-wide main sensor.
-    internal fun pages(context: Context, historyMillis: Long): List<WidgetSnapshot> {
+    internal fun sensorOrder(): List<String> {
         val primary = WidgetDisplaySource.resolveActiveSensorSerial()
         val available = SensorIdentity.distinctLogicalSensorIds(buildList<String?> {
             add(primary)
@@ -125,22 +124,27 @@ object WidgetDataSource {
                 demo.registeredFamilies().forEach { add(demo.serial(it)) }
             }
         })
-        if (available.size < 2) return listOf(load(context, historyMillis))
+        if (available.size < 2) return available
         val selected = tk.glucodata.MultiSensorSelection.selectedAvailable(available, primary)
-        val order = SensorIdentity.distinctLogicalSensorIds(listOf(primary) + selected + available)
-        val colors = SensorVisuals.distinctColorArgbs(order)
-        return order.mapIndexed { index, serial ->
-            read(context, historyMillis, armDeadline = true, page = serial)
-                .copy(sensorColor = colors[index])
-        }
+        return SensorIdentity.distinctLogicalSensorIds(listOf(primary) + selected + available)
     }
 
-    private fun read(context: Context, historyMillis: Long, armDeadline: Boolean, page: String? = null): WidgetSnapshot {
+    internal fun forSensor(context: Context, historyMillis: Long, pinned: String?): WidgetSnapshot {
+        val order = sensorOrder()
+        val index = if (pinned == null) order.indices.firstOrNull() ?: -1 else
+            order.indexOfFirst { SensorIdentity.matches(it, pinned) }
+        val serial = order.getOrNull(index) ?: pinned
+        val reading = read(context, historyMillis, armDeadline = true, page = serial,
+            unavailable = pinned != null && index < 0)
+        return if (index < 0) reading else reading.copy(sensorColor = SensorVisuals.distinctColorArgbs(order)[index])
+    }
+
+    private fun read(context: Context, historyMillis: Long, armDeadline: Boolean, page: String? = null, unavailable: Boolean = false): WidgetSnapshot {
         val now = System.currentTimeMillis()
         val serial = page ?: WidgetDisplaySource.resolveActiveSensorSerial()
-        val current = WidgetDisplaySource.resolveWidgetSnapshot(Notify.glucosetimeout, serial)
+        val current = if (unavailable) null else WidgetDisplaySource.resolveWidgetSnapshot(Notify.glucosetimeout, serial)
             ?.takeIf { page == null || SensorIdentity.matches(it.sensorId, page) }
-        val history = if (page == null) {
+        val history: List<GlucosePoint> = if (unavailable) emptyList() else if (page == null) {
             WidgetDisplaySource.resolveChartHistory(current, historyMillis)
         } else {
             // The merged dashboard timeline can contain another sensor at the same time.
@@ -152,6 +156,7 @@ object WidgetDataSource {
             DisplayTrendSource.augmentHistory(points, current, page, start)
         }
         val display = WidgetDisplaySource.resolveDisplaySnapshot(current, history, serial)
+            ?.takeIf { page == null || SensorIdentity.matches(it.sensorId, page) }
         val state = WidgetDisplaySource.resolveDataState(display, history, serial)
         val viewMode = display?.viewMode ?: WidgetDisplaySource.resolveViewMode(serial)
         if (armDeadline && state.isFresh) {

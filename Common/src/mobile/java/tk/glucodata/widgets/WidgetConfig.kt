@@ -255,10 +255,12 @@ object WidgetConfigStore {
         refreshAppearance(context)
     }
 
+    internal fun invalidateWidgetState() {
+        synchronized(mutableRevision) { mutableRevision.value += 1L }
+    }
+
     internal fun refreshAppearance(context: Context) {
-        synchronized(mutableRevision) {
-            mutableRevision.value = mutableRevision.value + 1L
-        }
+        invalidateWidgetState()
         // BASIC bypasses its reading-update throttle; the other providers queue
         // an explicit render. None of these waits for a reading or clock tick.
         tk.glucodata.GlucoseWidget.refreshSettings()

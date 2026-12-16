@@ -108,6 +108,16 @@
                 android:resource="@xml/glucose_widget_info" />
         </receiver>
 
+        <activity
+            android:name=".widgets.WidgetSensorActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".widget.ExpressiveWidgetReceiver"
             android:icon="@mipmap/glucokin_app_icon"

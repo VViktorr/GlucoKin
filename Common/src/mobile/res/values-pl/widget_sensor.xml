@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_sensor_pick">Wybierz czujnik widżetu</string>
+    <string name="widget_sensor_follow">Czujnik główny (automatycznie)</string>
+    <string name="widget_sensor_error">Nie udało się odświeżyć widżetu. Spróbuj ponownie.</string>
+</resources>

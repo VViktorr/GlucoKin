@@ -100,16 +100,12 @@ object WidgetUpdater {
     private fun render(context:Context,manager:AppWidgetManager,targets:Map<WidgetKind,IntArray>){
         val configs=targets.keys.associateWith { WidgetConfigStore.load(context,it) }
         val history = configs.maxOfOrNull { (kind, config) -> historyWindow(kind, config) } ?: 30 * 60_000L
-        val pages = if (WidgetKind.CLOCK_WEATHER in targets) {
-            WidgetDataSource.pages(context, historyWindow(WidgetKind.CLOCK_WEATHER, configs.getValue(WidgetKind.CLOCK_WEATHER)))
-        } else emptyList()
-        val snapshot = if (targets.size == 1 && pages.isNotEmpty()) pages.first()
-            else WidgetDataSource.load(context, history)
+        val shared by lazy { WidgetDataSource.load(context, history) }
+        val clockReadings = mutableMapOf<String?, WidgetSnapshot>()
         val wantsWeather = targets.containsKey(WidgetKind.CLOCK_WEATHER) &&
             configs[WidgetKind.CLOCK_WEATHER]?.showWeather == true
         val weather = if (wantsWeather) WidgetWeatherSource.cached(context) else null
         val renderer=WidgetRenderer(context)
-        val description=renderer.describe(snapshot)
         targets.forEach { (kind,ids) ->
             val savedConfig = configs.getValue(kind)
             // Clock/weather has one shared font family and weight for all text.
@@ -121,14 +117,13 @@ object WidgetUpdater {
             Log.i("WidgetSettingsTrace", "render kind=$kind ids=${ids.joinToString()} main=${config.glucoseScale} detail=${config.detailScale} weather=${config.weatherScale} icon=${config.weatherIconScale} temperature=${config.temperatureScale} shift=${config.weatherShiftDp} opacity=${config.opacity} radius=${config.cornerRadiusDp}")
             ids.forEach { id ->
                 try {
-                    manager.updateAppWidget(id,buildViews(context,manager,kind,id){w,h,px->
-                        if (kind == WidgetKind.CLOCK_WEATHER && pages.size > 1) {
-                            return@buildViews SensorWidgetPages.scrollable(context, pages, h) { page ->
-                                ClockWeatherWidgetViews.create(
-                                    context, config, page, w, h, px / sqrt(pages.size.toFloat()), weather
-                                )
-                            }
+                    val snapshot = if (kind == WidgetKind.CLOCK_WEATHER) {
+                        val pinned = WidgetSensorSelection.get(context, id)
+                        clockReadings.getOrPut(pinned) {
+                            WidgetDataSource.forSensor(context, historyWindow(kind, config), pinned)
                         }
+                    } else shared
+                    manager.updateAppWidget(id,buildViews(context,manager,kind,id){w,h,px->
                         val views = if (kind == WidgetKind.CLOCK_WEATHER) {
                             ClockWeatherWidgetViews.create(
                                 context, config, snapshot, w, h, px, weather, includeBackground = true
@@ -137,7 +132,7 @@ object WidgetUpdater {
                             RemoteViews(context.packageName, R.layout.home_widget).apply {
                                 setImageViewBitmap(R.id.home_widget_image,
                                     renderer.render(kind, config, snapshot, w, h, px, weather))
-                                setContentDescription(R.id.home_widget_image, description)
+                                setContentDescription(R.id.home_widget_image, renderer.describe(snapshot))
                             }
                         }
                         views.apply {

@@ -50,7 +50,8 @@ import tk.glucodata.widgets.WidgetConfigStore
 import tk.glucodata.widgets.WidgetDataSource
 import tk.glucodata.widgets.WidgetSettingsKind
 import tk.glucodata.widgets.WidgetSnapshot
-import tk.glucodata.widgets.SensorWidgetPages
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import tk.glucodata.widgets.WidgetSensorSelection
 import tk.glucodata.widgets.WidgetWeather
 import tk.glucodata.widgets.WidgetWeatherSource
 
@@ -62,10 +63,16 @@ class ExpressiveAppWidget : GlanceAppWidget() {
 
     override val sizeMode = SizeMode.Exact
 
+    override suspend fun onDelete(context: Context, glanceId: GlanceId) {
+        WidgetSensorSelection.remove(context, GlanceAppWidgetManager(context).getAppWidgetId(glanceId))
+        super.onDelete(context, glanceId)
+    }
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val widgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val initialRevision = WidgetConfigStore.revision.value
         val initialTick = GlucoseUpdateBroadcaster.tick.value
-        val initialState = withContext(Dispatchers.IO) { loadWidgetState(context) }
+        val initialState = withContext(Dispatchers.IO) { loadWidgetState(context, widgetId) }
         provideContent {
             GlanceTheme {
                 val tick by GlucoseUpdateBroadcaster.tick.collectAsState()
@@ -73,7 +80,7 @@ class ExpressiveAppWidget : GlanceAppWidget() {
                 val clockRevision by WidgetClockRefresh.revision.collectAsState()
                 val state by produceState(initialValue = initialState, key1 = tick, key2 = revision) {
                     if (tick != initialTick || revision != initialRevision) {
-                        value = withContext(Dispatchers.IO) { loadWidgetState(context) }
+                        value = withContext(Dispatchers.IO) { loadWidgetState(context, widgetId) }
                     }
                 }
                 // Apply cheap display settings immediately. Loading history/weather
@@ -88,15 +95,16 @@ class ExpressiveAppWidget : GlanceAppWidget() {
 
     private data class WidgetState(
         val config: WidgetConfig,
-        val pages: List<WidgetSnapshot>,
+        val snapshot: WidgetSnapshot,
         val weather: WidgetWeather?
     )
 
-    private fun loadWidgetState(context: Context): WidgetState {
+    private fun loadWidgetState(context: Context, widgetId: Int): WidgetState {
         val config = WidgetConfigStore.renderConfig(context, WidgetSettingsKind.CHART)
         // Same reading freshness, delta, units and status as ClockWeatherWidget.
         // Keep the chart's own history window and saved appearance.
-        val pages = WidgetDataSource.pages(context, config.graphHours * 3_600_000L)
+        val snapshot = WidgetDataSource.forSensor(context, config.graphHours * 3_600_000L,
+            WidgetSensorSelection.get(context, widgetId))
         val app = context.applicationContext
         val weather = if (config.showWeather) WidgetWeatherSource.cached(app) else null
         if (config.showWeather && WidgetWeatherSource.needsRefresh(app) &&
@@ -115,7 +123,7 @@ class ExpressiveAppWidget : GlanceAppWidget() {
                 }
             }
         }
-        return WidgetState(config, pages, weather)
+        return WidgetState(config, snapshot, weather)
     }
 
     @Composable
@@ -123,7 +131,7 @@ class ExpressiveAppWidget : GlanceAppWidget() {
         val context = LocalContext.current
         val size = LocalSize.current
         val config = state.config
-        val snapshot = state.pages.first()
+        val snapshot = state.snapshot
         val density = context.resources.displayMetrics.density
         val fontScale = context.resources.configuration.fontScale
         val headerHeightDp = ChartWidgetSizing.headerHeightDp(
@@ -139,21 +147,6 @@ class ExpressiveAppWidget : GlanceAppWidget() {
                 night.uiMode = (night.uiMode and 0x30.inv()) or 0x20
                 context.createConfigurationContext(night)
             }
-        }
-        if (state.pages.size > 1) {
-            val views = remember(state, size, clockRevision, chartContext, headerHeightDp, density) {
-                val pixels = size.width.value * size.height.value * density * density * state.pages.size
-                val px = density * kotlin.math.sqrt(minOf(1f, 600_000f / pixels.coerceAtLeast(1f)))
-                SensorWidgetPages.scrollable(context, state.pages, size.height.value) { page ->
-                    SensorWidgetPages.chartPage(
-                        context, chartContext, page, config, state.weather,
-                        size.width.value, size.height.value, headerHeightDp, chartHeightDp, px
-                    )
-                }
-            }
-            AndroidRemoteViews(remoteViews = views, modifier = GlanceModifier.fillMaxSize()
-                .cornerRadius(config.cornerRadiusDp.coerceIn(0, 24).dp))
-            return
         }
         val headerViews = remember(darkSurface, snapshot, state.weather, config, size.width, headerHeightDp, clockRevision) {
             ClockWeatherWidgetViews.create(

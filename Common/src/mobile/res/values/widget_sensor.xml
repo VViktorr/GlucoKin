@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_sensor_pick">Choose widget sensor</string>
+    <string name="widget_sensor_follow">Follow main sensor</string>
+    <string name="widget_sensor_error">Could not update widget. Try again.</string>
+</resources>

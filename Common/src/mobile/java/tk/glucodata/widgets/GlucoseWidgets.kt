@@ -35,4 +35,9 @@ abstract class BaseGlucoseWidget(private val kind: WidgetKind) : AppWidgetProvid
 }
 
 class RangeGlucoseWidget : BaseGlucoseWidget(WidgetKind.RANGE)
-class ClockWeatherWidget : BaseGlucoseWidget(WidgetKind.CLOCK_WEATHER)
+class ClockWeatherWidget : BaseGlucoseWidget(WidgetKind.CLOCK_WEATHER) {
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        appWidgetIds.forEach { WidgetSensorSelection.remove(context, it) }
+        super.onDeleted(context, appWidgetIds)
+    }
+}
