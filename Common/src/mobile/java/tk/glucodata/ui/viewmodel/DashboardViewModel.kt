@@ -196,6 +196,7 @@ class DashboardViewModel(
         const val APP_CHART_RANGE_COLORS_KEY = "glucose_app_chart_range_colors_enabled"
         const val DASHBOARD_SHOW_DELTA_KEY = "dashboard_show_delta"
         const val DASHBOARD_ROWS_SHOW_DELTA_KEY = "dashboard_rows_show_delta"
+        const val SENSOR_TEMPERATURE_KEY = "dashboard_sensor_temperature"
         const val DASHBOARD_SHOW_READING_AGE_KEY = "dashboard_show_reading_age"
         const val DELTA_INTERVAL_KEY = "delta_interval_minutes"
         const val JOURNAL_HEALTH_CONNECT_ACTIVITY_KEY = "dashboard_journal_health_connect_activity_enabled"
@@ -527,6 +528,8 @@ class DashboardViewModel(
     private val _dashboardRowsShowDelta = MutableStateFlow(false)
     val dashboardRowsShowDelta = _dashboardRowsShowDelta.asStateFlow()
 
+    private val _showSensorTemperature = MutableStateFlow(true)
+    val showSensorTemperature = _showSensorTemperature.asStateFlow()
     private val _dashboardShowReadingAge = MutableStateFlow(false)
     val dashboardShowReadingAge = _dashboardShowReadingAge.asStateFlow()
 
@@ -916,6 +919,7 @@ class DashboardViewModel(
         _dashboardGlucoseWidthPercent.value = prefs.getInt("dashboard_glucose_width_percent", 70).coerceIn(40, 70)
         _dashboardShowDelta.value = prefs.getBoolean(DASHBOARD_SHOW_DELTA_KEY, false)
         _dashboardRowsShowDelta.value = prefs.getBoolean(DASHBOARD_ROWS_SHOW_DELTA_KEY, false)
+        _showSensorTemperature.value = prefs.getBoolean(SENSOR_TEMPERATURE_KEY, true)
         _dashboardShowReadingAge.value = prefs.getBoolean(DASHBOARD_SHOW_READING_AGE_KEY, false)
         _deltaIntervalMinutes.value = tk.glucodata.GlucoseDelta.sanitizeIntervalMinutes(
             prefs.getInt(DELTA_INTERVAL_KEY, tk.glucodata.GlucoseDelta.DEFAULT_INTERVAL_MINUTES)
@@ -1999,6 +2003,12 @@ class DashboardViewModel(
         val prefs = context.getSharedPreferences("tk.glucodata_preferences", android.content.Context.MODE_PRIVATE)
         prefs.edit().putBoolean(DASHBOARD_ROWS_SHOW_DELTA_KEY, enabled).apply()
         _dashboardRowsShowDelta.value = enabled
+    }
+
+    fun setShowSensorTemperature(enabled: Boolean) {
+        tk.glucodata.Applic.app.getSharedPreferences("tk.glucodata_preferences", android.content.Context.MODE_PRIVATE)
+            .edit().putBoolean(SENSOR_TEMPERATURE_KEY, enabled).apply()
+        _showSensorTemperature.value = enabled
     }
 
     fun setDashboardShowReadingAge(enabled: Boolean) {

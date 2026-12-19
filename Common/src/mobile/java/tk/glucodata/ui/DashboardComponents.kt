@@ -216,6 +216,7 @@ fun DashboardCombinedHeader(
     quietWindowUntilMs: Long = 0L,
     onQuietWindowClick: () -> Unit = {},
     sensorBluetoothRssi: Int? = null,
+    sensorTemperature: Float? = null,
 ) {
     // Determine Colors based on logic
     // Glucose: primary tonal surface with a very light range tint when fresh data is out of range.
@@ -581,6 +582,7 @@ fun DashboardCombinedHeader(
                     sensorEndTimeMs = sensorEndTimeMs,
                     warmupStartMs = sensorWarmupStartMs,
                     bluetoothRssi = sensorBluetoothRssi.takeUnless { isCloneSource },
+                    temperatureCelsius = sensorTemperature.takeUnless { isCloneSource },
                     shape = sensorShape,
                     modifier = modifier
                 )

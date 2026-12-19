@@ -9,9 +9,12 @@ internal class Libre2Gen1BleFrame private constructor(
     private val decoded: ByteArray,
     private val samples: IntArray,
 ) {
+    var temperatureCelsius: Float? = null
+        private set
+
     fun persist(stream: Long, stats: LongArray?, checkpoints: Libre2Gen1CheckpointSchedule, receivedAt: Long): Long =
         Natives.processTooth(stream, raw, decoded, stats, samples,
-            Libre2Gen1Samples.windowMerger(samples), checkpoints.writerIfDue(receivedAt))
+            Libre2Gen1Samples.windowMerger(samples) { temperatureCelsius = it }, checkpoints.writerIfDue(receivedAt))
 
     companion object {
         @JvmStatic

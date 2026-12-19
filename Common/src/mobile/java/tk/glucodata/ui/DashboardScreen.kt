@@ -350,6 +350,7 @@ fun DashboardScreen(
     val appChartRangeColorsEnabled by viewModel.glucoseAppChartRangeColorsEnabled.collectAsStateWithLifecycle()
     val dashboardShowDelta by viewModel.dashboardShowDelta.collectAsStateWithLifecycle()
     val dashboardRowsShowDelta by viewModel.dashboardRowsShowDelta.collectAsStateWithLifecycle()
+    val showSensorTemperature by viewModel.showSensorTemperature.collectAsStateWithLifecycle()
     val dashboardShowReadingAge by viewModel.dashboardShowReadingAge.collectAsStateWithLifecycle()
     val deltaIntervalMinutes by viewModel.deltaIntervalMinutes.collectAsStateWithLifecycle()
     val journalDoseCalculatorEnabled by viewModel.journalDoseCalculatorEnabled.collectAsStateWithLifecycle()
@@ -1097,8 +1098,8 @@ fun DashboardScreen(
                 serial = reachSensor,
                 lastReadingMs = maxOf(reachOwnCurrentMs, reachLatestReading?.timestamp ?: 0L),
             )
-            val sensorRssi by key(reachSensor) {
-                produceState<Int?>(initialValue = null, key1 = lifecycleOwner) {
+            val sensorLink by key(reachSensor) {
+                produceState<Pair<Int, Float?>?>(initialValue = null, key1 = lifecycleOwner) {
                     if (reachSensor.isBlank()) return@produceState
                     lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                         var nextRequestAt = 0L
@@ -1108,7 +1109,9 @@ fun DashboardScreen(
                                     SensorIdentity.matches(it.SerialNumber, reachSensor) &&
                                         it.hasLocallyConnectedGatt() && !SensorBluetooth.isSensorPaused(it)
                                 }
-                                value = callback?.readrssi?.takeIf { it in -120..-1 }
+                                value = callback?.readrssi?.takeIf { it in -120..-1 }?.let { rssi ->
+                                    rssi to (callback as? tk.glucodata.Libre2Gen1KotlinGattCallback)?.currentTemperatureCelsius()
+                                }
                                 val now = android.os.SystemClock.elapsedRealtime()
                                 if (callback == null) {
                                     nextRequestAt = 0L
@@ -1639,7 +1642,8 @@ fun DashboardScreen(
                                 sensorHoursRemaining = sensorHoursRemaining,
                                 sensorEndTimeMs = sensorEndTimeMs,
                                 sensorWarmupStartMs = sensorWarmupStartMs,
-                                sensorBluetoothRssi = sensorRssi,
+                                sensorBluetoothRssi = sensorLink?.first,
+                                sensorTemperature = if (showSensorTemperature) sensorLink?.second else null,
                                 stackBars = dashboardBarsStacked,
                                 glucoseWidthPercent = if (dashboardBarsCustomRatio) dashboardGlucoseWidthPercent else 70,
                                 currentDay = currentDay,
@@ -1977,7 +1981,8 @@ fun DashboardScreen(
                                 sensorHoursRemaining = sensorHoursRemaining,
                                 sensorEndTimeMs = sensorEndTimeMs,
                                 sensorWarmupStartMs = sensorWarmupStartMs,
-                                sensorBluetoothRssi = sensorRssi,
+                                sensorBluetoothRssi = sensorLink?.first,
+                                sensorTemperature = if (showSensorTemperature) sensorLink?.second else null,
                                 stackBars = dashboardBarsStacked,
                                 glucoseWidthPercent = if (dashboardBarsCustomRatio) dashboardGlucoseWidthPercent else 70,
                                 currentDay = currentDay,

@@ -344,6 +344,13 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
 
     private val checkpoints = Libre2Gen1CheckpointSchedule()
 
+    private data class Temperature(val celsius: Float, val elapsedMs: Long)
+    @Volatile private var temperature: Temperature? = null
+
+    fun currentTemperatureCelsius(): Float? = temperature?.takeIf {
+        SystemClock.elapsedRealtime() - it.elapsedMs in 0L until 330_000L
+    }?.celsius
+
     private fun processFrame(gatt: BluetoothGatt, frameSize: Int, frame: Libre2Gen1BleFrame) {
         lastFrameAt = SystemClock.elapsedRealtime()
         packetGapAt = lastFrameAt
@@ -360,6 +367,9 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         val lock = if (Natives.hasRootcheck()) acquireWakeLock("Libre2Frame", Applic.GLUCOSE_WAKELOCK_TIMEOUT_MS) else null
         try {
             val result = frame.persist(dataptr, if (firstReadingPending) frameStats else null, checkpoints, lastFrameAt)
+            if (result != 1L) {
+                temperature = if (result == 0L) null else frame.temperatureCelsius?.let { Temperature(it, lastFrameAt) }
+            }
             if (firstReadingPending) historyRows += frameStats[1]
             val outcome = when (result) {
                 0L -> "no-result"
@@ -535,6 +545,7 @@ internal class Libre2Gen1KotlinGattCallback(serial: String, nativeStream: Long) 
         streamingGatt === gatt && super.isRssiLinkConnected(gatt)
 
     override fun onClosingGattTransport() {
+        temperature = null
         val reason = closeReason ?: "transport-close-requested"
         closeReason = null
         libre2Diag("transport-close", "reason=$reason")

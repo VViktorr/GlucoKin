@@ -289,6 +289,7 @@ internal fun DashboardSensorPanel(
     shape: Shape,
     modifier: Modifier = Modifier,
     bluetoothRssi: Int? = null,
+    temperatureCelsius: Float? = null,
     warmupStartMs: Long = 0L,
 ) {
     fun remainingWarmupMs(): Long {
@@ -338,12 +339,16 @@ internal fun DashboardSensorPanel(
                         color = contentColor,
                         waveHeight = if (stacked) 20.dp else 14.dp,
                     )
+                    val signal = stringResource(R.string.ottai_rssi_dbm, bluetoothRssi)
+                    val temperature = temperatureCelsius?.let {
+                        stringResource(R.string.dashboard_sensor_temperature_value, it)
+                    }
                     Text(
-                        text = stringResource(R.string.ottai_rssi_dbm, bluetoothRssi),
+                        text = if (temperature == null) signal else signal.replace(' ', '\u00a0') + "  " + temperature,
                         style = readingAgeStyle.copy(fontFeatureSettings = "tnum"),
                         color = contentColor,
-                        maxLines = 1,
-                        softWrap = false,
+                        maxLines = if (temperature == null) 1 else 2,
+                        softWrap = temperature != null,
                     )
                 }
             }

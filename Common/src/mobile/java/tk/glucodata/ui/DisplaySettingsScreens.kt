@@ -378,6 +378,7 @@ fun DisplayAndColorSettingsScreen(
     val appChartRangeColorsEnabled by viewModel.glucoseAppChartRangeColorsEnabled.collectAsStateWithLifecycle()
     val dashboardDeltaEnabled by viewModel.dashboardShowDelta.collectAsStateWithLifecycle()
     val dashboardRowsDeltaEnabled by viewModel.dashboardRowsShowDelta.collectAsStateWithLifecycle()
+    val sensorTemperatureEnabled by viewModel.showSensorTemperature.collectAsStateWithLifecycle()
     val dashboardReadingAgeEnabled by viewModel.dashboardShowReadingAge.collectAsStateWithLifecycle()
     val previewWindowMode by viewModel.previewWindowMode.collectAsStateWithLifecycle()
     var showPreviewWindowDialog by rememberSaveable { mutableStateOf(false) }
@@ -503,6 +504,13 @@ fun DisplayAndColorSettingsScreen(
                 subtitle = stringResource(R.string.dashboard_rows_show_delta_desc),
                 checked = dashboardRowsDeltaEnabled,
                 onCheckedChange = { viewModel.setDashboardRowsShowDelta(it) },
+                position = CardPosition.MIDDLE
+            )
+            SettingsSwitchItem(
+                title = stringResource(R.string.dashboard_sensor_temperature_title),
+                subtitle = stringResource(R.string.dashboard_sensor_temperature_desc),
+                checked = sensorTemperatureEnabled,
+                onCheckedChange = { viewModel.setShowSensorTemperature(it) },
                 position = CardPosition.MIDDLE
             )
             SettingsSwitchItem(

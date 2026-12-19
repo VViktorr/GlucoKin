@@ -1,0 +1,5 @@
+<resources>
+    <string name="dashboard_sensor_temperature_title">Sensor temperature</string>
+    <string name="dashboard_sensor_temperature_desc">Show Libre 2 Gen1 temperature next to Bluetooth signal strength. This is sensor temperature, not body temperature.</string>
+    <string name="dashboard_sensor_temperature_value">%1$.1f\u00a0°C</string>
+</resources>

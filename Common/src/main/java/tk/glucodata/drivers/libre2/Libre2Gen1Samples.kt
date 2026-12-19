@@ -94,11 +94,14 @@ internal object Libre2Gen1Samples {
     private const val BLE_CACHE_OFFSET = 0x194 / 2
     private const val BLE_FLAGS_OFFSET = 0x192 / 2
 
-    fun windowMerger(samples: IntArray): Consumer<ShortArray> = Processor { state ->
+    fun windowMerger(samples: IntArray): Consumer<ShortArray> = windowMerger(samples, null)
+
+    fun windowMerger(samples: IntArray, onTemperature: ((Float?) -> Unit)?): Consumer<ShortArray> = Processor { state ->
         if (processNumericMessage(state)) return@Processor
         if (state.size == Libre2Gen1NumericPipeline.FRAME_PIPELINE_WORDS ||
             state.size == Libre2Gen1NumericPipeline.PROJECTED_FRAME_WORDS) {
             Libre2Gen1NumericPipeline.processFrame(state) { mergeBleConfiguration(it, samples) }
+            onTemperature?.invoke(currentTemperature(state, samples))
             return@Processor
         }
         check(state.size == BLE_CONFIGURATION_WORDS || state.size == CHECKED_BLE_CONFIGURATION_WORDS) {
@@ -110,6 +113,17 @@ internal object Libre2Gen1Samples {
             if (!Libre2Gen1ActivationState.configurationChecksumValid(state)) return@Processor
         }
         mergeBleConfiguration(state, samples)
+    }
+
+    private fun currentTemperature(state: ShortArray, samples: IntArray): Float? {
+        if (state[1825].toInt() != 1 || state[1824].toInt() != 0 || samples[0] == 0) return null
+        val current = samples[35] // zero-lag BLE sample in the trend window
+        if (current !in 0..15 || current >= samples[32]) return null
+        // Numeric result starts at 624. Each trend record at 240 has ten words.
+        // +8 is validated measured temperature, +6 may contain the 32.5 °C fallback.
+        val offset = 624 + 240 + 10 * current + 8
+        val bits = (state[offset].toInt() and 0xffff) or (state[offset + 1].toInt() shl 16)
+        return Float.fromBits(bits).takeIf { it > 0f && it < 50f }
     }
 
     private fun mergeBleConfiguration(state: ShortArray, samples: IntArray) {
