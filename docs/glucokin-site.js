@@ -145,3 +145,42 @@ if (filter) {
   });
   updateGuide();
 }
+
+
+// Dynamiczne linki do APK z najnowszego wydania GitHub.
+(async function loadLatestRelease() {
+  const links = [...document.querySelectorAll("[data-release-asset]")];
+  if (!links.length) return;
+  const status = document.querySelector("#release-status");
+  const fallback = "https://github.com/VViktorr/GlucoKin/releases/latest";
+  try {
+    const response = await fetch("https://api.github.com/repos/VViktorr/GlucoKin/releases/latest", {
+      headers: { Accept: "application/vnd.github+json" },
+      cache: "no-store"
+    });
+    if (!response.ok) throw new Error("GitHub API: " + response.status);
+    const release = await response.json();
+    const assets = Array.isArray(release.assets) ? release.assets : [];
+    const phone = assets.find(asset => /-phone\\.apk$/i.test(asset.name));
+    const wear = assets.find(asset => /-wear\\.apk$/i.test(asset.name));
+    const found = { phone, wear };
+    links.forEach(link => {
+      const asset = found[link.dataset.releaseAsset];
+      if (asset && asset.browser_download_url) {
+        link.href = asset.browser_download_url;
+        link.setAttribute("download", asset.name);
+        link.setAttribute("aria-label", link.textContent.trim() + " (" + release.tag_name + ")");
+      } else {
+        link.href = fallback;
+      }
+    });
+    if (status) {
+      const available = [phone && "telefon", wear && "zegarek"].filter(Boolean);
+      status.textContent = "Najnowsza wersja: " + (release.tag_name || "dostępna") +
+        (available.length ? " · APK: " + available.join(" i ") : " · Nie znaleziono plików APK.");
+    }
+  } catch (error) {
+    links.forEach(link => { link.href = fallback; });
+    if (status) status.textContent = "Nie udało się sprawdzić najnowszej wersji. Linki prowadzą do listy wydań.";
+  }
+})();
