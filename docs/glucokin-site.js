@@ -161,8 +161,8 @@ if (filter) {
     if (!response.ok) throw new Error("GitHub API: " + response.status);
     const release = await response.json();
     const assets = Array.isArray(release.assets) ? release.assets : [];
-    const phone = assets.find(asset => /-phone\\.apk$/i.test(asset.name));
-    const wear = assets.find(asset => /-wear\\.apk$/i.test(asset.name));
+    const phone = assets.find(asset => /-phone\.apk$/i.test(asset.name));
+    const wear = assets.find(asset => /-wear\.apk$/i.test(asset.name));
     const found = { phone, wear };
     links.forEach(link => {
       const asset = found[link.dataset.releaseAsset];
