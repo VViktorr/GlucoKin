@@ -162,18 +162,18 @@
         <div class="guide-install">
           <div>
             <h3>Telefon · Android 14+</h3>
-            <p><a href="https://github.com/VViktorr/GlucoKin/releases">Pobierz APK na telefon</a>, otwórz plik na telefonie i potwierdź instalację. Jeśli system zapyta, zezwól na instalowanie aplikacji z tego źródła.</p>
+            <p><a href="https://github.com/VViktorr/GlucoKin/releases/latest">Pobierz APK na telefon</a>, otwórz plik na telefonie i potwierdź instalację. Jeśli system zapyta, zezwól na instalowanie aplikacji z tego źródła.</p>
           </div>
           <div>
             <h3>Zegarek · Wear OS 5+</h3>
-            <p><a href="https://github.com/VViktorr/GlucoKin/releases">Pobierz APK na zegarek</a>. Zainstaluj plik za pomocą ADB.</p>
+            <p><a href="https://github.com/VViktorr/GlucoKin/releases/latest">Pobierz APK na zegarek</a>. Zainstaluj plik za pomocą ADB.</p>
             <details>
               <summary>Pokaż kroki instalacji przez ADB</summary>
               <ol>
                 <li>Włącz opcje programisty i debugowanie bezprzewodowe na zegarku.</li>
                 <li>Sparuj zegarek poleceniem <code>adb pair ADRES:PORT_PAROWANIA</code> i podaj kod z zegarka.</li>
                 <li>W razie potrzeby połącz się poleceniem <code>adb connect ADRES:PORT_DEBUGOWANIA</code>.</li>
-                <li>Zainstaluj pakiet poleceniem <code>adb -s ADRES:PORT_DEBUGOWANIA install -r JugglucoNG-1.7.8-wear.apk</code>. Po instalacji wyłącz debugowanie bezprzewodowe.</li>
+                <li>Zainstaluj pakiet poleceniem <code>adb -s ADRES:PORT_DEBUGOWANIA install -r "ścieżka/do/pobranego-pliku-wear.apk"</code>. Po instalacji wyłącz debugowanie bezprzewodowe.</li>
               </ol>
               <a href="https://developer.android.com/training/wearables/get-started/debug-wifi">Instrukcja ADB dla Wear OS</a>
             </details>
@@ -287,7 +287,7 @@
       GlucoKin · <a href="https://github.com/VViktorr/GlucoKin/blob/main/LICENSE.txt">GPL-3.0</a> ·
       Projekt oparty na <a href="https://github.com/ctqvva/JugglucoNG">JugglucoNG</a> autorstwa ctqvva i Juggluco autorstwa Jaapa Korthalsa Altesa.
       <div class="links">
-        <a href="https://github.com/VViktorr/GlucoKin/releases">Wydania</a>
+        <a href="https://github.com/VViktorr/GlucoKin/releases/latest">Wydania</a>
         <a href="https://github.com/VViktorr/GlucoKin/issues">Zgłoś problem</a>
         <a href="https://github.com/VViktorr/GlucoKin/blob/main/docs/building.md">Budowanie ze źródeł</a>
       </div>
